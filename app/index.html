@@ -581,7 +581,7 @@ body.liveOn #liveScreen{display:flex}
 .lvnote{font:400 12px/1.5 'Oswald',sans-serif;color:#bfb2a0;margin:0}.lvnote b{color:#f28a3c;font-weight:500}
 .lvdrawer{display:none;width:330px;flex:none;background:#1b1714;border:1px solid #3a322c;border-radius:8px;padding:12px;flex-direction:column;gap:10px;overflow:auto}
 #liveScreen.comp .lvdrawer{display:flex}
-.lvc{display:none}#liveScreen.comp .lvc{display:inline-flex}.lvc.warn{border-color:#e2462f;color:#ff7a5a}
+.lvpbtn{display:none}#liveScreen.comp .lvpbtn{display:inline-flex}.lvpbtn.warn{border-color:#e2462f;color:#ff7a5a}
 .lvren{height:34px;width:150px;background:#0e0d0c;color:#ffb35a;border:1px solid #f28a3c;border-radius:5px;padding:0 8px;font:500 13px 'Oswald',sans-serif;letter-spacing:2px}
 #lvtop .mfad{flex:none}
 .lvtabs{display:flex}.lvtabs button{flex:1}
@@ -3106,7 +3106,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   '<button class="btn midib" id="midiL"><i></i><span>MIDI</span></button><button class="btn mreset" id="lvReset">RESET MIDI</button>'+
   '<div class="seg lvnavseg"><button data-s="0">SYNTH</button><button data-s="1">PAD</button><button data-s="2">POLI 8</button><button data-s="3">BASSO</button><button class="on">LIVE</button></div></div>'+
   '<div class="lvsub"><span class="lab">PANNELLO</span><div class="seg" id="lvPanels"></div><span class="lab">POSTI</span><div class="seg" id="lvN"><button data-n="8">8</button><button data-n="12">12</button><button data-n="16">16</button></div>'+
-  '<button class="btn lvc" id="lvRen">RINOMINA</button><button class="btn lvc" id="lvDel">ELIMINA</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvMpk">MAPPA LA MPK SU 1–8</button><button class="btn" id="lvComp">✎ COMPONI</button></div>'+
+  '<button class="btn lvpbtn" id="lvRen">RINOMINA</button><button class="btn lvpbtn" id="lvDel">ELIMINA</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvMpk">MAPPA LA MPK SU 1–8</button><button class="btn" id="lvComp">✎ COMPONI</button></div>'+
   '<div class="lvbody"><div class="lvmain">'+
    '<div class="lvpanel"><div class="lvrt"><b>MANOPOLE 1–8</b><span>= le 8 manopole della MPK Mini, nell\'ordine</span></div><div class="lvgrid" id="lvRow1"></div></div>'+
    '<div class="lvpanel" id="lvP2"><div class="lvrt"><b>FILA 9–16</b><span>slider o manopole · per una seconda tastiera o per il mouse</span></div><div class="lvgrid" id="lvRow2"></div></div>'+
