@@ -3199,8 +3199,10 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   for(let i=0;i<16;i++){if(i>=p.n)continue;(i<8?r1:r2).appendChild(slot(i));}
   $l('#lvP2').style.display=p.n>8?'':'none';
   const empty=!p.slots.slice(0,p.n).some(Boolean);
-  $l('#lvNote').innerHTML=empty&&!comp?'La pagina LIVE è vuota. Premi <b>✎ COMPONI</b>: a destra compaiono i controlli di Synth, Pad, Poli 8 e Basso. Trascinali sui posti.':
-   'Ogni posto ha il colore dello strumento da cui viene. Con <b>MIDI › LEARN</b> tocchi un posto e giri un controllo: resta collegato e funziona <b>anche quando guardi un altro strumento</b>.';
+  let mpkOk=false;try{const m=JSON.parse(localStorage.getItem('v3mpk')||'null');mpkOk=!!(m&&m.knobs&&m.knobs.some(Boolean));}catch(_){}
+  const avviso=mpkOk?'':'<b>MPK non ancora mappata:</b> premi <b>?</b> e poi <b>MAPPA TUTTA LA MPK</b>, altrimenti le manopole non arrivano ai posti. ';
+  $l('#lvNote').innerHTML=avviso+(empty&&!comp?'La pagina LIVE è vuota. Premi <b>✎ COMPONI</b>: a destra compaiono i controlli di Synth, Pad, Poli 8 e Basso. Trascinali sui posti.':
+   'Ogni posto ha il colore dello strumento da cui viene. Con <b>MIDI › LEARN</b> tocchi un posto e giri un controllo: resta collegato e funziona <b>anche quando guardi un altro strumento</b>.');
   drawer();ccBadges();lcd();
  }
  function slot(i){
@@ -3581,7 +3583,8 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  function riga(src,d){const ty=d[0]&0xf0,ch=(d[0]&15)+1,a=d[1],b=d[2],p=prof(src);
    const porta=(src&&src.name)||'?';
    if(ty===0xB0)return {t:ts(),porta,p,msg:'CC '+a+' = '+b+' (canale '+ch+')',esito:dove(p,ch,a)};
-   if(ty===0x90&&b>0)return {t:ts(),porta,p,msg:'NOTA '+a+' vel '+b+' (canale '+ch+')',esito:'pad/tasto: vedi schermata'};
+   if(ty===0x90&&b>0){const j=(typeof PD!=='undefined'&&PD.padMidi)?PD.padMidi.findIndex(x=>x&&x.ch===ch&&x.note===a):-1;
+     return {t:ts(),porta,p,msg:'NOTA '+a+' vel '+b+' (canale '+ch+')',esito:j>=0?'DRUMPAD '+(j+1)+' (pad imparato su questa nota: suona da ogni schermata)':'nessun pad del drumpad su questa nota'};}
    if(ty===0x80||ty===0x90)return {t:ts(),porta,p,msg:'NOTA OFF '+a+' (canale '+ch+')',esito:''};
    if(ty===0xE0)return {t:ts(),porta,p,msg:'PITCH BEND (canale '+ch+')',esito:''};
    if(ty===0xC0)return {t:ts(),porta,p,msg:'PROGRAM CHANGE '+a+' (canale '+ch+')',esito:''};
