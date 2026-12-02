@@ -581,6 +581,9 @@ body.liveOn #liveScreen{display:flex}
 .lvnote{font:400 12px/1.5 'Oswald',sans-serif;color:#bfb2a0;margin:0}.lvnote b{color:#f28a3c;font-weight:500}
 .lvdrawer{display:none;width:330px;flex:none;background:#1b1714;border:1px solid #3a322c;border-radius:8px;padding:12px;flex-direction:column;gap:10px;overflow:auto}
 #liveScreen.comp .lvdrawer{display:flex}
+.lvc{display:none}#liveScreen.comp .lvc{display:inline-flex}.lvc.warn{border-color:#e2462f;color:#ff7a5a}
+.lvren{height:34px;width:150px;background:#0e0d0c;color:#ffb35a;border:1px solid #f28a3c;border-radius:5px;padding:0 8px;font:500 13px 'Oswald',sans-serif;letter-spacing:2px}
+#lvtop .mfad{flex:none}
 .lvtabs{display:flex}.lvtabs button{flex:1}
 .lvgrp{font:600 10px 'Oswald',sans-serif;letter-spacing:3px;color:#a8998a;border-bottom:1px solid #3a322c;padding-bottom:4px;margin-top:6px;text-transform:uppercase}
 .lvchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -2904,6 +2907,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   'manopole = fila live dello strumento assegnato':'knobs = live row of the assigned instrument','pad = drumpad, da qualunque schermata':'pads = drum pad, from any screen','— = libero, assegnabile con LEARN':'— = free, assignable with LEARN',
   '▲ ▼ accanto al display: programma precedente / successivo':'▲ ▼ next to the display: previous / next program','MPK trovata: premi ? per mappare manopole e pad':'MPK found: press ? to map knobs and pads',
   // V2.6.0 · LIVE e mappatura
+  'RINOMINA':'RENAME','ELIMINA':'DELETE','SICURO? ELIMINA':'SURE? DELETE',
   'PANNELLO':'PANEL',
   'POSTI':'SLOTS',
   'MAPPA LA MPK SU 1–8':'MAP MPK TO 1–8',
@@ -2985,6 +2989,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  const NOTE={DO:'C',RE:'D',MI:'E',FA:'F',SOL:'G',LA:'A',SI:'B'};
  const nt=s=>s.replace(/^(DO|RE|MI|FA|SOL|LA|SI)(#?)(-?\d)$/,(m,a,b,c)=>NOTE[a]+b+c);
  const RX=[
+  [/^Pannello (.+) eliminato$/,'Panel $1 deleted'],
   [/^PANNELLO DEL CONCERTO/,'CONCERT PANEL'],[/^Collegamenti MIDI azzerati: LIVE$/,'MIDI mappings cleared: LIVE'],[/^(.+) → (.+) ✓$/,'$1 → $2 ✓'],[/^Gira la manopola (.+) sulla tastiera$/,'Turn knob $1 on the keyboard'],[/^Muovi (il fader|la manopola) (\d+) di (.+)$/,'Move control $2 of $3'],[/^Trovata (.+): premi \? › TASTIERA 3 per usarla$/,'Found $1: press ? › KEYBOARD 3 to use it'],[/^(\d+) \/ (\d+) CONTROLLI$/,'$1 / $2 CONTROLS'],
   [/^Collegamenti MIDI azzerati: (.+)$/,'MIDI mappings cleared: $1'],[/^LEARN (.+): tocca una manopola, poi muovi un controllo della tastiera$/,'LEARN $1: tap a knob, then move a keyboard control'],
   [/^SINTETIZZATORE MONOFONICO · 3 VCO/,'MONOPHONIC SYNTHESIZER · 3 VCO'],[/^POLIFONICO · 8 VOCI/,'POLYPHONIC · 8 VOICES'],[/^SYNTH BASSO · MONO/,'BASS SYNTH · MONO'],
@@ -3101,7 +3106,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   '<button class="btn midib" id="midiL"><i></i><span>MIDI</span></button><button class="btn mreset" id="lvReset">RESET MIDI</button>'+
   '<div class="seg lvnavseg"><button data-s="0">SYNTH</button><button data-s="1">PAD</button><button data-s="2">POLI 8</button><button data-s="3">BASSO</button><button class="on">LIVE</button></div></div>'+
   '<div class="lvsub"><span class="lab">PANNELLO</span><div class="seg" id="lvPanels"></div><span class="lab">POSTI</span><div class="seg" id="lvN"><button data-n="8">8</button><button data-n="12">12</button><button data-n="16">16</button></div>'+
-  '<span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvMpk">MAPPA LA MPK SU 1–8</button><button class="btn" id="lvComp">✎ COMPONI</button></div>'+
+  '<button class="btn lvc" id="lvRen">RINOMINA</button><button class="btn lvc" id="lvDel">ELIMINA</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvMpk">MAPPA LA MPK SU 1–8</button><button class="btn" id="lvComp">✎ COMPONI</button></div>'+
   '<div class="lvbody"><div class="lvmain">'+
    '<div class="lvpanel"><div class="lvrt"><b>MANOPOLE 1–8</b><span>= le 8 manopole della MPK Mini, nell\'ordine</span></div><div class="lvgrid" id="lvRow1"></div></div>'+
    '<div class="lvpanel" id="lvP2"><div class="lvrt"><b>FILA 9–16</b><span>slider o manopole · per una seconda tastiera o per il mouse</span></div><div class="lvgrid" id="lvRow2"></div></div>'+
@@ -3111,6 +3116,16 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   '</div></div><div class="cheek"></div>';
  document.body.appendChild(el);
  const $l=s=>el.querySelector(s);
+ // REC e MASTER anche sulla pagina LIVE: sono gli stessi di tutti gli strumenti
+ {const r0=$('.recb'),top=el.querySelector('#lvtop');
+  if(r0){const r=document.createElement('button');r.className='btn recb';r.textContent=r0.textContent;r.setAttribute('aria-label',r0.getAttribute('aria-label')||'REC');r.onclick=()=>r0.click();top.appendChild(r);}
+  const m0=$('.mfad');if(m0){const f=m0.cloneNode(true);f.classList.remove('act','armed');top.appendChild(f);
+   const tr=f.querySelector('.mtrack'),at=e=>{const q=tr.getBoundingClientRect();setMV((e.clientX-q.left)/q.width*1.2);};let lt=0;
+   f.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();if(learnMode){armKnob('mix:Master:0');document.querySelectorAll('.mfad').forEach(x=>x.classList.add('armed'));return;}f.setPointerCapture(e.pointerId);f.classList.add('act');const t=performance.now();if(t-lt<300){setMV(1);lt=0;return;}lt=t;at(e);});
+   f.addEventListener('pointermove',e=>{if(f.hasPointerCapture(e.pointerId)){e.stopPropagation();at(e);}});
+   const end=()=>f.classList.remove('act');f.addEventListener('pointerup',end);f.addEventListener('pointercancel',end);
+   f.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){setMV(MV+.05);e.preventDefault();}else if(e.key==='ArrowLeft'||e.key==='ArrowDown'){setMV(MV-.05);e.preventDefault();}});
+   mfadR();}}
  let open=false,comp=false,tab=0,pick=null;
  const SL={};// posti montati: i -> {id,type,render}
 
@@ -3196,6 +3211,16 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  $l('#lvN').onclick=e=>{const b=e.target.closest('button');if(!b)return;PN().n=+b.dataset.n;save();build();};
  $l('#lvPanels').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.i==='+'){L.panels.push(blank(L.panels.length+1));L.cur=L.panels.length-1;comp=true;}else L.cur=+b.dataset.i;save();build();};
+ // RINOMINA: il nome diventa una casella di testo; INVIO conferma
+ function rename(){const b=$l('#lvPanels button.on');if(!b)return;const inp=document.createElement('input');inp.className='lvren';inp.maxLength=16;inp.value=PN().name;b.replaceWith(inp);inp.focus();inp.select();
+  const ok=()=>{const v=inp.value.trim().toUpperCase();if(v)PN().name=v;save();build();};inp.onkeydown=e=>{if(e.key==='Enter')ok();if(e.key==='Escape')build();e.stopPropagation();};inp.onblur=ok;}
+ $l('#lvRen').onclick=rename;
+ $l('#lvPanels').addEventListener('dblclick',e=>{const b=e.target.closest('button.on');if(b)rename();});
+ // ELIMINA: secondo clic per conferma
+ let delT=null;$l('#lvDel').onclick=()=>{const b=$l('#lvDel');
+  if(!delT){b.textContent='SICURO? ELIMINA';b.classList.add('warn');delT=setTimeout(()=>{delT=null;b.textContent='ELIMINA';b.classList.remove('warn');},3000);return;}
+  clearTimeout(delT);delT=null;b.textContent='ELIMINA';b.classList.remove('warn');const nm=PN().name;
+  if(L.panels.length===1){L.panels=[blank(1)];L.cur=0;}else{L.panels.splice(L.cur,1);L.cur=Math.max(0,L.cur-1);}save();build();toast('Pannello '+nm+' eliminato',2200);};
  // MAPPA LA MPK SU 1–8: le manopole della MPK vanno sui posti 1–8, da qualunque schermata
  $l('#lvMpk').onclick=()=>{let m=null;try{m=JSON.parse(localStorage.getItem('v3mpk')||'null');}catch(_){}
   if(!m||!m.knobs||!m.knobs.some(Boolean)){toast('Prima fai conoscere la MPK a Volante: tasto ? › MAPPA TUTTA LA MPK',4200);if(window.vKbd&&vKbd.open)vKbd.open();return;}
