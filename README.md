@@ -68,8 +68,9 @@ L'app non è firmata con un certificato Apple: al primo avvio fai clic destro su
 
 1. Collega le tastiere MIDI e apri Volante 3, poi premi **ACCENDI**.
 2. In **SUONA DA** scegli quale strumento suona ogni tastiera.
-3. Il tasto **?** mostra la mappa delle tastiere: clicca una manopola o un pad per rimapparlo.
-4. Dalla tastiera del computer: **Z** e **X** cambiano ottava.
+3. Il tasto **?** mostra la mappa delle tastiere: clicca una manopola o un pad e scegli cosa deve fare. C'è posto anche per una terza tastiera qualsiasi.
+4. Il tasto **LIVE** apre il pannello del concerto: ci trascini i controlli che ti servono dai quattro strumenti (fino a 16) e li colleghi alle manopole della tastiera.
+5. Dalla tastiera del computer: **Z** e **X** cambiano ottava.
 
 ## Dove finiscono i dati
 

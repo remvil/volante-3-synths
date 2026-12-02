@@ -1,5 +1,14 @@
 # Novità di Volante 3
 
+## V2.6.0 — 02/12/2026
+- **Pagina LIVE**: tasto LIVE accanto a SYNTH · PAD · POLI 8 · BASSO. Parte vuota; con ✎ COMPONI trascini (o tocchi e posizioni) i controlli dei quattro strumenti su 8, 12 o 16 posti. Ogni posto può essere manopola o slider, ha il colore dello strumento da cui viene e si toglie con ✕. Più pannelli salvati (CONCERTO 1, 2, …).
+- I posti LIVE si collegano col MIDI LEARN e funzionano da qualunque schermata. MAPPA LA MPK SU 1–8 collega in un colpo le manopole della MPK ai posti 1–8. RESET MIDI sulla pagina LIVE azzera solo i suoi collegamenti.
+- Mentre sei sulla pagina LIVE la tastiera continua a suonare l'ultimo strumento aperto (lo vedi nel display: TASTI → …).
+- **Mappatura libera** nella schermata ?: clic su una manopola della MPK o della SL → scegli qualsiasi comando di Volante (strumento per strumento, posti LIVE, master, programma ◀ ▶) → resta collegato. FILA LIVE (NORMALE) la riporta com'era. Clic su un pad della MPK → scegli quale pad del drumpad suona.
+- **Tastiera 3**: nuova scheda nella schermata ? per una tastiera qualsiasi. Nome, porta MIDI, modello; clic su una manopola, un fader o un pad del disegno, scegli il comando e muovi il controllo. MAPPA TUTTA li chiede uno dopo l'altro. Compare in SUONA DA col suo nome.
+- **Menu delle tastiere comuni** (MiniLab 3, KeyLab Essential 49, Launchkey Mini MK3 e 49 MK3, Oxygen Pro 49, Keystation 49 MK3, microKEY Air 37, nanoKONTROL2, Impact LX25+): prepara il disegno con tasti, manopole, fader e pad giusti e viene riconosciuto dal nome della porta USB. I numeri dei controlli si prendono col learn.
+- I collegamenti della mappatura libera valgono per quella tastiera soltanto: lo stesso CC su due tastiere diverse non si scontra.
+
 ## V2.5.0 — 02/12/2026
 - MIDI Learn su tutti e quattro gli strumenti (Synth, Pad, Poli 8, Basso), separato per strumento: tocca MIDI per entrare in LEARN, tocca una manopola, muovi un controllo della tastiera. Il messaggio dice in quale strumento stai collegando.
 - In LEARN la MPK Mini non viene più dirottata sulla fila live: qualsiasi sua manopola si collega a qualsiasi parametro. Anche i pad della MPK si collegano ai pad del drumpad.

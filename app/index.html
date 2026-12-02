@@ -588,6 +588,22 @@ body.liveOn #liveScreen{display:flex}
 .lvchip.used{opacity:.4}.lvchip.sel{background:#e0782e;color:#1c120a;border-color:#f6ad6d}
 .lvnav{color:#ffb35a !important}
 @media (max-width:1000px){.lvgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.lvdrawer{width:260px}}
+/* ===== V2.6.0 · mappatura libera e tastiera 3 ===== */
+.cmdpick{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;background:#000a}
+.cmdpick.show{display:flex}
+.cpbox{width:min(760px,94vw);max-height:84vh;display:flex;flex-direction:column;gap:10px;background:#1b1714;border:1px solid #f28a3c;border-radius:10px;padding:16px;font-family:'Oswald',sans-serif;color:#efe8d8;box-shadow:0 20px 60px #000}
+.cph{display:flex;align-items:baseline;gap:12px}.cph b{font-size:16px;letter-spacing:3px;color:#f28a3c}.cph span{flex:1;font-size:12px;color:#a8998a}
+.cptabs{display:flex}.cptabs:empty{display:none}.cptabs button{flex:1}
+.cpbody{overflow:auto;min-height:120px}
+.cpf{display:flex;gap:8px;flex-wrap:wrap}.cpf:empty{display:none}
+.km-k.own span,.km-p.own span{color:#ffd23a}
+.kmknobs.sl .km-k{cursor:pointer}
+.k3f{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.k3f label{display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:2px;color:#a8998a}
+.k3f input,.k3f select{height:32px;min-width:200px;background:#0e0d0c;color:#efe8d8;border:1px solid #4a3f36;border-radius:5px;padding:0 8px;font:500 13px 'IBM Plex Mono',monospace}
+.k3info{flex:1;font-size:12px;color:#d9ccb8;padding-bottom:8px}
+.km-k.fad::before{width:14px;height:40px;border-radius:7px}
+.kb3{border-color:#f28a3c66}
 /* ===== V2.4.0 · più tastiere ===== */
 .kbdrow{display:flex;align-items:center;gap:6px;flex:none}
 .desk #dock .tr .msv{flex-wrap:nowrap}.desk #dock .tr #mName{width:120px}.desk #dock .tr .kbdrow .lab{display:none}
@@ -2713,9 +2729,9 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
 <script>
 // ===== V2.4.0 · più tastiere: ogni tastiera suona lo strumento a cui la assegni; mappa guidata della MPK Mini =====
 (function(){
- const PROFS=['SL','MPK','VOX'];
+ const PROFS=['SL','MPK','VOX','ALTRA'];
  // riconosce la tastiera dal nome della porta USB
- const prof=src=>{const n=(src&&src.name)||'';if(/mpk/i.test(n))return'MPK';if(/continental|\bvox\b|korg/i.test(n))return'VOX';if(/sl\s*mk|novation|usb midi interface/i.test(n))return'SL';return'ALTRA';};
+ const prof=src=>{const n=(src&&src.name)||'';if(n&&window.vKb3Port&&n===vKb3Port())return'ALTRA';if(/mpk/i.test(n))return'MPK';if(/continental|\bvox\b|korg/i.test(n))return'VOX';if(/sl\s*mk|novation|usb midi interface/i.test(n))return'SL';return'ALTRA';};
  const INSTR=[0,2,3];// mono, Poli 8, basso
  let RT={0:'TUTTE',2:'TUTTE',3:'TUTTE'},MPK=null;
  try{Object.assign(RT,JSON.parse(localStorage.getItem('v3route')||'{}'));MPK=JSON.parse(localStorage.getItem('v3mpk')||'null');}catch(_){}
@@ -2752,7 +2768,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  const rows=[];
  function makeRow(s,host,before){
   const r=document.createElement('div');r.className='kbdrow';r.dataset.s=s;r.setAttribute('role','group');r.setAttribute('aria-label','Suona da');
-  r.innerHTML='<span class="lab">SUONA DA</span><div class="seg">'+['TUTTE',...PROFS].map(p=>'<button data-p="'+p+'">'+p+'</button>').join('')+'</div><button class="btn sm kbhelp" aria-label="Mappa delle tastiere">?</button>';
+  r.innerHTML='<span class="lab">SUONA DA</span><div class="seg">'+['TUTTE',...PROFS].map(p=>'<button data-p="'+p+'">'+(p==='ALTRA'?((window.vKb3Name&&vKb3Name())||'ALTRA'):p)+'</button>').join('')+'</div><button class="btn sm kbhelp" aria-label="Mappa delle tastiere">?</button>';
   r.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.p;
    if(p!=='TUTTE')INSTR.forEach(o=>{if(RT[o]===p)RT[o]='TUTTE';});RT[s]=p;saveRT();rowsR();
    if(p!=='TUTTE'){if(!midiAcc)midiInit(true).then(rowsR);toast(p+' suona '+({0:'il synth mono',2:'il Poli 8',3:'il basso'})[s]+(connected().has(p)?'':' (non collegata ora)'),2600);}};
@@ -2795,8 +2811,8 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
    S.querySelector('.kmc').textContent=c.has(p)?'● collegata':'○ non collegata';S.querySelector('.kmc').classList.toggle('on',c.has(p));
    S.querySelector('.kma').innerHTML='SUONA → <b>'+(t!=null?NAMES[t]:(s!=null?NAMES[s]+' (visibile)':'strumento visibile'))+'</b>';
    const L=s!=null?liveLabels(s):R8x(()=>'—');
-   S.querySelectorAll('.km-k').forEach((b,i)=>{const unm=p==='MPK'&&!(MPK&&MPK.knobs[i]);b.querySelector('span').textContent=unm?'non mappata':L[i];b.classList.toggle('unm',unm);});
-   S.querySelectorAll('.km-p').forEach((b,i)=>{const unm=p==='MPK'&&!(MPK&&MPK.pads[i]);b.querySelector('span').textContent=unm?'non mappato':(pads[i].name||'VUOTO');b.classList.toggle('unm',unm);});
+   S.querySelectorAll('.km-k').forEach((b,i)=>{const unm=p==='MPK'&&!(MPK&&MPK.knobs[i]),own=window.vKmLab&&vKmLab(p,'k',i);b.querySelector('span').textContent=own||(unm?'non mappata':L[i]);b.classList.toggle('unm',unm&&!own);b.classList.toggle('own',!!own);});
+   S.querySelectorAll('.km-p').forEach((b,i)=>{const unm=p==='MPK'&&!(MPK&&MPK.pads[i]),own=window.vKmLab&&vKmLab(p,'p',i);b.querySelector('span').textContent=own||(unm?'non mappato':(pads[i].name||'VUOTO'));b.classList.toggle('unm',unm&&!own);b.classList.toggle('own',!!own);});
   });
   ov.querySelectorAll('.km-k.mpk,.km-p.mpk').forEach(b=>{const k=b.classList.contains('km-k'),i=+b.dataset.i;b.classList.toggle('learn',!!wiz&&(k?wiz.step===i&&wiz.step<8:wiz.step===8+i));});
   $('#kmMsg').textContent=wiz?(wiz.step<8?'Gira la manopola '+(wiz.step+1)+' della MPK':'Batti il pad '+(wiz.step-7)+' della MPK'):'cosa fanno adesso manopole, pad e tasti · clicca una manopola o un pad della MPK per rimapparlo';
@@ -2809,7 +2825,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  // mappa tutta la MPK, passo per passo, illuminando sul disegno il controllo da toccare
  function wizStart(){if(!needMPK())return;wiz={step:0,knobs:[],pads:[]};mapR();}
  // rimappa un solo controllo (clic sul disegno)
- ov.addEventListener('click',e=>{const b=e.target.closest('.km-k.mpk,.km-p.mpk');if(!b||!needMPK())return;const i=+b.dataset.i,k=b.classList.contains('km-k');
+ ov.addEventListener('click',e=>{if(window.vKmClick&&vKmClick(e))return;const b=e.target.closest('.km-k.mpk,.km-p.mpk');if(!b||!needMPK())return;const i=+b.dataset.i,k=b.classList.contains('km-k');
   wiz={one:true,step:k?i:8+i};mapR();});
  function wizMsg(ty,ch,a,b){
   const s=wiz.step,cur=MPK||{knobs:[],pads:[]};
@@ -2828,7 +2844,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  $('#kmAll').onclick=()=>{if(wiz&&!wiz.one){wiz.step=16;wizEnd();}else wizStart();};
  $('#kmClose').onclick=mapClose;
  addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('show'))mapClose();});
- window.vKbd={prof,route:()=>RT,mpk:()=>MPK,open:mapOpen};
+ window.vKbd={prof,route:()=>RT,mpk:()=>MPK,open:mapOpen,refresh:()=>{rowsR();if(ov.classList.contains('show'))mapR();},relearn:(k,i)=>{if(!needMPK())return;wiz={one:true,step:k?i:8+i};mapR();},rows:()=>rows};
 })();
 
 </script>
@@ -2887,6 +2903,63 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   'non mappata':'not mapped','non mappato':'not mapped','● collegata':'● connected','○ non collegata':'○ not connected','pitch / mod':'pitch / mod',
   'manopole = fila live dello strumento assegnato':'knobs = live row of the assigned instrument','pad = drumpad, da qualunque schermata':'pads = drum pad, from any screen','— = libero, assegnabile con LEARN':'— = free, assignable with LEARN',
   '▲ ▼ accanto al display: programma precedente / successivo':'▲ ▼ next to the display: previous / next program','MPK trovata: premi ? per mappare manopole e pad':'MPK found: press ? to map knobs and pads',
+  // V2.6.0 · LIVE e mappatura
+  'PANNELLO':'PANEL',
+  'POSTI':'SLOTS',
+  'MAPPA LA MPK SU 1–8':'MAP MPK TO 1–8',
+  '✎ COMPONI':'✎ BUILD',
+  'MANOPOLE 1–8':'KNOBS 1–8',
+  'FILA 9–16':'ROW 9–16',
+  "= le 8 manopole della MPK Mini, nell'ordine":'= the 8 MPK Mini knobs, in order',
+  'slider o manopole · per una seconda tastiera o per il mouse':'sliders or knobs · for a second keyboard or the mouse',
+  'CONTROLLI DEGLI STRUMENTI':'INSTRUMENT CONTROLS',
+  'MANOPOLA':'KNOB',
+  'vuoto':'empty',
+  'trascina qui':'drop here',
+  'ANNULLA':'CANCEL',
+  'FILA LIVE (NORMALE)':'LIVE ROW (DEFAULT)',
+  '↺ RIFAI IL LEARN DELLA MANOPOLA':'↺ RE-LEARN THIS KNOB',
+  '↺ RIFAI IL LEARN DEL PAD':'↺ RE-LEARN THIS PAD',
+  'TOGLI':'REMOVE',
+  'MAPPA TUTTA':'MAP ALL',
+  'AZZERA':'CLEAR',
+  'NOME':'NAME',
+  'PORTA MIDI':'MIDI PORT',
+  'MODELLO':'MODEL',
+  '— scegli —':'— choose —',
+  'cosa deve fare? vale da qualunque schermata':'what should it do? works from any screen',
+  'quale pad del drumpad deve suonare?':'which drum pad should it play?',
+  'Tastiera generica':'Generic keyboard',
+  'Posti della pagina LIVE':'LIVE page slots',
+  'Pad del drumpad':'Drum pads',
+  'Generale':'General',
+  'Pad selezionato':'Selected pad',
+  'Controlli':'Controls',
+  'Oscillatori':'Oscillators',
+  'Filtro':'Filter',
+  'Inviluppo filtro':'Filter envelope',
+  'Inviluppo volume':'Amp envelope',
+  'Esecuzione':'Performance',
+  'Eco a nastro':'Tape echo',
+  'Filtro FX':'FX filter',
+  'Eco FX':'FX echo',
+  'Riverbero FX':'FX reverb',
+  'Oscillatore A':'Oscillator A',
+  'Oscillatore B':'Oscillator B',
+  'Amplificatore':'Amplifier',
+  'Voce':'Voice',
+  '○ nessuna porta scelta':'○ no port chosen',
+  'Tastiera del palco':'Stage keyboard',
+  'Manopole 1–8 della MPK collegate ai posti 1–8 della pagina LIVE':'MPK knobs 1–8 linked to LIVE slots 1–8',
+  'Ora tocca il posto dove metterlo':'Now tap the slot to put it in',
+  'Prima fai conoscere la MPK a Volante: tasto ? › MAPPA TUTTA LA MPK':'First teach Volante the MPK: ? button › MAP THE WHOLE MPK',
+  'Scegli prima la porta MIDI della tastiera':'Choose the keyboard MIDI port first',
+  'Nessun controllo ricevuto: riprova':'No control received: try again',
+  'Annullato':'Cancelled',
+  'Mappa completa ✓':'Map complete ✓',
+  'Batti il pad sulla tastiera':'Hit the pad on the keyboard',
+  'Questo controllo è fisso: muovine un altro':'This control is fixed: move another one',
+  'LEARN LIVE: tocca un posto, poi muovi un controllo della tastiera. Vale da qualunque schermata':'LEARN LIVE: tap a slot, then move a keyboard control. Works from any screen',
   // messaggi
   'RESET MIDI':'RESET MIDI',
   'Backup importato: ricarico Volante…':'Backup imported: reloading Volante…','Collegamenti MIDI azzerati':'MIDI mappings cleared','Collegamento rimosso':'Mapping removed',
@@ -2912,6 +2985,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  const NOTE={DO:'C',RE:'D',MI:'E',FA:'F',SOL:'G',LA:'A',SI:'B'};
  const nt=s=>s.replace(/^(DO|RE|MI|FA|SOL|LA|SI)(#?)(-?\d)$/,(m,a,b,c)=>NOTE[a]+b+c);
  const RX=[
+  [/^PANNELLO DEL CONCERTO/,'CONCERT PANEL'],[/^Collegamenti MIDI azzerati: LIVE$/,'MIDI mappings cleared: LIVE'],[/^(.+) → (.+) ✓$/,'$1 → $2 ✓'],[/^Gira la manopola (.+) sulla tastiera$/,'Turn knob $1 on the keyboard'],[/^Muovi (il fader|la manopola) (\d+) di (.+)$/,'Move control $2 of $3'],[/^Trovata (.+): premi \? › TASTIERA 3 per usarla$/,'Found $1: press ? › KEYBOARD 3 to use it'],[/^(\d+) \/ (\d+) CONTROLLI$/,'$1 / $2 CONTROLS'],
   [/^Collegamenti MIDI azzerati: (.+)$/,'MIDI mappings cleared: $1'],[/^LEARN (.+): tocca una manopola, poi muovi un controllo della tastiera$/,'LEARN $1: tap a knob, then move a keyboard control'],
   [/^SINTETIZZATORE MONOFONICO · 3 VCO/,'MONOPHONIC SYNTHESIZER · 3 VCO'],[/^POLIFONICO · 8 VOCI/,'POLYPHONIC · 8 VOICES'],[/^SYNTH BASSO · MONO/,'BASS SYNTH · MONO'],
   [/^Backup (salvato|scaricato): /,'Backup saved: '],[/^Ora premi il pulsante della tastiera per programma (.)$/,'Now press the keyboard button for program $1'],
@@ -2958,7 +3032,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
 // ===== V2.5.0 · MIDI Learn su tutti gli strumenti, separato per strumento =====
 (function(){
  const NOMI={0:'SYNTH',1:'PAD',2:'POLI 8',3:'BASSO'};
- const prof=src=>{const n=(src&&src.name)||'';if(/mpk/i.test(n))return'MPK';if(/continental|\bvox\b|korg/i.test(n))return'VOX';if(/sl\s*mk|novation|usb midi interface/i.test(n))return'SL';return'';};
+ const prof=src=>{const n=(src&&src.name)||'';if(n&&window.vKb3Port&&n===vKb3Port())return'ALTRA';if(/mpk/i.test(n))return'MPK';if(/continental|\bvox\b|korg/i.test(n))return'VOX';if(/sl\s*mk|novation|usb midi interface/i.test(n))return'SL';return'';};
  const route=()=>{try{return JSON.parse(localStorage.getItem('v3route')||'{}');}catch(_){return {};}};
  const targetOf=p=>{if(!p)return null;const r=route();for(const s of [0,2,3])if(r[s]===p)return s;return null;};
  // collegamento imparato: prima lo strumento suonato da quella tastiera, poi quello visibile, poi gli altri
@@ -2971,9 +3045,9 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   if(learnMode&&learnArm&&ty===0xB0){midiAct();midiCC(ch,a,b);return;}
   if(padLearn&&prof(src)==='MPK'&&(ty===0x90||ty===0x80)){midiAct();if(ty===0x90&&b>0)midiNoteOn(ch,a,b);return;}
   // pad della MPK collegati col learn ai pad del drumpad: suonano da qualunque schermata
-  if(prof(src)==='MPK'&&(ty===0x90||ty===0x80)){const pi=padForNote(ch,a);if(pi>=0&&PD.padMidi[pi]){midiAct();if(ty===0x90&&b>0){initAudio();psel=pi;padTrig(pi,.25+.75*b/127);if(screen===1)renderPad();}else padRelease(pi);return;}}
+  if((prof(src)==='MPK'||prof(src)==='ALTRA')&&(ty===0x90||ty===0x80)){const pi=padForNote(ch,a);if(pi>=0&&PD.padMidi[pi]){midiAct();if(ty===0x90&&b>0){initAudio();psel=pi;padTrig(pi,.25+.75*b/127);if(screen===1)renderPad();}else padRelease(pi);return;}}
   // un collegamento imparato vince sempre sulla mappa di partenza
-  if(ty===0xB0&&!learnMode){const t=targetOf(prof(src)),s=t==null?screen:t,id=learned(s,ch,a);
+  if(ty===0xB0&&!learnMode){const pf=prof(src),t=targetOf(pf),s=t==null?screen:t,id=(pf&&MMAP['K'+pf+'|'+ch+':'+a])||learned(s,ch,a);
    if(id&&(KREG[id]||id.startsWith('act:'))){midiAct();if(id.startsWith('act:')){if(b>0){const s0=screen;screen=s;try{doAct(id);}finally{screen=s0;}}}else knobCC(id,b);return;}}
   return prev(ev);
  };
@@ -3125,7 +3199,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  // MAPPA LA MPK SU 1–8: le manopole della MPK vanno sui posti 1–8, da qualunque schermata
  $l('#lvMpk').onclick=()=>{let m=null;try{m=JSON.parse(localStorage.getItem('v3mpk')||'null');}catch(_){}
   if(!m||!m.knobs||!m.knobs.some(Boolean)){toast('Prima fai conoscere la MPK a Volante: tasto ? › MAPPA TUTTA LA MPK',4200);if(window.vKbd&&vKbd.open)vKbd.open();return;}
-  m.knobs.forEach((k,i)=>{if(!k||i>7)return;const key=k.ch+':'+k.cc;Object.keys(MMAP).forEach(x=>{if(x.endsWith('|'+key)&&x.startsWith('G|'))delete MMAP[x];});Object.keys(MMAP).forEach(x=>{if(MMAP[x]==='live:'+i)delete MMAP[x];});MMAP['G|'+key]='live:'+i;});
+  m.knobs.forEach((k,i)=>{if(!k||i>7)return;const key=k.ch+':'+k.cc;Object.keys(MMAP).forEach(x=>{if(MMAP[x]==='live:'+i&&x.startsWith('KMPK|'))delete MMAP[x];});MMAP['KMPK|'+key]='live:'+i;});
   saveM();ccBadges();toast('Manopole 1–8 della MPK collegate ai posti 1–8 della pagina LIVE');};
  $l('#lvReset').onclick=()=>{Object.keys(MMAP).forEach(k=>{if(String(MMAP[k]).startsWith('live:'))delete MMAP[k];});saveM();ccBadges();toast('Collegamenti MIDI azzerati: LIVE');};
 
@@ -3133,10 +3207,159 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  const oldId=idScreen;idScreen=id=>String(id||'').startsWith('live:')?'G':oldId(id);
  // un posto LIVE preso col learn sostituisce il collegamento precedente di quel posto
  const prevCC=midiCC;midiCC=function(ch,cc,v){if(learnMode&&learnArm&&String(learnArm).startsWith('live:')&&!(ch===1&&cc>=51&&cc<=58)&&!(cc>=76&&cc<=79)&&cc!==48&&cc!==1){const a=learnArm;Object.keys(MMAP).forEach(k=>{if(MMAP[k]===a)delete MMAP[k];});Object.keys(MMAP).forEach(k=>{if(k.endsWith('|'+ch+':'+cc))delete MMAP[k];});}
-  else if(learnMode&&learnArm&&learnArm!=='mix:Master:0'&&String(MMAP['G|'+ch+':'+cc]||'').startsWith('live:'))delete MMAP['G|'+ch+':'+cc];
+  else if(learnMode&&learnArm&&learnArm!=='mix:Master:0'){if(String(MMAP['G|'+ch+':'+cc]||'').startsWith('live:'))delete MMAP['G|'+ch+':'+cc];Object.keys(MMAP).forEach(k=>{if(k[0]==='K'&&k.endsWith('|'+ch+':'+cc))delete MMAP[k];});}
   return prevCC(ch,cc,v);};
  // aggiorna i valori mentre la pagina è aperta
  setInterval(()=>{if(!open)return;Object.values(SL).forEach(r=>r.render());lcd();},250);
+})();
+</script>
+<script>
+// ===== V2.6.0 · mappatura libera, terza tastiera, menu delle tastiere comuni =====
+(function(){
+ const STR=['SYNTH','PAD','POLI 8','BASSO'];
+ // ---------- tastiere comuni: solo la forma (tasti, manopole, fader, pad). I numeri dei controlli si prendono col learn ----------
+ const MODELS=[
+  {id:'gen',name:'Tastiera generica',keys:49,k:8,f:0,p:8,re:null},
+  {id:'minilab3',name:'Arturia MiniLab 3',keys:25,k:8,f:4,p:8,re:/minilab/i},
+  {id:'keylabe49',name:'Arturia KeyLab Essential 49',keys:49,k:9,f:9,p:8,re:/keylab/i},
+  {id:'lkmini3',name:'Novation Launchkey Mini MK3',keys:25,k:8,f:0,p:8,re:/launchkey\s*mini/i},
+  {id:'lk49',name:'Novation Launchkey 49 MK3',keys:49,k:8,f:9,p:8,re:/launchkey(?!\s*mini)/i},
+  {id:'oxy49',name:'M-Audio Oxygen Pro 49',keys:49,k:8,f:9,p:8,re:/oxygen/i},
+  {id:'ks49',name:'M-Audio Keystation 49 MK3',keys:49,k:0,f:1,p:0,re:/keystation/i},
+  {id:'mkair37',name:'Korg microKEY Air 37',keys:37,k:0,f:0,p:0,re:/microkey/i},
+  {id:'nano2',name:'Korg nanoKONTROL2',keys:0,k:8,f:8,p:0,re:/nanokontrol/i},
+  {id:'lx25',name:'Nektar Impact LX25+',keys:25,k:8,f:1,p:8,re:/impact/i}];
+ let K3=null;try{K3=JSON.parse(localStorage.getItem('v3kb3')||'null');}catch(_){}
+ const saveK3=()=>{try{localStorage.setItem('v3kb3',JSON.stringify(K3));}catch(_){}};
+ const model=()=>MODELS.find(m=>m.id===(K3&&K3.model))||MODELS[0];
+ window.vKb3Port=()=>K3&&K3.port||'';
+ window.vKb3Name=()=>K3&&K3.name?K3.name.toUpperCase().slice(0,10):'';
+
+ // ---------- nomi dei comandi ----------
+ function cmdName(id){if(!id)return'';if(id.startsWith('live:')){const i=+id.slice(5),L=window.vLive&&vLive.get(),d=L&&L.panels[L.cur].slots[i];return 'LIVE '+(i+1)+(d?' · '+vCatName(d.id).split(' · ')[1]:'');}
+  if(id==='act:prev')return 'PROGRAMMA ◀';if(id==='act:next')return 'PROGRAMMA ▶';if(id==='mix:Master:0')return 'MASTER';return KREG[id]?vCatName(id):'';}
+ window.vCmdName=cmdName;
+ const G=(ch,cc,pf)=>(pf&&MMAP['K'+pf+'|'+ch+':'+cc])||MMAP['G|'+ch+':'+cc];
+ // collegamento di un controllo di una tastiera precisa (pf): non si scontra con lo stesso CC di un'altra tastiera
+ function setG(ch,cc,id,pf){const key=ch+':'+cc,mine='K'+pf+'|'+key;delete MMAP[mine];if(MMAP['G|'+key]&&String(MMAP['G|'+key]).startsWith('live:'))delete MMAP['G|'+key];if(id&&id.startsWith('live:'))Object.keys(MMAP).forEach(k=>{if(MMAP[k]===id&&k.startsWith('K'+pf+'|'))delete MMAP[k];});if(id)MMAP[mine]=id;saveM();ccBadges();}
+
+ // ---------- finestra "cosa deve fare?" con tutti i comandi di Volante ----------
+ const pk=document.createElement('div');pk.className='cmdpick';pk.setAttribute('role','dialog');pk.setAttribute('aria-label','Scegli il comando');
+ pk.innerHTML='<div class="cpbox"><div class="cph"><b id="cpT"></b><span id="cpS"></span><button class="btn" id="cpX">ANNULLA</button></div><div class="seg cptabs" id="cpTabs"></div><div class="cpbody" id="cpBody"></div><div class="cpf" id="cpF"></div></div>';
+ document.body.appendChild(pk);
+ let pkCb=null,pkTab=0;
+ function pick(title,sub,extra,cb){pkCb=cb;pk.querySelector('#cpT').textContent=title;pk.querySelector('#cpS').textContent=sub||'';
+  pk.querySelector('#cpF').innerHTML=extra.map((x,i)=>'<button class="btn" data-x="'+i+'">'+x[0]+'</button>').join('');
+  pk.querySelector('#cpF').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=extra[+b.dataset.x];pkClose();x[1]();};
+  pk.querySelector('#cpBody').onclick=bodyClick;pkR();pk.classList.add('show');}
+ function pkClose(){pk.classList.remove('show');pkCb=null;}
+ function pkR(){
+  pk.querySelector('#cpTabs').innerHTML=[...STR,'LIVE','ALTRO'].map((t,i)=>'<button data-t="'+i+'" class="'+(i===pkTab?'on':'')+'">'+t+'</button>').join('');
+  let h='';
+  if(pkTab<4){const g={};vCat().filter(x=>x.s===pkTab).forEach(x=>(g[x.grp]=g[x.grp]||[]).push(x));
+   h=Object.entries(g).map(([n,a])=>'<div class="lvgrp">'+n+'</div><div class="lvchips">'+a.map(x=>'<button class="lvchip" data-id="'+x.id+'">'+x.name+'</button>').join('')+'</div>').join('');}
+  else if(pkTab===4){h='<div class="lvgrp">Posti della pagina LIVE</div><div class="lvchips">'+Array.from({length:16},(_,i)=>'<button class="lvchip" data-id="live:'+i+'">'+cmdName('live:'+i)+'</button>').join('')+'</div>';}
+  else h='<div class="lvgrp">Generale</div><div class="lvchips"><button class="lvchip" data-id="mix:Master:0">MASTER</button><button class="lvchip" data-id="act:prev">PROGRAMMA ◀</button><button class="lvchip" data-id="act:next">PROGRAMMA ▶</button></div>';
+  pk.querySelector('#cpBody').innerHTML=h;}
+ pk.querySelector('#cpTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;pkTab=+b.dataset.t;pkR();};
+ function bodyClick(e){const b=e.target.closest('.lvchip');if(!b)return;const cb=pkCb;pkClose();cb&&cb(b.dataset.id);}
+ pk.querySelector('#cpX').onclick=pkClose;
+ pk.addEventListener('click',e=>{if(e.target===pk)pkClose();});
+
+ // ---------- ascolto: il prossimo controllo mosso su quella tastiera ----------
+ let wait=null,waitT;
+ function listen(o){wait=o;clearTimeout(waitT);waitT=setTimeout(()=>{if(wait){wait=null;toast('Nessun controllo ricevuto: riprova',2500);refresh();}},15000);toast(o.msg,15000);refresh();}
+ const prev=onMidi;
+ onMidi=function(ev){const d=ev.data;
+  if(wait&&d&&d.length&&d[0]<0xF0){const src=ev.currentTarget||ev.target,ty=d[0]&0xf0,ch=(d[0]&15)+1,a=d[1],b=d[2];
+   const p=window.vKbd?vKbd.prof(src):'';
+   if(!wait.prof||wait.prof===p){
+    if(wait.kind==='cc'&&ty===0xB0){if((ch===1&&a>=51&&a<=58)||(a>=76&&a<=79)||a===48){toast('Questo controllo è fisso: muovine un altro',3000);return;}
+     const w=wait;wait=null;clearTimeout(waitT);midiAct();w.done(ch,a);refresh();return;}
+    if(wait.kind==='note'&&ty===0x90&&b>0){const w=wait;wait=null;clearTimeout(waitT);midiAct();w.done(ch,a);refresh();return;}}
+  }
+  return prev(ev);};
+ addEventListener('keydown',e=>{if(e.key==='Escape'){if(pk.classList.contains('show'))pkClose();else if(wait){wait=null;toast('Annullato',1500);refresh();}}});
+
+ // ---------- schermata ? : clic su manopola o pad = scegli il comando ----------
+ function mpkMap(){return window.vKbd&&vKbd.mpk()||null;}
+ window.vKmLab=(p,kind,i)=>{
+  if(p==='MPK'){const m=mpkMap();if(kind==='k'){const k=m&&m.knobs[i];return k&&G(k.ch,k.cc,'MPK')?cmdName(G(k.ch,k.cc,'MPK')):null;}
+   const q=m&&m.pads[i];if(q&&q.t==='n'){const j=PD.padMidi.findIndex(x=>x&&x.ch===q.ch&&x.note===q.note);if(j>=0)return 'DRUMPAD '+(j+1);}return null;}
+  if(p==='SL'&&kind==='k'){const c=SLK[i];return c&&G(c.ch,c.cc,'SL')?cmdName(G(c.ch,c.cc,'SL')):null;}
+  return null;};
+ let SLK=[];try{SLK=JSON.parse(localStorage.getItem('v3slk')||'[]')||[];}catch(_){}
+ window.vKmClick=e=>{
+  const b=e.target.closest('.km-k.mpk,.km-k.sl,.km-p.mpk');if(!b)return false;
+  const i=+b.dataset.i,isK=b.classList.contains('km-k'),isMPK=b.classList.contains('mpk');
+  if(!isK){// pad della MPK: quale pad del drumpad suona
+   const m=mpkMap(),q=m&&m.pads[i];
+   pickPad('PAD '+(i+1)+' DELLA MPK',q&&q.t==='n'?q:null,[['↺ RIFAI IL LEARN DEL PAD',()=>vKbd.relearn(false,i)]],null);return true;}
+  const name=(isMPK?'MANOPOLA ':'MANOPOLA SL ')+(i+1);
+  const phys=isMPK?(mpkMap()&&mpkMap().knobs[i]):SLK[i];
+  const extra=[['FILA LIVE (NORMALE)',()=>{if(phys)setG(phys.ch,phys.cc,null,isMPK?'MPK':'SL');toast(name+': torna alla fila live',2200);refresh();}]];
+  if(isMPK)extra.push(['↺ RIFAI IL LEARN DELLA MANOPOLA',()=>vKbd.relearn(true,i)]);
+  pick(name,'cosa deve fare? vale da qualunque schermata',extra,id=>{
+   if(phys){setG(phys.ch,phys.cc,id,isMPK?'MPK':'SL');toast(name+' → '+cmdName(id)+' ✓',2500);refresh();return;}
+   listen({kind:'cc',prof:isMPK?'MPK':'SL',msg:'Gira la '+name.toLowerCase()+' sulla tastiera',done:(ch,cc)=>{if(!isMPK){SLK[i]={ch,cc};try{localStorage.setItem('v3slk',JSON.stringify(SLK));}catch(_){}}setG(ch,cc,id,isMPK?'MPK':'SL');toast(name+' → '+cmdName(id)+' ✓',2500);}});});
+  return true;};
+ // scelta del pad del drumpad per un pad fisico
+ function pickPad(title,known,extra,onSet){
+  pick(title,'quale pad del drumpad deve suonare?',extra,null);
+  pk.querySelector('#cpTabs').innerHTML='';
+  pk.querySelector('#cpBody').innerHTML='<div class="lvgrp">Pad del drumpad</div><div class="lvchips">'+Array.from({length:8},(_,j)=>'<button class="lvchip" data-pad="'+j+'">PAD '+(j+1)+' · '+curProgName(j)+'</button>').join('')+'</div>';
+  pk.querySelector('#cpBody').onclick=e=>{const b=e.target.closest('[data-pad]');if(!b)return;const j=+b.dataset.pad;pkClose();
+   const set=(ch,note)=>{PD.padMidi.forEach((m,x)=>{if(m&&m.ch===ch&&m.note===note)PD.padMidi[x]=null;});PD.padMidi[j]={ch,note};savePD();renderPad();onSet&&onSet(ch,note);toast(title+' → DRUMPAD '+(j+1)+' ✓',2500);refresh();};
+   if(known)set(known.ch,known.note);else listen({kind:'note',prof:onSet?'ALTRA':null,msg:'Batti il pad sulla tastiera',done:set});};
+ }
+ function curProgName(j){try{return curProg().pads[j].name||'';}catch(_){return '';}}
+
+ // ---------- TASTIERA 3: scheda nella schermata ? ----------
+ const km=document.querySelector('.kbmap .km'),leg=km&&km.querySelector('.kml');
+ const sec=document.createElement('section');sec.className='kms kb3';sec.id='kmK3';
+ if(km)km.insertBefore(sec,leg);
+ function k3R(){
+  if(!km)return;const m=model(),ins=midiIns().map(x=>x.name),c=K3&&K3.port&&ins.includes(K3.port);
+  const nm=K3&&K3.name||'TASTIERA 3',rt=window.vKbd?vKbd.route():{};let t=null;for(const s of [0,2,3])if(rt[s]==='ALTRA')t=s;
+  const slots=(n,kind)=>Array.from({length:n},(_,i)=>{const c=K3&&K3.ctl&&K3.ctl[kind+i];let lab='+ LEARN';
+   if(c){if(kind==='p'){const j=PD.padMidi.findIndex(x=>x&&x.ch===c.ch&&x.note===c.note);lab=j>=0?'DRUMPAD '+(j+1):'—';}else lab=cmdName(G(c.ch,c.cc,'ALTRA'))||'—';}
+   return kind==='p'?'<button class="km-p k3 '+(c?'own':'unm')+'" data-k="'+kind+i+'"><em>PAD '+(i+1)+'</em><span>'+lab+'</span></button>':
+    '<button class="km-k k3 '+(kind==='f'?'fad ':'')+(c?'own':'unm')+'" data-k="'+kind+i+'"><i>'+(kind==='f'?'F':'')+(i+1)+'</i><span>'+lab+'</span></button>';}).join('');
+  sec.innerHTML='<div class="kmt"><b>'+nm.toUpperCase()+'</b><span class="kmc '+(c?'on':'')+'">'+(K3&&K3.port?(c?'● collegata':'○ non collegata'):'○ nessuna porta scelta')+'</span><span class="kma">SUONA → <b>'+(t!=null?STR[t]:'strumento visibile')+'</b></span></div>'+
+   '<div class="k3f"><label>NOME<input id="k3Name" maxlength="18" value="'+(K3&&K3.name||'')+'" placeholder="Tastiera del palco"></label>'+
+   '<label>PORTA MIDI<select id="k3Port"><option value="">— scegli —</option>'+[...new Set([...(K3&&K3.port?[K3.port]:[]),...ins])].map(n=>'<option'+(K3&&K3.port===n?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+   '<label>MODELLO<select id="k3Model">'+MODELS.map(x=>'<option value="'+x.id+'"'+(x.id===m.id?' selected':'')+'>'+x.name+'</option>').join('')+'</select></label>'+
+   '<span class="k3info">'+(m.keys?m.keys+' tasti · ':'')+m.k+' manopole'+(m.f?' · '+m.f+' fader':'')+(m.p?' · '+m.p+' pad':'')+'</span><button class="btn" id="k3All">MAPPA TUTTA</button><button class="btn" id="k3Clr">AZZERA</button></div>'+
+   '<div class="kmb">'+(m.p?'<div class="kmpads">'+slots(Math.min(8,m.p),'p')+'</div>':'')+(m.k?'<div class="kmknobs k3k" style="grid-template-columns:repeat('+Math.min(m.k,9)+',86px)">'+slots(m.k,'k')+'</div>':'')+(m.f?'<div class="kmknobs k3k" style="grid-template-columns:repeat('+m.f+',72px)">'+slots(m.f,'f')+'</div>':'')+'</div>'+
+   (m.keys?'<div class="kmkeys">'+'<i></i>'.repeat(Math.round(m.keys*7/12))+'</div>':'<div style="height:12px"></div>');
+  sec.querySelector('#k3Name').onchange=e=>{K3=K3||{};K3.name=e.target.value.trim();saveK3();renameRows();k3R();};
+  sec.querySelector('#k3Port').onchange=e=>{K3=K3||{};K3.port=e.target.value;const g=MODELS.find(x=>x.re&&x.re.test(K3.port));if(g&&!K3.model)K3.model=g.id;if(!K3.name&&K3.port)K3.name=K3.port.split(/[\s:]/)[0].slice(0,12);saveK3();renameRows();k3R();};
+  sec.querySelector('#k3Model').onchange=e=>{K3=K3||{};K3.model=e.target.value;saveK3();k3R();};
+  sec.querySelector('#k3All').onclick=()=>k3Wizard();
+  sec.querySelector('#k3Clr').onclick=()=>{if(K3&&K3.ctl){Object.values(K3.ctl).forEach(c=>{if(c.cc!=null)setG(c.ch,c.cc,null,'ALTRA');});K3.ctl={};saveK3();}toast('Mappa di '+nm+' azzerata',2200);k3R();};
+ }
+ function renameRows(){if(!window.vKbd)return;vKbd.rows().forEach(r=>{const b=r.querySelector('[data-p="ALTRA"]');if(b)b.textContent=vKb3Name()||'ALTRA';});vKbd.refresh();}
+ function needPort(){if(!K3||!K3.port){toast('Scegli prima la porta MIDI della tastiera',3000);return false;}return true;}
+ sec.addEventListener('click',e=>{const b=e.target.closest('.k3[data-k]');if(!b||!needPort())return;const key=b.dataset.k,kind=key[0],i=+key.slice(1);k3Slot(kind,i);});
+ function k3Slot(kind,i,then){
+  const nm=(K3.name||'TASTIERA 3').toUpperCase(),lab=(kind==='p'?'PAD ':kind==='f'?'FADER ':'MANOPOLA ')+(i+1);K3.ctl=K3.ctl||{};
+  if(kind==='p'){const kn=K3.ctl['p'+i];pickPad(nm+' · '+lab,kn||null,[['TOGLI',()=>{if(kn){const j=PD.padMidi.findIndex(x=>x&&x.ch===kn.ch&&x.note===kn.note);if(j>=0){PD.padMidi[j]=null;savePD();}}delete K3.ctl['p'+i];saveK3();k3R();}]],(ch,note)=>{K3.ctl['p'+i]={ch,note};saveK3();});return;}
+  const phys=K3.ctl[kind+i];
+  pick(nm+' · '+lab,'cosa deve fare? vale da qualunque schermata',[['TOGLI',()=>{if(phys)setG(phys.ch,phys.cc,null,'ALTRA');delete K3.ctl[kind+i];saveK3();k3R();}]],id=>{
+   if(phys){setG(phys.ch,phys.cc,id,'ALTRA');k3R();then&&then();return;}
+   listen({kind:'cc',prof:'ALTRA',msg:'Muovi '+(kind==='f'?'il fader ':'la manopola ')+(i+1)+' di '+nm,done:(ch,cc)=>{K3.ctl[kind+i]={ch,cc};saveK3();setG(ch,cc,id,'ALTRA');toast(lab+' → '+cmdName(id)+' ✓',2200);k3R();then&&then();}});});
+ }
+ // MAPPA TUTTA: per ogni manopola e fader, in ordine, scegli il comando e muovi il controllo
+ function k3Wizard(){if(!needPort())return;const m=model(),list=[...Array.from({length:m.k},(_,i)=>['k',i]),...Array.from({length:m.f},(_,i)=>['f',i])];let n=0;
+  const step=()=>{if(n>=list.length){toast('Mappa completa ✓',2500);return;}const [k,i]=list[n++];k3Slot(k,i,step);};step();}
+ // aggiornamento quando la schermata ? è aperta
+ function refresh(){if(document.querySelector('.kbmap.show'))k3R();if(window.vKbd)vKbd.refresh();}
+ setInterval(()=>{if(document.querySelector('.kbmap.show')&&!sec.contains(document.activeElement))k3R();},1500);
+ // riconoscimento automatico: una tastiera nuova e conosciuta propone la scheda TASTIERA 3
+ let hinted=false;
+ setInterval(()=>{if(hinted||!midiAcc||(K3&&K3.port))return;const n=midiIns().map(x=>x.name).find(n=>MODELS.some(m=>m.re&&m.re.test(n))&&!/mpk/i.test(n));
+  if(n){hinted=true;const m=MODELS.find(m=>m.re&&m.re.test(n));toast('Trovata '+m.name+': premi ? › TASTIERA 3 per usarla',5000);}},3000);
+ renameRows();k3R();
 })();
 </script>
 </body>
