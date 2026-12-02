@@ -363,7 +363,7 @@ button.lcd{border:0;text-align:left;cursor:pointer}
 .knob.armed .kwrap{outline:3px solid #ff8a2a;animation:armb .5s infinite alternate}
 @keyframes armb{to{outline-color:#ff8a2a22}}
 .learn .knob[data-cc] .kv::after{content:" " attr(data-cc);color:#ff8a2a}
-#toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;background:#170b02;color:#ffb35a;font-family:'VT323','IBM Plex Mono',monospace;font-size:20px;
+#toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9200;background:#170b02;color:#ffb35a;font-family:'VT323','IBM Plex Mono',monospace;font-size:20px;
  padding:7px 16px;border-radius:6px;box-shadow:0 0 0 2px #2a2622,0 6px 20px #000c;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;text-align:center;text-shadow:0 0 6px #ff8a2a88}
 #toast.show{opacity:1}
 @media (orientation:portrait){.pfx{grid-template-columns:1fr}}
@@ -1885,7 +1885,7 @@ function midiNoteOn(ch,n,vel){
   toast('PAD '+(psel+1)+' ← nota '+n+' (canale '+ch+') ✓');renderPad();return;}
  const pi=padForNote(ch,n);
  if(pi>=0){if(screen===1){psel=pi;padTrig(pi,.25+.75*vel/127);renderPad();}return;}
- if(screen===1){const k=n-48;if(k>=0&&k<8){psel=k;padTrig(k,.25+.75*vel/127);renderPad();}return;}
+ if(screen===1)return; // le note non mappate sulla schermata PAD non suonano nulla (niente pad fissi su C3–G3)
  if(screen===3){bKey(n,true,.2+.8*vel/127);return;}
  if(screen===2){yKey(n,true,.2+.8*vel/127);return;}
  keyOn(n);
@@ -2774,7 +2774,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
 (function(){
  const PROFS=['SL','MPK','VOX','ALTRA'];
  // riconosce la tastiera dal nome della porta USB
- const prof=src=>{const n=(src&&src.name)||'';if(n&&window.vKb3Port&&n===vKb3Port())return'ALTRA';if(/mpk/i.test(n))return'MPK';if(/continental|\bvox\b|korg/i.test(n))return'VOX';if(/sl\s*mk|novation|usb midi interface/i.test(n))return'SL';return'ALTRA';};
+ const prof=src=>{const n=(src&&src.name)||'';if(n&&window.vKb3Port&&n===vKb3Port())return'ALTRA';if(/mpk|mk\s*mini/i.test(n))return'MPK';if(/continental|\bvox\b|korg/i.test(n))return'VOX';if(/sl\s*mk|novation|usb midi interface/i.test(n))return'SL';return'ALTRA';};
  const INSTR=[0,2,3];// mono, Poli 8, basso
  let RT={0:'TUTTE',2:'TUTTE',3:'TUTTE'},MPK=null;
  try{Object.assign(RT,JSON.parse(localStorage.getItem('v3route')||'{}'));MPK=JSON.parse(localStorage.getItem('v3mpk')||'null');}catch(_){}
@@ -3082,7 +3082,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
 // ===== V2.5.0 · MIDI Learn su tutti gli strumenti, separato per strumento =====
 (function(){
  const NOMI={0:'SYNTH',1:'PAD',2:'POLI 8',3:'BASSO'};
- const prof=src=>{const n=(src&&src.name)||'';if(n&&window.vKb3Port&&n===vKb3Port())return'ALTRA';if(/mpk/i.test(n))return'MPK';if(/continental|\bvox\b|korg/i.test(n))return'VOX';if(/sl\s*mk|novation|usb midi interface/i.test(n))return'SL';return'';};
+ const prof=src=>{const n=(src&&src.name)||'';if(n&&window.vKb3Port&&n===vKb3Port())return'ALTRA';if(/mpk|mk\s*mini/i.test(n))return'MPK';if(/continental|\bvox\b|korg/i.test(n))return'VOX';if(/sl\s*mk|novation|usb midi interface/i.test(n))return'SL';return'';};
  const route=()=>{try{return JSON.parse(localStorage.getItem('v3route')||'{}');}catch(_){return {};}};
  const targetOf=p=>{if(!p)return null;const r=route();for(const s of [0,2,3])if(r[s]===p)return s;return null;};
  // collegamento imparato: prima lo strumento suonato da quella tastiera, poi quello visibile, poi gli altri
@@ -3139,6 +3139,8 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  // ---------- dati: pannelli salvati ----------
  const blank=n=>({name:'CONCERTO '+n,n:8,slots:Array(16).fill(null)});
  let L={cur:0,panels:[blank(1)]};
+ // numero del nuovo concerto: il più alto già usato + 1 (così dopo una cancellazione non si ripete)
+ const nextPanelN=()=>{let m=0;L.panels.forEach(q=>{const x=/(\d+)\s*$/.exec(q.name||'');if(x)m=Math.max(m,+x[1]);});return m+1;};
  try{const j=JSON.parse(localStorage.getItem('v3live')||'null');if(j&&j.panels&&j.panels.length)L=j;}catch(_){}
  const save=()=>{try{localStorage.setItem('v3live',JSON.stringify(L));}catch(_){}};
  const PN=()=>L.panels[L.cur];
@@ -3255,7 +3257,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  $l('#lvComp').onclick=()=>{comp=!comp;pick=null;build();};
  $l('#lvN').onclick=e=>{const b=e.target.closest('button');if(!b)return;PN().n=+b.dataset.n;save();build();};
  $l('#lvPanels').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.i==='+'){L.panels.push(blank(L.panels.length+1));L.cur=L.panels.length-1;comp=true;}else L.cur=+b.dataset.i;save();build();};
+  if(b.dataset.i==='+'){L.panels.push(blank(nextPanelN()));L.cur=L.panels.length-1;comp=true;}else L.cur=+b.dataset.i;save();build();};
  // RINOMINA: il nome diventa una casella di testo; INVIO conferma
  function rename(){const b=$l('#lvPanels button.on');if(!b)return;const inp=document.createElement('input');inp.className='lvren';inp.maxLength=16;inp.value=PN().name;b.replaceWith(inp);inp.focus();inp.select();
   const ok=()=>{const v=inp.value.trim().toUpperCase();if(v)PN().name=v;save();build();};inp.onkeydown=e=>{if(e.key==='Enter')ok();if(e.key==='Escape')build();e.stopPropagation();};inp.onblur=ok;}
@@ -3558,6 +3560,48 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  window.vFila={build:s=>SECS[s]&&build(s)};
  window.vFilaLabels=s=>DEFS[s]?Array.from({length:8},(_,i)=>{const id=slotId(s,21+i);return id&&KREG[id]?shortName(id):'—';}):null;
  const ss=setScreen;setScreen=function(s){ss(s);if(SECS[s])build(s);};
+})();
+</script>
+<script>
+// ===== registro MIDI (diagnostica): un clic sulla scritta della versione mostra cosa arriva e dove va =====
+(function(){
+ const LOG=[],MAX=300;let box=null;
+ const ts=()=>{const d=new Date();return d.toTimeString().slice(0,8)+'.'+String(d.getMilliseconds()).padStart(3,'0');};
+ const prof=src=>{try{return window.vKbd?vKbd.prof(src):'';}catch(_){return '';}};
+ // dove finisce un controllo: prima il collegamento della tastiera, poi quello globale, poi quello dello strumento visibile
+ function dove(p,ch,cc){const k=ch+':'+cc;
+   const id=(p&&MMAP['K'+p+'|'+k])||MMAP['G|'+k]||MMAP[screen+'|'+k]||null;
+   if(!id){const m=p==='MPK'&&window.vKbd&&vKbd.mpk&&vKbd.mpk();const j=m&&m.knobs?m.knobs.findIndex(x=>x&&x.ch===ch&&x.cc===cc):-1;
+     if(j>=0)return 'manopola '+(j+1)+' della MPK → fila live, posto '+(j+1)+' dello strumento visibile (predefinito)';
+     return 'nessun collegamento (imparalo con MIDI › LEARN o con ? › MAPPA)';}
+   if(id.startsWith('live:')){const i=+id.slice(5),L=window.vLive&&vLive.get();const d=L&&L.panels[L.cur].slots[i];
+     if(!KREG[id])return 'LIVE '+(i+1)+': POSTO VUOTO, nessun controllo nel posto';return 'LIVE '+(i+1)+' → '+(d?'controllo presente':'?');}
+   if(!KREG[id])return id+': controllo non presente in questo strumento';
+   return 'OK → '+(KREG[id].o.label||id);}
+ function riga(src,d){const ty=d[0]&0xf0,ch=(d[0]&15)+1,a=d[1],b=d[2],p=prof(src);
+   const porta=(src&&src.name)||'?';
+   if(ty===0xB0)return {t:ts(),porta,p,msg:'CC '+a+' = '+b+' (canale '+ch+')',esito:dove(p,ch,a)};
+   if(ty===0x90&&b>0)return {t:ts(),porta,p,msg:'NOTA '+a+' vel '+b+' (canale '+ch+')',esito:'pad/tasto: vedi schermata'};
+   if(ty===0x80||ty===0x90)return {t:ts(),porta,p,msg:'NOTA OFF '+a+' (canale '+ch+')',esito:''};
+   if(ty===0xE0)return {t:ts(),porta,p,msg:'PITCH BEND (canale '+ch+')',esito:''};
+   if(ty===0xC0)return {t:ts(),porta,p,msg:'PROGRAM CHANGE '+a+' (canale '+ch+')',esito:''};
+   return null;}
+ const prev=onMidi;
+ onMidi=function(ev){try{const d=ev&&ev.data;if(d&&d.length&&d[0]<0xF0){const r=riga(ev.currentTarget||ev.target,d);if(r){LOG.push(r);if(LOG.length>MAX)LOG.shift();if(box&&box.style.display!=='none')draw();}}}catch(_){}
+  return prev(ev);};
+ function draw(){if(!box)return;
+   const ins=(typeof midiIns==='function')?midiIns().map(i=>i.name):[];
+   box.querySelector('.lg-ports').textContent=ins.length?'Porte collegate: '+ins.join(' · '):'Nessuna tastiera collegata';
+   box.querySelector('.lg-rows').innerHTML=LOG.length?LOG.slice().reverse().map(r=>'<div class="lg-r"><span class="lg-t">'+r.t+'</span> <span class="lg-p">'+r.porta+(r.p?' ['+r.p+']':'')+'</span> '+r.msg+(r.esito?'<br><span class="lg-e">   → '+r.esito+'</span>':'')+'</div>').join(''):'<div class="lg-r lg-e">Muovi una manopola o premi un tasto: qui compare cosa arriva.</div>';}
+ function open(){if(!box){box=document.createElement('div');box.id='midiLog';
+   box.innerHTML='<style>#midiLog{position:fixed;right:14px;bottom:14px;width:min(640px,calc(100vw - 28px));max-height:62vh;z-index:9100;background:#0f0a06;color:#ffb35a;border:2px solid #ff9a3a;border-radius:6px;box-shadow:0 14px 40px #000c;font:13px/1.45 "IBM Plex Mono",monospace;display:flex;flex-direction:column}#midiLog .lg-h{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #5a3a1a}#midiLog .lg-h b{flex:1;letter-spacing:2px}#midiLog .lg-h button{background:#2a1a0c;color:#ffb35a;border:1px solid #ff9a3a;border-radius:4px;padding:4px 10px;font:inherit;cursor:pointer}#midiLog .lg-ports{padding:6px 10px;color:#c9a27a;border-bottom:1px solid #3a2410}#midiLog .lg-rows{overflow:auto;padding:6px 10px}#midiLog .lg-r{padding:3px 0;border-bottom:1px dotted #3a2410}#midiLog .lg-t{color:#7a6a58}#midiLog .lg-p{color:#7fd3ff}#midiLog .lg-e{color:#e9e0cf}</style>'+
+    '<div class="lg-h"><b>REGISTRO MIDI</b><button id="lgClr">CANCELLA</button><button id="lgX">CHIUDI</button></div><div class="lg-ports"></div><div class="lg-rows"></div>';
+   document.body.appendChild(box);
+   box.querySelector('#lgX').onclick=()=>{box.style.display='none';};
+   box.querySelector('#lgClr').onclick=()=>{LOG.length=0;draw();};}
+  box.style.display='flex';draw();}
+ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.brand small,.pbrand small');if(t&&/V\d/.test(t.textContent))open();});
+ window.vMidiLog={open,lines:LOG};
 })();
 </script>
 </body>
