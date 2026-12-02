@@ -1,5 +1,11 @@
 # Novità di Volante 3
 
+## V2.7.0 — 02/12/2026
+- Barra in alto di colore diverso per strumento: Synth mono grigio scuro quasi nero, Pad rosso, Poli 8 color legno, Basso com'era.
+- Clic sul display del Poli 8 o del Pad: menu dei programmi per sceglierli subito (sul Poli 8 con i 5 banchi). TUTTI I PROGRAMMI › apre la vista di prima.
+- Fila live a forma di tastiera su Synth e Poli 8: FORMA MPK MINI (joystick, 8 pad, 8 manopole come sulla MPK), SL 49 (8 manopole e 8 fader, F8 resta il master) o TASTIERA 3 (i suoi controlli già conosciuti).
+- ✎ COMPONI sulla fila live: trascini una manopola dal pannello sopra un posto (oppure la tocchi e poi tocchi il posto); doppio clic su un posto lo libera. Le manopole e i fader della tastiera muovono quello che hai messo lì; il learn su un posto collega direttamente il parametro.
+
 ## V2.6.0 — 02/12/2026
 - **Pagina LIVE**: tasto LIVE accanto a SYNTH · PAD · POLI 8 · BASSO. Parte vuota; con ✎ COMPONI trascini (o tocchi e posizioni) i controlli dei quattro strumenti su 8, 12 o 16 posti. Ogni posto può essere manopola o slider, ha il colore dello strumento da cui viene e si toglie con ✕. Più pannelli salvati (CONCERTO 1, 2, …): in ✎ COMPONI si rinominano (anche con doppio clic sul nome) e si eliminano (ELIMINA, poi conferma). REC e MASTER ci sono anche sulla pagina LIVE.
 - I posti LIVE si collegano col MIDI LEARN e funzionano da qualunque schermata. MAPPA LA MPK SU 1–8 collega in un colpo le manopole della MPK ai posti 1–8. RESET MIDI sulla pagina LIVE azzera solo i suoi collegamenti.
