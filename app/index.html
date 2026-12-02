@@ -2927,6 +2927,8 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   // in LEARN il controllo arriva così com'è: la MPK non viene dirottata sulla fila live
   if(learnMode&&learnArm&&ty===0xB0){midiAct();midiCC(ch,a,b);return;}
   if(padLearn&&prof(src)==='MPK'&&(ty===0x90||ty===0x80)){midiAct();if(ty===0x90&&b>0)midiNoteOn(ch,a,b);return;}
+  // pad della MPK collegati col learn ai pad del drumpad: suonano da qualunque schermata
+  if(prof(src)==='MPK'&&(ty===0x90||ty===0x80)){const pi=padForNote(ch,a);if(pi>=0&&PD.padMidi[pi]){midiAct();if(ty===0x90&&b>0){initAudio();psel=pi;padTrig(pi,.25+.75*b/127);if(screen===1)renderPad();}else padRelease(pi);return;}}
   // un collegamento imparato vince sempre sulla mappa di partenza
   if(ty===0xB0&&!learnMode){const t=targetOf(prof(src)),s=t==null?screen:t,id=learned(s,ch,a);
    if(id&&(KREG[id]||id.startsWith('act:'))){midiAct();if(id.startsWith('act:')){if(b>0){const s0=screen;screen=s;try{doAct(id);}finally{screen=s0;}}}else knobCC(id,b);return;}}
