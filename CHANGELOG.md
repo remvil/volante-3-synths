@@ -1,7 +1,7 @@
 # Novità di Volante 3
 
 ## V2.6.0 — 02/12/2026
-- **Pagina LIVE**: tasto LIVE accanto a SYNTH · PAD · POLI 8 · BASSO. Parte vuota; con ✎ COMPONI trascini (o tocchi e posizioni) i controlli dei quattro strumenti su 8, 12 o 16 posti. Ogni posto può essere manopola o slider, ha il colore dello strumento da cui viene e si toglie con ✕. Più pannelli salvati (CONCERTO 1, 2, …).
+- **Pagina LIVE**: tasto LIVE accanto a SYNTH · PAD · POLI 8 · BASSO. Parte vuota; con ✎ COMPONI trascini (o tocchi e posizioni) i controlli dei quattro strumenti su 8, 12 o 16 posti. Ogni posto può essere manopola o slider, ha il colore dello strumento da cui viene e si toglie con ✕. Più pannelli salvati (CONCERTO 1, 2, …): in ✎ COMPONI si rinominano (anche con doppio clic sul nome) e si eliminano (ELIMINA, poi conferma). REC e MASTER ci sono anche sulla pagina LIVE.
 - I posti LIVE si collegano col MIDI LEARN e funzionano da qualunque schermata. MAPPA LA MPK SU 1–8 collega in un colpo le manopole della MPK ai posti 1–8. RESET MIDI sulla pagina LIVE azzera solo i suoi collegamenti.
 - Mentre sei sulla pagina LIVE la tastiera continua a suonare l'ultimo strumento aperto (lo vedi nel display: TASTI → …).
 - **Mappatura libera** nella schermata ?: clic su una manopola della MPK o della SL → scegli qualsiasi comando di Volante (strumento per strumento, posti LIVE, master, programma ◀ ▶) → resta collegato. FILA LIVE (NORMALE) la riporta com'era. Clic su un pad della MPK → scegli quale pad del drumpad suona.
