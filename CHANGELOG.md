@@ -1,5 +1,11 @@
 # Novità di Volante 3
 
+## V2.5.0 — 02/12/2026
+- MIDI Learn su tutti e quattro gli strumenti (Synth, Pad, Poli 8, Basso), separato per strumento: tocca MIDI per entrare in LEARN, tocca una manopola, muovi un controllo della tastiera. Il messaggio dice in quale strumento stai collegando.
+- In LEARN la MPK Mini non viene più dirottata sulla fila live: qualsiasi sua manopola si collega a qualsiasi parametro. Anche i pad della MPK si collegano ai pad del drumpad.
+- Un collegamento imparato vince sempre sulla mappa di partenza e funziona anche se lo strumento non è visibile: prima lo strumento suonato da quella tastiera (SUONA DA), poi quello sullo schermo, poi gli altri.
+- RESET MIDI azzera solo lo strumento in cui sei. Su Pad e Basso compare accanto a LEARN mentre il LEARN è acceso.
+
 ## V2.4.0 — 26/11/2026
 - Più tastiere insieme: Volante riconosce SL, MPK e Vox dal nome della porta USB.
 - Fila SUONA DA su synth mono, Poli 8 e basso (TUTTE · SL · MPK · VOX): la tastiera scelta suona sempre quello strumento, anche se sullo schermo ne vedi un altro. Ogni tastiera può essere assegnata a un solo strumento; TUTTE = segue lo strumento visibile. Un pallino verde indica le tastiere collegate.
