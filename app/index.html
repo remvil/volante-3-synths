@@ -355,6 +355,11 @@ button.lcd{border:0;text-align:left;cursor:pointer}
 .fxh .btn{min-height:30px;padding:4px 10px;order:5}
 .pfx .row{gap:2px 6px}
 .pleft{gap:6px}.pleft .btn{min-height:40px}
+.mbar{display:none}
+.desk .mbar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin:8px 12px 0}
+.mbar .kbdrow .lab{display:inline !important}
+.mbar .grp,.mbar .oct{display:flex;align-items:center;gap:6px}
+.mbar .mright{margin-left:auto;display:flex;align-items:center;gap:8px}
 .midib{display:flex;align-items:center;gap:6px}
 .midib i{display:block;width:8px;height:8px;border-radius:50%;background:#4a1a0a;box-shadow:inset 0 0 2px #000}
 .midib.ok i{background:#3dff7a;box-shadow:0 0 6px #3dff7a}
@@ -3662,6 +3667,38 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
    wraf=requestAnimationFrame(fr);};
   fr();}
  window.vMidiLog={open,lines:LOG,note,text:testo,wave:waveToggle};
+})();
+
+// ===== V2.7.1 · barra MIDI comune Synth / Poli 8 (vista Mac) =====
+(function(){
+ const $=q=>document.querySelector(q);
+ const defs=[
+  {s:0,live:()=>$('#presets')&&$('#presets').nextElementSibling,left:['#midiS','#slBtn','#midiReset','.kbdrow[data-s="0"]'],right:[]},
+  {s:2,live:()=>$('#polyScreen .ytabs')&&$('#polyScreen .ytabs').nextElementSibling,left:['#midiY','#slBtnY','#yMidiReset','.kbdrow[data-s="2"]'],right:['#yOctWrap','#yHold','#yUni','#yStop']}
+ ];
+ // il gruppo OTT del Poli 8 e' sciolto nella riga: lo racchiudo per poterlo spostare
+ const yd=$('#yOctDn');if(yd&&!$('#yOctWrap')){const w=document.createElement('span');w.id='yOctWrap';w.className='oct';const lab=yd.previousElementSibling;yd.parentNode.insertBefore(w,lab&&lab.classList.contains('lab')?lab:yd);[lab&&lab.classList.contains('lab')?lab:null,yd,$('#yOctV'),$('#yOctUp')].forEach(e=>e&&w.appendChild(e));}
+ defs.forEach(d=>{
+  const live=d.live();if(!live||!live.classList.contains('live'))return;
+  const bar=document.createElement('div');bar.className='mbar';bar.dataset.s=d.s;
+  const R=document.createElement('div');R.className='mright';
+  live.insertAdjacentElement('beforebegin',bar);bar.appendChild(R);
+  d.bar=bar;d.R=R;d.home=new Map();
+ });
+ function place(){
+  const desk=document.body.classList.contains('desk');
+  defs.forEach(d=>{if(!d.bar)return;
+   const items=[...d.left.map(q=>[q,d.bar,d.R]),...d.right.map(q=>[q,d.R,null])];
+   items.forEach(([q,host,before])=>{const e=$(q);if(!e)return;
+    if(desk){if(!d.home.has(e))d.home.set(e,[e.parentNode,e.nextSibling]);if(e.parentNode!==host)host.insertBefore(e,before);}
+    else if(d.home.has(e)){const [p,n]=d.home.get(e);if(e.parentNode!==p)p.insertBefore(e,n&&n.parentNode===p?n:null);}
+   });
+  });
+  if(window.fitAll)requestAnimationFrame(fitAll);
+ }
+ new MutationObserver(place).observe(document.body,{attributes:true,attributeFilter:['class']});
+ addEventListener('resize',()=>setTimeout(place,0));
+ place();
 })();
 </script>
 </body>
