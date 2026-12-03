@@ -1,5 +1,13 @@
 # Novità di Volante 3
 
+## V2.7.2 — 03/12/2026
+Riordino dell'interfaccia di Synth e Poli 8.
+- Barra MIDI uguale su Synth e Poli 8, sopra la fila live: MIDI, DISPLAY SL, RESET MIDI, SUONA DA e `?`. Sul Poli 8 a destra restano OTT, HOLD, UNISONO e STOP.
+- Banchi e programmi del Synth sotto le sezioni, come sul Poli 8, così i controlli MIDI stanno sempre in alto.
+- Display in alto: da fermo mostra il nome del programma, quando suoni mostra l'onda reale (verde sul Synth, ambra sul Poli 8).
+- Nuovo tasto DASHBOARD LIVE all'estrema destra della barra: mostra o nasconde la fila live con una piccola animazione. La scelta viene ricordata.
+- La fila live si chiama ora SHORTCUT LIVE.
+
 ## V2.7.1 — 03/12/2026
 Correzioni.
 - Le manopole della MPK Mini sulla fila live non rispondevano con il nome di porta «MK Mini MK2»: ora la tastiera viene riconosciuta.
