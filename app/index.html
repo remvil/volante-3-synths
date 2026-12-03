@@ -1477,7 +1477,7 @@ const SCDEF={
  'VETRINA':{ftype:'lowpass',fcut:20000,fres:.7,drive:0,rmix:.03,rdec:.6,rtone:9000,rpre:0,emix:0,etime:.32,efb:.3}};
 PD.scenes=Object.assign(clone(SCDEF),PD.scenes||{});if(!Array.isArray(PD.padMidi))PD.padMidi=Array(8).fill(null);
 {const p0=PD.progs[0].pads[0];if(p0.demo&&p0.name==='SPARO')Object.assign(p0,TRIV);}
-let savePDt;const savePD=()=>{clearTimeout(savePDt);savePDt=setTimeout(()=>{try{localStorage.setItem('v3pads',JSON.stringify(PD));}catch(_){}},250);};
+let savePDt;let savePD=()=>{clearTimeout(savePDt);savePDt=setTimeout(()=>{try{localStorage.setItem('v3pads',JSON.stringify(PD));}catch(_){}},250);};
 let psel=0,view='play',progSel=0,renaming=false,screen=0,lcdHold=false,padBus=null;
 const curProg=()=>PD.progs[PD.cur],curPad=()=>curProg().pads[psel];
 const hasSound=p=>!!(p.demo||p.file||p.emb);
@@ -1817,7 +1817,7 @@ $('#pFade').onclick=()=>{
 // =============== MIDI ===============
 let midiAcc=null,learnMode=false,learnArm=null,padLearn=false;
 let MMAP={};try{MMAP=JSON.parse(localStorage.getItem('v3midi')||'{}')||{};}catch(_){}
-const saveM=()=>{try{localStorage.setItem('v3midi',JSON.stringify(MMAP));}catch(_){}};
+let saveM=()=>{try{localStorage.setItem('v3midi',JSON.stringify(MMAP));}catch(_){}};
 const PADK=['pvolK','pknobs','fxF','fxR','fxE'],POLYK=['poA','poB','pmix','pvcf','pfe','pae','ppm','plfo','pvoice'];
 function idScreen(id){if(!id||id.startsWith('act:'))return screen;const p=id.split(':')[0];return p==='bknobs'?3:PADK.includes(p)?1:POLYK.includes(p)?2:0;}
 const KNOBCC=c=>(c>=21&&c<=28)||(c>=41&&c<=48)||c===7||c===1||c===64;
@@ -2780,7 +2780,10 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  let RT={0:'TUTTE',2:'TUTTE',3:'TUTTE'},MPK=null;
  try{Object.assign(RT,JSON.parse(localStorage.getItem('v3route')||'{}'));MPK=JSON.parse(localStorage.getItem('v3mpk')||'null');}catch(_){}
  const saveRT=()=>{try{localStorage.setItem('v3route',JSON.stringify(RT));}catch(_){}};
- const target=p=>{for(const s of INSTR)if(RT[s]===p)return s;return null;};
+ // la scelta della tastiera è una sola, vale per tutte le schermate; suona lo strumento che stai guardando
+ if(!RT.G){RT.G=INSTR.map(s=>RT[s]).find(x=>x&&x!=='TUTTE')||'TUTTE';}
+ const GSEL=()=>RT.G||'TUTTE';
+ const target=p=>null;
  const connected=()=>new Set(midiIns().map(prof));
 
  // ---------- smistamento dei messaggi ----------
@@ -2794,6 +2797,8 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   if(wiz&&p==='MPK'){wizMsg(ty,ch,a,b);midiAct();return;}
   if(p==='MPK'&&!MPK&&!mpkHint){mpkHint=true;toast('MPK trovata: premi ? per mappare manopole e pad',4500);}
   const t=target(p);
+  // se hai scelto una tastiera e quella è collegata, le altre porte vengono ignorate
+  if(GSEL()!=='TUTTE'&&p!==GSEL()&&connected().has(GSEL()))return;
   // MPK mappata: manopole = fila live (1–8) dello strumento, pad = 8 pad del drumpad
   if(p==='MPK'&&MPK){
    if(ty===0xB0){const k=MPK.knobs.findIndex(x=>x&&x.ch===ch&&x.cc===a);if(k>=0){midiAct();withScreen(t,()=>midiCC(1,21+k,b));return;}
@@ -2814,12 +2819,12 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   const r=document.createElement('div');r.className='kbdrow';r.dataset.s=s;r.setAttribute('role','group');r.setAttribute('aria-label','Suona da');
   r.innerHTML='<span class="lab">SUONA DA</span><div class="seg">'+['TUTTE',...PROFS].map(p=>'<button data-p="'+p+'">'+(p==='ALTRA'?((window.vKb3Name&&vKb3Name())||'ALTRA'):p)+'</button>').join('')+'</div><button class="btn sm kbhelp" aria-label="Mappa delle tastiere">?</button>';
   r.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.p;
-   if(p!=='TUTTE')INSTR.forEach(o=>{if(RT[o]===p)RT[o]='TUTTE';});RT[s]=p;saveRT();rowsR();
-   if(p!=='TUTTE'){if(!midiAcc)midiInit(true).then(rowsR);toast(p+' suona '+({0:'il synth mono',2:'il Poli 8',3:'il basso'})[s]+(connected().has(p)?'':' (non collegata ora)'),2600);}};
+   RT.G=p;INSTR.forEach(o=>{RT[o]='TUTTE';});saveRT();rowsR();window.vMidiLog&&vMidiLog.note('Tastiera scelta: '+p);
+   if(p!=='TUTTE'){if(!midiAcc)midiInit(true).then(rowsR);toast('Ascolto solo '+p+(connected().has(p)?'':' (non collegata ora)')+': suona lo strumento che guardi',2800);}else toast('Ascolto tutte le tastiere',2200);};
   r.querySelector('.kbhelp').onclick=()=>mapOpen();
   if(before)host.insertBefore(r,before);else host.appendChild(r);rows.push(r);
  }
- function rowsR(){const c=connected();rows.forEach(r=>{const s=+r.dataset.s;r.querySelectorAll('.seg button').forEach(b=>{const p=b.dataset.p;b.classList.toggle('on',RT[s]===p);b.classList.toggle('conn',p!=='TUTTE'&&c.has(p));b.title=p==='TUTTE'?'Nessuna tastiera dedicata: suona lo strumento visibile':(c.has(p)?'Collegata':'Non collegata');});});if(ov&&ov.classList.contains('show'))mapR();}
+ function rowsR(){const c=connected();rows.forEach(r=>{const s=+r.dataset.s;r.querySelectorAll('.seg button').forEach(b=>{const p=b.dataset.p;b.classList.toggle('on',GSEL()===p);b.classList.toggle('conn',p!=='TUTTE'&&c.has(p));b.title=p==='TUTTE'?'Nessuna tastiera dedicata: suona lo strumento visibile':(c.has(p)?'Collegata':'Non collegata');});});if(ov&&ov.classList.contains('show'))mapR();}
  makeRow(0,$('#dock .tr'));
  makeRow(2,$('#ytabs').parentNode);
  makeRow(3,$('#bStop').parentNode,$('#bStop'));
@@ -3444,12 +3449,14 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  const dd=document.createElement('div');dd.className='progdd';dd.setAttribute('role','listbox');document.body.appendChild(dd);
  let ddFor=null,ddBank=0;
  function ddClose(){dd.classList.remove('show');ddFor=null;}
- function ddPlace(btn){const r=btn.getBoundingClientRect();dd.style.left=r.left+'px';dd.style.top=(r.bottom+6)+'px';dd.style.width=Math.max(380,Math.min(r.width,620))+'px';}
+ function ddPlace(btn){const r=btn.getBoundingClientRect();dd.style.left=r.left+'px';dd.style.top=(r.bottom+6)+'px';dd.style.width=Math.max(380,Math.min(r.width,620))+'px';dd.style.maxHeight=Math.max(200,innerHeight-r.bottom-20)+'px';}
  function ddR(){
   if(ddFor==='poly'){
    dd.innerHTML='<div class="pdbk">'+YBANKS.map((n,k)=>'<button data-b="'+k+'" class="'+(k===ddBank?'on':'')+'" title="'+n+'">BANCO '+(k+1)+'</button>').join('')+'</div>'+
     Array.from({length:8},(_,j)=>{const i=ddBank*8+j;return '<button class="pdit'+(i===YS.cur?' on':'')+'" data-i="'+i+'" role="option"><b>'+yLabel(i)+'</b>'+yName(i)+'</button>';}).join('')+
     '<button class="pdall">TUTTI I PROGRAMMI ›</button>';
+  }else if(ddFor==='bass'){
+   dd.innerHTML=BPRE.map(([n],i)=>'<button class="pdit'+(i===BS.cur?' on':'')+'" data-i="'+i+'" role="option"><b>'+String(i+1).padStart(2,'0')+'</b>'+n+'</button>').join('');
   }else{
    dd.innerHTML=PD.progs.map((p,i)=>'<button class="pdit'+(i===PD.cur?' on':'')+'" data-i="'+i+'" role="option"><b>P'+String(i+1).padStart(2,'0')+'</b>'+p.name+'</button>').join('')+'<button class="pdall">TUTTI I PROGRAMMI ›</button>';
   }}
@@ -3457,10 +3464,11 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  const yl=$('#ylcd'),pl=$('#lcdBtn'),yOld=yl.onclick,pOld=pl.onclick;
  yl.onclick=e=>{e.stopPropagation();initAudio();ddOpen('poly',yl);};
  pl.onclick=e=>{e.stopPropagation();initAudio();ddOpen('pad',pl);};
+ const bl=$('#blcd');bl.onclick=e=>{e.stopPropagation();initAudio();ddOpen('bass',bl);};
  dd.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
   if(b.dataset.b!=null){ddBank=+b.dataset.b;ddR();return;}
   if(b.classList.contains('pdall')){const k=ddFor;ddClose();(k==='poly'?yOld:pOld)&&(k==='poly'?yOld:pOld)(e);return;}
-  const i=+b.dataset.i;if(ddFor==='poly'){yLoad(i);try{yLcd();yProgR();}catch(_){}}else setProg(i);ddClose();});
+  const i=+b.dataset.i;if(ddFor==='poly'){yLoad(i);try{yLcd();yProgR();}catch(_){}}else if(ddFor==='bass')bLoad(i);else setProg(i);ddClose();});
  addEventListener('click',e=>{if(ddFor&&!dd.contains(e.target))ddClose();});
  addEventListener('keydown',e=>{if(e.key==='Escape'&&ddFor)ddClose();});
 
@@ -3590,22 +3598,52 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
    if(ty===0xE0)return {t:ts(),porta,p,msg:'PITCH BEND (canale '+ch+')',esito:''};
    if(ty===0xC0)return {t:ts(),porta,p,msg:'PROGRAM CHANGE '+a+' (canale '+ch+')',esito:''};
    return null;}
+ function push(r){LOG.push(r);if(LOG.length>MAX)LOG.shift();if(box&&box.style.display!=='none')draw();}
+ function note(text){push({t:ts(),porta:'',p:'',msg:text,esito:'',ev:1});}
+ const testo=()=>LOG.map(r=>r.t+' '+(r.ev?'● ':(r.porta+(r.p?' ['+r.p+']':'')+' '))+r.msg+(r.esito?'  → '+r.esito:'')).join('\n');
+ // collegamenti creati o tolti: una riga solo quando cambiano (nessun polling)
+ let snapM=JSON.stringify(MMAP),snapP=JSON.stringify(PD.padMidi);
+ function diffM(a,b,pre){const A=JSON.parse(a),B=JSON.parse(b);Object.keys(B).forEach(k=>{if(A[k]!==B[k])note(pre+k+' → '+B[k]);});Object.keys(A).forEach(k=>{if(!(k in B))note(pre+'tolto '+k+' (era '+A[k]+')');});}
+ const oSaveM=saveM;saveM=function(){const r=oSaveM.apply(this,arguments);try{const n=JSON.stringify(MMAP);if(n!==snapM){diffM(snapM,n,'collegamento ');snapM=n;}}catch(_){}return r;};
+ const oSavePD=savePD;savePD=function(){const r=oSavePD.apply(this,arguments);try{const n=JSON.stringify(PD.padMidi),A=JSON.parse(snapP),B=JSON.parse(n);if(n!==snapP){B.forEach((m,i)=>{const o=A[i];if(JSON.stringify(o)!==JSON.stringify(m))note(m?'PAD '+(i+1)+' collegato alla nota '+m.note+' (canale '+m.ch+')':'PAD '+(i+1)+' scollegato'+(o?' (era nota '+o.note+')':''));});snapP=n;}}catch(_){}return r;};
+ // tastiere collegate o scollegate
+ const oInit=midiInit;let hooked=null;
+ midiInit=async function(){const r=await oInit.apply(this,arguments);try{if(midiAcc&&hooked!==midiAcc){hooked=midiAcc;const o=midiAcc.onstatechange;midiAcc.onstatechange=function(ev){try{const pt=ev&&ev.port;if(pt&&pt.type==='input')note('porta '+pt.name+': '+(pt.state==='connected'?'COLLEGATA':'SCOLLEGATA'));}catch(_){}return o&&o.apply(this,arguments);};}}catch(_){}return r;};
  const prev=onMidi;
- onMidi=function(ev){try{const d=ev&&ev.data;if(d&&d.length&&d[0]<0xF0){const r=riga(ev.currentTarget||ev.target,d);if(r){LOG.push(r);if(LOG.length>MAX)LOG.shift();if(box&&box.style.display!=='none')draw();}}}catch(_){}
+ onMidi=function(ev){try{const d=ev&&ev.data;if(d&&d.length&&d[0]<0xF0){const r=riga(ev.currentTarget||ev.target,d);if(r)push(r);}}catch(_){}
   return prev(ev);};
  function draw(){if(!box)return;
    const ins=(typeof midiIns==='function')?midiIns().map(i=>i.name):[];
    box.querySelector('.lg-ports').textContent=ins.length?'Porte collegate: '+ins.join(' · '):'Nessuna tastiera collegata';
-   box.querySelector('.lg-rows').innerHTML=LOG.length?LOG.slice().reverse().map(r=>'<div class="lg-r"><span class="lg-t">'+r.t+'</span> <span class="lg-p">'+r.porta+(r.p?' ['+r.p+']':'')+'</span> '+r.msg+(r.esito?'<br><span class="lg-e">   → '+r.esito+'</span>':'')+'</div>').join(''):'<div class="lg-r lg-e">Muovi una manopola o premi un tasto: qui compare cosa arriva.</div>';}
+   box.querySelector('.lg-rows').innerHTML=LOG.length?LOG.slice().reverse().map(r=>'<div class="lg-r"><span class="lg-t">'+r.t+'</span> '+(r.ev?'<span class="lg-n">● ':'<span class="lg-p">'+r.porta+(r.p?' ['+r.p+']':''))+'</span> '+r.msg+(r.esito?'<br><span class="lg-e">   → '+r.esito+'</span>':'')+'</div>').join(''):'<div class="lg-r lg-e">Muovi una manopola o premi un tasto: qui compare cosa arriva.</div>';}
  function open(){if(!box){box=document.createElement('div');box.id='midiLog';
-   box.innerHTML='<style>#midiLog{position:fixed;right:14px;bottom:14px;width:min(640px,calc(100vw - 28px));max-height:62vh;z-index:9100;background:#0f0a06;color:#ffb35a;border:2px solid #ff9a3a;border-radius:6px;box-shadow:0 14px 40px #000c;font:13px/1.45 "IBM Plex Mono",monospace;display:flex;flex-direction:column}#midiLog .lg-h{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #5a3a1a}#midiLog .lg-h b{flex:1;letter-spacing:2px}#midiLog .lg-h button{background:#2a1a0c;color:#ffb35a;border:1px solid #ff9a3a;border-radius:4px;padding:4px 10px;font:inherit;cursor:pointer}#midiLog .lg-ports{padding:6px 10px;color:#c9a27a;border-bottom:1px solid #3a2410}#midiLog .lg-rows{overflow:auto;padding:6px 10px}#midiLog .lg-r{padding:3px 0;border-bottom:1px dotted #3a2410}#midiLog .lg-t{color:#7a6a58}#midiLog .lg-p{color:#7fd3ff}#midiLog .lg-e{color:#e9e0cf}</style>'+
-    '<div class="lg-h"><b>REGISTRO MIDI</b><button id="lgClr">CANCELLA</button><button id="lgX">CHIUDI</button></div><div class="lg-ports"></div><div class="lg-rows"></div>';
+   box.innerHTML='<style>#midiLog{position:fixed;right:14px;bottom:14px;width:min(640px,calc(100vw - 28px));max-height:62vh;z-index:9100;background:#0f0a06;color:#ffb35a;border:2px solid #ff9a3a;border-radius:6px;box-shadow:0 14px 40px #000c;font:13px/1.45 "IBM Plex Mono",monospace;display:flex;flex-direction:column}#midiLog .lg-h{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #5a3a1a}#midiLog .lg-h b{flex:1;letter-spacing:2px}#midiLog .lg-h button{background:#2a1a0c;color:#ffb35a;border:1px solid #ff9a3a;border-radius:4px;padding:4px 10px;font:inherit;cursor:pointer}#midiLog .lg-ports{padding:6px 10px;color:#c9a27a;border-bottom:1px solid #3a2410}#midiLog .lg-rows{overflow:auto;padding:6px 10px}#midiLog .lg-r{padding:3px 0;border-bottom:1px dotted #3a2410}#midiLog .lg-t{color:#7a6a58}#midiLog .lg-p{color:#7fd3ff}#midiLog .lg-n{color:#9dff8a}#midiLog .lg-e{color:#e9e0cf}</style>'+
+    '<div class="lg-h"><b>REGISTRO MIDI</b><button id="lgWave">ONDA</button><button id="lgCopy">COPIA</button><button id="lgClr">CANCELLA</button><button id="lgX">CHIUDI</button></div><div class="lg-ports"></div><div class="lg-rows"></div>';
    document.body.appendChild(box);
    box.querySelector('#lgX').onclick=()=>{box.style.display='none';};
-   box.querySelector('#lgClr').onclick=()=>{LOG.length=0;draw();};}
+   box.querySelector('#lgClr').onclick=()=>{LOG.length=0;draw();};
+   box.querySelector('#lgCopy').onclick=async()=>{const t=testo();try{await navigator.clipboard.writeText(t);}catch(_){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');}catch(_){}a.remove();}toast('Registro copiato negli appunti',2000);};
+   box.querySelector('#lgWave').onclick=()=>waveToggle();}
   box.style.display='flex';draw();}
  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.brand small,.pbrand small');if(t&&/V\d/.test(t.textContent))open();});
- window.vMidiLog={open,lines:LOG};
+ // ---------- finestra con la forma d'onda reale in uscita (si disegna solo mentre è aperta) ----------
+ let wbox=null,wraf=0;
+ function waveToggle(){
+  if(wbox&&wbox.style.display!=='none'){wbox.style.display='none';cancelAnimationFrame(wraf);return;}
+  if(!wbox){wbox=document.createElement('div');wbox.id='waveBox';
+   wbox.innerHTML='<style>#waveBox{position:fixed;left:14px;bottom:14px;width:min(520px,calc(100vw - 28px));z-index:9100;background:#0a0f0a;border:2px solid #5dff9a;border-radius:6px;box-shadow:0 14px 40px #000c;font:12px "IBM Plex Mono",monospace;color:#5dff9a}#waveBox .wh{display:flex;align-items:center;padding:6px 10px;border-bottom:1px solid #1d4a2c}#waveBox .wh b{flex:1;letter-spacing:2px}#waveBox button{background:#0f2417;color:#5dff9a;border:1px solid #5dff9a;border-radius:4px;padding:3px 10px;font:inherit;cursor:pointer}#waveBox canvas{display:block;width:100%;height:200px}</style><div class="wh"><b>ONDA REALE IN USCITA</b><button>CHIUDI</button></div><canvas></canvas>';
+   document.body.appendChild(wbox);wbox.querySelector('button').onclick=waveToggle;}
+  wbox.style.display='block';initAudio();
+  const c=wbox.querySelector('canvas'),g=c.getContext('2d');
+  const fr=()=>{if(!analyser){wraf=requestAnimationFrame(fr);return;}
+   const w=c.width=c.clientWidth*devicePixelRatio,h=c.height=c.clientHeight*devicePixelRatio,buf=new Uint8Array(analyser.fftSize);
+   analyser.getByteTimeDomainData(buf);let st=0;for(let i=1;i<buf.length/2;i++)if(buf[i-1]<128&&buf[i]>=128){st=i;break;}
+   g.strokeStyle='#1d4a2c';g.lineWidth=1;g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();
+   g.strokeStyle='#5dff9a';g.lineWidth=1.6*devicePixelRatio;g.beginPath();const n=buf.length/2;
+   for(let i=0;i<n;i++){const x=i/n*w,y=h/2+(buf[st+i]-128)/128*h*.45;i?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
+   wraf=requestAnimationFrame(fr);};
+  fr();}
+ window.vMidiLog={open,lines:LOG,note,text:testo,wave:waveToggle};
 })();
 </script>
 </body>
