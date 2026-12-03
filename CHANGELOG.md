@@ -5,7 +5,9 @@ Correzioni.
 - Le manopole della MPK Mini sulla fila live non rispondevano con il nome di porta «MK Mini MK2»: ora la tastiera viene riconosciuta.
 - Sulla schermata PAD i tasti C3–G3 non suonano più i pad fissi: suonano solo i pad che hai collegato.
 - Scheda del pad: nuovo pulsante SCOLLEGA, toglie solo il collegamento MIDI di quel pad.
-- La tastiera scelta (SL, MPK, …) vale per tutte le schermate e suona lo strumento che guardi; se è collegata, le altre porte vengono ignorate.
+- La tastiera scelta (SL, MPK, …) vale per tutte le schermate e suona lo strumento che guardi; le altre porte vengono escluse sempre, anche se la scelta non è collegata (i note-off passano, così non restano note appese). Il registro scrive «IGNORATO» per i messaggi esclusi.
+- Cambiando schermata, le note tenute e l'HOLD dello strumento che lasci vengono rilasciate: il Poli 8 non resta attivo sul Synth, sul Pad o sul Basso.
+- Sulla fila live la scritta FORMA diventa TEMPLATE.
 - Menu dei programmi anche sul display del Basso.
 - Il nome di un nuovo concerto non si ripete più dopo aver cancellato un pannello.
 - La pagina LIVE avvisa se la MPK non è ancora mappata; il messaggio «MIDI collegato» compare sopra la pagina LIVE.
