@@ -2797,8 +2797,6 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   if(wiz&&p==='MPK'){wizMsg(ty,ch,a,b);midiAct();return;}
   if(p==='MPK'&&!MPK&&!mpkHint){mpkHint=true;toast('MPK trovata: premi ? per mappare manopole e pad',4500);}
   const t=target(p);
-  // se hai scelto una tastiera e quella è collegata, le altre porte vengono ignorate
-  if(GSEL()!=='TUTTE'&&p!==GSEL()&&connected().has(GSEL()))return;
   // MPK mappata: manopole = fila live (1–8) dello strumento, pad = 8 pad del drumpad
   if(p==='MPK'&&MPK){
    if(ty===0xB0){const k=MPK.knobs.findIndex(x=>x&&x.ch===ch&&x.cc===a);if(k>=0){midiAct();withScreen(t,()=>midiCC(1,21+k,b));return;}
@@ -2894,7 +2892,14 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  $('#kmAll').onclick=()=>{if(wiz&&!wiz.one){wiz.step=16;wizEnd();}else wizStart();};
  $('#kmClose').onclick=mapClose;
  addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('show'))mapClose();});
- window.vKbd={prof,route:()=>RT,mpk:()=>MPK,open:mapOpen,refresh:()=>{rowsR();if(ov.classList.contains('show'))mapR();},relearn:(k,i)=>{if(!needMPK())return;wiz={one:true,step:k?i:8+i};mapR();},rows:()=>rows};
+ // tastiera scelta: le altre porte sono escluse sempre (anche se la scelta non è collegata); i note-off passano per non lasciare note appese
+ const blocked=(src,d)=>{const g=GSEL();if(g==='TUTTE'||prof(src)===g)return false;
+  if(d&&((d[0]&0xf0)===0x80||((d[0]&0xf0)===0x90&&d[2]===0)))return false;
+  if(learnMode||padLearn||wiz||document.querySelector('.cmdpick.show,.kbmap.show'))return false;return true;};
+ // cambio schermata: l'altro strumento non resta attivo (note tenute, HOLD)
+ const oSetScreen=setScreen;setScreen=function(){const s0=screen;const r=oSetScreen.apply(this,arguments);
+  try{if(screen!==s0){if(s0===2){[...yDown].forEach(n=>yKey(n,false));if(yHoldOn)yHoldSet(false);}else if(s0===3){[...bDown].forEach(n=>bKey(n,false));}else if(s0===0){[...held].forEach(n=>keyOff(n));}}}catch(_){}return r;};
+ window.vKbd={blocked,prof,route:()=>RT,mpk:()=>MPK,open:mapOpen,refresh:()=>{rowsR();if(ov.classList.contains('show'))mapR();},relearn:(k,i)=>{if(!needMPK())return;wiz={one:true,step:k?i:8+i};mapR();},rows:()=>rows};
 })();
 
 </script>
@@ -2954,7 +2959,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   'manopole = fila live dello strumento assegnato':'knobs = live row of the assigned instrument','pad = drumpad, da qualunque schermata':'pads = drum pad, from any screen','— = libero, assegnabile con LEARN':'— = free, assignable with LEARN',
   '▲ ▼ accanto al display: programma precedente / successivo':'▲ ▼ next to the display: previous / next program','MPK trovata: premi ? per mappare manopole e pad':'MPK found: press ? to map knobs and pads',
   // V2.7.0
-  'FORMA':'SHAPE','TASTIERA 3':'KEYBOARD 3','TUTTI I PROGRAMMI ›':'ALL PROGRAMS ›','libera':'free','Ora tocca il posto sulla fila live':'Now tap the slot on the live row',
+  'TEMPLATE':'TEMPLATE','TASTIERA 3':'KEYBOARD 3','TUTTI I PROGRAMMI ›':'ALL PROGRAMS ›','libera':'free','Ora tocca il posto sulla fila live':'Now tap the slot on the live row',
   'Trascina una manopola dal pannello su un posto. Doppio clic su un posto = libero.':'Drag a knob from the panel onto a slot. Double-click a slot = free.',
   // V2.6.0 · LIVE e mappatura
   'RINOMINA':'RENAME','ELIMINA':'DELETE','SICURO? ELIMINA':'SURE? DELETE',
@@ -3556,7 +3561,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
 
  // monta la scelta della forma e il tasto COMPONI su ogni fila live
  [[0,'#mlive'],[2,'#ylive']].forEach(([s,sel])=>{const old=$(sel);if(!old)return;const sec=old.closest('.live');
-  const seg=document.createElement('div');seg.className='flseg';seg.innerHTML='<span class="lab">FORMA</span>'+FORMS.map(f=>'<span data-f="'+f+'">'+FNAME[f]+'</span>').join('');
+  const seg=document.createElement('div');seg.className='flseg';seg.innerHTML='<span class="lab">TEMPLATE</span>'+FORMS.map(f=>'<span data-f="'+f+'">'+FNAME[f]+'</span>').join('');
   const cb=document.createElement('button');cb.className='btn sm flcbtn';cb.textContent='✎ COMPONI';
   const box=document.createElement('div');box.className='flbox';
   old.style.display='none';old.insertAdjacentElement('afterend',box);
@@ -3623,7 +3628,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  const oInit=midiInit;let hooked=null;
  midiInit=async function(){const r=await oInit.apply(this,arguments);try{if(midiAcc&&hooked!==midiAcc){hooked=midiAcc;const o=midiAcc.onstatechange;midiAcc.onstatechange=function(ev){try{const pt=ev&&ev.port;if(pt&&pt.type==='input')note('porta '+pt.name+': '+(pt.state==='connected'?'COLLEGATA':'SCOLLEGATA'));}catch(_){}return o&&o.apply(this,arguments);};}}catch(_){}return r;};
  const prev=onMidi;
- onMidi=function(ev){try{const d=ev&&ev.data;if(d&&d.length&&d[0]<0xF0){const r=riga(ev.currentTarget||ev.target,d);if(r)push(r);}}catch(_){}
+ onMidi=function(ev){try{const d=ev&&ev.data;if(d&&d.length&&d[0]<0xF0){const src=ev.currentTarget||ev.target,r=riga(src,d);if(window.vKbd&&vKbd.blocked(src,d)){if(r){r.esito='IGNORATO: hai scelto '+vKbd.route().G+' come tastiera';push(r);}return;}if(r)push(r);}}catch(_){}
   return prev(ev);};
  function draw(){if(!box)return;
    const ins=(typeof midiIns==='function')?midiIns().map(i=>i.name):[];
