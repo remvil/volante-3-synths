@@ -1,5 +1,87 @@
 # Novità di Volante 3
 
+## V2.7.1 — 03/12/2026
+Correzioni.
+- Le manopole della MPK Mini sulla fila live non rispondevano con il nome di porta «MK Mini MK2»: ora la tastiera viene riconosciuta.
+- Sulla schermata PAD i tasti C3–G3 non suonano più i pad fissi: suonano solo i pad che hai collegato.
+- Scheda del pad: nuovo pulsante SCOLLEGA, toglie solo il collegamento MIDI di quel pad.
+- La tastiera scelta (SL, MPK, …) vale per tutte le schermate e suona lo strumento che guardi; le altre porte vengono escluse sempre, anche se la scelta non è collegata (i note-off passano, così non restano note appese). Il registro scrive «IGNORATO» per i messaggi esclusi.
+- Cambiando schermata, le note tenute e l'HOLD dello strumento che lasci vengono rilasciate: il Poli 8 non resta attivo sul Synth, sul Pad o sul Basso.
+- Sulla fila live la scritta FORMA diventa TEMPLATE.
+- Menu dei programmi anche sul display del Basso.
+- Il nome di un nuovo concerto non si ripete più dopo aver cancellato un pannello.
+- La pagina LIVE avvisa se la MPK non è ancora mappata; il messaggio «MIDI collegato» compare sopra la pagina LIVE.
+- Registro MIDI (clic sulla scritta della versione): messaggi in arrivo con porta e destinazione, collegamenti e pad creati o tolti, porte collegate e scollegate, messaggi inviati ai display della SL con eventuale errore. Pulsanti COPIA e ONDA (forma d'onda reale in uscita).
+
+## V2.7.0 — 02/12/2026
+- Barra in alto di colore diverso per strumento: Synth mono grigio scuro quasi nero, Pad rosso, Poli 8 color legno, Basso com'era.
+- Clic sul display del Poli 8 o del Pad: menu dei programmi per sceglierli subito (sul Poli 8 con i 5 banchi). TUTTI I PROGRAMMI › apre la vista di prima.
+- Fila live a forma di tastiera su Synth e Poli 8: FORMA MPK MINI (joystick, 8 pad, 8 manopole come sulla MPK), SL 49 (8 manopole e 8 fader, F8 resta il master) o TASTIERA 3 (i suoi controlli già conosciuti).
+- ✎ COMPONI sulla fila live: trascini una manopola dal pannello sopra un posto (oppure la tocchi e poi tocchi il posto); doppio clic su un posto lo libera. Le manopole e i fader della tastiera muovono quello che hai messo lì; il learn su un posto collega direttamente il parametro.
+
+## V2.6.0 — 02/12/2026
+- **Pagina LIVE**: tasto LIVE accanto a SYNTH · PAD · POLI 8 · BASSO. Parte vuota; con ✎ COMPONI trascini (o tocchi e posizioni) i controlli dei quattro strumenti su 8, 12 o 16 posti. Ogni posto può essere manopola o slider, ha il colore dello strumento da cui viene e si toglie con ✕. Più pannelli salvati (CONCERTO 1, 2, …): in ✎ COMPONI si rinominano (anche con doppio clic sul nome) e si eliminano (ELIMINA, poi conferma). REC e MASTER ci sono anche sulla pagina LIVE.
+- I posti LIVE si collegano col MIDI LEARN e funzionano da qualunque schermata. MAPPA LA MPK SU 1–8 collega in un colpo le manopole della MPK ai posti 1–8. RESET MIDI sulla pagina LIVE azzera solo i suoi collegamenti.
+- Mentre sei sulla pagina LIVE la tastiera continua a suonare l'ultimo strumento aperto (lo vedi nel display: TASTI → …).
+- **Mappatura libera** nella schermata ?: clic su una manopola della MPK o della SL → scegli qualsiasi comando di Volante (strumento per strumento, posti LIVE, master, programma ◀ ▶) → resta collegato. FILA LIVE (NORMALE) la riporta com'era. Clic su un pad della MPK → scegli quale pad del drumpad suona.
+- **Tastiera 3**: nuova scheda nella schermata ? per una tastiera qualsiasi. Nome, porta MIDI, modello; clic su una manopola, un fader o un pad del disegno, scegli il comando e muovi il controllo. MAPPA TUTTA li chiede uno dopo l'altro. Compare in SUONA DA col suo nome.
+- **Menu delle tastiere comuni** (MiniLab 3, KeyLab Essential 49, Launchkey Mini MK3 e 49 MK3, Oxygen Pro 49, Keystation 49 MK3, microKEY Air 37, nanoKONTROL2, Impact LX25+): prepara il disegno con tasti, manopole, fader e pad giusti e viene riconosciuto dal nome della porta USB. I numeri dei controlli si prendono col learn.
+- I collegamenti della mappatura libera valgono per quella tastiera soltanto: lo stesso CC su due tastiere diverse non si scontra.
+
+## V2.5.0 — 02/12/2026
+- MIDI Learn su tutti e quattro gli strumenti (Synth, Pad, Poli 8, Basso), separato per strumento: tocca MIDI per entrare in LEARN, tocca una manopola, muovi un controllo della tastiera. Il messaggio dice in quale strumento stai collegando.
+- In LEARN la MPK Mini non viene più dirottata sulla fila live: qualsiasi sua manopola si collega a qualsiasi parametro. Anche i pad della MPK si collegano ai pad del drumpad.
+- Un collegamento imparato vince sempre sulla mappa di partenza e funziona anche se lo strumento non è visibile: prima lo strumento suonato da quella tastiera (SUONA DA), poi quello sullo schermo, poi gli altri.
+- RESET MIDI azzera solo lo strumento in cui sei. Su Pad e Basso compare accanto a LEARN mentre il LEARN è acceso.
+
+## V2.4.0 — 26/11/2026
+- Più tastiere insieme: Volante riconosce SL, MPK e Vox dal nome della porta USB.
+- Fila SUONA DA su synth mono, Poli 8 e basso (TUTTE · SL · MPK · VOX): la tastiera scelta suona sempre quello strumento, anche se sullo schermo ne vedi un altro. Ogni tastiera può essere assegnata a un solo strumento; TUTTE = segue lo strumento visibile. Un pallino verde indica le tastiere collegate.
+- Tasto ? accanto a SUONA DA: schermata con MPK Mini e SL viste dall'alto. Su ogni manopola, pad e tasto c'è scritto cosa controlla adesso e a quale strumento suona la tastiera.
+- Mappatura della MPK dalla stessa schermata: MAPPA TUTTA LA MPK illumina una alla volta le manopole 1–8 e i pad 1–8 da toccare; cliccando una singola manopola o un pad lo rimappi da solo. Le manopole muovono la fila live dello strumento assegnato, i pad suonano gli 8 pad del drumpad da qualunque schermata. La mappa resta salvata ed entra nel backup.
+- I pulsanti per cambiare strumento (CC 76–79), il master (CC 48) e i pad CC 51–58 funzionano come prima, da qualunque tastiera.
+
+## V2.3.6 — 26/11/2026
+- Poli 8 STILE 800: Voce in colonna sul lato destro, Volume fuori dai riquadri in basso a destra (come sul Pro-800), Amplificatore con solo Attacco, Decad., Sostegno, Rilascio.
+- Le due righe del Filtro sono allineate con Oscillatore B e Poly-Mod.
+
+## V2.3.5 — 26/11/2026
+- Poli 8: accordatura fine (Fine) anche sull'oscillatore A.
+- Oscillatori A e B con lo stesso ordine: Freq e Fine a sinistra, levette al centro, PW e Livello a destra (STILE 800), così Freq e Fine stanno nella stessa colonna.
+
+## V2.3.4 — 26/11/2026
+- Poli 8 STILE 800: blocchi disposti come deciso sulla tela. Colonna sinistra Osc A, Osc B, Poly-Mod, LFO-Mod; Rumore e Glide accanto a Poly-Mod e LFO-Mod; Filtro (con ADSR) e Voce affiancati sulle righe centrali; Amplificatore in basso a destra. In alto a destra resta uno spazio libero per l'arpeggiatore.
+- Tastierino dei programmi su 3 colonne, tasti più grandi.
+
+## V2.3.3 — 26/11/2026
+- Poli 8 STILE 800: disposizione come sul Pro-800. In alto Oscillatore A e B; sotto Poly-Mod, Rumore e Filtro (con il suo inviluppo dentro lo stesso riquadro); in fondo LFO-Mod, Glide e Amplificatore.
+- Glide in un riquadro suo sotto il Rumore; Voce (Detune, Velocity, Bend, Eco) nello spazio in alto a destra invece che su tutta la larghezza.
+- Pulsanti di Poly-Mod e LFO-Mod allineati in colonne anche in STILE 800.
+
+## V2.3.2 — 26/11/2026
+- Poli 8 STILE V: Filtro (Taglio, Risonanza, Inviluppo, Tastiera, Rumore) e Amplificatore (Attacco, Decad., Sostegno, Rilascio, Volume) su una riga ciascuno; LFO più stretto.
+- Pulsanti di Poly-Mod e LFO allineati in colonne: forme d'onda sopra, destinazioni sotto, scritte centrate senza la freccia.
+
+## V2.3.1 — 26/11/2026
+- Poli 8: la vista "STILE 5" si chiama ora STILE V.
+- STILE V senza la sezione Mixer: i livelli Osc A e Osc B sono dentro i loro oscillatori, il Rumore è nel Filtro (entra prima del filtro, come sul Prophet).
+- Il volume del Poli 8 è passato da Voce all'Amplificatore (anche in STILE 800); la fascia Voce sta su una riga. Il fader MASTER in alto resta il volume di tutti gli strumenti.
+
+## V2.3.0 — 26/11/2026
+- Poli 8, vista Mac: due stili di pannello, con il tasto STILE 5 / STILE 800 in alto (la scelta resta salvata).
+- STILE 5 (ispirato al Prophet-5): sezioni in fila (Poly-Mod, LFO, Oscillatori, Mixer, Filtro, Amplificatore), pulsanti crema con LED rosso, fila dei programmi con 5 banchi e 8 tasti grandi, SALVA, SALVA IN… e FABBRICA sempre a vista.
+- STILE 800 (ispirato al Pro-800): blocco programmi con display rosso (A-3 = banco A, programma 3) e tastierino 1–8, riquadri arrotondati con il titolo sul bordo, levette, livelli degli oscillatori nei loro riquadri, fascia VOCE per i comandi in più.
+- Motore: triangolo anche sull'oscillatore A; inviluppo del filtro bipolare (sotto lo zero chiude il filtro).
+- Corretto: con SALVA IN… il nome scritto non veniva più cancellato prima di salvare.
+
+## V2.2.0 — 26/11/2026
+- Volante-3 mono, vista Mac: pannello nero in stile synth anni '70, con le sezioni da sinistra a destra e il nome sotto (Controlli, Oscillatori, Mixer, Modificatori, Uscita, Ritmo), pannello leggermente inclinato.
+- Mixer come sugli strumenti originali: interruttori colorati e livelli dei tre oscillatori spostati nel mixer (solo vista Mac).
+- Fila dei passi del sequencer sempre visibile sopra la tastiera: tocca un passo per accenderlo o spegnerlo, il LED segue il passo che suona, ▶ SEQ avvia il sequencer.
+- Banchi del mono: 5 banchi da 8 suoni (Sirene e allarmi, Inseguimenti, Solisti, Bassi, Rumori e FX) con SALVA, SALVA IN… e FABBRICA. Gli 8 suoni di prima sono nei banchi, più 32 suoni nuovi.
+- Nuovo suono "Corsa nel tunnel" (banco Inseguimenti): sequenza originale a 8 passi a 165 BPM, filtro risonante che si apre e si chiude, eco.
+- I tasti ◀ ▶ del programma sulla tastiera MIDI scorrono anche i suoni del mono.
+
 ## V2.1.0 — 26/11/2026
 - Scelta della lingua sotto ACCENDI: italiano (predefinito) o inglese. Volante ricorda la scelta.
 - In inglese si traducono tasti, manopole, sezioni e messaggi; i nomi dei suoni, dei banchi e dei giri restano in italiano.
