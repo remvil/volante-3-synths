@@ -783,7 +783,7 @@ body.liveOn #liveScreen{display:flex}
      <button class="btn" id="pRemove" aria-label="Togli il campione">✕</button>
     </div>
     <div class="row" id="pknobs"></div>
-    <div class="erow wrap"><div id="pmodeSeg"></div><span class="lab">Muta</span><div id="pchokeSeg"></div><button class="btn" id="pRev">◀ REVERSE</button><button class="btn" id="pMidiN">MIDI ♪</button></div>
+    <div class="erow wrap"><div id="pmodeSeg"></div><span class="lab">Muta</span><div id="pchokeSeg"></div><button class="btn" id="pRev">◀ REVERSE</button><button class="btn" id="pMidiN">MIDI ♪</button><button class="btn" id="pUnlink" hidden>SCOLLEGA</button></div>
    </div>
    <div class="pfx" id="pfx">
     <div class="fxg"><div class="fxh"><span>FILTRO</span><div id="fxType"></div></div><div class="row" id="fxF"></div></div>
@@ -1667,7 +1667,7 @@ function renderEdit(){
  $('#psw').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===p.color));
  const b=ac?getBuf(PD.cur,psel,false):null;
  $('#pfile').textContent=p.emb?'trivella (registrazione)'+(b?' · '+b.duration.toFixed(1)+' s':''):p.demo?'suono di prova (sintetizzato)'+(b?' · '+b.duration.toFixed(1)+' s':''):p.file?p.file+(b?' · '+b.duration.toFixed(1)+' s':' · caricamento…'):'nessun campione: tocca CARICA';
- $('#pRev').classList.toggle('on',!!p.rev);{const m=PD.padMidi[psel];$('#pMidiN').textContent='MIDI ♪ '+(m?m.note+(m.ch!==10?' c'+m.ch:''):(36+psel));}$('#pRemove').textContent='✕';
+ $('#pRev').classList.toggle('on',!!p.rev);{const m=PD.padMidi[psel];$('#pMidiN').textContent='MIDI ♪ '+(m?m.note+(m.ch!==10?' c'+m.ch:''):(36+psel));$('#pUnlink').hidden=!m;}$('#pRemove').textContent='✕';
  padKR.forEach(f=>f());drawWave(b,p.rev);
 }
 function drawWave(b,rev){
@@ -1914,6 +1914,7 @@ function midiCC(ch,cc,v){
  if(id.startsWith('act:')){if(v>0)doAct(id);return;}
  knobCC(id,v);if(slLine)slFlash(slLine,slIdx,id);
 }
+$('#pUnlink').onclick=()=>{const m=PD.padMidi[psel];if(!m)return;PD.padMidi[psel]=null;savePD();renderPad();toast('PAD '+(psel+1)+' scollegato dalla nota '+m.note,3000);};
 $('#pMidiN').onclick=async()=>{initAudio();if(!midiAcc&&!(await midiInit(false)))return;padLearn=!padLearn;toast(padLearn?'Suona sulla tastiera il pad da collegare al PAD '+(psel+1):'Annullato',3500);};
 $('#yMidiReset').onclick=()=>$('#midiReset').click();
 $('#midiReset').onclick=()=>{MMAP={};saveM();PD.padMidi=Array(8).fill(null);savePD();ccBadges();renderPad();toast('Collegamenti MIDI azzerati');};
