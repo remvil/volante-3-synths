@@ -361,6 +361,9 @@ button.lcd{border:0;text-align:left;cursor:pointer}
 #ylcd.wave span{font-size:11px !important;opacity:.6;position:relative;z-index:1;align-self:flex-start;margin-top:3px;max-width:none}
 #ylcd.wave #ylC{display:none}
 .desk #presets.mdock{border-top:1px solid var(--line);border-bottom:0;margin-top:8px}
+.desk .live{max-height:320px;transform-origin:50% 0;transition:max-height .5s cubic-bezier(.2,.8,.2,1),transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s,margin .5s,padding .5s,border-width .5s}
+.desk .live.lvhide{max-height:0;opacity:0;transform:perspective(900px) rotateX(-90deg);margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;border-width:0;overflow:hidden;pointer-events:none}
+.mbar .lvtog{margin-left:6px}
 .mbar{display:none}
 .desk .mbar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin:8px 12px 0}
 .mbar .kbdrow .lab{display:inline !important}
@@ -2429,7 +2432,7 @@ function old(id){return oldIdS(id);}
 const LR={0:[],2:[]};
 function liveRow(after,scr,DEF,idp){
  const sec=document.createElement('section');sec.className='live';
- sec.innerHTML='<div class="lvh"><b>FILA LIVE</b><span>= manopole 1–8 della tastiera</span></div><div class="lvk" id="'+idp+'"></div>';
+ sec.innerHTML='<div class="lvh"><b>SHORTCUT LIVE</b><span>= manopole 1–8 della tastiera</span></div><div class="lvk" id="'+idp+'"></div>';
  after.insertAdjacentElement('afterend',sec);
  const box=sec.querySelector('.lvk');
  for(let i=0;i<8;i++){
@@ -2930,7 +2933,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   // schermata d'avvio
   '▶ ACCENDI':'▶ POWER ON','Su iPhone togli il silenzioso. Per suonare comodo, gira il telefono in orizzontale.':'On iPhone, turn off silent mode. For comfortable playing, turn the phone sideways.',
   // navigazione e barre
-  'BASSO':'BASS','Suoni':'Sounds','FILA LIVE':'LIVE ROW','= manopole 1–8 della tastiera':'= keyboard knobs 1–8','TASTI':'KEYS','OTT':'OCT','NOTA':'NOTE',
+  'BASSO':'BASS','Suoni':'Sounds','SHORTCUT LIVE':'LIVE SHORTCUT','= manopole 1–8 della tastiera':'= keyboard knobs 1–8','TASTI':'KEYS','OTT':'OCT','NOTA':'NOTE',
   'BANCHI':'BANKS','UNISONO':'UNISON','GIRO':'GROOVE','■ FERMA':'■ STOP','INVIL.':'ENV.','VOCE':'VOICE','CHIUDI':'CLOSE','FINE':'DONE',
   // synth mono
   'Taglio':'Cutoff','Enfasi':'Emphasis','Inviluppo':'Envelope','Attacco':'Attack','Decad.':'Decay','Sostegno':'Sustain','Rilascio':'Release',
@@ -2995,7 +2998,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   'vuoto':'empty',
   'trascina qui':'drop here',
   'ANNULLA':'CANCEL',
-  'FILA LIVE (NORMALE)':'LIVE ROW (DEFAULT)',
+  'SHORTCUT LIVE (NORMALE)':'LIVE SHORTCUT (DEFAULT)',
   '↺ RIFAI IL LEARN DELLA MANOPOLA':'↺ RE-LEARN THIS KNOB',
   '↺ RIFAI IL LEARN DEL PAD':'↺ RE-LEARN THIS PAD',
   'TOGLI':'REMOVE',
@@ -3401,7 +3404,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
    pickPad('PAD '+(i+1)+' DELLA MPK',q&&q.t==='n'?q:null,[['↺ RIFAI IL LEARN DEL PAD',()=>vKbd.relearn(false,i)]],null);return true;}
   const name=(isMPK?'MANOPOLA ':'MANOPOLA SL ')+(i+1);
   const phys=isMPK?(mpkMap()&&mpkMap().knobs[i]):SLK[i];
-  const extra=[['FILA LIVE (NORMALE)',()=>{if(phys)setG(phys.ch,phys.cc,null,isMPK?'MPK':'SL');toast(name+': torna alla fila live',2200);refresh();}]];
+  const extra=[['SHORTCUT LIVE (NORMALE)',()=>{if(phys)setG(phys.ch,phys.cc,null,isMPK?'MPK':'SL');toast(name+': torna alla fila live',2200);refresh();}]];
   if(isMPK)extra.push(['↺ RIFAI IL LEARN DELLA MANOPOLA',()=>vKbd.relearn(true,i)]);
   pick(name,'cosa deve fare? vale da qualunque schermata',extra,id=>{
    if(phys){setG(phys.ch,phys.cc,id,isMPK?'MPK':'SL');toast(name+' → '+cmdName(id)+' ✓',2500);refresh();return;}
@@ -3742,6 +3745,21 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   g.strokeStyle='#ffb35a';g.shadowColor='#ffb35a';g.shadowBlur=8;g.lineWidth=1.6*devicePixelRatio;g.beginPath();
   const n=buf.length/2;for(let i=0;i<n;i++){const x=i/n*w,y=h/2+(buf[st+i]-128)/128*h*.45;i?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
  })();
+})();
+
+// ===== V2.7.1 · DASHBOARD LIVE: mostra / nasconde lo SHORTCUT LIVE =====
+(function(){
+ const $=q=>document.querySelector(q);const bars=[...document.querySelectorAll('.mbar')];if(!bars.length)return;
+ let on=true;try{on=localStorage.getItem('v3lvShow')!=='0';}catch(_){}
+ const btns=[];
+ function apply(anim){
+  document.querySelectorAll('.desk .live,.live').forEach(l=>{if(l.closest('#liveScreen'))return;l.classList.toggle('lvhide',!on);});
+  btns.forEach(b=>{b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');});
+  [120,520].forEach(t=>setTimeout(()=>{window.fitAll&&fitAll();},t));
+ }
+ bars.forEach(bar=>{const b=document.createElement('button');b.className='btn lvtog';b.textContent='DASHBOARD LIVE';b.title='Mostra o nascondi lo SHORTCUT LIVE (manopole 1–8 e fader)';
+  b.onclick=()=>{on=!on;try{localStorage.setItem('v3lvShow',on?'1':'0');}catch(_){}apply(true);};bar.appendChild(b);btns.push(b);});
+ const k=document.createElement('style');k.textContent='.desk .live{transition:none}';document.head.appendChild(k);apply(false);requestAnimationFrame(()=>requestAnimationFrame(()=>k.remove()));
 })();
 </script>
 </body>
