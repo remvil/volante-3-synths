@@ -1,8 +1,9 @@
 {
   "name": "volante-3-synths",
   "productName": "Volante 3",
-  "version": "2.1.0",
+  "version": "2.7.1",
   "description": "Volante 3: synth mono, drumpad, Poli 8 e basso per i live della band",
+  "author": "remvil",
   "main": "main.js",
   "private": true,
   "scripts": {
