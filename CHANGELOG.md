@@ -1,5 +1,16 @@
 # Novità di Volante 3
 
+## V2.7.1 — 03/12/2026
+Correzioni.
+- Le manopole della MPK Mini sulla fila live non rispondevano con il nome di porta «MK Mini MK2»: ora la tastiera viene riconosciuta.
+- Sulla schermata PAD i tasti C3–G3 non suonano più i pad fissi: suonano solo i pad che hai collegato.
+- Scheda del pad: nuovo pulsante SCOLLEGA, toglie solo il collegamento MIDI di quel pad.
+- La tastiera scelta (SL, MPK, …) vale per tutte le schermate e suona lo strumento che guardi; se è collegata, le altre porte vengono ignorate.
+- Menu dei programmi anche sul display del Basso.
+- Il nome di un nuovo concerto non si ripete più dopo aver cancellato un pannello.
+- La pagina LIVE avvisa se la MPK non è ancora mappata; il messaggio «MIDI collegato» compare sopra la pagina LIVE.
+- Registro MIDI (clic sulla scritta della versione): messaggi in arrivo con porta e destinazione, collegamenti e pad creati o tolti, porte collegate e scollegate, messaggi inviati ai display della SL con eventuale errore. Pulsanti COPIA e ONDA (forma d'onda reale in uscita).
+
 ## V2.7.0 — 02/12/2026
 - Barra in alto di colore diverso per strumento: Synth mono grigio scuro quasi nero, Pad rosso, Poli 8 color legno, Basso com'era.
 - Clic sul display del Poli 8 o del Pad: menu dei programmi per sceglierli subito (sul Poli 8 con i 5 banchi). TUTTI I PROGRAMMI › apre la vista di prima.
