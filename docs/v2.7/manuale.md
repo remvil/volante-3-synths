@@ -1,0 +1,105 @@
+# Volante 3 · Manuale (V2.7)
+
+## 1. I quattro strumenti
+
+In alto scegli lo strumento: **SYNTH**, **PAD**, **POLI 8**, **BASSO**, più la pagina **LIVE**.
+
+- **Synth**: monofonico a 3 oscillatori.
+- **Pad**: 8 pad, 10 programmi, vista EDIT per costruire i suoni.
+- **Poli 8**: polifonico a 8 voci, due pannelli (STILE V e STILE 800).
+- **Basso**: 20 preset e giri dimostrativi.
+
+## 2. Accendere e collegare le tastiere
+
+1. Collega le tastiere MIDI e apri Volante 3 (app Mac, oppure `app/index.html` in Chrome).
+2. Premi **ACCENDI**.
+3. Il pulsante **MIDI** si accende quando una tastiera è collegata e lampeggia quando riceve messaggi.
+
+## 3. La barra MIDI (Synth e Poli 8)
+
+Sopra i pannelli di Synth e Poli 8 c'è la stessa barra, sempre nello stesso posto:
+
+| Controllo | A cosa serve |
+|---|---|
+| **MIDI** | Attiva il MIDI e mostra l'attività; premuto entra in modalità learn (vedi §6) |
+| **DISPLAY SL** | Accende il display della Novation SL MkIII (vedi [guida SL 49](guida-sl49.md)) |
+| **RESET MIDI** | Azzera i collegamenti MIDI dello strumento in cui sei |
+| **SUONA DA** | Sceglie quale tastiera suona questo strumento: TUTTE, SL, MPK, VOX, ALTRA |
+| **?** | Mappa delle tastiere: cosa fanno adesso manopole, pad e tasti |
+
+Solo sul Poli 8, a destra della barra: **OTT** (ottava), **HOLD**, **UNISONO**, **STOP**.
+
+## 4. Il display in alto
+
+Mostra due cose a seconda del momento:
+
+- **Mentre suoni**: l'onda reale in uscita (verde sul Synth, ambra sul Poli 8).
+- **A riposo**: il nome del programma selezionato.
+
+È una vista rapida: per scegliere, salvare e rinominare si usano i banchi sotto.
+
+## 5. Banchi e programmi
+
+Su Synth e Poli 8 i **banchi** stanno sotto i pannelli dei suoni, così la parte di controllo MIDI resta sempre in alto. Qui scegli il programma, lo salvi (**SALVA**, **SALVA IN…**) e puoi tornare ai suoni originali con **FABBRICA** (Poli 8).
+
+## 6. Mappare manopole e fader (MIDI learn)
+
+1. Premi **MIDI** per entrare in modalità learn.
+2. Clicca la manopola o lo slider di Volante che vuoi controllare (si illumina).
+3. Muovi il controllo sulla tastiera: il collegamento è fatto e sul controllo compare il numero **CC**.
+
+Note:
+- Si possono mappare solo manopole e slider. I tasti on/off (per esempio OSC ON/OFF) non sono ancora mappabili.
+- Il fader 8 (CC 48) è il **master**, la rotella MOD (CC 1) e il sustain (CC 64) hanno funzioni fisse.
+- **RESET MIDI** cancella i collegamenti dello strumento in cui sei.
+
+## 7. Il tasto ? · mappa delle tastiere
+
+Mostra cosa fa ogni manopola e ogni pad delle tastiere. Per la MPK clicca una manopola o un pad per rimapparlo, oppure usa **MAPPA TUTTA LA MPK** per farlo in sequenza. C'è posto anche per una terza tastiera qualsiasi (**TASTIERA 3**, vedi §8).
+
+## 8. Pagina LIVE e SHORTCUT LIVE
+
+### Pagina LIVE
+
+È il pannello del concerto. **✎ COMPONI** apre a destra l'elenco dei controlli di Synth, Pad, Poli 8 e Basso: trascinali sui posti (8, 12 o 16) o toccali e poi tocca il posto. **MANOPOLA / SLIDER** cambia il tipo, **✕** lo toglie. **RINOMINA** e **ELIMINA** lavorano sul pannello scelto. **MAPPA LA MPK SU 1–8** collega le otto manopole della MPK ai primi otto posti.
+
+### SHORTCUT LIVE (nuovo nome della fila live)
+
+Sotto Synth e Poli 8 c'è la fila delle manopole 1–8 e dei fader della tastiera, ora chiamata **SHORTCUT LIVE**.
+
+- **TEMPLATE**: scegli la forma della tastiera (**MPK MINI**, **SL 49**, **TASTIERA 3**).
+- **✎ COMPONI**: trascini i controlli sui posti.
+- **DASHBOARD LIVE** (ultimo tasto a destra della barra MIDI): mostra o nasconde lo SHORTCUT LIVE con una piccola animazione. Quando studi un suono lo nascondi, in concerto lo mostri. La scelta viene ricordata.
+
+### Tastiera 3
+
+In **?** scegli nome, porta MIDI e modello (per esempio Arturia MiniLab 3, KeyLab Essential 49, Launchkey Mini/49 MK3, Oxygen Pro 49, nanoKONTROL2, Nektar Impact LX25+ o generica). **MAPPA TUTTA** la mappa in sequenza, **AZZERA** la cancella.
+
+## 9. Registro MIDI e finestre mobili
+
+Si apre cliccando la **scritta della versione** (es. «V2.7.2») sotto il logo in alto. Mostra i messaggi in arrivo e le porte: utile per scoprire che numero manda un tasto. Ha **ONDA** (apre la finestra dell'onda), **COPIA**, **CANCELLA**, **CHIUDI**.
+
+Dalla V2.7.2 le finestre del registro e dell'onda si **trascinano** dalla barra del titolo:
+- la posizione viene ricordata;
+- **doppio clic** sulla barra le rimette al loro posto;
+- quella che tocchi passa davanti.
+
+## 10. Scorciatoie dal computer
+
+**Z** e **X** abbassano e alzano l'ottava dalla tastiera del computer.
+
+## 11. Registrare, salvare, fare backup
+
+- **REC** registra l'uscita: i file finiscono in **Musica/Volante**.
+- Suoni, banchi e mappature sono salvati nell'app (`~/Library/Application Support/Volante 3`) o nel browser.
+- **⬇ ESPORTA BACKUP** salva una copia, **⬆ IMPORTA BACKUP** la ripristina. Fallo prima di cambiare computer o reinstallare.
+
+## 12. Problemi comuni
+
+| Sintomo | Cosa fare |
+|---|---|
+| La tastiera non risponde | Ricollega, premi **MIDI**, controlla **SUONA DA**. In Chrome consenti l'accesso MIDI |
+| Suona lo strumento sbagliato | Cambia **SUONA DA** sullo strumento giusto |
+| Un controllo è collegato male | Entra in learn e rifallo, oppure **RESET MIDI** |
+| Il display della SL non si accende | Vedi [guida SL 49](guida-sl49.md) |
+| Voglio ripartire pulito | **RESET MIDI** e rimappa; i suoni salvati non si toccano |
