@@ -7,6 +7,7 @@ Riordino dell'interfaccia di Synth e Poli 8.
 - Display in alto: da fermo mostra il nome del programma, quando suoni mostra l'onda reale (verde sul Synth, ambra sul Poli 8).
 - Nuovo tasto DASHBOARD LIVE all'estrema destra della barra: mostra o nasconde la fila live con una piccola animazione. La scelta viene ricordata.
 - La fila live si chiama ora SHORTCUT LIVE.
+- Le finestre del registro MIDI e dell'onda in uscita si trascinano dall'intestazione, la posizione viene ricordata e un doppio clic sull'intestazione la rimette al suo posto. Quella che tocchi passa davanti all'altra.
 
 ## V2.7.1 — 03/12/2026
 Correzioni.
