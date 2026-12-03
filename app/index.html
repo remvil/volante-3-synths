@@ -355,6 +355,12 @@ button.lcd{border:0;text-align:left;cursor:pointer}
 .fxh .btn{min-height:30px;padding:4px 10px;order:5}
 .pfx .row{gap:2px 6px}
 .pleft{gap:6px}.pleft .btn{min-height:40px}
+#ylcd{position:relative}
+#ylScope{position:absolute;left:4px;top:4px;width:calc(100% - 8px);height:calc(100% - 8px);pointer-events:none;opacity:0;transition:opacity .25s}
+#ylcd.wave #ylScope{opacity:1}
+#ylcd.wave span{font-size:11px !important;opacity:.6;position:relative;z-index:1;align-self:flex-start;margin-top:3px;max-width:none}
+#ylcd.wave #ylC{display:none}
+.desk #presets.mdock{border-top:1px solid var(--line);border-bottom:0;margin-top:8px}
 .mbar{display:none}
 .desk .mbar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin:8px 12px 0}
 .mbar .kbdrow .lab{display:inline !important}
@@ -1451,8 +1457,15 @@ function loop(){
   const w=c.width=c.clientWidth*devicePixelRatio,h=c.height=c.clientHeight*devicePixelRatio;
   g.strokeStyle='#ffffff08';g.lineWidth=1;for(let x=0;x<w;x+=w/10){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}
   analyser.getByteTimeDomainData(buf);let s=0;for(let i=1;i<buf.length/2;i++)if(buf[i-1]<128&&buf[i]>=128){s=i;break;}
-  g.strokeStyle='#5dff9a';g.lineWidth=1.6*devicePixelRatio;g.shadowColor='#5dff9a';g.shadowBlur=8;g.beginPath();
-  const n=buf.length/2;for(let i=0;i<n;i++){const x=i/n*w,y=h/2+(buf[s+i]-128)/128*h*.45;i?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();g.shadowBlur=0;
+  let pk=0;for(let i=0;i<buf.length;i+=4){const d=Math.abs(buf[i]-128);if(d>pk)pk=d;}
+  if(pk>3)window.vActT=performance.now();
+  const act=performance.now()-(window.vActT||0)<1500,pn=window.vProgName0?vProgName0():'';
+  g.strokeStyle='#5dff9a';g.fillStyle='#5dff9a';g.shadowColor='#5dff9a';g.shadowBlur=8;
+  if(act||!pn){g.lineWidth=1.6*devicePixelRatio;g.beginPath();
+   const n=buf.length/2;for(let i=0;i<n;i++){const x=i/n*w,y=h/2+(buf[s+i]-128)/128*h*.45;i?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
+   if(pn){g.shadowBlur=0;g.globalAlpha=.6;g.font='500 '+(10*devicePixelRatio)+"px 'IBM Plex Mono',monospace";g.textBaseline='top';g.textAlign='left';g.fillText(pn,6*devicePixelRatio,3*devicePixelRatio);g.globalAlpha=1;}
+  }else{g.font='600 '+(20*devicePixelRatio)+"px 'IBM Plex Mono',monospace";g.textBaseline='middle';g.textAlign='center';g.fillText(pn,w/2,h/2+1*devicePixelRatio);}
+  g.shadowBlur=0;
   requestAnimationFrame(fr);};fr();
 }
 let ledT=0;
@@ -2636,6 +2649,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  $('#mFact').onclick=()=>{MB.slots[MB.cur]=clone(FACT[MB.cur]);mLoad(MB.cur);toast('Ripristinato il suono di fabbrica');};
  $('#mName').addEventListener('keydown',e=>e.stopPropagation());
  mbR();
+ window.vProgName0=()=>(bank+1)+'·'+(MB.cur%8+1)+'  '+(MB.slots[MB.cur].n||'').toUpperCase();
  // ◀ ▶ del programma (tastiera MIDI) anche sul mono
  const da=doAct;doAct=function(id){if(screen===0){mLoad(MB.cur+(id==='act:prev'?-1:1));return;}da(id);};
  window.monoBank={load:mLoad,get:()=>MB};
@@ -3699,6 +3713,35 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  new MutationObserver(place).observe(document.body,{attributes:true,attributeFilter:['class']});
  addEventListener('resize',()=>setTimeout(place,0));
  place();
+})();
+
+// ===== V2.7.1 · banchi Synth sotto le sezioni + display Poli 8 con onda =====
+(function(){
+ const $=q=>document.querySelector(q);
+ const pre=$('#presets'),dock=$('#dock');
+ let home=null;
+ function placeBank(){
+  if(!pre||!dock)return;const desk=document.body.classList.contains('desk');
+  if(desk){if(!home)home=[pre.parentNode,pre.nextSibling];if(pre.nextElementSibling!==dock){dock.insertAdjacentElement('beforebegin',pre);}pre.classList.add('mdock');}
+  else if(home){pre.classList.remove('mdock');if(pre.parentNode!==home[0]||pre.nextSibling!==home[1])home[0].insertBefore(pre,home[1]&&home[1].parentNode===home[0]?home[1]:null);}
+  if(window.fitAll)requestAnimationFrame(fitAll);
+ }
+ new MutationObserver(placeBank).observe(document.body,{attributes:true,attributeFilter:['class']});addEventListener('resize',()=>setTimeout(placeBank,0));placeBank();
+ const lcd=$('#ylcd');if(!lcd)return;
+ const cv=document.createElement('canvas');cv.id='ylScope';lcd.insertBefore(cv,lcd.firstChild);
+ const g=cv.getContext('2d');let buf=null;
+ (function fr(){
+  requestAnimationFrame(fr);
+  if(typeof screen==='undefined'||screen!==2||document.hidden)return;
+  let an=null;try{an=analyser;}catch(_){}if(!an)return;if(!buf||buf.length!==an.fftSize)buf=new Uint8Array(an.fftSize);
+  an.getByteTimeDomainData(buf);let pk=0;for(let i=0;i<buf.length;i+=4){const d=Math.abs(buf[i]-128);if(d>pk)pk=d;}
+  if(pk>3)window.vActT=performance.now();
+  const act=performance.now()-(window.vActT||0)<1500;lcd.classList.toggle('wave',act);if(!act)return;
+  const w=cv.width=cv.clientWidth*devicePixelRatio,h=cv.height=cv.clientHeight*devicePixelRatio;
+  let st=0;for(let i=1;i<buf.length/2;i++)if(buf[i-1]<128&&buf[i]>=128){st=i;break;}
+  g.strokeStyle='#ffb35a';g.shadowColor='#ffb35a';g.shadowBlur=8;g.lineWidth=1.6*devicePixelRatio;g.beginPath();
+  const n=buf.length/2;for(let i=0;i<n;i++){const x=i/n*w,y=h/2+(buf[st+i]-128)/128*h*.45;i?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
+ })();
 })();
 </script>
 </body>
