@@ -16,6 +16,10 @@ Volante scrive sul display della SL i nomi dei controlli.
 
 Se non succede: controlla che la SL sia collegata via USB (Volante deve vedere la porta *InControl*), che il MIDI con SysEx sia consentito, e riprova a premere InControl.
 
+![SL 49 nella mappa delle tastiere](img/08-mappa-tastiere.png)
+
+*La SL 49 nel tasto `?`: 8 manopole, 8 fader (l'ultimo è il master) e 8 pad.*
+
 ## Cosa controlla (mappa di partenza)
 
 Le mappe valgono quando non hai rimappato nulla; con il learn le cambi a piacere.

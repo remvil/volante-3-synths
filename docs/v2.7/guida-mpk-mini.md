@@ -12,6 +12,10 @@
 
 ## Mappare la MPK
 
+![La MPK Mini nella mappa delle tastiere](img/08-mappa-tastiere.png)
+
+*Nel tasto `?` la MPK compare in alto: 8 pad, joystick e 8 manopole.*
+
 1. Premi **?** per aprire la mappa delle tastiere.
 2. Premi **MAPPA TUTTA LA MPK**.
 3. Segui i messaggi: prima gira le manopole **1…8**, poi batti i pad **1…8**.
@@ -21,6 +25,8 @@
 La mappa resta salvata.
 
 ## Manopole
+
+![Pagina LIVE con le manopole della MPK](img/07-live.png)
 
 Le otto manopole comandano i primi otto posti dello **SHORTCUT LIVE** (e della pagina LIVE). Scegli **TEMPLATE › MPK MINI** e con **✎ COMPONI** decidi cosa comanda ognuna. In alternativa, nella pagina LIVE, **MAPPA LA MPK SU 1–8** collega le otto manopole ai primi otto posti in un colpo.
 
