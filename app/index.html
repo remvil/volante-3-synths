@@ -2215,7 +2215,7 @@ function sl3Send(b){if(!slOn)return;sl3Outs().forEach(o=>{try{o.send(b);}catch(e
 function sl3Col(i){
  const m=SLMAP[screen],kid=sl3Id(21+i),fid=sl3Id(41+i);
  return [...sl3Txt(i,0,sl3Lab(21+i,m.pot,i)),...sl3Txt(i,1,kid?sl3Val(kid):''),...sl3Txt(i,2,sl3Lab(41+i,m.sld,i)),...sl3Txt(i,3,fid?sl3Val(fid):''),
-  i,0x03,0x00,kid?sl3N(kid):0, i,0x04,0x00,127,55,8, i,0x04,0x02,30,22,10];
+  i,0x03,0x00,kid?sl3N(kid):0, i,0x04,0x00,127,55,8, i,0x04,0x01,127,112,64, i,0x04,0x02,30,22,10];
 }
 function sl3Write(){
  if(!sl3||!sl3Outs().length)return;
