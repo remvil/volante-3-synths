@@ -32,7 +32,7 @@ Ideato e sviluppato da **remvil** ([github.com/remvil](https://github.com/remvil
 | `main.js` | La finestra dell'app Electron |
 | `package.json` | Nome, versione e comandi |
 | `build/icon.png` | Icona dell'app |
-| `docs/v2.7/` | Manuale e guide per SL 49 e MPK Mini |
+| `docs/v2.8/` | Manuale e guide per SL 49 e MPK Mini |
 | `CHANGELOG.md` | Cosa cambia in ogni versione |
 
 ## Installazione
