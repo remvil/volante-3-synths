@@ -1074,7 +1074,7 @@ const PRESETS={
 // =============== AUDIO ===============
 let MV=1;try{const m=parseFloat(localStorage.getItem('v3mv'));if(m>=0&&m<=1.2)MV=m;}catch(_){}
 let monoMWv=0;function monoMW(v){monoMWv=v;if(!ac)return;const t=ac.currentTime;lfoP.gain.setTargetAtTime(P.lfoPitch+v*60,t,.02);lfoF.gain.setTargetAtTime(P.lfoFilt+v*2400,t,.02);}
-let mvol=null,ac,master,bus,comp,delay,fb,wet,lfo,lfoP,lfoF,bend,fWheel,noiseBuf,pulseWave,sharkWave,analyser,satCurve;
+let mvol=null,lim=null,mkup=null,ac,master,bus,comp,delay,fb,wet,lfo,lfoP,lfoF,bend,fWheel,noiseBuf,pulseWave,sharkWave,analyser,satCurve;
 const voices=[];
 const midiF=n=>440*Math.pow(2,(n-69)/12);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -1091,7 +1091,10 @@ function initAudio(){
  bus.connect(master);bus.connect(delay);delay.connect(tape);tape.connect(hp);hp.connect(fb);fb.connect(delay);hp.connect(wet);wet.connect(master);
  const wow=ac.createOscillator(),wowG=ac.createGain();wow.frequency.value=.6;wowG.gain.value=.0025;wow.connect(wowG);wowG.connect(delay.delayTime);wow.start();
  analyser=ac.createAnalyser();analyser.fftSize=1024;
- mvol=ac.createGain();mvol.gain.value=MV;master.connect(comp);comp.connect(mvol);mvol.connect(analyser);analyser.connect(ac.destination);
+ // uscita più alta: guadagno fisso dopo il compressore (+4 dB) e limitatore finale a -1,5 dB che impedisce di saturare l'impianto
+ mkup=ac.createGain();mkup.gain.value=1.6;
+ lim=ac.createDynamicsCompressor();lim.threshold.value=-1.5;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.12;
+ mvol=ac.createGain();mvol.gain.value=MV;master.connect(comp);comp.connect(mkup);mkup.connect(mvol);mvol.connect(lim);lim.connect(analyser);analyser.connect(ac.destination);
  lfo=ac.createOscillator();lfoP=ac.createGain();lfoF=ac.createGain();lfo.connect(lfoP);lfo.connect(lfoF);lfo.start();
  bend=ac.createConstantSource();bend.offset.value=0;bend.start();
  fWheel=ac.createConstantSource();fWheel.offset.value=0;fWheel.start();
@@ -2441,7 +2444,7 @@ function recR(){const sec=recOn?Math.floor((performance.now()-recT0)/1000):0,t=M
  if(recOn&&sec>=REC_MAX)recStop();}
 async function recStart(){
  initAudio();await polyInit();
- if(!recNode){try{recNode=new AudioWorkletNode(ac,'volante-rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]});const z=ac.createGain();z.gain.value=0;recNode.connect(z);z.connect(ac.destination);mvol.connect(recNode);
+ if(!recNode){try{recNode=new AudioWorkletNode(ac,'volante-rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]});const z=ac.createGain();z.gain.value=0;recNode.connect(z);z.connect(ac.destination);(lim||mvol).connect(recNode);
    recNode.port.onmessage=e=>{const m=e.data;if(m.done){recFinish();return;}recChunks.push(m);recLen+=m.L.length;};}
   catch(e){console.warn(e);toast('Il registratore non può partire in questo browser',4000);return;}}
  recChunks=[];recLen=0;recOn=true;recT0=performance.now();recNode.port.postMessage({on:true});recR();recTimer=setInterval(recR,250);
