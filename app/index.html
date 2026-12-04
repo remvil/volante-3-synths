@@ -1866,7 +1866,7 @@ async function midiInit(silent){
 async function midiBtn(){
  initAudio();if(!midiAcc){await midiInit(false);return;}
  if(!learnMode&&!midiIns().length){midiStatus();toast('Il browser non vede tastiere MIDI: ricollega la Launchkey e tocca di nuovo MIDI',4500);return;}
- learnMode=!learnMode;learnArm=null;padLearn=false;document.body.classList.toggle('learn',learnMode);markArmed();ccBadges();midiStatus();
+ learnMode=!learnMode;learnArm=null;padLearn=false;document.body.classList.toggle('learn',learnMode);markArmed();ccBadges();midiStatus();try{window.vFila&&[0,2].forEach(x=>vFila.build(x));}catch(_){}
  toast(learnMode?'LEARN: tocca una manopola sullo schermo, poi muovi un controllo. Ogni controllo della tastiera viene mostrato qui':'Collegato: '+midiIns().map(i=>i.name).join(', '),learnMode?3800:2500);
 }
 document.querySelectorAll('.midib').forEach(b=>b.onclick=midiBtn);
@@ -3575,7 +3575,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
    h=n.length?'<div class="flkn sl">'+n.map(k=>cellHTML(k,(k[0]==='f'?'F':'')+(+k.slice(1)+1))).join('')+'</div>':
     '<div class="flmsg">La tastiera 3 non ha ancora controlli conosciuti: premi <b>?</b> e nella scheda TASTIERA 3 tocca le sue manopole una volta.</div>';
   }
-  box.innerHTML=h+'<div class="flnote">'+(comp[s]?'Trascina una manopola dal pannello su un posto. Doppio clic su un posto = libero.':'')+'</div>';
+  box.innerHTML=h+'<div class="flnote">'+(comp[s]?'Trascina una manopola dal pannello su un posto. Doppio clic su un posto = libero.':(learnMode?'LEARN: tocca un controllo e muovi quello della tastiera. Doppio clic su un posto = libero.':''))+'</div>';
   box.querySelectorAll('.flc').forEach(c=>{const n=c.dataset.n,kind=n[0],i=+n.slice(1);let id;
    if(f==='K3'){const K=k3();id=k3Id(s,K&&K.ctl&&K.ctl[n]);}
    else if(kind==='f'&&i===7){c.classList.add('fixed');c.insertAdjacentHTML('beforeend','<div class="flfix">MASTER</div>');return;}
@@ -3583,7 +3583,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
    c.dataset.id=id||'';
    if(!id||!KREG[id]){c.classList.add('free');c.insertAdjacentHTML('beforeend','<div class="flfree"></div><span>libera</span>');}
    else if(kind==='f')slotFader(c,s,id);else slotKnob(c,s,id);
-   c.addEventListener('dblclick',()=>{if(!comp[s])return;put(s,c,null);});
+   c.addEventListener('dblclick',()=>{if(!comp[s]&&!learnMode)return;put(s,c,null);});
    c.addEventListener('click',()=>{if(comp[s]&&pickId[s]){put(s,c,pickId[s]);pickId[s]=null;mark(s);}});
   });
   ccBadges();setTimeout(fitAll,30);
@@ -3616,7 +3616,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  // monta la scelta della forma e il tasto COMPONI su ogni fila live
  [[0,'#mlive'],[2,'#ylive']].forEach(([s,sel])=>{const old=$(sel);if(!old)return;const sec=old.closest('.live');
   const seg=document.createElement('div');seg.className='flseg';seg.innerHTML='<span class="lab">TEMPLATE</span>'+FORMS.map(f=>'<span data-f="'+f+'">'+FNAME[f]+'</span>').join('');
-  const cb=document.createElement('button');cb.className='btn sm flcbtn';cb.textContent='✎ COMPONI';
+  const cb=document.createElement('button');cb.className='btn sm flcbtn';cb.textContent='✎ COMPONI';cb.style.display='none';// COMPONI sulla fila non serve più: si fa con LEARN
   const box=document.createElement('div');box.className='flbox';
   old.style.display='none';old.insertAdjacentElement('afterend',box);
   const hd=sec.querySelector('.lvh');hd.appendChild(seg);hd.appendChild(cb);
