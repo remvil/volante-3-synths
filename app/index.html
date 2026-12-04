@@ -1918,7 +1918,7 @@ function midiCC(ch,cc,v){
  if(cc>=76&&cc<=79){if(v>0){if(learnMode&&learnArm)toast('I pulsanti SYNTH / PAD / POLY sono fissi: scegli un altro controllo',3500);else setScreen(cc-76);}return;}
  if(learnMode&&learnArm&&(cc===48||cc===1)){toast('Fader 8 (master) e mod wheel sono fissi: scegli un altro controllo',3500);return;}
  if(learnMode&&learnArm&&learnArm.startsWith('act:')&&(KNOBCC(cc)||v===0)){if(v!==0)toast('Quello è una manopola o un fader: premi un pulsante',3000);return;}
- if(learnMode&&learnArm){delete MMAP[ch+':'+cc];if(learnArm==='mix:Master:0'){Object.keys(MMAP).forEach(k=>{if(MMAP[k]==='mix:Master:0'||k.endsWith('|'+ch+':'+cc))delete MMAP[k];});MMAP['G|'+ch+':'+cc]=learnArm;}else MMAP[idScreen(learnArm)+'|'+ch+':'+cc]=learnArm;saveM();const lab=KREG[learnArm]?KREG[learnArm].o.label:(learnArm==='act:prev'?'PROGRAMMA ◀':'PROGRAMMA ▶');learnArm=null;markArmed();ccBadges();toast('CC '+cc+' → '+lab.toUpperCase()+' ✓');return;}
+ if(learnMode&&learnArm){delete MMAP[ch+':'+cc];if(learnArm==='mix:Master:0'){Object.keys(MMAP).forEach(k=>{if(MMAP[k]==='mix:Master:0'||k.endsWith('|'+ch+':'+cc))delete MMAP[k];});MMAP['G|'+ch+':'+cc]=learnArm;}else{const gk='G|'+ch+':'+cc;if(MMAP[gk]==='mix:Master:0')toast('Quel CC era il MASTER: ora comanda '+(KREG[learnArm]?KREG[learnArm].o.label:'il nuovo controllo')+' (il master resta scollegato)',4000);delete MMAP[gk];MMAP[idScreen(learnArm)+'|'+ch+':'+cc]=learnArm;}saveM();const lab=KREG[learnArm]?KREG[learnArm].o.label:(learnArm==='act:prev'?'PROGRAMMA ◀':'PROGRAMMA ▶');learnArm=null;markArmed();ccBadges();toast('CC '+cc+' → '+lab.toUpperCase()+' ✓');return;}
  let slLine=0,slIdx=0;
  if(midiSrcSL&&!(learnMode&&learnArm)){
   if(cc>=120&&cc<=127){slEnc(cc-120,v);return;}
@@ -3131,7 +3131,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   // pad della MPK collegati col learn ai pad del drumpad: suonano da qualunque schermata
   if((prof(src)==='MPK'||prof(src)==='ALTRA')&&(ty===0x90||ty===0x80)){const pi=padForNote(ch,a);if(pi>=0&&PD.padMidi[pi]){midiAct();if(ty===0x90&&b>0){initAudio();psel=pi;padTrig(pi,.25+.75*b/127);if(screen===1)renderPad();}else padRelease(pi);return;}}
   // un collegamento imparato vince sempre sulla mappa di partenza
-  if(ty===0xB0&&!learnMode){const pf=prof(src),t=targetOf(pf),s=t==null?screen:t,id=(pf&&MMAP['K'+pf+'|'+ch+':'+a])||learned(s,ch,a);
+  if(ty===0xB0&&!learnMode&&!(ch===16&&a>=21&&a<=28&&(/incontrol/i.test((src&&src.name)||'')||isSL3(src)))){const pf=prof(src),t=targetOf(pf),s=t==null?screen:t,id=(pf&&MMAP['K'+pf+'|'+ch+':'+a])||learned(s,ch,a);
    if(id&&(KREG[id]||id.startsWith('act:'))){midiAct();if(id.startsWith('act:')){if(b>0){const s0=screen;screen=s;try{doAct(id);}finally{screen=s0;}}}else knobCC(id,b);return;}}
   return prev(ev);
  };
