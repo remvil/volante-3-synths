@@ -2887,7 +2887,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  const rows=[];
  function makeRow(s,host,before){
   const r=document.createElement('div');r.className='kbdrow';r.dataset.s=s;r.setAttribute('role','group');r.setAttribute('aria-label','Suona da');
-  r.innerHTML='<span class="lab">SUONA DA</span><div class="seg">'+['TUTTE',...PROFS].map(p=>'<button data-p="'+p+'">'+(p==='ALTRA'?((window.vKb3Name&&vKb3Name())||'ALTRA'):p)+'</button>').join('')+'</div><button class="btn sm kbhelp" aria-label="Mappa delle tastiere">?</button>';
+  r.innerHTML='<span class="lab">SUONA DA</span><div class="seg">'+['TUTTE',...PROFS].map(p=>'<button data-p="'+p+'">'+(p==='ALTRA'?((window.vKb3Name&&vKb3Name())||'ALTRA'):p==='SL'?'49SL':p)+'</button>').join('')+'</div><button class="btn sm kbhelp" aria-label="Mappa delle tastiere">?</button>';
   r.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.p;
    RT.G=p;INSTR.forEach(o=>{RT[o]='TUTTE';});saveRT();rowsR();window.vMidiLog&&vMidiLog.note('Tastiera scelta: '+p);
    if(p!=='TUTTE'){if(!midiAcc)midiInit(true).then(rowsR);toast('Ascolto solo '+p+(connected().has(p)?'':' (non collegata ora)')+': suona lo strumento che guardi',2800);}else toast('Ascolto tutte le tastiere',2200);};
@@ -3556,7 +3556,8 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  const DEFS={0:DEF_SYN,2:DEF_POLY};
  let FL={};try{FL=JSON.parse(localStorage.getItem('v3flt')||'{}')||{};}catch(_){}
  const saveFL=()=>{try{localStorage.setItem('v3flt',JSON.stringify(FL));}catch(_){}};
- const formOf=s=>FL[s]||(localStorage.getItem('v3mpk')?'MPK':'SL');
+ const gsel=()=>{try{return window.vKbd&&vKbd.route().G||'TUTTE';}catch(_){return 'TUTTE';}};
+ const formOf=s=>{const g=gsel();if(g==='SL')return 'SL';if(g==='MPK')return 'MPK';if(g==='VOX'||g==='ALTRA')return 'K3';return FL[s]||(localStorage.getItem('v3mpk')?'MPK':'SL');};
  const k3=()=>{try{return JSON.parse(localStorage.getItem('v3kb3')||'null');}catch(_){return null;}};
  // cosa c'è nel posto: per MPK e SL i posti sono i CC 21–28 (manopole) e 41–47 (fader) dello strumento
  const mpkK=()=>{try{const m=JSON.parse(localStorage.getItem('v3mpk')||'null');return m&&m.knobs||[];}catch(_){return [];}};
@@ -3652,11 +3653,13 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   const cb=document.createElement('button');cb.className='btn sm flcbtn';cb.textContent='✎ COMPONI';cb.style.display='none';// COMPONI sulla fila non serve più: si fa con LEARN
   const box=document.createElement('div');box.className='flbox';
   old.style.display='none';old.insertAdjacentElement('afterend',box);
-  const hd=sec.querySelector('.lvh');hd.appendChild(seg);hd.appendChild(cb);
+  const hd=sec.querySelector('.lvh');seg.style.display='none';hd.appendChild(seg);hd.appendChild(cb);
   SECS[s]={sec,seg,cbtn:cb,box,renders:[]};box.addEventListener('pointerdown',e=>dragStart(s,e),true);
   seg.onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;FL[s]=b.dataset.f;saveFL();build(s);};
   cb.onclick=()=>{comp[s]=!comp[s];pickId[s]=null;mark(s);build(s);};
   build(s);});
+ // la forma della fila segue la tastiera scelta con i tasti in alto (49SL · MPK · VOX · ALTRA)
+ let lastG=gsel();setInterval(()=>{const g=gsel();if(g!==lastG){lastG=g;[0,2].forEach(x=>SECS[x]&&build(x));}},300);
  // la vecchia fila non riceve più aggiornamenti: aggiorna i nuovi posti
  setInterval(()=>{const S=SECS[screen];if(S&&!document.hidden)S.renders.forEach(r=>r());},150);
  // ricostruisce quando cambia il programma (nomi dei pad) o una mappatura dalla schermata ?
