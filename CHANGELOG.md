@@ -1,5 +1,8 @@
 # Novità di Volante 3
 
+## Non ancora rilasciato
+- **Spostare e copiare programmi trascinando** (Synth e Poli 8): trascina un programma su un altro per scambiarli, con Alt (Opt sul Mac) premuto per copiarlo; passando un attimo su un tasto banco durante il trascinamento si cambia banco, così lo puoi lasciare in un altro banco. Trascina un tasto banco su un altro per copiare tutto il banco (con conferma). Vale con il mouse.
+
 ## V2.8.0 — 04/12/2026
 SHORTCUT LIVE come la Novation SL 49 MkIII, mappatura di tutti i bottoni e backup scegliendo cosa.
 - **Fila live a forma di tastiera**: segue la tastiera scelta in **SUONA DA** (**49SL**, MPK, VOX, ALTRA); le schede MPK / SL49 / TAST2 e l'etichetta TEMPLATE non servono più. La SL si chiama ora **49SL**.

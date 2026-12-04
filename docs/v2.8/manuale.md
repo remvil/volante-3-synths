@@ -58,6 +58,8 @@ Mostra due cose a seconda del momento:
 
 Su Synth e Poli 8 i **banchi** stanno sotto i pannelli dei suoni, così la parte di controllo MIDI resta sempre in alto. Qui scegli il programma, lo salvi (**SALVA**, **SALVA IN…**) e puoi tornare ai suoni originali con **FABBRICA** (Poli 8).
 
+**Spostare e copiare (con il mouse):** trascina un programma su un altro per scambiarli; tieni premuto **Alt** (Opt sul Mac) per copiarlo invece di scambiarlo. Durante il trascinamento, fermandoti un attimo su un tasto banco cambi banco, così puoi lasciare il programma in un altro banco. Per copiare un banco intero, trascina il suo tasto banco sul tasto di un altro banco e conferma: i suoni del banco di arrivo vengono sostituiti.
+
 ## 6. Mappare manopole e fader (MIDI learn)
 
 1. Premi **MIDI** per entrare in modalità learn.
