@@ -10,6 +10,7 @@ SHORTCUT LIVE come la Novation SL 49 MkIII, mappatura di tutti i bottoni e backu
 - **Manopola 8**: non muove più il master (c'è già il fader 8); i vecchi collegamenti vengono ripuliti.
 - **Conferma prima di sostituire**: se un tasto, una ruota o una manopola della tastiera comanda già qualcos'altro, compare una finestra ANNULLA / CONFERMA; solo con CONFERMA il vecchio collegamento viene sostituito. Vale per i tasti, i posti della fila, le ruote PITCH/MOD e le manopole collegate ai posti LIVE.
 - **Luce sulla SL**: con DISPLAY SL acceso (modo InControl) i tasti collegati a un interruttore si accendono quando l'interruttore è acceso sul pannello e si spengono quando lo spegni o togli il collegamento.
+- **Uscita più alta**: guadagno fisso di circa +5 dB dopo il compressore e limitatore finale che impedisce di saturare l'impianto. Il MASTER si usa come prima (100% = pieno); anche REC registra dopo il limitatore.
 - **BACKUP e IMPORTA** (schermata iniziale e tasto `?`): scegli cosa salvare o ripristinare — Synth, Poli 8, Drumpad, Basso, LIVE, MIDI, impostazioni e campioni audio. L'importazione legge anche i file del vecchio ⬇ ESPORTA BACKUP.
 
 ## V2.7.2 — 03/12/2026
