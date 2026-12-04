@@ -1912,13 +1912,42 @@ function midiNoteOn(ch,n,vel){
  keyOn(n);
 }
 function midiNoteOff(ch,n){if(bDown.includes(n))bKey(n,false);if(yDown.has(n))yKey(n,false);if(held.includes(n))keyOff(n);if(midiSrcPads&&n>=36&&n<=43){padRelease(n-36);return;}const pi=padForNote(ch,n);if(pi>=0){padRelease(pi);return;}if(screen===1&&n>=48&&n<56)padRelease(n-48);}
+let learnPending=false;
+const learnCur=(s,ch,cc)=>{const g=MMAP['G|'+ch+':'+cc];if(g)return g;const v=MMAP[s+'|'+ch+':'+cc];if(v)return v==='none'?null:v;if(ch===1&&((cc>=21&&cc<=28)||(cc>=41&&cc<=47))){const D=s===2?DEF_POLY:s===0?DEF_SYN:null;return D&&D[cc]||null;}return null;};
+const physName=(ch,cc)=>ch===1&&cc>=21&&cc<=28?'manopola '+(cc-20):ch===1&&cc>=41&&cc<=48?'fader '+(cc-40):'CC '+cc;
+const curName=id=>id.startsWith('act:')?(id==='act:prev'?'PROGRAMMA ◀':'PROGRAMMA ▶'):(window.vCatName?vCatName(id):(KREG[id]?KREG[id].o.label:id));
+function learnAsk(msg,yes,no){
+ const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:#000a;display:flex;align-items:center;justify-content:center';
+ o.innerHTML='<div style="background:#1c1814;border:1px solid #6a5a4a;border-radius:10px;padding:18px 20px;max-width:380px;color:#e9e1cf;font:14px/1.5 \'IBM Plex Mono\',monospace;box-shadow:0 10px 40px #000"><div style="margin-bottom:14px">'+msg+'</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-n>ANNULLA</button><button class="btn on" data-y>CONFERMA</button></div></div>';
+ const done=f=>{o.remove();removeEventListener('keydown',kd,true);f();};
+ const kd=e=>{if(e.key==='Escape'){e.preventDefault();done(no);}else if(e.key==='Enter'){e.preventDefault();done(yes);}};
+ o.querySelector('[data-n]').onclick=()=>done(no);o.querySelector('[data-y]').onclick=()=>done(yes);
+ addEventListener('keydown',kd,true);document.body.appendChild(o);o.querySelector('[data-y]').focus();}
+function learnApply(ch,cc,arm){
+ delete MMAP[ch+':'+cc];
+ if(arm==='mix:Master:0'){Object.keys(MMAP).forEach(k=>{if(MMAP[k]==='mix:Master:0'||k.endsWith('|'+ch+':'+cc))delete MMAP[k];});MMAP['G|'+ch+':'+cc]=arm;}
+ else{const gk='G|'+ch+':'+cc;if(MMAP[gk]==='mix:Master:0')toast('Quel CC era il MASTER: ora comanda '+(KREG[arm]?KREG[arm].o.label:'il nuovo controllo')+' (il master resta scollegato)',4000);delete MMAP[gk];MMAP[idScreen(arm)+'|'+ch+':'+cc]=arm;}
+ if(arm!=='mix:Master:0'&&!String(arm).startsWith('act:')){const sc=idScreen(arm),D=sc===2?DEF_POLY:sc===0?DEF_SYN:null;
+  Object.keys(MMAP).forEach(k=>{if(MMAP[k]===arm&&k.startsWith(sc+'|')&&k!==sc+'|'+ch+':'+cc)delete MMAP[k];});
+  if(D)Object.keys(D).forEach(c2=>{c2=+c2;if(D[c2]===arm&&!(ch===1&&c2===cc)&&!MMAP[sc+'|1:'+c2])MMAP[sc+'|1:'+c2]='none';});}
+ saveM();const lab=KREG[arm]?KREG[arm].o.label:(arm==='act:prev'?'PROGRAMMA ◀':'PROGRAMMA ▶');
+ learnArm=null;
+ markArmed();ccBadges();toast('CC '+cc+' → '+lab.toUpperCase()+' ✓');
+ try{window.vFila&&[0,2].forEach(x=>vFila.build(x));}catch(_){}}
 function midiCC(ch,cc,v){
  if(ch===1&&cc>=51&&cc<=58){const i=cc-51;if(learnMode&&learnArm){if(v>0)toast('CC 51–58 suonano i pad: sono fissi, scegli un altro controllo',3500);return;}
   if(v>0){initAudio();psel=i;padTrig(i,1);if(screen===1)renderPad();}else padRelease(i);return;}
  if(cc>=76&&cc<=79){if(v>0){if(learnMode&&learnArm)toast('I pulsanti SYNTH / PAD / POLY sono fissi: scegli un altro controllo',3500);else setScreen(cc-76);}return;}
  if(learnMode&&learnArm&&(cc===48||cc===1)){toast('Fader 8 (master) e mod wheel sono fissi: scegli un altro controllo',3500);return;}
  if(learnMode&&learnArm&&learnArm.startsWith('act:')&&(KNOBCC(cc)||v===0)){if(v!==0)toast('Quello è una manopola o un fader: premi un pulsante',3000);return;}
- if(learnMode&&learnArm){delete MMAP[ch+':'+cc];if(learnArm==='mix:Master:0'){Object.keys(MMAP).forEach(k=>{if(MMAP[k]==='mix:Master:0'||k.endsWith('|'+ch+':'+cc))delete MMAP[k];});MMAP['G|'+ch+':'+cc]=learnArm;}else{const gk='G|'+ch+':'+cc;if(MMAP[gk]==='mix:Master:0')toast('Quel CC era il MASTER: ora comanda '+(KREG[learnArm]?KREG[learnArm].o.label:'il nuovo controllo')+' (il master resta scollegato)',4000);delete MMAP[gk];MMAP[idScreen(learnArm)+'|'+ch+':'+cc]=learnArm;}saveM();const lab=KREG[learnArm]?KREG[learnArm].o.label:(learnArm==='act:prev'?'PROGRAMMA ◀':'PROGRAMMA ▶');learnArm=null;markArmed();ccBadges();toast('CC '+cc+' → '+lab.toUpperCase()+' ✓');return;}
+ if(learnPending)return;
+ if(learnMode&&learnArm){
+  if(ch===16&&((cc>=21&&cc<=28)||(cc>=41&&cc<=47)))ch=1;
+  const arm=learnArm,sc=idScreen(arm),cur=arm==='mix:Master:0'?null:learnCur(sc,ch,cc);
+  const go=()=>{learnApply(ch,cc,arm);};
+  if(cur&&cur!==arm&&!String(arm).startsWith('act:')){learnArm=null;learnPending=true;markArmed();
+   learnAsk('«'+physName(ch,cc)+'» comanda già '+curName(cur)+'.<br>Vuoi sostituirla con '+curName(arm)+'?',()=>{learnPending=false;go();},()=>{learnPending=false;toast('Annullato');});return;}
+  go();return;}
  let slLine=0,slIdx=0;
  if(midiSrcSL&&!(learnMode&&learnArm)){
   if(cc>=120&&cc<=127){slEnc(cc-120,v);return;}
@@ -2206,7 +2235,7 @@ const S3=[0xF0,0x00,0x20,0x29,0x02,0x0A,0x01];
 const isSL3=p=>/SL\s*MK\s*III/i.test((p&&p.name)||'');
 let sl3=false;
 const sl3Outs=()=>{const a=slAllOuts().filter(isSL3),ic=a.filter(o=>/incontrol/i.test(o.name));return ic.length?ic:a;};
-const sl3Id=cc=>cc===48?'mix:Master:0':mapGet(16,cc)||(screen===3?DEF_BASS:screen===2?DEF_POLY:screen?DEF_PAD:DEF_SYN)[cc];
+const sl3Id=cc=>{if(cc===48)return'mix:Master:0';const m=mapGet(16,cc)||mapGet(1,cc);if(m==='none')return null;return m||(screen===3?DEF_BASS:screen===2?DEF_POLY:screen?DEF_PAD:DEF_SYN)[cc];};
 const sl3Lab=(cc,arr,i)=>{const own=mapGet(16,cc);if(own&&KREG[own])return KREG[own].o.label;return arr[i];};
 const sl3Txt=(col,obj,t)=>[col,0x01,obj,...[...slAscii(t).toUpperCase().slice(0,9)].map(c=>c.charCodeAt(0)),0x00];
 const sl3Val=id=>{const k=KREG[id];return k?k.o.fmt(k.o.get()):'';};
@@ -3508,7 +3537,8 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  const formOf=s=>FL[s]||(localStorage.getItem('v3mpk')?'MPK':'SL');
  const k3=()=>{try{return JSON.parse(localStorage.getItem('v3kb3')||'null');}catch(_){return null;}};
  // cosa c'è nel posto: per MPK e SL i posti sono i CC 21–28 (manopole) e 41–47 (fader) dello strumento
- const slotId=(s,cc)=>{const v=MMAP[s+'|1:'+cc];if(v==='none')return null;return v||DEFS[s][cc]||null;};
+ const mpkK=()=>{try{const m=JSON.parse(localStorage.getItem('v3mpk')||'null');return m&&m.knobs||[];}catch(_){return [];}};
+ const slotId=(s,cc)=>{if(formOf(s)==='MPK'&&cc>=21&&cc<=28){const m=mpkK()[cc-21];if(!m)return null;const v=MMAP[s+'|'+m.ch+':'+m.cc]||MMAP['G|'+m.ch+':'+m.cc];return v&&KREG[v]?v:null;}const v=MMAP[s+'|1:'+cc];if(v==='none')return null;return v||DEFS[s][cc]||null;};
  const setSlot=(s,cc,id)=>{MMAP[s+'|1:'+cc]=id||'none';saveM();ccBadges();};
  // tastiera 3: i posti sono i suoi controlli fisici già conosciuti
  const k3Id=(s,c)=>c?(MMAP[s+'|'+c.ch+':'+c.cc]||null):null;
@@ -3560,6 +3590,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  }
  function put(s,c,id){const n=c.dataset.n,kind=n[0],i=+n.slice(1);
   if(formOf(s)==='K3'){const K=k3(),p=K&&K.ctl&&K.ctl[n];if(!p)return;if(id)MMAP[s+'|'+p.ch+':'+p.cc]=id;else delete MMAP[s+'|'+p.ch+':'+p.cc];saveM();}
+  else if(formOf(s)==='MPK'){const m=kind==='k'?mpkK()[i]:null;if(!m){toast('Per la MPK mappa prima le manopole dal tasto ?',2600);return;}if(id)MMAP[s+'|'+m.ch+':'+m.cc]=id;else delete MMAP[s+'|'+m.ch+':'+m.cc];saveM();ccBadges();}
   else setSlot(s,(kind==='k'?21:41)+i,id);
   build(s);if(id)toast((kind==='f'?'Fader ':'Manopola ')+(i+1)+' → '+shortName(id)+' ✓',1800);}
  function mark(s){document.querySelectorAll('.knob.flpick').forEach(k=>k.classList.remove('flpick'));if(pickId[s]&&KREG[pickId[s]])KREG[pickId[s]].w.classList.add('flpick');}
