@@ -3589,6 +3589,9 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   ccBadges();setTimeout(fitAll,30);
  }
  function put(s,c,id){const n=c.dataset.n,kind=n[0],i=+n.slice(1);
+  if(id&&formOf(s)!=='K3'){const mine=(kind==='k'?21:41)+i;for(let q=0;q<8;q++)for(const base of [21,41]){const cc=base+q;if(cc===mine||(base===41&&q===7))continue;
+   if(formOf(s)==='MPK'){if(base===21&&slotId(s,cc)===id){const m=mpkK()[q];if(m)delete MMAP[s+'|'+m.ch+':'+m.cc];}}
+   else if(slotId(s,cc)===id)MMAP[s+'|1:'+cc]='none';}saveM();}
   if(formOf(s)==='K3'){const K=k3(),p=K&&K.ctl&&K.ctl[n];if(!p)return;if(id)MMAP[s+'|'+p.ch+':'+p.cc]=id;else delete MMAP[s+'|'+p.ch+':'+p.cc];saveM();}
   else if(formOf(s)==='MPK'){const m=kind==='k'?mpkK()[i]:null;if(!m){toast('Per la MPK mappa prima le manopole dal tasto ?',2600);return;}if(id)MMAP[s+'|'+m.ch+':'+m.cc]=id;else delete MMAP[s+'|'+m.ch+':'+m.cc];saveM();ccBadges();}
   else setSlot(s,(kind==='k'?21:41)+i,id);
@@ -3599,11 +3602,12 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  let drag=null;
  function panelOf(s){return s===0?$('#panel'):$('#ypanel');}
  [0,2].forEach(s=>{const P=panelOf(s);if(!P)return;
-  P.addEventListener('pointerdown',e=>{if(!comp[s])return;const w=e.target.closest('.knob');if(!w||!w.dataset.kid||!KREG[w.dataset.kid])return;
-   e.preventDefault();e.stopPropagation();const id=w.dataset.kid;
-   const g=document.createElement('div');g.className='flghost';g.textContent='⠿ '+shortName(id);document.body.appendChild(g);
-   drag={s,id,g,x:e.clientX,y:e.clientY,moved:false};mv(e);},true);
+  P.addEventListener('pointerdown',e=>dragStart(s,e),true);
  });
+ function dragStart(s,e){if(!comp[s]&&!learnMode)return;const w=e.target.closest('.knob');if(!w||!w.dataset.kid||!KREG[w.dataset.kid])return;
+  e.preventDefault();e.stopPropagation();const id=w.dataset.kid;
+  const g=document.createElement('div');g.className='flghost';g.textContent='⠿ '+shortName(id);document.body.appendChild(g);
+  drag={s,id,g,x:e.clientX,y:e.clientY,moved:false};mv(e);}
  function over(x,y){const el=document.elementFromPoint(x,y);return el&&el.closest&&el.closest('.flc:not(.fixed)');}
  function mv(e){if(!drag)return;drag.g.style.left=(e.clientX+12)+'px';drag.g.style.top=(e.clientY+8)+'px';if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true;
   document.querySelectorAll('.flc.drop').forEach(c=>c.classList.remove('drop'));drag.g.style.display='none';const c=over(e.clientX,e.clientY);drag.g.style.display='';if(c&&SECS[drag.s].box.contains(c))c.classList.add('drop');}
@@ -3611,7 +3615,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;d.g.remove();document.querySelectorAll('.flc.drop').forEach(c=>c.classList.remove('drop'));
   const c=over(e.clientX,e.clientY);
   if(d.moved&&c&&SECS[d.s].box.contains(c))put(d.s,c,d.id);
-  else if(!d.moved){pickId[d.s]=pickId[d.s]===d.id?null:d.id;mark(d.s);if(pickId[d.s])toast('Ora tocca il posto sulla fila live',1800);}},true);
+  else if(!d.moved){if(learnMode&&!comp[d.s]){armKnob(d.id);}else{pickId[d.s]=pickId[d.s]===d.id?null:d.id;mark(d.s);if(pickId[d.s])toast('Ora tocca il posto sulla fila live',1800);}}},true);
 
  // monta la scelta della forma e il tasto COMPONI su ogni fila live
  [[0,'#mlive'],[2,'#ylive']].forEach(([s,sel])=>{const old=$(sel);if(!old)return;const sec=old.closest('.live');
@@ -3620,7 +3624,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   const box=document.createElement('div');box.className='flbox';
   old.style.display='none';old.insertAdjacentElement('afterend',box);
   const hd=sec.querySelector('.lvh');hd.appendChild(seg);hd.appendChild(cb);
-  SECS[s]={sec,seg,cbtn:cb,box,renders:[]};
+  SECS[s]={sec,seg,cbtn:cb,box,renders:[]};box.addEventListener('pointerdown',e=>dragStart(s,e),true);
   seg.onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;FL[s]=b.dataset.f;saveFL();build(s);};
   cb.onclick=()=>{comp[s]=!comp[s];pickId[s]=null;mark(s);build(s);};
   build(s);});
