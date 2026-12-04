@@ -672,6 +672,10 @@ body.liveOn #liveScreen{display:flex}
 .slx .pads{display:grid;grid-template-columns:repeat(8,38px);grid-template-rows:repeat(2,38px);gap:4px;align-content:center}
 .slx .pd{border-radius:4px;background:#2a2420;border:1px solid #4a3f36;font:500 8.5px/36px 'Oswald',sans-serif;text-align:center;color:#8f8272}
 .slx .ar{display:grid;grid-template-columns:repeat(4,34px);gap:4px;align-content:center}.slx .ar div{height:24px;border-radius:4px;background:#2a2420;border:1px solid #4a3f36;text-align:center;font-size:11px;line-height:22px;color:#8f8272}
+.slx .bt,.slx .pd{cursor:pointer;overflow:hidden;white-space:nowrap}.slx .bt{font:500 7.5px/9px 'Oswald',sans-serif;text-align:center;color:#cdbfa8;letter-spacing:.04em}
+.slx .pd.has{font-size:8px;color:#e9e1cf;line-height:36px}.slx .has.on{background:#7a4a14;border-color:#ff8a2a;color:#fff}
+.tgarmed{outline:3px solid #ffd23a!important;outline-offset:2px;box-shadow:0 0 16px #ffd23a88}
+body.learn .tgk{cursor:crosshair}
 .flnote{font:400 11px 'Oswald',sans-serif;color:#ffd23a;max-width:220px}
 .flmsg{font:400 12px 'Oswald',sans-serif;color:#bfb2a0}.flmsg b{color:#ffb35a}
 .flghost{position:fixed;z-index:9500;pointer-events:none;font:500 12px 'Oswald',sans-serif;letter-spacing:1px;padding:6px 10px;border-radius:5px;background:#e0782e;color:#1c120a;box-shadow:0 8px 18px #000c;transform:rotate(-4deg)}
@@ -3585,8 +3589,8 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
    h='<div class="fljoy">JOYSTICK<br>bend · mod</div><div class="flpads">'+Array.from({length:8},(_,i)=>'<div class="flpad"><em>PAD '+(i+1)+'</em>'+(pads[i]||'—')+'</div>').join('')+'</div>'+
     '<div class="flkn mpk">'+Array.from({length:8},(_,i)=>cellHTML('k'+i,i+1)).join('')+'</div>';
   }else if(f==='SL'){
-   h='<div class="slx"><div class="wh"><div><i></i><span>PITCH</span></div><div><i></i><span>MOD</span></div></div><div class="cols">'+Array.from({length:8},(_,i)=>'<div class="col">'+cellHTML('k'+i,i+1)+'<div class="bt"></div>'+cellHTML('f'+i,'F'+(i+1))+'</div>').join('')+'</div>'+
-    '<div class="pads">'+Array.from({length:16},(_,i)=>'<div class="pd">'+(i<8?9+i:17+i-8)+'</div>').join('')+'</div><div class="ar">'+['◀','▶','▲','▼','⏮','⏵','⏺','⏹'].map(x=>'<div>'+x+'</div>').join('')+'</div></div>';
+   h='<div class="slx"><div class="wh"><div><i></i><span>PITCH</span></div><div><i></i><span>MOD</span></div></div><div class="cols">'+Array.from({length:8},(_,i)=>'<div class="col">'+cellHTML('k'+i,i+1)+'<div class="bt" data-t="b'+i+'"></div>'+cellHTML('f'+i,'F'+(i+1))+'</div>').join('')+'</div>'+
+    '<div class="pads">'+Array.from({length:16},(_,i)=>'<div class="pd" data-t="p'+i+'" data-d="'+(i<8?9+i:17+i-8)+'">'+(i<8?9+i:17+i-8)+'</div>').join('')+'</div><div class="ar">'+['◀','▶','▲','▼','⏮','⏵','⏺','⏹'].map(x=>'<div>'+x+'</div>').join('')+'</div></div>';
   }else{
    const K=k3(),n=K&&K.ctl?Object.keys(K.ctl).filter(k=>k[0]==='k'||k[0]==='f'):[];
    h=n.length?'<div class="flkn sl">'+n.map(k=>cellHTML(k,(k[0]==='f'?'F':'')+(+k.slice(1)+1))).join('')+'</div>':
@@ -3651,6 +3655,65 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  window.vFila={build:s=>SECS[s]&&build(s)};
  window.vFilaLabels=s=>DEFS[s]?Array.from({length:8},(_,i)=>{const id=slotId(s,21+i);return id&&KREG[id]?shortName(id):'—';}):null;
  const ss=setScreen;setScreen=function(s){ss(s);if(SECS[s])build(s);};
+})();
+</script>
+<script>
+// ===== V2.7.x · interruttori del pannello collegabili ai tasti e ai pad (LEARN) =====
+(function(){
+ let TG={},SLT={b:[],p:[]};
+ try{TG=JSON.parse(localStorage.getItem('v3tg')||'{}')||{};SLT=JSON.parse(localStorage.getItem('v3slt')||'null')||SLT;}catch(_){}
+ const save=()=>{try{localStorage.setItem('v3tg',JSON.stringify(TG));localStorage.setItem('v3slt',JSON.stringify(SLT));}catch(_){}};
+ // elenco degli interruttori: id → {label, el}
+ function list(){const m={};const add=(id,label,el)=>{if(el&&!Object.values(m).some(x=>x.el===el))m[id]={label,el};};
+  document.querySelectorAll('.rocker').forEach((e,i)=>add('tg:osc'+(i+1),'OSC '+(i+1),e));
+  add('tg:hold','HOLD',document.getElementById('hold'));add('tg:mono','MONO',document.getElementById('mono'));
+  document.querySelectorAll('.ytog').forEach(e=>add('tg:y:'+e.textContent.trim(),e.textContent.trim().toUpperCase(),e));
+  add('tg:yuni','UNI',document.getElementById('yUni'));add('tg:yhold','HOLD P',document.getElementById('yHold'));add('tg:fx','EFFETTI',document.getElementById('fxOn'));
+  return m;}
+ const keyOf=(ty,ch,n)=>(ty==='n'?'n':'c')+ch+':'+n;
+ const kind=k=>k[0]==='n'?'p':'b';
+ function slotOf(k){const t=kind(k),a=SLT[t],n=t==='b'?8:16;let i=a.indexOf(k);if(i>=0)return t+i;for(i=0;i<n;i++)if(!a[i]){a[i]=k;return t+i;}return null;}
+ const label=id=>{const m=list()[id];return m?m.label:id.replace('tg:','');};
+ function apply(ty,ch,n){const arm=learnArm,k=keyOf(ty,ch,n);
+  const sl=slotOf(k);if(!sl){toast('Posti finiti: libera un tasto con doppio clic sulla fila live',3000);return;}
+  Object.keys(TG).forEach(q=>{if(TG[q]===arm)delete TG[q];});
+  TG[k]=arm;save();learnArm=null;markArmed();toast((ty==='n'?'Nota '+n:'CC '+n)+' → '+label(arm)+' ✓',2200);paint();}
+ // clic su un interruttore del pannello in LEARN: lo arma
+ document.addEventListener('click',e=>{
+  if(!learnMode)return;const b=e.target.closest&&e.target.closest('button');if(!b||b.closest('.live'))return;
+  const L=list(),id=Object.keys(L).find(i=>L[i].el===b);if(!id)return;
+  e.preventDefault();e.stopPropagation();
+  if(learnArm===id){Object.keys(TG).forEach(q=>{if(TG[q]===id)delete TG[q];});save();learnArm=null;markArmed();toast('Collegamento rimosso');paint();return;}
+  learnArm=id;markArmed();armTO();toast('Ora premi un tasto o un pad della tastiera',3500);
+ },true);
+ // messaggi MIDI: in LEARN si impara, fuori si comanda l'interruttore
+ const prev=onMidi;
+ onMidi=function(ev){
+  const d=ev.data;if(!d||!d.length||d[0]>=0xF0)return prev(ev);
+  const ty=d[0]&0xf0,ch=(d[0]&15)+1,a=d[1],b=d[2];
+  const isTg=learnMode&&learnArm&&String(learnArm).startsWith('tg:');
+  if(isTg){
+   if(ty===0x90&&b>0){midiAct();apply('n',ch,a);return;}
+   if(ty===0x80||ty===0x90)return;
+   if(ty===0xB0){if(b===0)return;if((ch===16||ch===1)&&((a>=21&&a<=28)||(a>=41&&a<=48))){toast('Quella è una manopola o un fader: premi un tasto o un pad',3000);return;}midiAct();apply('c',ch,a);return;}
+  }
+  if(!learnMode){
+   if(ty===0x90||ty===0x80||ty===0xB0){const k=keyOf(ty===0xB0?'c':'n',ch,a),id=TG[k];
+    if(id){const m=list()[id];midiAct();if(m&&((ty===0x90&&b>0)||(ty===0xB0&&b>0))){initAudio();m.el.click();paint();}return;}}
+  }
+  return prev(ev);
+ };
+ // nella fila live: etichette e stato; clic sul posto = premi; doppio clic in LEARN = libera
+ function paint(){const L=list();document.querySelectorAll('.slx [data-t]').forEach(c=>{const t=c.dataset.t,k=SLT[t[0]][+t.slice(1)],id=k&&TG[k],m=id&&L[id];
+  c.classList.toggle('has',!!m);c.classList.toggle('on',!!m&&m.el.classList.contains('on'));
+  c.textContent=m?m.label:(t[0]==='p'?c.dataset.d:'');c.title=m?m.label+' ('+k+')':'';});
+  Object.keys(L).forEach(i=>L[i].el.classList.add('tgk'));
+  Object.keys(L).forEach(i=>L[i].el.classList.toggle('tgarmed',learnArm===i));}
+ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.slx [data-t]');if(!c)return;
+  const t=c.dataset.t,k=SLT[t[0]][+t.slice(1)],id=k&&TG[k],m=id&&list()[id];if(m&&!learnMode){initAudio();m.el.click();paint();}});
+ document.addEventListener('dblclick',e=>{const c=e.target.closest&&e.target.closest('.slx [data-t]');if(!c||!learnMode)return;
+  const t=c.dataset.t,k=SLT[t[0]][+t.slice(1)];if(!k)return;delete TG[k];SLT[t[0]][+t.slice(1)]=null;save();paint();toast('Posto libero');});
+ setInterval(()=>{if(!document.hidden)paint();},150);
 })();
 </script>
 <script>
