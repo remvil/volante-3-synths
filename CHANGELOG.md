@@ -1,5 +1,8 @@
 # Novità di Volante 3
 
+## Non ancora rilasciato
+- Uscita più alta: guadagno fisso di circa +5 dB dopo il compressore e limitatore finale che impedisce di saturare l'impianto. Il MASTER si usa come prima (100% = pieno). Anche la registrazione REC prende il segnale dopo il limitatore.
+
 ## V2.8.0 — 04/12/2026
 SHORTCUT LIVE come la Novation SL 49 MkIII, mappatura di tutti i bottoni e backup scegliendo cosa.
 - **Fila live a forma di tastiera**: segue la tastiera scelta in **SUONA DA** (**49SL**, MPK, VOX, ALTRA); le schede MPK / SL49 / TAST2 e l'etichetta TEMPLATE non servono più. La SL si chiama ora **49SL**.
