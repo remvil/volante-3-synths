@@ -64,6 +64,10 @@ Dalla V2.8 sono mappabili anche **PITCH**, **MOD**, i **16 tasti**, i tasti ▲ 
 
 Con **SUONA DA › 49SL** lo SHORTCUT LIVE prende la forma della tastiera: ruote PITCH e MOD, 8 manopole, 16 tasti sopra gli 8 fader, tasti ▲ ▼ ■ ▶ ● a destra. Con **LEARN** clicca un posto, premi il controllo sulla SL e poi scegli il bersaglio sul pannello (oppure trascina il bersaglio sul posto). Per togliere un collegamento trascinalo fuori dalla fila.
 
+Se un tasto o una ruota comanda già qualcos'altro, Volante ti chiede **ANNULLA / CONFERMA** prima di sostituire il collegamento.
+
+**Luci:** con **DISPLAY SL** acceso (premi InControl sulla tastiera) i tasti collegati a un interruttore si illuminano di verde quando l'interruttore è acceso e si spengono quando è spento.
+
 Il numero che manda ogni tasto fisico lo impara Volante al primo uso: vedi anche il registro MIDI.
 
 ## Se un tasto non fa quello che ti aspetti

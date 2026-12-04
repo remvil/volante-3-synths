@@ -8,6 +8,8 @@ SHORTCUT LIVE come la Novation SL 49 MkIII, mappatura di tutti i bottoni e backu
 - **LEARN dalla fila**: clicchi un posto sulla fila, premi o muovi il controllo sulla tastiera, poi scegli il bersaglio sul pannello. Oppure trascini un controllo del pannello su un posto e poi muovi la manopola o premi il tasto. In LEARN i controlli mappabili sono tratteggiati.
 - **Togliere un collegamento**: trascina il controllo dalla fila verso il pannello.
 - **Manopola 8**: non muove più il master (c'è già il fader 8); i vecchi collegamenti vengono ripuliti.
+- **Conferma prima di sostituire**: se un tasto, una ruota o una manopola della tastiera comanda già qualcos'altro, compare una finestra ANNULLA / CONFERMA; solo con CONFERMA il vecchio collegamento viene sostituito. Vale per i tasti, i posti della fila, le ruote PITCH/MOD e le manopole collegate ai posti LIVE.
+- **Luce sulla SL**: con DISPLAY SL acceso (modo InControl) i tasti collegati a un interruttore si accendono quando l'interruttore è acceso sul pannello e si spengono quando lo spegni o togli il collegamento.
 - **BACKUP e IMPORTA** (schermata iniziale e tasto `?`): scegli cosa salvare o ripristinare — Synth, Poli 8, Drumpad, Basso, LIVE, MIDI, impostazioni e campioni audio. L'importazione legge anche i file del vecchio ⬇ ESPORTA BACKUP.
 
 ## V2.7.2 — 03/12/2026
