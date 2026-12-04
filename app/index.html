@@ -3546,7 +3546,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  addEventListener('keydown',e=>{if(e.key==='Escape'&&ddFor)ddClose();});
 
  // ---------- fila live a forma di tastiera ----------
- const FORMS=['MPK','SL','K3'],FNAME={MPK:'MPK MINI',SL:'SL 49',K3:'TASTIERA 3'};
+ const FORMS=['MPK','SL','K3'],FNAME={MPK:'MPK',SL:'SL49',K3:'TAST2'};
  const DEFS={0:DEF_SYN,2:DEF_POLY};
  let FL={};try{FL=JSON.parse(localStorage.getItem('v3flt')||'{}')||{};}catch(_){}
  const saveFL=()=>{try{localStorage.setItem('v3flt',JSON.stringify(FL));}catch(_){}};
@@ -3636,7 +3636,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
 
  // monta la scelta della forma e il tasto COMPONI su ogni fila live
  [[0,'#mlive'],[2,'#ylive']].forEach(([s,sel])=>{const old=$(sel);if(!old)return;const sec=old.closest('.live');
-  const seg=document.createElement('div');seg.className='flseg';seg.innerHTML='<span class="lab">TEMPLATE</span>'+FORMS.map(f=>'<span data-f="'+f+'">'+FNAME[f]+'</span>').join('');
+  const seg=document.createElement('div');seg.className='flseg';seg.innerHTML=''+FORMS.map(f=>'<span data-f="'+f+'">'+FNAME[f]+'</span>').join('');
   const cb=document.createElement('button');cb.className='btn sm flcbtn';cb.textContent='✎ COMPONI';cb.style.display='none';// COMPONI sulla fila non serve più: si fa con LEARN
   const box=document.createElement('div');box.className='flbox';
   old.style.display='none';old.insertAdjacentElement('afterend',box);
