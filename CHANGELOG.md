@@ -1,5 +1,15 @@
 # Novità di Volante 3
 
+## V2.8.0 — 04/12/2026
+SHORTCUT LIVE come la Novation SL 49 MkIII, mappatura di tutti i bottoni e backup scegliendo cosa.
+- **Fila live a forma di tastiera**: segue la tastiera scelta in **SUONA DA** (**49SL**, MPK, VOX, ALTRA); le schede MPK / SL49 / TAST2 e l'etichetta TEMPLATE non servono più. La SL si chiama ora **49SL**.
+- **Layout della 49SL**: ruote PITCH e MOD, 8 manopole, 16 tasti sopra gli 8 fader verticali (a destra), e i cinque tasti ▲ ▼ ■ ▶ ● a destra. Tolti i 16 pad.
+- **Tutto è mappabile**: PITCH, MOD, i 16 tasti e i tasti a destra (per esempio ▶ come play del sequencer). Anche tutti i bottoni di Synth, Poli 8 e Pad: forme d'onda degli oscillatori e dell'LFO, step 1–8 e play del sequencer, HOLD, MONO, UNISONO, effetti, banchi e programmi (anche PROG ◀ ▶ del Poli 8), pad e scene. Le ruote pitch e filtro a schermo si possono usare come bersaglio.
+- **LEARN dalla fila**: clicchi un posto sulla fila, premi o muovi il controllo sulla tastiera, poi scegli il bersaglio sul pannello. Oppure trascini un controllo del pannello su un posto e poi muovi la manopola o premi il tasto. In LEARN i controlli mappabili sono tratteggiati.
+- **Togliere un collegamento**: trascina il controllo dalla fila verso il pannello.
+- **Manopola 8**: non muove più il master (c'è già il fader 8); i vecchi collegamenti vengono ripuliti.
+- **BACKUP e IMPORTA** (schermata iniziale e tasto `?`): scegli cosa salvare o ripristinare — Synth, Poli 8, Drumpad, Basso, LIVE, MIDI, impostazioni e campioni audio. L'importazione legge anche i file del vecchio ⬇ ESPORTA BACKUP.
+
 ## V2.7.2 — 03/12/2026
 Riordino dell'interfaccia di Synth e Poli 8.
 - Barra MIDI uguale su Synth e Poli 8, sopra la fila live: MIDI, DISPLAY SL, RESET MIDI, SUONA DA e `?`. Sul Poli 8 a destra restano OTT, HOLD, UNISONO e STOP.
