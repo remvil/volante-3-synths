@@ -674,7 +674,7 @@ body.liveOn #liveScreen{display:flex}
 .slx .sb .bt{height:13px;border-radius:3px;background:#2e2822;border:1px solid #4a3f36}
 .slx .bt,.slx .pd{cursor:pointer;overflow:hidden;white-space:nowrap}.slx .bt{font:500 7.5px/9px 'Oswald',sans-serif;text-align:center;color:#cdbfa8;letter-spacing:.04em}
 .slx .pd.has{font-size:8px;color:#e9e1cf;line-height:36px}.slx .has.on{background:#7a4a14;border-color:#ff8a2a;color:#fff}
-.tgarmed{outline:3px solid #ffd23a!important;outline-offset:2px;box-shadow:0 0 16px #ffd23a88}
+.flghost.del{background:#8a2a1a!important;color:#fff}.tgarmed{outline:3px solid #ffd23a!important;outline-offset:2px;box-shadow:0 0 16px #ffd23a88}
 body.learn .tgk{cursor:crosshair}
 .flnote{font:400 11px 'Oswald',sans-serif;color:#ffd23a;max-width:220px}
 .flmsg{font:400 12px 'Oswald',sans-serif;color:#bfb2a0}.flmsg b{color:#ffb35a}
@@ -2255,7 +2255,7 @@ const S3=[0xF0,0x00,0x20,0x29,0x02,0x0A,0x01];
 const isSL3=p=>/SL\s*MK\s*III/i.test((p&&p.name)||'');
 let sl3=false;
 const sl3Outs=()=>{const a=slAllOuts().filter(isSL3),ic=a.filter(o=>/incontrol/i.test(o.name));return ic.length?ic:a;};
-const sl3Id=cc=>{if(cc===48)return'mix:Master:0';const m=mapGet(16,cc)||mapGet(1,cc);if(m==='none')return null;return m||(screen===3?DEF_BASS:screen===2?DEF_POLY:screen?DEF_PAD:DEF_SYN)[cc];};
+const sl3Id=cc=>{if(cc===48)return'mix:Master:0';let m=mapGet(16,cc)||mapGet(1,cc);if(m==='mix:Master:0')m=null;if(m==='none')return null;return m||(screen===3?DEF_BASS:screen===2?DEF_POLY:screen?DEF_PAD:DEF_SYN)[cc];};
 const sl3Lab=(cc,arr,i)=>{const own=mapGet(16,cc);if(own&&KREG[own])return KREG[own].o.label;return arr[i];};
 const sl3Txt=(col,obj,t)=>[col,0x01,obj,...[...slAscii(t).toUpperCase().slice(0,9)].map(c=>c.charCodeAt(0)),0x00];
 const sl3Val=id=>{const k=KREG[id];return k?k.o.fmt(k.o.get()):'';};
@@ -3550,6 +3550,8 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  addEventListener('keydown',e=>{if(e.key==='Escape'&&ddFor)ddClose();});
 
  // ---------- fila live a forma di tastiera ----------
+ // il master sulla SL è il fader 8: un vecchio collegamento del master su una manopola 21–28 (ch 1 o 16) viene tolto
+ try{let ch=0;Object.keys(MMAP).forEach(k=>{if(/^G\|(1|16):2[1-8]$/.test(k)&&MMAP[k]==='mix:Master:0'){delete MMAP[k];ch=1;}});if(ch)saveM();}catch(_){}
  const FORMS=['MPK','SL','K3'],FNAME={MPK:'MPK',SL:'SL49',K3:'TAST2'};
  const DEFS={0:DEF_SYN,2:DEF_POLY};
  let FL={};try{FL=JSON.parse(localStorage.getItem('v3flt')||'{}')||{};}catch(_){}
@@ -3628,17 +3630,20 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  [0,2].forEach(s=>{const P=panelOf(s);if(!P)return;
   P.addEventListener('pointerdown',e=>dragStart(s,e),true);
  });
- function dragStart(s,e){if(!comp[s]&&!learnMode)return;const w=e.target.closest('.knob');if(!w||!w.dataset.kid||!KREG[w.dataset.kid])return;
-  e.preventDefault();e.stopPropagation();const id=w.dataset.kid;
+ function dragStart(s,e){if(!comp[s]&&!learnMode)return;let id,src=null;
+  if(SECS[s].box.contains(e.target)){const c=e.target.closest('.flc');if(!c||c.classList.contains('fixed')||!c.dataset.id||!KREG[c.dataset.id])return;id=c.dataset.id;src=c;}
+  else{const w=e.target.closest('.knob');if(!w||!w.dataset.kid||!KREG[w.dataset.kid])return;id=w.dataset.kid;}
+  e.preventDefault();e.stopPropagation();
   const g=document.createElement('div');g.className='flghost';g.textContent='⠿ '+shortName(id);document.body.appendChild(g);
-  drag={s,id,g,x:e.clientX,y:e.clientY,moved:false};mv(e);}
+  drag={s,id,g,src,x:e.clientX,y:e.clientY,moved:false};mv(e);}
  function over(x,y){const el=document.elementFromPoint(x,y);return el&&el.closest&&el.closest('.flc:not(.fixed)');}
  function mv(e){if(!drag)return;drag.g.style.left=(e.clientX+12)+'px';drag.g.style.top=(e.clientY+8)+'px';if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true;
-  document.querySelectorAll('.flc.drop').forEach(c=>c.classList.remove('drop'));drag.g.style.display='none';const c=over(e.clientX,e.clientY);drag.g.style.display='';if(c&&SECS[drag.s].box.contains(c))c.classList.add('drop');}
+  document.querySelectorAll('.flc.drop').forEach(c=>c.classList.remove('drop'));drag.g.style.display='none';const c=over(e.clientX,e.clientY);drag.g.style.display='';if(c&&SECS[drag.s].box.contains(c))c.classList.add('drop');drag.g.classList.toggle('del',!!drag.src&&drag.moved&&!(c&&SECS[drag.s].box.contains(c)));}
  addEventListener('pointermove',mv,true);
  addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;d.g.remove();document.querySelectorAll('.flc.drop').forEach(c=>c.classList.remove('drop'));
   const c=over(e.clientX,e.clientY);
-  if(d.moved&&c&&SECS[d.s].box.contains(c))put(d.s,c,d.id);
+  if(d.src&&d.moved){if(c&&SECS[d.s].box.contains(c)){if(c!==d.src)put(d.s,c,d.id);}else{put(d.s,d.src,null);toast('Collegamento tolto: '+shortName(d.id),2200);}}
+  else if(d.moved&&c&&SECS[d.s].box.contains(c))put(d.s,c,d.id);
   else if(!d.moved){if(learnMode&&!comp[d.s]){armKnob(d.id);}else{pickId[d.s]=pickId[d.s]===d.id?null:d.id;mark(d.s);if(pickId[d.s])toast('Ora tocca il posto sulla fila live',1800);}}},true);
 
  // monta la scelta della forma e il tasto COMPONI su ogni fila live
