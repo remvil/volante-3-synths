@@ -657,21 +657,21 @@ body.liveOn #liveScreen{display:flex}
 .flt i{position:absolute;left:-9px;width:30px;height:11px;margin-bottom:-5px;background:linear-gradient(#efe8d8,#bfb6a3);border-radius:2px}
 .flf b{font:500 9px 'Oswald',sans-serif;letter-spacing:1px;color:#efe8d8;text-transform:uppercase;text-align:center;max-width:52px;overflow:hidden}
 .slx{display:flex;gap:12px;align-items:stretch;height:108px;flex:none}
-.slx .wh{display:flex;gap:6px;width:56px}.slx .wh div{flex:1;border-radius:7px;background:#0c0a09;border:1px solid #3a322c;position:relative}.slx .wh div i{position:absolute;left:3px;right:3px;height:14px;border-radius:3px;background:#5a4a3a;top:40%}
-.slx .wh span{position:absolute;bottom:-1px;left:0;right:0;text-align:center;font:500 9px 'Oswald',sans-serif;letter-spacing:.08em;color:#8f8272}
-.slx .cols{display:grid;grid-template-columns:repeat(8,80px);gap:6px}
-.slx .col{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid #3a322c;border-radius:6px;background:#211c18;padding:3px}
-.slx .col .flc{min-height:0;width:100%}.slx .col .flc[data-n^=k]{height:54px}.slx .col .flc[data-n^=f]{height:24px}
-.slx .col .flc>i{top:0;left:0;min-width:14px;height:14px;font-size:9px;line-height:14px}
-.slx .col .flc .knob{transform:scale(.62);transform-origin:50% 0;margin:0 0 -26px}
-.slx .bt{width:56px;height:11px;border-radius:3px;background:#2e2822;border:1px solid #4a3f36;flex:none}
-.slx .hf{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%}.slx .hf .flt{width:62px;height:10px;cursor:ew-resize}.slx .hf .flt i{top:-3px;left:auto;margin:0;width:10px;height:14px}
-.slx .hf b{font-size:8.5px;max-width:74px;white-space:nowrap}
-.slx .col .flc.free .flfree{width:30px;height:30px}.slx .col .flc.free span{margin-top:0;font-size:9px}
-.slx .col .flc.fixed .flfix{margin-top:0}
-.slx .pads{display:grid;grid-template-columns:repeat(8,38px);grid-template-rows:repeat(2,38px);gap:4px;align-content:center}
-.slx .pd{border-radius:4px;background:#2a2420;border:1px solid #4a3f36;font:500 8.5px/36px 'Oswald',sans-serif;text-align:center;color:#8f8272}
-.slx .ar{display:grid;grid-template-columns:repeat(4,34px);gap:4px;align-content:center}.slx .ar div{height:24px;border-radius:4px;background:#2a2420;border:1px solid #4a3f36;text-align:center;font-size:11px;line-height:22px;color:#8f8272}
+.slx .wh{display:flex;gap:6px;width:52px}.slx .wh div{flex:1;border-radius:7px;background:#0c0a09;border:1px solid #3a322c;position:relative}.slx .wh div i{position:absolute;left:3px;right:3px;height:14px;border-radius:3px;background:#5a4a3a;top:40%}
+.slx .wh span{position:absolute;bottom:-1px;left:0;right:0;text-align:center;font:500 8px 'Oswald',sans-serif;letter-spacing:.04em;color:#8f8272}
+.slx .kns{display:grid;grid-template-columns:repeat(8,78px);gap:6px 8px;align-content:center}
+.slx .kns .flc{min-height:86px}
+.slx .fsec{display:flex;flex-direction:column;gap:3px;justify-content:center}
+.slx .sb{display:grid;grid-template-columns:repeat(8,46px);gap:4px}
+.slx .fcols{display:grid;grid-template-columns:repeat(8,46px);gap:4px}
+.slx .fcols .flc{min-height:0;height:60px;width:46px}.slx .fcols .flc>i{top:-2px;left:0;min-width:14px;height:14px;font-size:9px;line-height:14px}
+.slx .fcols .flt{height:40px}.slx .fcols .flf{gap:2px}.slx .fcols .flf b{font-size:7px;max-width:46px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;letter-spacing:0}
+.slx .fcols .flc.free .flfree{width:24px;height:24px}.slx .fcols .flc.free span{margin-top:0;font-size:8px}
+.slx .fcols .flc.fixed .flfix{margin-top:14px}
+.slx .rr{display:flex;flex-direction:column;gap:5px;justify-content:center;width:46px}
+.slx .rr div{height:18px;border-radius:3px;background:#2a2420;border:1px solid #4a3f36;text-align:center;font-size:10px;line-height:16px;color:#8f8272}
+.slx .rr .sp{height:6px;border:0;background:none}
+.slx .sb .bt{height:13px;border-radius:3px;background:#2e2822;border:1px solid #4a3f36}
 .slx .bt,.slx .pd{cursor:pointer;overflow:hidden;white-space:nowrap}.slx .bt{font:500 7.5px/9px 'Oswald',sans-serif;text-align:center;color:#cdbfa8;letter-spacing:.04em}
 .slx .pd.has{font-size:8px;color:#e9e1cf;line-height:36px}.slx .has.on{background:#7a4a14;border-color:#ff8a2a;color:#fff}
 .tgarmed{outline:3px solid #ffd23a!important;outline-offset:2px;box-shadow:0 0 16px #ffd23a88}
@@ -3572,7 +3572,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   SECS[s].renders.push(reg.render);}
  function slotFader(cell,s,id){
   const T=KREG[id];if(!T)return;const w=document.createElement('div');w.className='flf';
-  const hz=!!cell.closest('.slx');w.innerHTML='<div class="flt"><i></i></div><b>'+shortName(id)+'</b>';if(hz)w.classList.add('hf');cell.appendChild(w);
+  const hz=false;w.innerHTML='<div class="flt"><i></i></div><b>'+shortName(id)+'</b>';if(hz)w.classList.add('hf');cell.appendChild(w);
   const tr=w.firstChild,th=tr.firstChild;const render=()=>{const v=clamp(T.toN(T.o.get()),0,1);if(hz)th.style.left=(v*(tr.clientWidth-10))+'px';else th.style.bottom=v*100+'%';};
   const setY=(y,x)=>{const r=tr.getBoundingClientRect();T.o.set(T.fromN(hz?clamp((x-r.left)/r.width,0,1):clamp(1-(y-r.top)/r.height,0,1)));T.o.after&&T.o.after();T.render();render();};
   tr.addEventListener('pointerdown',e=>{e.preventDefault();if(comp[s])return;initAudio();if(learnMode){armKnob(id);return;}tr.setPointerCapture(e.pointerId);setY(e.clientY,e.clientX);});
@@ -3589,8 +3589,11 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
    h='<div class="fljoy">JOYSTICK<br>bend · mod</div><div class="flpads">'+Array.from({length:8},(_,i)=>'<div class="flpad"><em>PAD '+(i+1)+'</em>'+(pads[i]||'—')+'</div>').join('')+'</div>'+
     '<div class="flkn mpk">'+Array.from({length:8},(_,i)=>cellHTML('k'+i,i+1)).join('')+'</div>';
   }else if(f==='SL'){
-   h='<div class="slx"><div class="wh"><div><i></i><span>PITCH</span></div><div><i></i><span>MOD</span></div></div><div class="cols">'+Array.from({length:8},(_,i)=>'<div class="col">'+cellHTML('k'+i,i+1)+'<div class="bt" data-t="b'+i+'"></div>'+cellHTML('f'+i,'F'+(i+1))+'</div>').join('')+'</div>'+
-    '<div class="pads">'+Array.from({length:16},(_,i)=>'<div class="pd" data-t="p'+i+'" data-d="'+(i<8?9+i:17+i-8)+'">'+(i<8?9+i:17+i-8)+'</div>').join('')+'</div><div class="ar">'+['◀','▶','▲','▼','⏮','⏵','⏺','⏹'].map(x=>'<div>'+x+'</div>').join('')+'</div></div>';
+   h='<div class="slx"><div class="wh"><div><i></i><span>PITCH</span></div><div><i></i><span>MOD</span></div></div>'+
+    '<div class="kns">'+Array.from({length:8},(_,i)=>cellHTML('k'+i,i+1)).join('')+'</div>'+
+    '<div class="fsec"><div class="sb">'+Array.from({length:16},(_,i)=>'<div class="bt" data-t="b'+i+'"></div>').join('')+'</div>'+
+    '<div class="fcols">'+Array.from({length:8},(_,i)=>cellHTML('f'+i,'F'+(i+1))).join('')+'</div></div>'+
+    '<div class="rr"><div>▲</div><div>▼</div><div class="sp"></div><div>■</div><div>▶</div><div>●</div></div></div>';
   }else{
    const K=k3(),n=K&&K.ctl?Object.keys(K.ctl).filter(k=>k[0]==='k'||k[0]==='f'):[];
    h=n.length?'<div class="flkn sl">'+n.map(k=>cellHTML(k,(k[0]==='f'?'F':'')+(+k.slice(1)+1))).join('')+'</div>':
@@ -3671,8 +3674,8 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   add('tg:yuni','UNI',document.getElementById('yUni'));add('tg:yhold','HOLD P',document.getElementById('yHold'));add('tg:fx','EFFETTI',document.getElementById('fxOn'));
   return m;}
  const keyOf=(ty,ch,n)=>(ty==='n'?'n':'c')+ch+':'+n;
- const kind=k=>k[0]==='n'?'p':'b';
- function slotOf(k){const t=kind(k),a=SLT[t],n=t==='b'?8:16;let i=a.indexOf(k);if(i>=0)return t+i;for(i=0;i<n;i++)if(!a[i]){a[i]=k;return t+i;}return null;}
+ const kind=k=>'b';
+ function slotOf(k){const t=kind(k),a=SLT[t],n=16;let i=a.indexOf(k);if(i>=0)return t+i;for(i=0;i<n;i++)if(!a[i]){a[i]=k;return t+i;}return null;}
  const label=id=>{const m=list()[id];return m?m.label:id.replace('tg:','');};
  function apply(ty,ch,n){const arm=learnArm,k=keyOf(ty,ch,n);
   const sl=slotOf(k);if(!sl){toast('Posti finiti: libera un tasto con doppio clic sulla fila live',3000);return;}
