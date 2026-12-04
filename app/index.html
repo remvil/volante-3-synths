@@ -3367,7 +3367,12 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  // i posti LIVE si collegano per tutta l'app (chiave G), non per un solo strumento
  const oldId=idScreen;idScreen=id=>String(id||'').startsWith('live:')?'G':oldId(id);
  // un posto LIVE preso col learn sostituisce il collegamento precedente di quel posto
- const prevCC=midiCC;midiCC=function(ch,cc,v){if(learnMode&&learnArm&&String(learnArm).startsWith('live:')&&!(ch===1&&cc>=51&&cc<=58)&&!(cc>=76&&cc<=79)&&cc!==48&&cc!==1){const a=learnArm;Object.keys(MMAP).forEach(k=>{if(MMAP[k]===a)delete MMAP[k];});Object.keys(MMAP).forEach(k=>{if(k.endsWith('|'+ch+':'+cc))delete MMAP[k];});}
+ const prevCC=midiCC;let liveAsk=false;midiCC=function(ch,cc,v){if(liveAsk)return;
+  if(learnMode&&learnArm&&String(learnArm).startsWith('live:')&&!(ch===1&&cc>=51&&cc<=58)&&!(cc>=76&&cc<=79)&&cc!==48&&cc!==1){
+   const arm0=learnArm,ch0=(ch===16&&((cc>=21&&cc<=28)||(cc>=41&&cc<=47)))?1:ch,cur=learnCur('G',ch0,cc)||Object.keys(MMAP).map(k=>k.endsWith('|'+ch+':'+cc)?MMAP[k]:null).find(x=>x&&x!=='none');
+   if(cur&&cur!==arm0&&!learnPending){const nm=x=>String(x).startsWith('live:')?'il posto '+(+String(x).slice(5)+1)+' della fila':curName(x);liveAsk=true;learnArm=null;markArmed();
+    learnAsk('«'+physName(ch0,cc)+'» comanda già '+nm(cur)+'.<br>Vuoi sostituirla con '+nm(arm0)+'?',()=>{liveAsk=false;learnArm=arm0;midiCC(ch,cc,v);},()=>{liveAsk=false;toast('Annullato');});return;}}
+  if(learnMode&&learnArm&&String(learnArm).startsWith('live:')&&!(ch===1&&cc>=51&&cc<=58)&&!(cc>=76&&cc<=79)&&cc!==48&&cc!==1){const a=learnArm;Object.keys(MMAP).forEach(k=>{if(MMAP[k]===a)delete MMAP[k];});Object.keys(MMAP).forEach(k=>{if(k.endsWith('|'+ch+':'+cc))delete MMAP[k];});}
   else if(learnMode&&learnArm&&learnArm!=='mix:Master:0'){if(String(MMAP['G|'+ch+':'+cc]||'').startsWith('live:'))delete MMAP['G|'+ch+':'+cc];Object.keys(MMAP).forEach(k=>{if(k[0]==='K'&&k.endsWith('|'+ch+':'+cc))delete MMAP[k];});}
   return prevCC(ch,cc,v);};
  // aggiorna i valori mentre la pagina è aperta
@@ -3713,10 +3718,26 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  function slotOf(k){const t=kind(k),a=SLT[t],n=21;let i=a.indexOf(k);if(i>=0)return t+i;for(i=0;i<n;i++)if(!a[i]){a[i]=k;return t+i;}return null;}
  const whName=id=>{const n=window.vCatName?vCatName(id):'';return ((n.split(' · ')[1])||(KREG[id]?KREG[id].o.label:id)).toUpperCase();};
  const label=id=>{const m=list()[id];return m?m.label:id.replace('tg:','');};
+ // conferma prima di sostituire un collegamento esistente
+ let busy=false;
+ const physK=k=>(k[0]==='n'?'Nota ':'CC ')+k.slice(1).split(':')[1];
+ const oldOfKey=k=>{if(TG[k])return label(TG[k]);const m=/^c(\d+):(\d+)$/.exec(k);if(!m)return null;const hit=Object.keys(MMAP).find(q=>q.endsWith('|'+m[1]+':'+m[2])&&MMAP[q]&&MMAP[q]!=='none');return hit?curName(MMAP[hit]):null;};
+ function confirmRepl(lines,yes){
+  if(!lines.length){yes();return;}
+  busy=true;learnArm=null;slotArm=null;setPend(null);try{markArmed();}catch(_){}paint();
+  learnAsk(lines.join('<br>')+'<br>Vuoi sostituirlo?',()=>{busy=false;yes();paint();},()=>{busy=false;toast('Annullato');paint();});}
+ function keyConflicts(k,target,slotI){
+  const L=[],o=oldOfKey(k);
+  if(o&&(!target||!TG[k]||TG[k]!==target))L.push('«'+physK(k)+'» comanda già '+o+(target?' (nuovo: '+label(target)+').':'.'));
+  if(slotI!=null){const ok=SLT.b[slotI];if(ok&&ok!==k&&TG[ok]&&(!target||TG[ok]!==target))L.push('Questo posto ha già '+label(TG[ok])+' su «'+physK(ok)+'».');}
+  return L;}
+ function wheelConflict(wn,target){const o=WH[wn];return o&&o!==target&&KREG[o]?['La ruota '+(wn==='mod'?'MOD':'PITCH')+' comanda già '+whName(o)+' (nuovo: '+whName(target)+').']:[];}
  function apply(ty,ch,n){const arm=learnArm,k=keyOf(ty,ch,n);
-  const sl=slotOf(k);if(!sl){toast('Posti finiti: libera un tasto con doppio clic sulla fila live',3000);return;}
-  Object.keys(TG).forEach(q=>{if(TG[q]===arm)delete TG[q];});
-  TG[k]=arm;save();learnArm=null;markArmed();toast((ty==='n'?'Nota '+n:'CC '+n)+' → '+label(arm)+' ✓',2200);paint();}
+  if(busy)return;
+  const go=()=>{const sl=slotOf(k);if(!sl){toast('Posti finiti: libera un tasto con doppio clic sulla fila live',3000);return;}
+   Object.keys(TG).forEach(q=>{if(TG[q]===arm)delete TG[q];});
+   TG[k]=arm;save();learnArm=null;markArmed();toast((ty==='n'?'Nota '+n:'CC '+n)+' → '+label(arm)+' ✓',2200);paint();};
+  confirmRepl(keyConflicts(k,arm,null),go);}
  window.vTg={drop:(x,y,id)=>{const el=document.elementFromPoint(x,y),c=el&&el.closest&&el.closest('.slx [data-t],.slx [data-w]');if(!c)return false;
   const isT=String(id).startsWith('tg:');setPend(null);learnArm=null;try{markArmed();}catch(_){}
   if(c.dataset.w){if(isT){toast('Le ruote comandano manopole e fader',2500);return true;}slotArm={t:'w',n:c.dataset.w,target:id};toast('Ora muovi la ruota '+(c.dataset.w==='mod'?'MOD':'PITCH')+' sulla tastiera',4500);}
@@ -3732,25 +3753,28 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   if(!learnMode)return;if(window.__tgSupp){e.preventDefault();e.stopPropagation();return;}const b=e.target.closest&&e.target.closest('button');if(!b||b.closest('.live'))return;
   const L=list(),id=Object.keys(L).find(i=>L[i].el===b);if(!id)return;
   e.preventDefault();e.stopPropagation();
-  if(pend&&pend.k){Object.keys(TG).forEach(q=>{if(TG[q]===id)delete TG[q];});TG[pend.k]=id;save();toast('Tasto → '+label(id)+' ✓',2200);setPend(null);paint();return;}
+  if(pend&&pend.k){const pk=pend.k;confirmRepl(keyConflicts(pk,id,null),()=>{Object.keys(TG).forEach(q=>{if(TG[q]===id)delete TG[q];});TG[pk]=id;save();toast('Tasto → '+label(id)+' ✓',2200);setPend(null);paint();});return;}
   if(learnArm===id){Object.keys(TG).forEach(q=>{if(TG[q]===id)delete TG[q];});save();learnArm=null;markArmed();toast('Collegamento rimosso');paint();return;}
   learnArm=id;markArmed();armTO();toast('Ora premi un tasto o un pad della tastiera',3500);
  },true);
- const ak0=armKnob;armKnob=function(id){if(pend&&pend.w&&KREG[id]){Object.keys(WH).forEach(q=>{if(WH[q]===id)delete WH[q];});WH[pend.w]=id;save();toast((pend.w==='mod'?'MOD':'PITCH')+' → '+whName(id)+' ✓',2200);setPend(null);paint();return;}return ak0(id);};
+ const ak0=armKnob;armKnob=function(id){if(pend&&pend.w&&KREG[id]){const w=pend.w;confirmRepl(wheelConflict(w,id),()=>{Object.keys(WH).forEach(q=>{if(WH[q]===id)delete WH[q];});WH[w]=id;save();toast((w==='mod'?'MOD':'PITCH')+' → '+whName(id)+' ✓',2200);setPend(null);paint();});return;}return ak0(id);};
  // messaggi MIDI: in LEARN si impara, fuori si comanda l'interruttore
  const prev=onMidi;
  onMidi=function(ev){
   const d=ev.data;if(!d||!d.length||d[0]>=0xF0)return prev(ev);
   const ty=d[0]&0xf0,ch=(d[0]&15)+1,a=d[1],b=d[2];
   const wn=ty===0xE0?'pitch':(ty===0xB0&&a===1?'mod':null);
+  if(busy&&learnMode)return;
   if(learnMode&&slotArm){
-   if(slotArm.t==='w'){if(wn){midiAct();if(slotArm.target){const t=slotArm.target;Object.keys(WH).forEach(q=>{if(WH[q]===t)delete WH[q];});WH[wn]=t;save();slotArm=null;toast((wn==='mod'?'MOD':'PITCH')+' → '+whName(t)+' ✓',2200);}else{setPend({w:wn});slotArm=null;toast((wn==='mod'?'MOD':'PITCH')+' riconosciuta: ora tocca la manopola o il fader del pannello da collegare',4500);}paint();}return;}
+   if(slotArm.t==='w'){if(wn){midiAct();if(slotArm.target){const t=slotArm.target;confirmRepl(wheelConflict(wn,t),()=>{Object.keys(WH).forEach(q=>{if(WH[q]===t)delete WH[q];});WH[wn]=t;save();toast((wn==='mod'?'MOD':'PITCH')+' → '+whName(t)+' ✓',2200);});slotArm=null;}else{setPend({w:wn});slotArm=null;toast((wn==='mod'?'MOD':'PITCH')+' riconosciuta: ora tocca la manopola o il fader del pannello da collegare',4500);}paint();}return;}
    if(ty===0x80)return;
    const isN=ty===0x90&&b>0,isC=ty===0xB0&&b>0&&!((ch===16||ch===1)&&((a>=21&&a<=28)||(a>=41&&a<=48)))&&a!==1;
-   if(isN||isC){midiAct();const k=keyOf(isN?'n':'c',ch,a);SLT.b.forEach((q,i)=>{if(q===k)SLT.b[i]=null;});SLT.b[slotArm.i]=k;if(slotArm.target){const t=slotArm.target;Object.keys(TG).forEach(q=>{if(TG[q]===t)delete TG[q];});TG[k]=t;save();toast('Tasto → '+label(t)+' ✓',2200);}else{save();setPend({k});toast('Tasto riconosciuto: ora clicca l\'interruttore del pannello da collegare',4500);}slotArm=null;paint();}
+   if(isN||isC){midiAct();const k=keyOf(isN?'n':'c',ch,a),si=slotArm.i,t=slotArm.target;
+    const go=()=>{const ok=SLT.b[si];if(ok&&ok!==k&&TG[ok]&&(t||true))delete TG[ok];SLT.b.forEach((q,i)=>{if(q===k)SLT.b[i]=null;});SLT.b[si]=k;if(t){Object.keys(TG).forEach(q=>{if(TG[q]===t)delete TG[q];});TG[k]=t;save();toast('Tasto → '+label(t)+' ✓',2200);paint();}else{save();setPend({k});toast('Tasto riconosciuto: ora clicca l\'interruttore del pannello da collegare',4500);paint();}};
+    slotArm=null;confirmRepl(keyConflicts(k,t,si),go);paint();}
    return;}
 
-  if(wn&&learnMode&&learnArm&&KREG[learnArm]){midiAct();const arm=learnArm;Object.keys(WH).forEach(q=>{if(WH[q]===arm)delete WH[q];});WH[wn]=arm;save();learnArm=null;markArmed();toast((wn==='mod'?'MOD':'PITCH')+' → '+whName(arm)+' ✓',2200);paint();return;}
+  if(wn&&learnMode&&learnArm&&KREG[learnArm]){midiAct();const arm=learnArm;confirmRepl(wheelConflict(wn,arm),()=>{Object.keys(WH).forEach(q=>{if(WH[q]===arm)delete WH[q];});WH[wn]=arm;save();learnArm=null;markArmed();toast((wn==='mod'?'MOD':'PITCH')+' → '+whName(arm)+' ✓',2200);paint();});return;}
   if(wn&&!learnMode&&WH[wn]&&KREG[WH[wn]]){midiAct();knobCC(WH[wn],wn==='mod'?b:Math.round(((b<<7)|a)/16383*127));return;}
   const isTg=learnMode&&learnArm&&String(learnArm).startsWith('tg:');
   if(isTg){
@@ -3782,7 +3806,21 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  document.addEventListener('dblclick',e=>{const w=e.target.closest&&e.target.closest('.slx [data-w]');if(w&&learnMode){delete WH[w.dataset.w];save();paint();toast('Ruota libera');return;}
   const c=e.target.closest&&e.target.closest('.slx [data-t]');if(!c||!learnMode)return;
   const t=c.dataset.t,k=SLT[t[0]][+t.slice(1)];if(!k)return;delete TG[k];SLT[t[0]][+t.slice(1)]=null;save();paint();toast('Posto libero');});
- setInterval(()=>{if(!document.hidden)paint();},150);
+ // luce sui tasti della SL: acceso quando l'interruttore del pannello è acceso (LED InControl: CC o nota sul canale 16, numero = quello del tasto)
+ const LED_ON=0x40,LED_OFF=0;let ledPrev={},ledAct=false;
+ const isOn=el=>el.classList.contains('on')||el.classList.contains('sel')||el.getAttribute('aria-pressed')==='true';
+ const ledMsg=(k,v)=>{const m=/^([nc])(\d+):(\d+)$/.exec(k);return m?[m[1]==='n'?0x9F:0xBF,+m[3],v]:null;};
+ function ledSync(){
+  const act=typeof slOn!=='undefined'&&slOn&&typeof sl3!=='undefined'&&sl3;
+  if(!act){ledAct=false;return;}
+  if(!ledAct){ledAct=true;ledPrev={};}
+  const L=list(),now={};
+  Object.keys(TG).forEach(k=>{const m=L[TG[k]];if(m)now[k]=isOn(m.el)?LED_ON:LED_OFF;});
+  Object.keys(ledPrev).forEach(k=>{if(!(k in now)){const b=ledMsg(k,LED_OFF);if(b)sl3Send(b);}});
+  Object.keys(now).forEach(k=>{if(ledPrev[k]!==now[k]){const b=ledMsg(k,now[k]);if(b)sl3Send(b);}});
+  ledPrev=now;}
+ window.__led=()=>({ledPrev});
+ setInterval(()=>{if(!document.hidden){paint();try{ledSync();}catch(_){}}},150);
 })();
 </script>
 <script>

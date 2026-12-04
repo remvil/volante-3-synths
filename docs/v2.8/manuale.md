@@ -109,6 +109,7 @@ Sotto Synth e Poli 8 c'è la fila delle manopole 1–8 e dei fader della tastier
 1. Premi **LEARN**: i controlli mappabili si vedono tratteggiati.
 2. Clicca un posto della fila (manopola, fader, tasto, PITCH, MOD) e muovi o premi il controllo sulla tastiera; poi tocca il controllo sul pannello. Oppure fai al contrario: trascina il controllo del pannello su un posto e muovi o premi sulla tastiera.
 3. Per togliere il collegamento trascina il controllo dalla fila verso il pannello.
+4. Se la manopola, il tasto o la ruota comanda già qualcos'altro, compare ANNULLA / CONFERMA: solo con CONFERMA il vecchio collegamento viene sostituito.
 
 Sono mappabili anche i bottoni: forme d'onda di oscillatori e LFO, step e play del sequencer, HOLD, MONO, UNISONO, effetti, banchi e programmi (con PROG ◀ ▶), pad e le ruote pitch e filtro a schermo. Un tasto fisico (come ▶) può per esempio far partire il sequencer.
 
