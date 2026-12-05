@@ -1,5 +1,11 @@
 # Novità di Volante 3
 
+## Non ancora rilasciato (ramo feature/refactor-codice)
+
+- **MPK Mini: le manopole 7 e 8 funzionano.** Sulla MPK Mini 3 mandano CC 76 e 77, che sulla 49SL sono i tasti di cambio strumento: girarle faceva saltare l'app sul Synth o sul Pad e il LEARN le rifiutava («I pulsanti SYNTH / PAD / POLY sono fissi»). Ora sulla MPK sono manopole normali e si collegano come le altre; sulla 49SL quei tasti cambiano strumento come prima, anche se lo stesso numero è collegato sulla MPK.
+- **MPK Mini: niente parametri nascosti sulla fila.** Con la fila a forma di MPK (Synth e Poli 8) una manopola con il posto «libera» muoveva comunque il parametro di fabbrica della fila della 49SL (Taglio, Enfasi, Inviluppo…). Ora un posto libero non muove niente finché non lo colleghi con LEARN.
+- Test automatico delle associazioni della MPK (`tests/mpk.py`, dentro `npm test`).
+
 ## V2.8.0 — 04/12/2026
 SHORTCUT LIVE come la Novation SL 49 MkIII, mappatura di tutti i bottoni e backup scegliendo cosa.
 - **Spostare e copiare programmi trascinando** (Synth e Poli 8): trascina un programma su un altro per scambiarli, con Alt (Opt sul Mac) premuto per copiarlo; passando un attimo su un tasto banco durante il trascinamento si cambia banco, così lo puoi lasciare in un altro banco. Trascina un tasto banco su un altro per copiare tutto il banco (con conferma). Vale con il mouse.

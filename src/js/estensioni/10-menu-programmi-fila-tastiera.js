@@ -612,7 +612,7 @@
     if (S && !document.hidden) S.renders.forEach((r) => r());
   }, 150);
   // ricostruisce quando cambia il programma (nomi dei pad) o una mappatura dalla schermata ?
-  window.vFila = { build: (s) => SECS[s] && build(s) };
+  window.vFila = { build: (s) => SECS[s] && build(s), form: formOf };
   window.vFilaLabels = (s) =>
     DEFS[s]
       ? Array.from({ length: 8 }, (_, i) => {

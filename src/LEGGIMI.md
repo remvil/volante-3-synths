@@ -52,7 +52,7 @@ Gli script della pagina condividono le stesse variabili globali: una funzione de
 grep -rn "function setScreen\|setScreen =" src/js
 ```
 
-Le estensioni spesso **sostituiscono** una funzione del blocco principale con una versione che chiama la vecchia e aggiunge qualcosa. Per esempio `onMidi` (l'ingresso MIDI) viene avvolta da cinque estensioni: `05-piu-tastiere`, `07-midi-learn`, `09-mappatura-libera`, `11-interruttori-learn`, `12-registro-midi-finestre`. Quando arriva un messaggio MIDI, passa prima dall'ultima estensione caricata e poi, a ritroso, fino a quella originale in `core/08-midi.js`. Lo stesso vale per `setScreen` e altre funzioni: le intestazioni dei file elencano quali.
+Le estensioni spesso **sostituiscono** una funzione del blocco principale con una versione che chiama la vecchia e aggiunge qualcosa. Per esempio `onMidi` (l'ingresso MIDI) viene avvolta da cinque estensioni: `05-piu-tastiere`, `07-midi-learn`, `09-mappatura-libera`, `11-interruttori-learn`, `12-registro-midi-finestre`. Quando arriva un messaggio MIDI, passa prima dall'ultima estensione caricata e poi, a ritroso, fino a quella originale in `core/08-midi.js`. Ogni messaggio entra da `dispatchMidi` (in `core/08-midi.js`), che ricorda da quale porta arriva mentre attraversa la catena: così `midiCC` sa se un CC arriva dalla MPK, dove i numeri riservati della 49SL (48, 51–58, 76–79) sono manopole normali. Lo stesso vale per `setScreen` e altre funzioni: le intestazioni dei file elencano quali.
 
 Alcune estensioni si scambiano dati con `window.nome` (per esempio `window.vKbd`, `window.vCatName`). Quei nomi non sono variabili globali dichiarate, sono proprietà della finestra.
 

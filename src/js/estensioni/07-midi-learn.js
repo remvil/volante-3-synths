@@ -104,7 +104,12 @@
       const pf = prof(src),
         t = targetOf(pf),
         s = t == null ? currentScreen : t,
-        id = (pf && midiMap["K" + pf + "|" + ch + ":" + a]) || learned(s, ch, a);
+        // i numeri riservati della 49SL (master 48, pad 51–58, cambio strumento 76–79) si
+        // possono collegare solo dalla MPK: dalle altre tastiere fanno sempre il loro lavoro
+        reservedForSl = a === 48 || (a >= 76 && a <= 79) || (ch === 1 && a >= 51 && a <= 58),
+        id =
+          (pf && midiMap["K" + pf + "|" + ch + ":" + a]) ||
+          (reservedForSl && pf !== "MPK" ? null : learned(s, ch, a));
       if (id && (knobRegistry[id] || id.startsWith("act:"))) {
         flashMidiActivity();
         if (id.startsWith("act:")) {

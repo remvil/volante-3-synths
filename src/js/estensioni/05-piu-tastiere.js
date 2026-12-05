@@ -8,8 +8,8 @@
 //   core/03-tasti.js: heldNotes, keyOff.
 //   core/05-interfaccia.js: $.
 //   core/06-drumpad.js: curProg, currentScreen, setScreen.
-//   core/08-midi.js: flashMidiActivity, learnMode, midiAccess, midiCC, midiInit, midiInputs,
-//   onMidi, padLearn, toast.
+//   core/08-midi.js: flashMidiActivity, learnMode, midiAccess, midiCCTranslated, midiInit,
+//   midiInputs, onMidi, padLearn, toast.
 //   core/09-poli8.js: polyHoldOn, polyKey, setPolyHold, yDown.
 //   core/12-basso.js: bassKey, bassNotesDown.
 //
@@ -78,13 +78,18 @@
         const k = MPK.knobs.findIndex((x) => x && x.ch === ch && x.cc === a);
         if (k >= 0) {
           flashMidiActivity();
-          withScreen(t, () => midiCC(1, 21 + k, b));
+          // Con la fila a forma di MPK (Synth e Poli 8) il posto mostra il parametro collegato
+          // con il LEARN, già gestito prima di arrivare qui: un posto libero non muove niente.
+          // Prima veniva mandato al posto k della fila della 49SL e muoveva un parametro nascosto.
+          const s = t == null ? currentScreen : t;
+          if ((s === 0 || s === 2) && window.vFila && vFila.form && vFila.form(s) === "MPK") return;
+          withScreen(t, () => midiCCTranslated(1, 21 + k, b));
           return;
         }
         const q = MPK.pads.findIndex((x) => x && x.t === "c" && x.ch === ch && x.cc === a);
         if (q >= 0) {
           flashMidiActivity();
-          midiCC(1, 51 + q, b > 0 ? 127 : 0);
+          midiCCTranslated(1, 51 + q, b > 0 ? 127 : 0);
           return;
         }
       }
@@ -92,13 +97,13 @@
         const q = MPK.pads.findIndex((x) => x && x.t === "n" && x.ch === ch && x.note === a);
         if (q >= 0) {
           flashMidiActivity();
-          midiCC(1, 51 + q, ty === 0x90 && b > 0 ? 127 : 0);
+          midiCCTranslated(1, 51 + q, ty === 0x90 && b > 0 ? 127 : 0);
           return;
         }
       }
     }
     // i pulsanti per cambiare strumento e il master non si spostano mai
-    if (ty === 0xb0 && (a === 48 || (a >= 76 && a <= 79) || (ch === 1 && a >= 51 && a <= 58)))
+    if (p !== "MPK" && ty === 0xb0 && (a === 48 || (a >= 76 && a <= 79) || (ch === 1 && a >= 51 && a <= 58)))
       return prev(ev);
     if (t == null) return prev(ev);
     withScreen(t, () => prev(ev));
@@ -378,7 +383,8 @@
 
   // LEARN senza il giro guidato: la manopola mossa sulla MPK prende il posto scelto (o il primo libero) della fila live
   function autoKnob(ch, a) {
-    if (a === 1 || a === 64 || a === 123 || a === 48 || (a >= 76 && a <= 79)) return -1;
+    // mod, sustain e «all notes off» non sono manopole; i CC riservati della 49SL (48, 76–79) sulla MPK sì
+    if (a === 1 || a === 64 || a === 123) return -1;
     if (
       MPK &&
       ((MPK.knobs || []).some((x) => x && x.ch === ch && x.cc === a) ||

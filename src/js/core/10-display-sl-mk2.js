@@ -13,7 +13,7 @@
 //   core/02-audio.js: initAudio.
 //   core/05-interfaccia.js: knobRegistry.
 //   core/06-drumpad.js: curProg, currentScreen.
-//   core/08-midi.js: midiAccess, midiInit, midiInputs, midiStatus, onMidi, toast.
+//   core/08-midi.js: dispatchMidi, midiAccess, midiInit, midiInputs, midiStatus, toast.
 //   core/11-display-sl-mk3.js: isSlMk3Port, slMk3Active, slMk3Outputs, startSlMk3,
 //   writeSlMk3Display.
 //
@@ -180,7 +180,7 @@ function flashSlValue(line, i, id) {
 }
 function hookSlInputs(acc) {
   acc.inputs.forEach((inp) => {
-    inp.onmidimessage = onMidi;
+    inp.onmidimessage = dispatchMidi;
   });
 }
 async function setSlDisplay(on, quiet) {

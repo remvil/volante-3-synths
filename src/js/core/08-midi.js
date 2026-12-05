@@ -7,9 +7,9 @@
 //   POLY_KNOB_GROUPS, screenOfControl, isKnobCC, midiMapLookup, DEFAULT_CC_SYNTH, DEFAULT_CC_PAD,
 //   toastTimer, toast, midiInputs, midiStatus, midiInit, toggleMidi, armKnobForLearn,
 //   learnArmTimer, startLearnArmTimeout, markMasterArmed, markArmedKnob, renderCcBadges,
-//   applyCcToKnob, showMidiMessage, midiActivityTimer, flashMidiActivity, onMidi, padForMidiNote,
-//   midiNoteOn, midiNoteOff, learnPending, learnCurrentTarget, physicalControlName, controlName,
-//   askLearnConfirm, learnApply, midiCC.
+//   applyCcToKnob, showMidiMessage, midiActivityTimer, flashMidiActivity, midiRaw, dispatchMidi,
+//   isRawMpkCC, midiCCTranslated, onMidi, padForMidiNote, midiNoteOn, midiNoteOff, learnPending,
+//   learnCurrentTarget, physicalControlName, controlName, askLearnConfirm, learnApply, midiCC.
 //
 // Usa da altri file:
 //   core/01-stato.js: holdOn.
@@ -137,7 +137,7 @@ async function midiInit(silent) {
   }
   const hook = () => {
     midiAccess.inputs.forEach((inp) => {
-      inp.onmidimessage = onMidi;
+      inp.onmidimessage = dispatchMidi;
     });
     return midiStatus();
   };
@@ -283,6 +283,38 @@ function flashMidiActivity() {
     () => document.querySelectorAll(".midib").forEach((b) => b.classList.remove("act")),
     90,
   );
+}
+// Ogni messaggio MIDI entra da qui: ricorda da quale porta arriva mentre attraversa
+// onMidi e le estensioni che lo avvolgono, così midiCC sa se arriva dalla MPK.
+let midiRaw = null;
+function dispatchMidi(ev) {
+  const prevRaw = midiRaw;
+  midiRaw = { src: ev.currentTarget || ev.target, d: ev.data };
+  try {
+    return onMidi(ev);
+  } finally {
+    midiRaw = prevRaw;
+  }
+}
+// true se il CC che si sta elaborando è proprio quello mosso sulla MPK. Sulla MPK i
+// numeri che sulla 49SL sono riservati (pad 51–58, cambio strumento 76–79, master 48)
+// sono manopole normali: per esempio le manopole 7 e 8 della MPK Mini 3 mandano CC 76 e 77.
+function isRawMpkCC(cc) {
+  if (!midiRaw || !midiRaw.d || (midiRaw.d[0] & 0xf0) !== 0xb0 || midiRaw.d[1] !== cc) return false;
+  const src = midiRaw.src;
+  if (window.vKbd && vKbd.prof) return vKbd.prof(src) === "MPK";
+  return /mpk|mk\s*mini/i.test((src && src.name) || "");
+}
+// Per i messaggi che l'app traduce da sola (per esempio un pad della MPK che deve suonare
+// il pad del drumpad con CC 51–58): li elabora come se non arrivassero da nessuna porta.
+function midiCCTranslated(ch, cc, v) {
+  const prevRaw = midiRaw;
+  midiRaw = null;
+  try {
+    midiCC(ch, cc, v);
+  } finally {
+    midiRaw = prevRaw;
+  }
 }
 function onMidi(ev) {
   const d = ev.data;
@@ -482,7 +514,7 @@ function learnApply(ch, cc, arm) {
   } catch (_) {}
 }
 function midiCC(ch, cc, v) {
-  if (ch === 1 && cc >= 51 && cc <= 58) {
+  if (ch === 1 && cc >= 51 && cc <= 58 && !isRawMpkCC(cc)) {
     const i = cc - 51;
     if (learnMode && learnArmedId) {
       if (v > 0) toast("CC 51–58 suonano i pad: sono fissi, scegli un altro controllo", 3500);
@@ -496,7 +528,7 @@ function midiCC(ch, cc, v) {
     } else padRelease(i);
     return;
   }
-  if (cc >= 76 && cc <= 79) {
+  if (cc >= 76 && cc <= 79 && !isRawMpkCC(cc)) {
     if (v > 0) {
       if (learnMode && learnArmedId)
         toast("I pulsanti SYNTH / PAD / POLY sono fissi: scegli un altro controllo", 3500);
@@ -504,7 +536,7 @@ function midiCC(ch, cc, v) {
     }
     return;
   }
-  if (learnMode && learnArmedId && (cc === 48 || cc === 1)) {
+  if (learnMode && learnArmedId && ((cc === 48 && !isRawMpkCC(cc)) || cc === 1)) {
     toast("Fader 8 (master) e mod wheel sono fissi: scegli un altro controllo", 3500);
     return;
   }

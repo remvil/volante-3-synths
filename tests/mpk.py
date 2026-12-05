@@ -1,0 +1,141 @@
+"""Test delle associazioni MIDI della MPK Mini, con una MPK Mini 3 simulata.
+
+Impostazioni di fabbrica della MPK Mini 3: manopole CC 70–77 sul canale 1,
+pad sulle note 36–43 del canale 10. Le manopole 7 e 8 mandano CC 76 e 77, che
+sulla 49SL sono i tasti di cambio strumento: qui si controlla che sulla MPK
+restino manopole normali.
+
+Uso (dalla cartella del repository):
+    python tests/mpk.py
+"""
+import json
+import pathlib
+import sys
+
+from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import smoke  # noqa: E402
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PAGE = (ROOT / "app" / "index.html").resolve().as_uri()
+SNAP = "() => Object.fromEntries(Object.entries(knobRegistry).map(([k, v]) => { try { return [k, +v.o.get()]; } catch (e) { return [k, null]; } }))"
+RESULTS = []
+
+
+def check(name, ok, detail=""):
+    RESULTS.append(ok)
+    print(f"{'OK' if ok else 'FALLITO'}: {name}" + (f"  ({detail})" if detail and not ok else ""))
+
+
+class App:
+    def __init__(self, p, storage=None):
+        self.br = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        ctx = self.br.new_context(viewport={"width": 1440, "height": 900})
+        ctx.add_init_script(smoke.FAKE_MIDI_JS)
+        if storage:
+            ctx.add_init_script(f"({smoke.PRELOAD_JS})({json.dumps(storage)});")
+        self.pg = ctx.new_page()
+        self.errors = []
+        self.pg.on("pageerror", lambda e: self.errors.append(str(e)))
+        self.pg.goto(PAGE)
+        self.pg.wait_for_timeout(700)
+        self.pg.click("#start button")
+        self.pg.wait_for_timeout(400)
+
+    def midi(self, *msgs, port="mpk"):
+        for m in msgs:
+            self.pg.evaluate("([p, m]) => __midiSend(p, m)", [port, m])
+            self.pg.wait_for_timeout(50)
+
+    def screen(self):
+        return self.pg.evaluate("() => currentScreen")
+
+    def moved_by(self, cc, port="mpk"):
+        """Parametri che cambiano girando la manopola che manda questo CC."""
+        b = self.pg.evaluate(SNAP)
+        self.midi([0xB0, cc, 15], [0xB0, cc, 100], port=port)
+        a = self.pg.evaluate(SNAP)
+        return sorted(k for k in a if k in b and a[k] != b[k] and not k.startswith("mlive:"))
+
+    def learn(self, kid, cc):
+        """LEARN diretto: tocca il controllo del pannello e muovi la manopola della MPK."""
+        self.pg.click("#midiS")
+        self.pg.wait_for_timeout(150)
+        el = self.pg.query_selector(f'[data-kid="{kid}"] > *')
+        box = el.bounding_box()
+        self.pg.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        self.pg.wait_for_timeout(150)
+        self.midi([0xB0, cc, 90])
+        self.pg.wait_for_timeout(200)
+        self.pg.click("#midiS")
+        self.pg.wait_for_timeout(150)
+
+    def close(self):
+        self.br.close()
+
+
+def main() -> int:
+    with sync_playwright() as p:
+        # 1. MPK nuova: le manopole 7 e 8 (CC 76 e 77) non cambiano strumento
+        app = App(p)
+        app.midi([0xB0, 77, 64], [0xB0, 76, 64], [0xB0, 78, 64])
+        check("manopole 7 e 8 della MPK non cambiano schermata", app.screen() == 0, f"schermata {app.screen()}")
+
+        # 2. LEARN diretto su tutte e 8 le manopole
+        kids = ["filt:Taglio:0", "filt:Enfasi:0", "filt:Drive:0", "aenv:Attacco:0",
+                "aenv:Decad.:0", "aenv:Sostegno:0", "aenv:Rilascio:0", "lfo:Velocità:0"]
+        for i, kid in enumerate(kids):
+            app.learn(kid, 70 + i)
+            moved = app.moved_by(70 + i)
+            check(f"LEARN manopola {i + 1} (CC {70 + i}) → {kid}", moved == [kid] and app.screen() == 0,
+                  f"muove {moved}, schermata {app.screen()}")
+        mpk = app.pg.evaluate("() => JSON.parse(localStorage.getItem('v3mpk'))")
+        check("la fila della MPK conosce tutte e 8 le manopole",
+              [k and k["cc"] for k in mpk["knobs"]] == list(range(70, 78)), str(mpk["knobs"]))
+
+        # 3. la 49SL cambia ancora strumento con CC 76–79 e suona i pad con CC 51
+        for cc, want in ((77, 1), (78, 2), (79, 3), (76, 0)):
+            app.midi([0xB0, cc, 127], port="sl")
+            check(f"49SL CC {cc} porta alla schermata {want}", app.screen() == want, f"schermata {app.screen()}")
+        app.pg.evaluate("() => { setScreen(1); selectedPad = 7; }")
+        app.midi([0xB0, 51, 127], [0xB0, 51, 0], port="sl")
+        check("49SL CC 51 suona il pad 1", app.pg.evaluate("() => selectedPad") == 0)
+        app.pg.evaluate("() => { selectedPad = 7; }")
+        app.midi([0xB0, 51, 127], [0xB0, 51, 0])
+        check("MPK CC 51 non suona il pad 1 se non è mappato", app.pg.evaluate("() => selectedPad") == 7)
+        check("nessun errore JavaScript (parte 1)", not app.errors, "; ".join(app.errors))
+        app.close()
+
+        # 4. fila a forma di MPK con posti liberi: nessun parametro nascosto
+        app = App(p, {
+            "v3mpk": json.dumps({"knobs": [{"ch": 1, "cc": 70 + i} for i in range(3)] + [None] * 5, "pads": []}),
+            "v3route": json.dumps({"G": "MPK"}),
+        })
+        for i in range(3):
+            moved = app.moved_by(70 + i)
+            check(f"posto libero {i + 1} della fila MPK non muove niente", moved == [], f"muove {moved}")
+        app.learn("filt:Taglio:0", 71)
+        check("dopo il LEARN il posto 2 muove solo il Taglio", app.moved_by(71) == ["filt:Taglio:0"])
+        check("nessun errore JavaScript (parte 2)", not app.errors, "; ".join(app.errors))
+        app.close()
+
+        # 5. pad della MPK dal giro guidato: anche in modalità CC con numero 51
+        app = App(p, {"v3mpk": json.dumps({"knobs": [], "pads": [{"t": "c", "ch": 1, "cc": 51},
+                                                                  {"t": "n", "ch": 10, "note": 37}]})})
+        app.pg.evaluate("() => { setScreen(1); selectedPad = 7; }")
+        app.midi([0xB0, 51, 127], [0xB0, 51, 0])
+        check("pad 1 della MPK (CC 51) suona il pad 1 del drumpad", app.pg.evaluate("() => selectedPad") == 0)
+        app.pg.evaluate("() => { selectedPad = 7; }")
+        app.midi([0x99, 37, 100], [0x89, 37, 0])
+        check("pad 2 della MPK (nota 37) suona il pad 2 del drumpad", app.pg.evaluate("() => selectedPad") == 1)
+        check("nessun errore JavaScript (parte 3)", not app.errors, "; ".join(app.errors))
+        app.close()
+
+    ok = all(RESULTS)
+    print(f"{'TUTTO OK' if ok else 'CI SONO PROBLEMI'}: {sum(RESULTS)} controlli su {len(RESULTS)} passati")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

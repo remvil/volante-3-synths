@@ -199,7 +199,7 @@
       const p = window.vKbd ? vKbd.prof(src) : "";
       if (!wait.prof || wait.prof === p) {
         if (wait.kind === "cc" && ty === 0xb0) {
-          if ((ch === 1 && a >= 51 && a <= 58) || (a >= 76 && a <= 79) || a === 48) {
+          if (p !== "MPK" && ((ch === 1 && a >= 51 && a <= 58) || (a >= 76 && a <= 79) || a === 48)) {
             toast("Questo controllo è fisso: muovine un altro", 3000);
             return;
           }
