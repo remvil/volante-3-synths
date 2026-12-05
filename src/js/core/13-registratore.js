@@ -1,7 +1,8 @@
 // =============== REGISTRATORE ===============
 // ------------------------------------------------------------------------------------------------
 // REC: registra l'uscita finale con un AudioWorklet e salva il file WAV (nell'app per Mac in
-// Musica/Volante). Qui c'è anche il pulsante ACCENDI della schermata iniziale.
+// Musica/Volante). Qui c'è anche il pulsante ACCENDI della schermata iniziale, che apre il MIDI e
+// accende il display della SL MkIII se c'è.
 //
 // Definisce: recNode, recOn, recChunks, recT0, recTimer, recLen, REC_MAX, renderRecButton,
 //   recStart, recStop, wavFile, crcTable, crc32, zipOne, recFinish.
@@ -11,7 +12,7 @@
 //   core/05-interfaccia.js: $, updateBodyPadding.
 //   core/08-midi.js: midiInit, toast.
 //   core/09-poli8.js: polyInit.
-//   core/10-display-sl-mk2.js: setSlDisplay, slDisplayOn.
+//   core/10-display-sl-mk3.js: autoSlDisplay.
 // ------------------------------------------------------------------------------------------------
 let recNode = null,
   recOn = false,
@@ -215,9 +216,8 @@ document.querySelectorAll(".recb").forEach(
 
 $("#start").onclick = () => {
   initAudio();
-  midiInit(true).then(() => {
-    if (slDisplayOn) setSlDisplay(true, true);
-  });
+  // dopo il MIDI: se c'è una SL MkIII il display si accende da solo
+  midiInit(true).then(() => autoSlDisplay());
   polyInit();
   $("#start").remove();
   updateBodyPadding();

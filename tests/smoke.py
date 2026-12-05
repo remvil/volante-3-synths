@@ -223,8 +223,7 @@ def run(html_path: pathlib.Path, actions=True, preload=None):
                         b.click()
                 click("#midiS", required=False)           # LEARN spento
             midi("mpk", [0xB0, 30, 100])
-            click("#slBtn", required=False)               # DISPLAY SL
-            page.wait_for_timeout(800)
+            page.wait_for_timeout(800)                     # il display della SL si accende da solo
             midi("sl", [0xB0, 21, 70], [0x90, 48, 100], [0x80, 48, 0])
             click("#hToPoly")
             midi("mpk", [0x90, 60, 100], [0x90, 67, 100])
@@ -242,19 +241,29 @@ def run(html_path: pathlib.Path, actions=True, preload=None):
     return errors, missing, data
 
 
+# Differenze volute rispetto alla V2.8.0 (main): non contano come errori.
+IGNORED_KEYS = {
+    "v3sl": "pulsante DISPLAY SL tolto: il display della SL MkIII si accende da solo",
+}
+
+
 def compare(a, b, label_a, label_b):
     """Righe che descrivono le differenze tra due raccolte di dati salvati."""
     out = []
+    # Messaggi alla SL: questa versione riscrive il display ogni pochi secondi e lo accende
+    # da sola, quindi ne manda di più. Ogni messaggio diverso mandato dall'altra versione
+    # deve però comparire anche qui.
     ma, mb = a.get("midi"), b.get("midi")
-    if ma is not None and mb is not None and ma != mb:
-        out.append(f"  messaggi MIDI mandati alla tastiera diversi: {len(ma)} contro {len(mb)}")
-        for x, y in zip(ma, mb):
-            if x != y:
-                out.append(f"    primo diverso:\n    {label_a}: {x[:150]}\n    {label_b}: {y[:150]}")
-                break
+    if ma is not None and mb is not None:
+        missing = sorted(set(mb) - set(ma))
+        if missing:
+            out.append(f"  {len(missing)} messaggi alla tastiera mandati da «{label_b}» e non da «{label_a}»")
+            out.append(f"    per esempio: {missing[0][:150]}")
     for part in ("ls", "idb"):
         da, db = a[part], b[part]
         for k in sorted(set(da) | set(db)):
+            if part == "ls" and k in IGNORED_KEYS:
+                continue
             if da.get(k) != db.get(k):
                 out.append(f"  {part}:{k}\n    {label_a}: {str(da.get(k))[:160]}\n    {label_b}: {str(db.get(k))[:160]}")
     return out
@@ -274,7 +283,7 @@ def main() -> int:
     if missing:
         errors.append("elementi mancanti: " + ", ".join(missing))
     if not data["midi"]:
-        errors.append("nessun messaggio MIDI in uscita: il display SL non è stato acceso")
+        errors.append("nessun messaggio alla SL MkIII: il display non si è acceso da solo")
     ok = report(f"uso dell'app ({len(data['ls'])} voci in localStorage, {len(data['idb'])} in IndexedDB, "
                 f"{len(data['midi'])} messaggi MIDI in uscita)", errors)
 

@@ -8,11 +8,11 @@
 //   core/05-interfaccia.js: knobRegistry.
 //   core/06-drumpad.js: currentScreen, drumPrograms, saveDrumPrograms.
 //   core/08-midi.js: midiAccess, midiInit, midiInputs, midiMap, onMidi, saveMidiMap, toast.
-//   core/10-display-sl-mk2.js: sendToSlMk2, setSlDisplay, slAllOutputs, slDisplayOn, slOutputs.
-//   core/11-display-sl-mk3.js: sendToSlMk3, slMk3Active, slMk3Outputs.
+//   core/10-display-sl-mk3.js: sendToSlMk3, setSlDisplay, slAllOutputs, slDisplayOn, slMk3Active,
+//   slMk3Outputs.
 //
 // Cambia variabili o sostituisce funzioni di altri file: midiInit, onMidi, saveDrumPrograms,
-//   saveMidiMap, sendToSlMk2, sendToSlMk3, setSlDisplay.
+//   saveMidiMap, sendToSlMk3, setSlDisplay.
 // ------------------------------------------------------------------------------------------------
 (function () {
   const LOG = [],
@@ -197,11 +197,6 @@
       });
     } catch (_) {}
   }
-  const oSlSend = sendToSlMk2;
-  sendToSlMk2 = function () {
-    patchOuts();
-    return oSlSend.apply(this, arguments);
-  };
   const oSl3Send = sendToSlMk3;
   sendToSlMk3 = function () {
     patchOuts();
@@ -213,7 +208,7 @@
     try {
       patchOuts();
       note(
-        "DISPLAY SL " +
+        "DISPLAY SL (automatico) " +
           (on ? "richiesto acceso" : "richiesto spento") +
           " → " +
           (slDisplayOn ? "acceso" : "spento (permesso SysEx negato o nessuna uscita)") +
@@ -224,7 +219,9 @@
             .map((o) => o.name)
             .join(", ") || "nessuna") +
           " · quelle usate: " +
-          ((slMk3Active ? slMk3Outputs() : slOutputs()).map((o) => o.name).join(", ") || "nessuna"),
+          (slMk3Outputs()
+            .map((o) => o.name)
+            .join(", ") || "nessuna"),
       );
     } catch (_) {}
     return r;
@@ -400,13 +397,13 @@
     {
       s: 0,
       live: () => $("#presets") && $("#presets").nextElementSibling,
-      left: ["#midiS", "#slBtn", "#midiReset", '.kbdrow[data-s="0"]'],
+      left: ["#midiS", "#midiReset", '.kbdrow[data-s="0"]'],
       right: [],
     },
     {
       s: 2,
       live: () => $("#polyScreen .ytabs") && $("#polyScreen .ytabs").nextElementSibling,
-      left: ["#midiY", "#slBtnY", "#yMidiReset", '.kbdrow[data-s="2"]'],
+      left: ["#midiY", "#yMidiReset", '.kbdrow[data-s="2"]'],
       right: ["#yOctWrap", "#yHold", "#yUni", "#yStop"],
     },
   ];

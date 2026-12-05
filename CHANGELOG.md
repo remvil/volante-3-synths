@@ -5,6 +5,9 @@
 - **MPK Mini: le manopole 7 e 8 funzionano.** Sulla MPK Mini 3 mandano CC 76 e 77, che sulla 49SL sono i tasti di cambio strumento: girarle faceva saltare l'app sul Synth o sul Pad e il LEARN le rifiutava («I pulsanti SYNTH / PAD / POLY sono fissi»). Ora sulla MPK sono manopole normali e si collegano come le altre; sulla 49SL quei tasti cambiano strumento come prima, anche se lo stesso numero è collegato sulla MPK.
 - **MPK Mini: niente parametri nascosti sulla fila.** Con la fila a forma di MPK (Synth e Poli 8) una manopola con il posto «libera» muoveva comunque il parametro di fabbrica della fila della 49SL (Taglio, Enfasi, Inviluppo…). Ora un posto libero non muove niente finché non lo colleghi con LEARN.
 - Test automatico delle associazioni della MPK (`tests/mpk.py`, dentro `npm test`).
+- **Display della SL MkIII automatico.** Il pulsante **DISPLAY SL** non c'è più: se una SL MkIII è collegata, il display si accende da solo dopo **ACCENDI** (anche se la colleghi dopo). Basta premere **InControl** sulla tastiera; Volante riscrive i display ogni pochi secondi, così compaiono poco dopo aver premuto InControl.
+- **Tolto il supporto alla SL MkII** (display Automap, encoder e pad della MkII): Volante supporta la SL MkIII. Il codice della SL è ora in un solo file.
+- Test automatico del display della SL MkIII (`tests/sl.py`, dentro `npm test`).
 
 ## V2.8.0 — 04/12/2026
 SHORTCUT LIVE come la Novation SL 49 MkIII, mappatura di tutti i bottoni e backup scegliendo cosa.

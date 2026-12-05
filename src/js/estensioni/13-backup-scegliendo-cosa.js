@@ -6,7 +6,7 @@
 // Usa da altri file:
 //   core/06-drumpad.js: openSampleDb.
 //   core/08-midi.js: toast.
-//   core/13-backup.js: b64dec, b64enc, flushSaves, idbAll.
+//   core/12-backup.js: b64dec, b64enc, flushSaves, idbAll.
 // ------------------------------------------------------------------------------------------------
 (function () {
   const GR = [
@@ -18,7 +18,7 @@
     [
       "midi",
       "MIDI · mappature, tastiere, SL 49, tasti e ruote",
-      ["v3midi", "v3mpk", "v3kb3", "v3route", "v3sl", "v3slk", "v3slt", "v3tg", "v3wh", "v3flt"],
+      ["v3midi", "v3mpk", "v3kb3", "v3route", "v3slk", "v3slt", "v3tg", "v3wh", "v3flt"],
     ],
     ["set", "Impostazioni · lingua, volume master, posizione finestre", ["v3lang", "v3mv", "v3winpos"]],
   ];

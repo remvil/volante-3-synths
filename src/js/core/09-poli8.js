@@ -22,7 +22,7 @@
 //   core/06-drumpad.js: currentScreen, drumPrograms, setProg.
 //   core/08-midi.js: DEFAULT_CC_PAD, DEFAULT_CC_SYNTH, learnArmedId, learnMode, markArmedKnob,
 //   startLearnArmTimeout, toast.
-//   core/12-basso.js: bassState, loadBassPreset.
+//   core/11-basso.js: bassState, loadBassPreset.
 //
 // Cambia variabili o sostituisce funzioni di altri file: learnArmedId.
 // ------------------------------------------------------------------------------------------------

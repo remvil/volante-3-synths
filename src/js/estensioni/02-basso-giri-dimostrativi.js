@@ -7,7 +7,7 @@
 //   core/05-interfaccia.js: $.
 //   core/06-drumpad.js: setScreen.
 //   core/08-midi.js: toast.
-//   core/12-basso.js: bOct, bassInit, bassKey.
+//   core/11-basso.js: bOct, bassInit, bassKey.
 //
 // Cambia variabili o sostituisce funzioni di altri file: setScreen.
 // ------------------------------------------------------------------------------------------------

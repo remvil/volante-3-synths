@@ -20,13 +20,10 @@
 //   selectedPad, setProg, setScreen, triggerPad.
 //   core/09-poli8.js: DEFAULT_CC_POLY, loadPolyProgram, polyKey, polyModWheel, polyPitchWheel,
 //   runProgramAction, setPolyHold, yDown.
-//   core/10-display-sl-mk2.js: flashSlValue, isSlMk2Port, isSlSource, midiSrcPads, midiSrcSL,
-//   onSlEncoder, renderSlButtons.
-//   core/11-display-sl-mk3.js: isSlMk3Port, onSlMk3Message.
-//   core/12-basso.js: DEFAULT_CC_BASS, bassKey, bassNotesDown, bassPitchWheel, setBassModWheel.
+//   core/10-display-sl-mk3.js: isSlMk3Port, onSlMk3Message.
+//   core/11-basso.js: DEFAULT_CC_BASS, bassKey, bassNotesDown, bassPitchWheel, setBassModWheel.
 //
-// Cambia variabili o sostituisce funzioni di altri file: holdOn, midiSrcPads, midiSrcSL,
-//   selectedPad.
+// Cambia variabili o sostituisce funzioni di altri file: holdOn, selectedPad.
 // ------------------------------------------------------------------------------------------------
 let midiAccess = null,
   learnMode = false,
@@ -112,10 +109,6 @@ const midiInputs = () =>
   midiAccess ? [...midiAccess.inputs.values()].filter((i) => i.state !== "disconnected") : [];
 function midiStatus() {
   const n = midiInputs().length;
-  if (typeof renderSlButtons === "function" && document.getElementById("slBtn"))
-    try {
-      renderSlButtons();
-    } catch (_) {}
   document.querySelectorAll(".midib").forEach((b) => {
     b.classList.toggle("ok", n > 0);
     b.classList.toggle("on", learnMode);
@@ -326,9 +319,6 @@ function onMidi(ev) {
     onSlMk3Message(d);
     return;
   }
-  midiSrcSL = isSlSource(src);
-  const slIns = midiInputs().filter(isSlMk2Port);
-  midiSrcPads = midiSrcSL && !/\b1\b/.test(src.name || "") && (slIns.length > 1 || midiInputs().length > 1);
   const st = d[0],
     ty = st & 0xf0,
     ch = (st & 15) + 1,
@@ -357,14 +347,6 @@ function padForMidiNote(ch, n) {
 }
 function midiNoteOn(ch, n, vel) {
   initAudio();
-  if (midiSrcPads && n >= 36 && n <= 43 && !padLearn) {
-    if (currentScreen === 1) {
-      selectedPad = n - 36;
-      triggerPad(n - 36, 0.25 + (0.75 * vel) / 127);
-      renderPad();
-    }
-    return;
-  }
   if (padLearn) {
     drumPrograms.padMidi.forEach((m, i) => {
       if (m && m.ch === ch && m.note === n) drumPrograms.padMidi[i] = null;
@@ -400,10 +382,6 @@ function midiNoteOff(ch, n) {
   if (bassNotesDown.includes(n)) bassKey(n, false);
   if (yDown.has(n)) polyKey(n, false);
   if (heldNotes.includes(n)) keyOff(n);
-  if (midiSrcPads && n >= 36 && n <= 43) {
-    padRelease(n - 36);
-    return;
-  }
   const pi = padForMidiNote(ch, n);
   if (pi >= 0) {
     padRelease(pi);
@@ -579,29 +557,8 @@ function midiCC(ch, cc, v) {
     go();
     return;
   }
-  let slLine = 0,
-    slIdx = 0;
-  if (midiSrcSL && !(learnMode && learnArmedId)) {
-    if (cc >= 120 && cc <= 127) {
-      onSlEncoder(cc - 120, v);
-      return;
-    }
-    if (cc >= 8 && cc <= 15) {
-      slLine = 2;
-      slIdx = cc - 8;
-      cc = 21 + slIdx;
-    } else if (cc >= 16 && cc <= 23) {
-      slLine = 4;
-      slIdx = cc - 16;
-      cc = 41 + slIdx;
-    } else if (cc === 24 || cc === 25) {
-      if (v) runProgramAction(cc === 24 ? "act:prev" : "act:next");
-      return;
-    }
-  }
   if (cc === 48) {
     setMasterVolume((v / 127) * 1.2);
-    if (slLine) flashSlValue(slLine, slIdx, "mix:Master:0");
     return;
   }
   if (cc === 1) {
@@ -639,7 +596,6 @@ function midiCC(ch, cc, v) {
     return;
   }
   applyCcToKnob(id, v);
-  if (slLine) flashSlValue(slLine, slIdx, id);
 }
 $("#pUnlink").onclick = () => {
   const m = drumPrograms.padMidi[selectedPad];

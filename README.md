@@ -39,7 +39,7 @@ volante-3-synths/
 │   └── js/
 │       ├── core/            il blocco principale, un file per sezione
 │       │                    (stato, audio, tasti, sequencer, interfaccia, drumpad,
-│       │                     MIDI, Poli 8, display SL, basso, backup, registratore)
+│       │                     MIDI, Poli 8, SL MkIII, basso, backup, registratore)
 │       └── estensioni/      le aggiunte delle versioni 2.4–2.8 (LIVE, MIDI Learn,
 │                            più tastiere, lingua, backup a sezioni…)
 ├── app/index.html           la pagina generata dal build: non modificarla a mano

@@ -38,7 +38,7 @@ Sopra i pannelli di Synth e Poli 8 c'è la stessa barra, sempre nello stesso pos
 | N. | Controllo | A cosa serve |
 |---|---|---|
 | 1 | **MIDI** | Attiva il MIDI e mostra l'attività; premuto entra in modalità learn (vedi §6) |
-| 2 | **DISPLAY SL** | Accende il display della Novation SL MkIII (vedi [guida SL 49](guida-sl49.md)) |
+| 2 | ~~DISPLAY SL~~ | Tolto: il display della Novation SL MkIII si accende da solo quando la tastiera è collegata (vedi [guida SL 49](guida-sl49.md)). Nell'immagine compare ancora |
 | 3 | **RESET MIDI** | Azzera i collegamenti MIDI dello strumento in cui sei |
 | 4 | **SUONA DA** | Sceglie quale tastiera suona questo strumento: TUTTE, SL, MPK, VOX, ALTRA |
 | 5 | **?** | Mappa delle tastiere: cosa fanno adesso manopole, pad e tasti |

@@ -38,10 +38,10 @@ Electron e Chrome aprono l'app come file locale (`file://`). Da lì il browser n
 | `07-drumpad-effetti.js` | Effetti e scene del drumpad |
 | `08-midi.js` | Ingresso MIDI, `onMidi`, MIDI Learn delle manopole |
 | `09-poli8.js` | Poli 8: programmi, controlli, tastiera |
-| `10-display-sl-mk2.js`, `11-display-sl-mk3.js` | Display delle tastiere Novation |
-| `12-basso.js` | Il basso |
-| `13-backup.js` | Backup completo (prima versione) |
-| `14-registratore.js` | REC e pulsante ACCENDI |
+| `10-display-sl-mk3.js` | Display e controlli della Novation SL MkIII (49SL), acceso da solo quando la tastiera è collegata |
+| `11-basso.js` | Il basso |
+| `12-backup.js` | Backup completo (prima versione) |
+| `13-registratore.js` | REC e pulsante ACCENDI (che accende anche il display della SL) |
 
 Ogni file ha in cima un'intestazione con cosa definisce, cosa usa dagli altri file e quali variabili o funzioni di altri file cambia.
 
@@ -86,7 +86,7 @@ Dopo le tre serie di rinomina molti nomi sono descrittivi. Quelli rimasti seguon
 | `pad...`, `drum...` | Drumpad |
 | `poly...`, `y...` | Poli 8 |
 | `bass...`, `b...` | Basso |
-| `sl...` / `slMk3...` | Display Novation SL MkII e MkIII |
+| `sl...` / `slMk3...` | Display della Novation SL MkIII |
 | `...R` alla fine (`renderBpm` prima era `clkR`) | Funzione che aggiorna l'interfaccia |
 
 L'elenco completo dei nomi cambiati è in `docs/refactor/nomi-serie-1.json`, `nomi-serie-2.json` e `nomi-serie-3.json` (vecchio nome → nuovo nome).

@@ -9,8 +9,7 @@
 //   core/08-midi.js: applyCcToKnob, armKnobForLearn, askLearnConfirm, controlName,
 //   flashMidiActivity, learnArmedId, learnMode, markArmedKnob, midiMap, onMidi,
 //   startLearnArmTimeout, toast.
-//   core/10-display-sl-mk2.js: slDisplayOn.
-//   core/11-display-sl-mk3.js: sendToSlMk3, slMk3Active.
+//   core/10-display-sl-mk3.js: sendToSlMk3, slDisplayOn, slMk3Active.
 //
 // Cambia variabili o sostituisce funzioni di altri file: armKnobForLearn, learnArmedId, onMidi.
 // ------------------------------------------------------------------------------------------------
@@ -63,7 +62,7 @@
     const BAD = (e) =>
       e.closest(NO) ||
       e.matches(
-        ".midib,.slb,.recb,.kbhelp,.lvnav,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove",
+        ".midib,.recb,.kbhelp,.lvnav,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove",
       ) ||
       (e.closest("#ptop,#ytop") && !e.dataset.act) ||
       e.closest("#ytabs,#modeSeg") ||

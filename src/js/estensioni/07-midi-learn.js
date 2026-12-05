@@ -11,7 +11,7 @@
 //   midiNoteOn, onMidi, padForMidiNote, padLearn, renderCcBadges, saveMidiMap, screenOfControl,
 //   toast.
 //   core/09-poli8.js: runProgramAction.
-//   core/11-display-sl-mk3.js: isSlMk3Port.
+//   core/10-display-sl-mk3.js: isSlMk3Port.
 //
 // Cambia variabili o sostituisce funzioni di altri file: currentScreen, onMidi, selectedPad.
 // ------------------------------------------------------------------------------------------------

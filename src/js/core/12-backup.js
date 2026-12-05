@@ -12,7 +12,7 @@
 //   core/06-drumpad.js: drumPrograms, openSampleDb.
 //   core/08-midi.js: midiMap, toast.
 //   core/09-poli8.js: polyState.
-//   core/12-basso.js: bassState.
+//   core/11-basso.js: bassState.
 // ------------------------------------------------------------------------------------------------
 function flushSaves() {
   try {

@@ -4774,7 +4774,7 @@ body.learn .tgk {
     <div class="grp"><span class="lab">OTT</span><button class="btn sm" id="octDn">−</button><b id="octV">0</b><button class="btn sm" id="octUp">+</button></div>
     <button class="btn" id="hold">HOLD</button>
     <button class="btn midib" id="midiS"><i></i><span>MIDI</span></button>
-    <button class="btn slb" id="slBtn">DISPLAY SL</button>
+    
     <button class="btn" id="mono">MONO</button>
     <button class="btn" id="panic">STOP</button>
    </div>
@@ -4863,7 +4863,7 @@ body.learn .tgk {
   </div>
   <div class="ytabs"><div class="ytabsL" id="ytabs"></div><span class="sep"></span>
    <span class="lab">OTT</span><button class="btn sm" id="yOctDn">−</button><b id="yOctV">0</b><button class="btn sm" id="yOctUp">+</button>
-   <button class="btn slb" id="slBtnY">DISPLAY SL</button><button class="btn" id="yHold">HOLD</button><button class="btn" id="yUni">UNISONO</button><button class="btn pstop" id="yStop">STOP</button>
+   <button class="btn" id="yHold">HOLD</button><button class="btn" id="yUni">UNISONO</button><button class="btn pstop" id="yStop">STOP</button>
   </div>
   <div class="ypanel" id="ypanel">
    <div class="ysec" data-y="osc">
@@ -6259,7 +6259,7 @@ function arpList() {
 //   core/06-drumpad.js: currentScreen, setScreen.
 //   core/08-midi.js: armKnobForLearn, learnMode, toast.
 //   core/09-poli8.js: polyKey, polyLowestKeyNote, yOct.
-//   core/12-basso.js: bOct, bassKey, bassLowestKeyNote.
+//   core/11-basso.js: bOct, bassKey, bassLowestKeyNote.
 //
 // Cambia variabili o sostituisce funzioni di altri file: holdOn, masterVolume, octaveShift,
 //   playMode, rec, sel, slidePrev, steps, synthParams, tool, transpose.
@@ -7228,11 +7228,10 @@ renderPlayButton();
 //   core/07-drumpad-effetti.js: applyScene, fadeCancel, sceneFadeTimer.
 //   core/08-midi.js: padLearn.
 //   core/09-poli8.js: polyInit, renderPolyLcd.
-//   core/10-display-sl-mk2.js: refreshSlDisplay, slDisplayOn, slTempValues.
-//   core/11-display-sl-mk3.js: slMk3Active, slMk3NoteLight.
-//   core/12-basso.js: bassInit, renderBassLcd.
+//   core/10-display-sl-mk3.js: refreshSlDisplay, slDisplayOn, slMk3Active, slMk3NoteLight.
+//   core/11-basso.js: bassInit, renderBassLcd.
 //
-// Cambia variabili o sostituisce funzioni di altri file: padLearn, slTempValues.
+// Cambia variabili o sostituisce funzioni di altri file: padLearn.
 // ------------------------------------------------------------------------------------------------
 const PAD_COLORS = [
   ["rosso", "#ff4a3a"],
@@ -8427,7 +8426,6 @@ function setScreen(s) {
     renderBassLcd();
   }
   try {
-    slTempValues = {};
     refreshSlDisplay();
     if (slMk3Active && slDisplayOn)
       slMk3NoteLight("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][currentScreen]);
@@ -8709,13 +8707,10 @@ $("#pFade").onclick = () => {
 //   selectedPad, setProg, setScreen, triggerPad.
 //   core/09-poli8.js: DEFAULT_CC_POLY, loadPolyProgram, polyKey, polyModWheel, polyPitchWheel,
 //   runProgramAction, setPolyHold, yDown.
-//   core/10-display-sl-mk2.js: flashSlValue, isSlMk2Port, isSlSource, midiSrcPads, midiSrcSL,
-//   onSlEncoder, renderSlButtons.
-//   core/11-display-sl-mk3.js: isSlMk3Port, onSlMk3Message.
-//   core/12-basso.js: DEFAULT_CC_BASS, bassKey, bassNotesDown, bassPitchWheel, setBassModWheel.
+//   core/10-display-sl-mk3.js: isSlMk3Port, onSlMk3Message.
+//   core/11-basso.js: DEFAULT_CC_BASS, bassKey, bassNotesDown, bassPitchWheel, setBassModWheel.
 //
-// Cambia variabili o sostituisce funzioni di altri file: holdOn, midiSrcPads, midiSrcSL,
-//   selectedPad.
+// Cambia variabili o sostituisce funzioni di altri file: holdOn, selectedPad.
 // ------------------------------------------------------------------------------------------------
 let midiAccess = null,
   learnMode = false,
@@ -8801,10 +8796,6 @@ const midiInputs = () =>
   midiAccess ? [...midiAccess.inputs.values()].filter((i) => i.state !== "disconnected") : [];
 function midiStatus() {
   const n = midiInputs().length;
-  if (typeof renderSlButtons === "function" && document.getElementById("slBtn"))
-    try {
-      renderSlButtons();
-    } catch (_) {}
   document.querySelectorAll(".midib").forEach((b) => {
     b.classList.toggle("ok", n > 0);
     b.classList.toggle("on", learnMode);
@@ -9015,9 +9006,6 @@ function onMidi(ev) {
     onSlMk3Message(d);
     return;
   }
-  midiSrcSL = isSlSource(src);
-  const slIns = midiInputs().filter(isSlMk2Port);
-  midiSrcPads = midiSrcSL && !/\b1\b/.test(src.name || "") && (slIns.length > 1 || midiInputs().length > 1);
   const st = d[0],
     ty = st & 0xf0,
     ch = (st & 15) + 1,
@@ -9046,14 +9034,6 @@ function padForMidiNote(ch, n) {
 }
 function midiNoteOn(ch, n, vel) {
   initAudio();
-  if (midiSrcPads && n >= 36 && n <= 43 && !padLearn) {
-    if (currentScreen === 1) {
-      selectedPad = n - 36;
-      triggerPad(n - 36, 0.25 + (0.75 * vel) / 127);
-      renderPad();
-    }
-    return;
-  }
   if (padLearn) {
     drumPrograms.padMidi.forEach((m, i) => {
       if (m && m.ch === ch && m.note === n) drumPrograms.padMidi[i] = null;
@@ -9089,10 +9069,6 @@ function midiNoteOff(ch, n) {
   if (bassNotesDown.includes(n)) bassKey(n, false);
   if (yDown.has(n)) polyKey(n, false);
   if (heldNotes.includes(n)) keyOff(n);
-  if (midiSrcPads && n >= 36 && n <= 43) {
-    padRelease(n - 36);
-    return;
-  }
   const pi = padForMidiNote(ch, n);
   if (pi >= 0) {
     padRelease(pi);
@@ -9268,29 +9244,8 @@ function midiCC(ch, cc, v) {
     go();
     return;
   }
-  let slLine = 0,
-    slIdx = 0;
-  if (midiSrcSL && !(learnMode && learnArmedId)) {
-    if (cc >= 120 && cc <= 127) {
-      onSlEncoder(cc - 120, v);
-      return;
-    }
-    if (cc >= 8 && cc <= 15) {
-      slLine = 2;
-      slIdx = cc - 8;
-      cc = 21 + slIdx;
-    } else if (cc >= 16 && cc <= 23) {
-      slLine = 4;
-      slIdx = cc - 16;
-      cc = 41 + slIdx;
-    } else if (cc === 24 || cc === 25) {
-      if (v) runProgramAction(cc === 24 ? "act:prev" : "act:next");
-      return;
-    }
-  }
   if (cc === 48) {
     setMasterVolume((v / 127) * 1.2);
-    if (slLine) flashSlValue(slLine, slIdx, "mix:Master:0");
     return;
   }
   if (cc === 1) {
@@ -9328,7 +9283,6 @@ function midiCC(ch, cc, v) {
     return;
   }
   applyCcToKnob(id, v);
-  if (slLine) flashSlValue(slLine, slIdx, id);
 }
 $("#pUnlink").onclick = () => {
   const m = drumPrograms.padMidi[selectedPad];
@@ -9381,7 +9335,7 @@ $("#midiReset").onclick = () => {
 //   core/06-drumpad.js: currentScreen, drumPrograms, setProg.
 //   core/08-midi.js: DEFAULT_CC_PAD, DEFAULT_CC_SYNTH, learnArmedId, learnMode, markArmedKnob,
 //   startLearnArmTimeout, toast.
-//   core/12-basso.js: bassState, loadBassPreset.
+//   core/11-basso.js: bassState, loadBassPreset.
 //
 // Cambia variabili o sostituisce funzioni di altri file: learnArmedId.
 // ------------------------------------------------------------------------------------------------
@@ -10789,312 +10743,157 @@ document.addEventListener(
 );
 renderPolyLcd();
 renderPolyPrograms();
-// =============== DISPLAY Novation SL MkII (protocollo Automap, template Ableton) ===============
+// ---- stato del display ----------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
-// Display della Novation SL MkII, pilotato con messaggi SysEx (protocollo Automap, template
-// Ableton).
+// Display e luci della Novation SL MkIII (49SL), scritti con SysEx sulla porta InControl. Il
+// display si accende da solo quando una SL MkIII è collegata (autoSlDisplay, chiamata da ACCENDI) e
+// si riscrive ogni pochi secondi, perché la tastiera mostra Volante solo in modalità InControl e
+// non avvisa quando ci entri. Contiene anche cosa mostrare per ogni schermata (SL_LAYOUT) e la
+// gestione di manopole, fader, pad e tasti della SL in InControl (onSlMk3Message). Il supporto alla
+// SL MkII è stato tolto.
 //
-// Definisce: SL_MK2_SYSEX_HEADER, slDisplayOn, slMidiAccess, slLastLines, slTempValues,
-//   slRefreshTimer, midiSrcSL, midiSrcPads, isSlMk2Port, slAllOutputs, slOutputs, isSlSource,
-//   isSlDisplayActive, sendToSlMk2, toSlAscii, slField, SL_MK2_LAYOUT, buildSlLines,
-//   writeSlDisplay, refreshSlDisplay, flashSlValue, hookSlInputs, setSlDisplay, renderSlButtons,
-//   onSlEncoder.
-//
-// Usa da altri file:
-//   core/02-audio.js: initAudio.
-//   core/05-interfaccia.js: knobRegistry.
-//   core/06-drumpad.js: curProg, currentScreen.
-//   core/08-midi.js: dispatchMidi, midiAccess, midiInit, midiInputs, midiStatus, toast.
-//   core/11-display-sl-mk3.js: isSlMk3Port, slMk3Active, slMk3Outputs, startSlMk3,
-//   writeSlMk3Display.
-//
-// Cambia variabili o sostituisce funzioni di altri file: midiAccess, slMk3Active.
-// ------------------------------------------------------------------------------------------------
-const SL_MK2_SYSEX_HEADER = [0xf0, 0x00, 0x20, 0x29, 0x03, 0x03, 0x12, 0x00, 0x04, 0x00];
-let slDisplayOn = false,
-  slMidiAccess = null,
-  slLastLines = {},
-  slTempValues = {},
-  slRefreshTimer = null,
-  midiSrcSL = false,
-  midiSrcPads = false;
-try {
-  slDisplayOn = localStorage.getItem("v3sl") === "1";
-} catch (_) {}
-const isSlMk2Port = (p) => /SL\s*MK\s*II(?!I)|SLMKII(?!I)|ZERO\s*SL/i.test((p && p.name) || "");
-const slAllOutputs = () =>
-  slMidiAccess ? [...slMidiAccess.outputs.values()].filter((o) => o.state !== "disconnected") : [];
-const slOutputs = () => {
-  const a = slAllOutputs(),
-    m = a.filter(isSlMk2Port);
-  return m.length ? m : a;
-};
-const isSlSource = (p) => slDisplayOn && !slMk3Active && (isSlMk2Port(p) || !midiInputs().some(isSlMk2Port));
-const isSlDisplayActive = () => slDisplayOn && slOutputs().length > 0;
-function sendToSlMk2(b) {
-  slOutputs().forEach((o) => {
-    try {
-      o.send(b);
-    } catch (e) {
-      console.warn(e);
-    }
-  });
-}
-const toSlAscii = (t) =>
-  String(t)
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/→/g, ">")
-    .replace(/[^\x20-\x7E]/g, "");
-const slField = (a) =>
-  a
-    .map((s) =>
-      toSlAscii(s || "")
-        .toUpperCase()
-        .slice(0, 8)
-        .padEnd(9, " "),
-    )
-    .join("");
-const SL_MK2_LAYOUT = {
-  3: {
-    enc: [
-      ["bknobs:Taglio:0", "TAGLIO"],
-      ["bknobs:Risonanza:0", "RISON."],
-      ["bknobs:Inviluppo:0", "INVILUPP"],
-      ["bknobs:Decad.:0", "DECAD."],
-      ["bknobs:Glide:0", "GLIDE"],
-      ["bknobs:Drive:0", "DRIVE"],
-      ["bknobs:Volume:0", "VOLUME"],
-      ["bknobs:Volume:0", "VOLUME"],
-    ],
-    pot: ["TAGLIO", "RISON.", "INVILUPP", "DECAD.", "GLIDE", "DRIVE", "VOLUME", ""],
-    sld: ["", "", "", "", "", "", "", "MASTER"],
-  },
-  0: {
-    enc: [
-      ["filt:Tastiera:0", "TASTIERA"],
-      ["perf:Glide:0", "GLIDE"],
-      ["perf:Bend:0", "BEND"],
-      ["echo:Tempo:0", "ECO TEMP"],
-      ["echo:Ripetiz.:0", "ECO RIP"],
-      ["oscs:Intonaz.:1", "OSC2 TUN"],
-      ["oscs:Intonaz.:2", "OSC3 TUN"],
-      ["mix:Volume:0", "VOLUME"],
-    ],
-    pot: ["TAGLIO", "ENFASI", "INV.FILT", "DRIVE", "ATTACCO", "DECAD.", "SOSTEGNO", "RILASCIO"],
-    sld: ["OSC1", "OSC2", "OSC3", "RUMORE", "LFO VEL", "LFO>PIT", "LFO>FIL", "MASTER"],
-  },
-  1: {
-    enc: [
-      ["pknobs:Volume:0", "PAD VOL"],
-      ["pknobs:Intonaz.:0", "PAD TUN"],
-      ["pknobs:Attacco:0", "PAD ATT"],
-      ["pknobs:Rilascio:0", "PAD REL"],
-      ["pknobs:Pan:0", "PAD PAN"],
-      ["fxR:Tono:0", "RIV TONO"],
-      ["fxR:Pre-del.:0", "PRE-DEL"],
-      ["pvolK:Volume:0", "VOLUME"],
-    ],
-    pot: ["FILTRO", "ENFASI", "DRIVE", "RIV MIX", "RIV DUR", "ECO MIX", "ECO TEMP", "ECO RIP"],
-    sld: ["FILTRO", "ENFASI", "DRIVE", "RIV MIX", "RIV DUR", "RIV TONO", "ECO MIX", "MASTER"],
-  },
-  2: {
-    enc: [
-      ["poA:Freq:0", "OSC A"],
-      ["poB:Fine:0", "B FINE"],
-      ["pmix:Osc A:0", "MIX A"],
-      ["pmix:Osc B:0", "MIX B"],
-      ["pmix:Rumore:0", "RUMORE"],
-      ["ppm:Osc B:0", "PM OSC B"],
-      ["plfo:Quantità:0", "LFO QTA"],
-      ["pvoice:Eco:0", "ECO"],
-    ],
-    pot: ["TAGLIO", "RISON.", "INV.FILT", "POLYMOD", "OSC B", "PW A", "LFO VEL", "GLIDE"],
-    sld: ["V.ATT", "V.DEC", "V.SUS", "V.REL", "F.ATT", "F.DEC", "F.SUS", "MASTER"],
-  },
-};
-function buildSlLines() {
-  const m = SL_MK2_LAYOUT[currentScreen],
-    now = Date.now(),
-    ov = (line, arr) =>
-      arr.map((s, i) => {
-        const o = slTempValues[line + ":" + i];
-        return o && o.until > now ? o.t : s;
-      });
-  return {
-    1: slField(
-      ov(
-        1,
-        m.enc.map((e) => e[1]),
-      ),
-    ),
-    2: slField(ov(2, m.pot)),
-    3: slField(curProg().pads.map((p) => p.name || "-")),
-    4: slField(ov(4, m.sld)),
-  };
-}
-function writeSlDisplay(force) {
-  if (slMk3Active) {
-    writeSlMk3Display();
-    return;
-  }
-  if (!isSlDisplayActive()) return;
-  const L = buildSlLines();
-  for (const line of [1, 2, 3, 4]) {
-    const t = L[line];
-    if (!force && slLastLines[line] === t) continue;
-    slLastLines[line] = t;
-    sendToSlMk2([
-      ...SL_MK2_SYSEX_HEADER,
-      0x02,
-      0x01,
-      0x00,
-      line,
-      0x04,
-      ...[...t].map((c) => c.charCodeAt(0)),
-      0x00,
-      0xf7,
-    ]);
-  }
-}
-function refreshSlDisplay(force) {
-  clearTimeout(slRefreshTimer);
-  slRefreshTimer = setTimeout(() => writeSlDisplay(force), force ? 0 : 60);
-}
-function flashSlValue(line, i, id) {
-  const k = knobRegistry[id];
-  if (!k) return;
-  slTempValues[line + ":" + i] = { t: k.o.fmt(k.o.get()), until: Date.now() + 1200 };
-  refreshSlDisplay();
-  clearTimeout(flashSlValue["t" + line + i]);
-  flashSlValue["t" + line + i] = setTimeout(() => refreshSlDisplay(), 1250);
-}
-function hookSlInputs(acc) {
-  acc.inputs.forEach((inp) => {
-    inp.onmidimessage = dispatchMidi;
-  });
-}
-async function setSlDisplay(on, quiet) {
-  if (on) {
-    if (!navigator.requestMIDIAccess) {
-      toast("Questo browser non supporta il MIDI", 3500);
-      return;
-    }
-    try {
-      const acc = await navigator.requestMIDIAccess({ sysex: true });
-      if (midiAccess && midiAccess !== acc)
-        midiAccess.inputs.forEach((i) => {
-          i.onmidimessage = null;
-        });
-      midiAccess = acc;
-      slMidiAccess = acc;
-      hookSlInputs(acc);
-      acc.onstatechange = () => {
-        hookSlInputs(acc);
-        midiStatus();
-        if (slMk3Active && slDisplayOn) {
-          startSlMk3();
-          return;
-        }
-        if (isSlDisplayActive()) {
-          sendToSlMk2([...SL_MK2_SYSEX_HEADER, 0x01, 0x01, 0xf7]);
-          slLastLines = {};
-          refreshSlDisplay(true);
-        }
-      };
-    } catch (e) {
-      if (!quiet)
-        toast("Il browser non ha dato il permesso SysEx: senza, i display non si possono scrivere", 4500);
-      slDisplayOn = false;
-      renderSlButtons();
-      return;
-    }
-    slDisplayOn = true;
-    const outs = slAllOutputs();
-    slMk3Active = outs.some(isSlMk3Port);
-    if (slMk3Active) {
-      startSlMk3();
-      if (!quiet)
-        toast(
-          slMk3Outputs().some((o) => /incontrol/i.test(o.name))
-            ? "SL MkIII: premi il tasto InControl sulla tastiera"
-            : "Non vedo la porta InControl: collega la SL MkIII col cavo USB",
-          6000,
-        );
-    } else if (!outs.length) {
-      if (!quiet) toast("Il browser non vede uscite MIDI: la SL è collegata e accesa?", 5000);
-    } else {
-      sendToSlMk2([...SL_MK2_SYSEX_HEADER, 0x01, 0x01, 0xf7]);
-      slLastLines = {};
-      refreshSlDisplay(true);
-      if (!quiet)
-        toast(
-          outs.some(isSlMk2Port)
-            ? "Display SL MkII attivi"
-            : "Non riconosco la SL dal nome, provo su: " + outs.map((o) => o.name).join(", "),
-          6000,
-        );
-    }
-  } else {
-    if (isSlDisplayActive()) sendToSlMk2([...SL_MK2_SYSEX_HEADER, 0x01, 0x00, 0xf7]);
-    slDisplayOn = false;
-    slLastLines = {};
-  }
-  try {
-    localStorage.setItem("v3sl", slDisplayOn ? "1" : "0");
-  } catch (_) {}
-  renderSlButtons();
-  midiStatus();
-}
-function renderSlButtons() {
-  document.querySelectorAll(".slb").forEach((b) => b.classList.toggle("on", slDisplayOn));
-}
-document.querySelectorAll(".slb").forEach(
-  (b) =>
-    (b.onclick = async () => {
-      initAudio();
-      if (!midiAccess) await midiInit(false);
-      setSlDisplay(!slDisplayOn);
-    }),
-);
-function onSlEncoder(i, v) {
-  const e = SL_MK2_LAYOUT[currentScreen].enc[i];
-  if (!e) return;
-  const k = knobRegistry[e[0]];
-  if (!k) return;
-  const d = (v & 0x40 ? -1 : 1) * (v & 0x3f);
-  const n = Math.min(1, Math.max(0, k.toN(k.o.get()) + d / 64));
-  k.o.set(k.fromN(n));
-  k.render();
-  k.o.after && k.o.after();
-  flashSlValue(1, i, e[0]);
-}
-addEventListener("pagehide", () => {
-  if (isSlDisplayActive() && !slMk3Active) sendToSlMk2([...SL_MK2_SYSEX_HEADER, 0x01, 0x00, 0xf7]);
-});
-// =============== DISPLAY Novation SL MkIII (modo InControl) ===============
-// ------------------------------------------------------------------------------------------------
-// Display e luci della Novation SL MkIII in modo InControl.
-//
-// Definisce: SL_MK3_SYSEX_HEADER, isSlMk3Port, slMk3Active, slMk3Outputs, slMk3ControlId,
-//   slMk3Label, slMk3TextMsg, slMk3ValueText, slMk3Value127, sendToSlMk3, writeSlMk3Column,
-//   writeSlMk3Display, slMk3NoteLight, bankStep, slMk3ProgramLights, startSlMk3, SL3_STEP, sl3T,
-//   onSlMk3Message.
+// Definisce: slDisplayOn, slMidiAccess, slRefreshTimer, slMk3LastOut, slAllOutputs, toSlAscii,
+//   SL_LAYOUT, refreshSlDisplay, hookSlInputs, setSlDisplay, autoSlDisplay, SL_MK3_SYSEX_HEADER,
+//   isSlMk3Port, slMk3Active, slMk3Outputs, slMk3ControlId, slMk3Label, slMk3TextMsg,
+//   slMk3ValueText, slMk3Value127, sendToSlMk3, writeSlMk3Column, writeSlMk3Display,
+//   slMk3NoteLight, bankStep, slMk3ProgramLights, startSlMk3, SL3_STEP, sl3T, onSlMk3Message.
 //
 // Usa da altri file:
 //   core/02-audio.js: initAudio.
 //   core/05-interfaccia.js: knobRegistry.
 //   core/06-drumpad.js: currentScreen, drumPrograms, padRelease, renderPad, selectedPad, setProg,
 //   setScreen, triggerPad.
-//   core/08-midi.js: DEFAULT_CC_PAD, DEFAULT_CC_SYNTH, applyCcToKnob, learnArmedId, learnMode,
-//   midiCC, midiMapLookup.
+//   core/08-midi.js: DEFAULT_CC_PAD, DEFAULT_CC_SYNTH, applyCcToKnob, dispatchMidi, learnArmedId,
+//   learnMode, midiAccess, midiCC, midiInputs, midiMapLookup, midiStatus, toast.
 //   core/09-poli8.js: DEFAULT_CC_POLY, loadPolyProgram, polyProgramLabel, polyProgramName,
 //   polyState, runProgramAction.
-//   core/10-display-sl-mk2.js: SL_MK2_LAYOUT, slAllOutputs, slDisplayOn, toSlAscii.
-//   core/12-basso.js: DEFAULT_CC_BASS, bassState, loadBassPreset.
+//   core/11-basso.js: DEFAULT_CC_BASS, bassState, loadBassPreset.
 //
-// Cambia variabili o sostituisce funzioni di altri file: selectedPad.
+// Cambia variabili o sostituisce funzioni di altri file: midiAccess, selectedPad.
 // ------------------------------------------------------------------------------------------------
+// Il display si accende da solo quando una SL MkIII è collegata: non c'è più un pulsante.
+// La tastiera mostra quello che scrive Volante solo in modalità InControl (tasto InControl
+// sulla SL); nelle altre modalità ignora questi messaggi.
+let slDisplayOn = false, // true quando Volante sta scrivendo sul display di una SL MkIII
+  slMidiAccess = null, // accesso MIDI con permesso SysEx, necessario per scrivere sui display
+  slRefreshTimer = null,
+  slMk3LastOut = 0; // ultimo invio alla SL (ms): per il rinfresco periodico
+const slAllOutputs = () =>
+  slMidiAccess ? [...slMidiAccess.outputs.values()].filter((o) => o.state !== "disconnected") : [];
+// i display accettano solo caratteri ASCII: toglie accenti e simboli
+const toSlAscii = (t) =>
+  String(t)
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/→/g, ">")
+    .replace(/[^\x20-\x7E]/g, "");
+
+// nomi mostrati sui display per ogni schermata (0 Synth, 1 Pad, 2 Poli 8, 3 Basso):
+// pot = manopole (CC 21–28), sld = fader (CC 41–48). Un collegamento fatto col LEARN ha la precedenza.
+const SL_LAYOUT = {
+  3: {
+    pot: ["TAGLIO", "RISON.", "INVILUPP", "DECAD.", "GLIDE", "DRIVE", "VOLUME", ""],
+    sld: ["", "", "", "", "", "", "", "MASTER"],
+  },
+  0: {
+    pot: ["TAGLIO", "ENFASI", "INV.FILT", "DRIVE", "ATTACCO", "DECAD.", "SOSTEGNO", "RILASCIO"],
+    sld: ["OSC1", "OSC2", "OSC3", "RUMORE", "LFO VEL", "LFO>PIT", "LFO>FIL", "MASTER"],
+  },
+  1: {
+    pot: ["FILTRO", "ENFASI", "DRIVE", "RIV MIX", "RIV DUR", "ECO MIX", "ECO TEMP", "ECO RIP"],
+    sld: ["FILTRO", "ENFASI", "DRIVE", "RIV MIX", "RIV DUR", "RIV TONO", "ECO MIX", "MASTER"],
+  },
+  2: {
+    pot: ["TAGLIO", "RISON.", "INV.FILT", "POLYMOD", "OSC B", "PW A", "LFO VEL", "GLIDE"],
+    sld: ["V.ATT", "V.DEC", "V.SUS", "V.REL", "F.ATT", "F.DEC", "F.SUS", "MASTER"],
+  },
+};
+// aggiorna il display, al massimo una volta ogni 60 ms (force: subito)
+function refreshSlDisplay(force) {
+  clearTimeout(slRefreshTimer);
+  slRefreshTimer = setTimeout(() => writeSlMk3Display(), force ? 0 : 60);
+}
+function hookSlInputs(acc) {
+  acc.inputs.forEach((inp) => {
+    inp.onmidimessage = dispatchMidi;
+  });
+}
+// Accende o spegne il display. Serve il permesso SysEx: il browser lo chiede una volta,
+// l'app per Mac lo dà da sola.
+async function setSlDisplay(on, quiet) {
+  if (!on) {
+    slDisplayOn = false;
+    return;
+  }
+  if (!navigator.requestMIDIAccess) return;
+  try {
+    const acc = await navigator.requestMIDIAccess({ sysex: true });
+    if (midiAccess && midiAccess !== acc)
+      midiAccess.inputs.forEach((i) => {
+        i.onmidimessage = null;
+      });
+    midiAccess = acc;
+    slMidiAccess = acc;
+    hookSlInputs(acc);
+    // tastiere collegate o scollegate: riaggancia gli ingressi e riaccende il display se serve
+    acc.onstatechange = () => {
+      hookSlInputs(acc);
+      const n = midiStatus();
+      const was = slMk3Active;
+      slMk3Active = slAllOutputs().some(isSlMk3Port);
+      if (slMk3Active && !was) {
+        startSlMk3();
+        toast("SL MkIII collegata: premi InControl sulla tastiera per vedere Volante sui display", 5000);
+      } else if (!slMk3Active && was) toast("SL MkIII scollegata", 2500);
+      else if (!slMk3Active)
+        toast(
+          n
+            ? "MIDI: " +
+                midiInputs()
+                  .map((i) => i.name)
+                  .join(", ")
+            : "MIDI: nessuna tastiera collegata",
+        );
+    };
+  } catch (e) {
+    if (!quiet)
+      toast(
+        "Il browser non ha dato il permesso SysEx: senza, i display della SL non si possono scrivere",
+        4500,
+      );
+    slDisplayOn = false;
+    return;
+  }
+  slDisplayOn = true;
+  slMk3Active = slAllOutputs().some(isSlMk3Port);
+  if (slMk3Active) {
+    startSlMk3();
+    if (!quiet)
+      toast(
+        slMk3Outputs().some((o) => /incontrol/i.test(o.name))
+          ? "SL MkIII collegata: premi InControl sulla tastiera per vedere Volante sui display"
+          : "Non vedo la porta InControl: collega la SL MkIII col cavo USB",
+        6000,
+      );
+  }
+  midiStatus();
+}
+// Dopo ACCENDI: se tra le porte c'è una SL MkIII, accende il display da solo.
+// Lo fa anche quando la SL viene collegata dopo, appena ottenuto il permesso SysEx.
+function autoSlDisplay() {
+  const outs = midiAccess ? [...midiAccess.outputs.values()] : [];
+  if (outs.some(isSlMk3Port) && !slDisplayOn) return setSlDisplay(true, false);
+  if (midiAccess && !slMidiAccess) {
+    // nessuna SL adesso: se ne arriva una più tardi, accende il display
+    const prev = midiAccess.onstatechange;
+    midiAccess.onstatechange = (ev) => {
+      if (prev) prev(ev);
+      if (!slDisplayOn && [...midiAccess.outputs.values()].some(isSlMk3Port)) setSlDisplay(true, false);
+    };
+  }
+}
+
+// ---- SL MkIII ---------------------------------------------------------------------------------
 const SL_MK3_SYSEX_HEADER = [0xf0, 0x00, 0x20, 0x29, 0x02, 0x0a, 0x01];
 const isSlMk3Port = (p) => /SL\s*MK\s*III/i.test((p && p.name) || "");
 let slMk3Active = false;
@@ -11141,6 +10940,7 @@ const slMk3Value127 = (id) => {
 };
 function sendToSlMk3(b) {
   if (!slDisplayOn) return;
+  slMk3LastOut = Date.now();
   slMk3Outputs().forEach((o) => {
     try {
       o.send(b);
@@ -11150,7 +10950,7 @@ function sendToSlMk3(b) {
   });
 }
 function writeSlMk3Column(i) {
-  const m = SL_MK2_LAYOUT[currentScreen],
+  const m = SL_LAYOUT[currentScreen],
     kid = slMk3ControlId(21 + i),
     fid = slMk3ControlId(41 + i);
   return [
@@ -11286,6 +11086,13 @@ function onSlMk3Message(d) {
     } else padRelease(pi);
   }
 }
+// La SL non avvisa quando entri in InControl: se per 3 secondi non è stato mandato niente,
+// riscrive i display (poche centinaia di byte), così Volante compare poco dopo aver premuto InControl.
+setInterval(() => {
+  if (!slDisplayOn || !slMk3Active || document.hidden || Date.now() - slMk3LastOut < 3000) return;
+  sendToSlMk3([...SL_MK3_SYSEX_HEADER, 0x01, 0x01, 0xf7]);
+  writeSlMk3Display();
+}, 1000);
 // =============== SYNTH BASSO (Volante-B) ===============
 // ------------------------------------------------------------------------------------------------
 // Basso Volante-B: preset, motore a due oscillatori con filtri, tastiera, controlli e ruote. Salva
@@ -11951,7 +11758,7 @@ const DEFAULT_CC_BASS = {
 //   core/06-drumpad.js: drumPrograms, openSampleDb.
 //   core/08-midi.js: midiMap, toast.
 //   core/09-poli8.js: polyState.
-//   core/12-basso.js: bassState.
+//   core/11-basso.js: bassState.
 // ------------------------------------------------------------------------------------------------
 function flushSaves() {
   try {
@@ -12086,7 +11893,8 @@ $("#bkImp").onclick = () => bkIn.click();
 // =============== REGISTRATORE ===============
 // ------------------------------------------------------------------------------------------------
 // REC: registra l'uscita finale con un AudioWorklet e salva il file WAV (nell'app per Mac in
-// Musica/Volante). Qui c'è anche il pulsante ACCENDI della schermata iniziale.
+// Musica/Volante). Qui c'è anche il pulsante ACCENDI della schermata iniziale, che apre il MIDI e
+// accende il display della SL MkIII se c'è.
 //
 // Definisce: recNode, recOn, recChunks, recT0, recTimer, recLen, REC_MAX, renderRecButton,
 //   recStart, recStop, wavFile, crcTable, crc32, zipOne, recFinish.
@@ -12096,7 +11904,7 @@ $("#bkImp").onclick = () => bkIn.click();
 //   core/05-interfaccia.js: $, updateBodyPadding.
 //   core/08-midi.js: midiInit, toast.
 //   core/09-poli8.js: polyInit.
-//   core/10-display-sl-mk2.js: setSlDisplay, slDisplayOn.
+//   core/10-display-sl-mk3.js: autoSlDisplay.
 // ------------------------------------------------------------------------------------------------
 let recNode = null,
   recOn = false,
@@ -12300,9 +12108,8 @@ document.querySelectorAll(".recb").forEach(
 
 $("#start").onclick = () => {
   initAudio();
-  midiInit(true).then(() => {
-    if (slDisplayOn) setSlDisplay(true, true);
-  });
+  // dopo il MIDI: se c'è una SL MkIII il display si accende da solo
+  midiInit(true).then(() => autoSlDisplay());
   polyInit();
   $("#start").remove();
   updateBodyPadding();
@@ -12318,7 +12125,7 @@ $("#start").onclick = () => {
 //   core/06-drumpad.js: currentScreen, polyEl, setScreen.
 //   core/08-midi.js: DEFAULT_CC_SYNTH, midiMap, screenOfControl.
 //   core/09-poli8.js: DEFAULT_CC_POLY, renderPolyPrograms.
-//   core/12-basso.js: bassKey, bassNotesDown.
+//   core/11-basso.js: bassKey, bassNotesDown.
 //
 // Cambia variabili o sostituisce funzioni di altri file: bassKey, screenOfControl, setScreen.
 // ------------------------------------------------------------------------------------------------
@@ -12525,7 +12332,7 @@ $("#start").onclick = () => {
 //   core/05-interfaccia.js: $.
 //   core/06-drumpad.js: setScreen.
 //   core/08-midi.js: toast.
-//   core/12-basso.js: bOct, bassInit, bassKey.
+//   core/11-basso.js: bOct, bassInit, bassKey.
 //
 // Cambia variabili o sostituisce funzioni di altri file: setScreen.
 // ------------------------------------------------------------------------------------------------
@@ -14031,7 +13838,7 @@ $("#start").onclick = () => {
 //   core/08-midi.js: flashMidiActivity, learnMode, midiAccess, midiCCTranslated, midiInit,
 //   midiInputs, onMidi, padLearn, toast.
 //   core/09-poli8.js: polyHoldOn, polyKey, setPolyHold, yDown.
-//   core/12-basso.js: bassKey, bassNotesDown.
+//   core/11-basso.js: bassKey, bassNotesDown.
 //
 // Cambia variabili o sostituisce funzioni di altri file: currentScreen, onMidi, setScreen.
 // ------------------------------------------------------------------------------------------------
@@ -15037,7 +14844,7 @@ $("#start").onclick = () => {
 //   midiNoteOn, onMidi, padForMidiNote, padLearn, renderCcBadges, saveMidiMap, screenOfControl,
 //   toast.
 //   core/09-poli8.js: runProgramAction.
-//   core/11-display-sl-mk3.js: isSlMk3Port.
+//   core/10-display-sl-mk3.js: isSlMk3Port.
 //
 // Cambia variabili o sostituisce funzioni di altri file: currentScreen, onMidi, selectedPad.
 // ------------------------------------------------------------------------------------------------
@@ -16574,7 +16381,7 @@ $("#start").onclick = () => {
 //   saveMidiMap, toast.
 //   core/09-poli8.js: DEFAULT_CC_POLY, POLY_BANK_NAMES, loadPolyProgram, polyProgramLabel,
 //   polyProgramName, polyState, renderPolyLcd, renderPolyPrograms.
-//   core/12-basso.js: BASS_PRESETS, bassState, loadBassPreset.
+//   core/11-basso.js: BASS_PRESETS, bassState, loadBassPreset.
 //
 // Cambia variabili o sostituisce funzioni di altri file: setScreen.
 // ------------------------------------------------------------------------------------------------
@@ -17202,8 +17009,7 @@ $("#start").onclick = () => {
 //   core/08-midi.js: applyCcToKnob, armKnobForLearn, askLearnConfirm, controlName,
 //   flashMidiActivity, learnArmedId, learnMode, markArmedKnob, midiMap, onMidi,
 //   startLearnArmTimeout, toast.
-//   core/10-display-sl-mk2.js: slDisplayOn.
-//   core/11-display-sl-mk3.js: sendToSlMk3, slMk3Active.
+//   core/10-display-sl-mk3.js: sendToSlMk3, slDisplayOn, slMk3Active.
 //
 // Cambia variabili o sostituisce funzioni di altri file: armKnobForLearn, learnArmedId, onMidi.
 // ------------------------------------------------------------------------------------------------
@@ -17256,7 +17062,7 @@ $("#start").onclick = () => {
     const BAD = (e) =>
       e.closest(NO) ||
       e.matches(
-        ".midib,.slb,.recb,.kbhelp,.lvnav,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove",
+        ".midib,.recb,.kbhelp,.lvnav,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove",
       ) ||
       (e.closest("#ptop,#ytop") && !e.dataset.act) ||
       e.closest("#ytabs,#modeSeg") ||
@@ -17894,11 +17700,11 @@ $("#start").onclick = () => {
 //   core/05-interfaccia.js: knobRegistry.
 //   core/06-drumpad.js: currentScreen, drumPrograms, saveDrumPrograms.
 //   core/08-midi.js: midiAccess, midiInit, midiInputs, midiMap, onMidi, saveMidiMap, toast.
-//   core/10-display-sl-mk2.js: sendToSlMk2, setSlDisplay, slAllOutputs, slDisplayOn, slOutputs.
-//   core/11-display-sl-mk3.js: sendToSlMk3, slMk3Active, slMk3Outputs.
+//   core/10-display-sl-mk3.js: sendToSlMk3, setSlDisplay, slAllOutputs, slDisplayOn, slMk3Active,
+//   slMk3Outputs.
 //
 // Cambia variabili o sostituisce funzioni di altri file: midiInit, onMidi, saveDrumPrograms,
-//   saveMidiMap, sendToSlMk2, sendToSlMk3, setSlDisplay.
+//   saveMidiMap, sendToSlMk3, setSlDisplay.
 // ------------------------------------------------------------------------------------------------
 (function () {
   const LOG = [],
@@ -18083,11 +17889,6 @@ $("#start").onclick = () => {
       });
     } catch (_) {}
   }
-  const oSlSend = sendToSlMk2;
-  sendToSlMk2 = function () {
-    patchOuts();
-    return oSlSend.apply(this, arguments);
-  };
   const oSl3Send = sendToSlMk3;
   sendToSlMk3 = function () {
     patchOuts();
@@ -18099,7 +17900,7 @@ $("#start").onclick = () => {
     try {
       patchOuts();
       note(
-        "DISPLAY SL " +
+        "DISPLAY SL (automatico) " +
           (on ? "richiesto acceso" : "richiesto spento") +
           " → " +
           (slDisplayOn ? "acceso" : "spento (permesso SysEx negato o nessuna uscita)") +
@@ -18110,7 +17911,9 @@ $("#start").onclick = () => {
             .map((o) => o.name)
             .join(", ") || "nessuna") +
           " · quelle usate: " +
-          ((slMk3Active ? slMk3Outputs() : slOutputs()).map((o) => o.name).join(", ") || "nessuna"),
+          (slMk3Outputs()
+            .map((o) => o.name)
+            .join(", ") || "nessuna"),
       );
     } catch (_) {}
     return r;
@@ -18286,13 +18089,13 @@ $("#start").onclick = () => {
     {
       s: 0,
       live: () => $("#presets") && $("#presets").nextElementSibling,
-      left: ["#midiS", "#slBtn", "#midiReset", '.kbdrow[data-s="0"]'],
+      left: ["#midiS", "#midiReset", '.kbdrow[data-s="0"]'],
       right: [],
     },
     {
       s: 2,
       live: () => $("#polyScreen .ytabs") && $("#polyScreen .ytabs").nextElementSibling,
-      left: ["#midiY", "#slBtnY", "#yMidiReset", '.kbdrow[data-s="2"]'],
+      left: ["#midiY", "#yMidiReset", '.kbdrow[data-s="2"]'],
       right: ["#yOctWrap", "#yHold", "#yUni", "#yStop"],
     },
   ];
@@ -18554,7 +18357,7 @@ $("#start").onclick = () => {
 // Usa da altri file:
 //   core/06-drumpad.js: openSampleDb.
 //   core/08-midi.js: toast.
-//   core/13-backup.js: b64dec, b64enc, flushSaves, idbAll.
+//   core/12-backup.js: b64dec, b64enc, flushSaves, idbAll.
 // ------------------------------------------------------------------------------------------------
 (function () {
   const GR = [
@@ -18566,7 +18369,7 @@ $("#start").onclick = () => {
     [
       "midi",
       "MIDI · mappature, tastiere, SL 49, tasti e ruote",
-      ["v3midi", "v3mpk", "v3kb3", "v3route", "v3sl", "v3slk", "v3slt", "v3tg", "v3wh", "v3flt"],
+      ["v3midi", "v3mpk", "v3kb3", "v3route", "v3slk", "v3slt", "v3tg", "v3wh", "v3flt"],
     ],
     ["set", "Impostazioni · lingua, volume master, posizione finestre", ["v3lang", "v3mv", "v3winpos"]],
   ];

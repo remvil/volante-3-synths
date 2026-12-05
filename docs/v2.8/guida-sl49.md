@@ -6,15 +6,16 @@
 2. Apri Volante 3, premi **ACCENDI** e consenti il MIDI.
 3. In **SUONA DA** scegli **49SL** sullo strumento che deve suonare.
 
-## Display (DISPLAY SL)
+## Display
 
-Volante scrive sul display della SL i nomi dei controlli.
+Volante scrive sui display della SL i nomi e i valori dei controlli. Non c'è niente da accendere in Volante: appena premi **ACCENDI**, se la SL è collegata il display parte da solo (anche se la colleghi dopo).
 
-1. **Sulla tastiera** premi il tasto **InControl**.
-2. In Volante premi **DISPLAY SL** (nella barra MIDI).
-3. Compaiono i nomi di manopole e fader e li vedi cambiare con lo strumento.
+1. **Sulla tastiera** premi il tasto **InControl**: la SL mostra quello che scrive Volante solo in questa modalità.
+2. Entro qualche secondo compaiono i nomi di manopole e fader, e li vedi cambiare con lo strumento.
 
-Se non succede: controlla che la SL sia collegata via USB (Volante deve vedere la porta *InControl*), che il MIDI con SysEx sia consentito, e riprova a premere InControl.
+Nelle altre modalità della SL (Zones, Sequencer…) i display mostrano le schermate della tastiera: torna in InControl per rivedere Volante.
+
+Se non succede: controlla che la SL sia collegata via USB (Volante deve vedere la porta *InControl*) e che il MIDI con SysEx sia consentito (nel browser compare una richiesta; l'app per Mac lo consente da sola). Volante supporta solo la SL **MkIII**.
 
 ![SL 49 nella mappa delle tastiere](img/08-mappa-tastiere.png)
 
@@ -66,7 +67,7 @@ Con **SUONA DA › 49SL** lo SHORTCUT LIVE prende la forma della tastiera: ruote
 
 Se un tasto o una ruota comanda già qualcos'altro, Volante ti chiede **ANNULLA / CONFERMA** prima di sostituire il collegamento.
 
-**Luci:** con **DISPLAY SL** acceso (premi InControl sulla tastiera) i tasti collegati a un interruttore si illuminano di verde quando l'interruttore è acceso e si spengono quando è spento.
+**Luci:** in modalità InControl i tasti collegati a un interruttore si illuminano di verde quando l'interruttore è acceso e si spengono quando è spento.
 
 Il numero che manda ogni tasto fisico lo impara Volante al primo uso: vedi anche il registro MIDI.
 

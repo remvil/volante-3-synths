@@ -11,7 +11,7 @@
 //   saveMidiMap, toast.
 //   core/09-poli8.js: DEFAULT_CC_POLY, POLY_BANK_NAMES, loadPolyProgram, polyProgramLabel,
 //   polyProgramName, polyState, renderPolyLcd, renderPolyPrograms.
-//   core/12-basso.js: BASS_PRESETS, bassState, loadBassPreset.
+//   core/11-basso.js: BASS_PRESETS, bassState, loadBassPreset.
 //
 // Cambia variabili o sostituisce funzioni di altri file: setScreen.
 // ------------------------------------------------------------------------------------------------

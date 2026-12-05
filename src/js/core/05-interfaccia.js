@@ -25,7 +25,7 @@
 //   core/06-drumpad.js: currentScreen, setScreen.
 //   core/08-midi.js: armKnobForLearn, learnMode, toast.
 //   core/09-poli8.js: polyKey, polyLowestKeyNote, yOct.
-//   core/12-basso.js: bOct, bassKey, bassLowestKeyNote.
+//   core/11-basso.js: bOct, bassKey, bassLowestKeyNote.
 //
 // Cambia variabili o sostituisce funzioni di altri file: holdOn, masterVolume, octaveShift,
 //   playMode, rec, sel, slidePrev, steps, synthParams, tool, transpose.

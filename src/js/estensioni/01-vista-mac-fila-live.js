@@ -8,7 +8,7 @@
 //   core/06-drumpad.js: currentScreen, polyEl, setScreen.
 //   core/08-midi.js: DEFAULT_CC_SYNTH, midiMap, screenOfControl.
 //   core/09-poli8.js: DEFAULT_CC_POLY, renderPolyPrograms.
-//   core/12-basso.js: bassKey, bassNotesDown.
+//   core/11-basso.js: bassKey, bassNotesDown.
 //
 // Cambia variabili o sostituisce funzioni di altri file: bassKey, screenOfControl, setScreen.
 // ------------------------------------------------------------------------------------------------

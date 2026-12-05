@@ -19,6 +19,7 @@
 | 5. Intestazioni in italiano su ogni file e guida `src/LEGGIMI.md` | fatto | Solo commenti: albero sintattico invariato |
 | 6. Serie 3 (69 nomi: MIDI, LEARN, display SL MkII e MkIII, registratore) | fatto | Andata e ritorno, test con MIDI simulato, dati e messaggi SL identici a main, schermate identiche |
 | 7. Build compatto (`npm run build:min`, usato dai comandi dist) | fatto | Test completo contro main, schermate identiche, Poli 8 con lo stesso livello d'uscita |
+| 10. Solo SL MkIII: tolto il supporto MkII, codice della SL in `core/10-display-sl-mk3.js`, display automatico (niente pulsante DISPLAY SL), riscrittura ogni 3 s; file core rinumerati (basso 11, backup 12, registratore 13); `tests/sl.py` | fatto | 10 controlli con SL simulata; confronto con main: unica differenza la voce `v3sl` e i messaggi in più per la riscrittura. **Da provare sulla SL vera:** che il display compaia dopo aver premuto InControl |
 | 9. MPK Mini: manopole 7 e 8 (CC 76–77) collegabili, niente parametri nascosti sui posti liberi della fila; `tests/mpk.py` | fatto | 25 controlli con MPK Mini 3 simulata; 49SL invariata; confronto con main identico |
 | 8. Comandi `dist:mac`, `dist:win` (ZIP portatile), `dist:win:installer` | fatto | ZIP Windows creato qui; installatore non verificato (Wine si blocca in questo ambiente); mai provato su un PC Windows |
 
@@ -98,7 +99,7 @@ Su `main` si continua a modificare `app/index.html` direttamente. Qui invece `ap
 3. Applicare la modifica, poi `npm run build && npm test`.
 4. Aggiornare in questo file il commit di partenza.
 
-Se le modifiche su main sono molte, conviene un'altra strada: ripartire da main e rifare i passi 1–5. Sono automatici:
+Se le modifiche su main sono molte, conviene un'altra strada: ripartire da main e rifare i passi 1–5. Sono automatici, ma dopo vanno rifatti a mano anche i passi successivi (MPK, moduli, solo SL MkIII), che non sono in questa ricetta:
 
 ```
 git checkout -b feature/refactor-codice-2 origin/main

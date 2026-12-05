@@ -25,11 +25,10 @@
 //   core/07-drumpad-effetti.js: applyScene, fadeCancel, sceneFadeTimer.
 //   core/08-midi.js: padLearn.
 //   core/09-poli8.js: polyInit, renderPolyLcd.
-//   core/10-display-sl-mk2.js: refreshSlDisplay, slDisplayOn, slTempValues.
-//   core/11-display-sl-mk3.js: slMk3Active, slMk3NoteLight.
-//   core/12-basso.js: bassInit, renderBassLcd.
+//   core/10-display-sl-mk3.js: refreshSlDisplay, slDisplayOn, slMk3Active, slMk3NoteLight.
+//   core/11-basso.js: bassInit, renderBassLcd.
 //
-// Cambia variabili o sostituisce funzioni di altri file: padLearn, slTempValues.
+// Cambia variabili o sostituisce funzioni di altri file: padLearn.
 // ------------------------------------------------------------------------------------------------
 const PAD_COLORS = [
   ["rosso", "#ff4a3a"],
@@ -1224,7 +1223,6 @@ function setScreen(s) {
     renderBassLcd();
   }
   try {
-    slTempValues = {};
     refreshSlDisplay();
     if (slMk3Active && slDisplayOn)
       slMk3NoteLight("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][currentScreen]);

@@ -27,8 +27,8 @@
     "predist:win:installer": "node scripts/build.mjs --min",
     "dist:win:installer": "electron-builder --win nsis --x64",
     "postdist:win:installer": "node scripts/build.mjs",
-    "test": "python3 tests/smoke.py && python3 tests/mpk.py",
-    "test:min": "node scripts/build.mjs --min && python3 tests/smoke.py && python3 tests/mpk.py; node scripts/build.mjs",
+    "test": "python3 tests/smoke.py && python3 tests/mpk.py && python3 tests/sl.py",
+    "test:min": "node scripts/build.mjs --min && python3 tests/smoke.py && python3 tests/mpk.py && python3 tests/sl.py; node scripts/build.mjs",
     "format": "prettier --write \"src/js/**/*.js\" \"src/moduli/**/*.js\" src/audio/poli8-worklet.js src/css/stile.css"
   },
   "devDependencies": {

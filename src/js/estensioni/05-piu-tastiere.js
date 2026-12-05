@@ -11,7 +11,7 @@
 //   core/08-midi.js: flashMidiActivity, learnMode, midiAccess, midiCCTranslated, midiInit,
 //   midiInputs, onMidi, padLearn, toast.
 //   core/09-poli8.js: polyHoldOn, polyKey, setPolyHold, yDown.
-//   core/12-basso.js: bassKey, bassNotesDown.
+//   core/11-basso.js: bassKey, bassNotesDown.
 //
 // Cambia variabili o sostituisce funzioni di altri file: currentScreen, onMidi, setScreen.
 // ------------------------------------------------------------------------------------------------
