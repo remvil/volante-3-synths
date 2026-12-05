@@ -1,4 +1,18 @@
 // =============== REGISTRATORE ===============
+// ------------------------------------------------------------------------------------------------
+// REC: registra l'uscita finale con un AudioWorklet e salva il file WAV (nell'app per Mac in
+// Musica/Volante). Qui c'è anche il pulsante ACCENDI della schermata iniziale.
+//
+// Definisce: recNode, recOn, recChunks, recT0, recTimer, recLen, REC_MAX, recR, recStart, recStop,
+//   wavFile, crcT, crc32, zipOne, recFinish.
+//
+// Usa da altri file:
+//   core/02-audio.js: audioCtx, initAudio, limiter, masterVolumeGain.
+//   core/05-interfaccia.js: $, updateBodyPadding.
+//   core/08-midi.js: midiInit, toast.
+//   core/09-poli8.js: polyInit.
+//   core/10-display-sl-mk2.js: slEnable, slOn.
+// ------------------------------------------------------------------------------------------------
 let recNode = null,
   recOn = false,
   recChunks = [],

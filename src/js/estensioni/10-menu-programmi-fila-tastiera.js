@@ -1,4 +1,18 @@
 // ===== V2.7.0 · menu dei programmi sul display, fila live a forma di tastiera =====
+// ------------------------------------------------------------------------------------------------
+// V2.7.0. Menu dei programmi sul display e fila live a forma della tastiera scelta.
+//
+// Usa da altri file:
+//   core/02-audio.js: clamp, initAudio.
+//   core/05-interfaccia.js: $, knob, knobRegistry.
+//   core/06-drumpad.js: curProg, currentScreen, drumPrograms, setProg, setScreen.
+//   core/08-midi.js: DEF_SYN, armKnob, ccBadges, learnMode, midiMap, saveMidiMap, toast.
+//   core/09-poli8.js: DEF_POLY, POLY_BANK_NAMES, loadPolyProgram, polyProgramLabel,
+//   polyProgramName, polyState, renderPolyLcd, renderPolyPrograms.
+//   core/12-basso.js: BASS_PRESETS, bassState, loadBassPreset.
+//
+// Cambia variabili o sostituisce funzioni di altri file: setScreen.
+// ------------------------------------------------------------------------------------------------
 (function () {
   // ---------- menu dei programmi (Poli 8 e Pad) ----------
   const dd = document.createElement("div");

@@ -1,4 +1,23 @@
 // ===== V2.4.0 · Volante-3 mono: banchi, pannello in stile anni '70, fila dei passi =====
+// ------------------------------------------------------------------------------------------------
+// V2.4.0. Volante-3: 5 banchi da 8 suoni, pannello in stile anni '70 e fila dei passi del
+// sequencer.
+//
+// Usa da altri file:
+//   core/01-stato.js: PRESETS, SYNTH_DEFAULTS, clone, merge, playMode, seqSettings, steps,
+//   synthParams.
+//   core/02-audio.js: applyGlobals, initAudio, voices.
+//   core/03-tasti.js: panic.
+//   core/04-clock-sequencer.js: playing, slidePrev.
+//   core/05-interfaccia.js: $, curStep, envAfter, highlightStep, noteName, renderBpm,
+//   renderMonoButton, renderPads, renderPlayMode, renders.
+//   core/06-drumpad.js: currentScreen.
+//   core/08-midi.js: toast.
+//   core/09-poli8.js: runProgramAction.
+//
+// Cambia variabili o sostituisce funzioni di altri file: highlightStep, playMode, renderPads,
+//   runProgramAction, slidePrev, steps, synthParams.
+// ------------------------------------------------------------------------------------------------
 (function () {
   // ---------- banchi: 5 × 8 suoni ----------
   const BANKS = ["SIRENE E ALLARMI", "INSEGUIMENTI", "SOLISTI", "BASSI", "RUMORI E FX"];

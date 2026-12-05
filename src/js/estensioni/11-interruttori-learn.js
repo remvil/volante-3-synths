@@ -1,4 +1,18 @@
 // ===== V2.7.x · interruttori del pannello collegabili ai tasti e ai pad (LEARN) =====
+// ------------------------------------------------------------------------------------------------
+// V2.7.x. Interruttori del pannello (forme d'onda, HOLD, MONO, passi, programmi...) collegabili ai
+// tasti e ai pad delle tastiere con LEARN.
+//
+// Usa da altri file:
+//   core/02-audio.js: initAudio.
+//   core/05-interfaccia.js: knobRegistry.
+//   core/08-midi.js: armKnob, armTO, curName, knobCC, learnArm, learnAsk, learnMode, markArmed,
+//   midiAct, midiMap, onMidi, toast.
+//   core/10-display-sl-mk2.js: slOn.
+//   core/11-display-sl-mk3.js: sl3, sl3Send.
+//
+// Cambia variabili o sostituisce funzioni di altri file: armKnob, learnArm, onMidi.
+// ------------------------------------------------------------------------------------------------
 (function () {
   let TG = {},
     SLT = { b: [], p: [] },

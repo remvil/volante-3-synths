@@ -1,4 +1,18 @@
 // =============== EFFETTI DRUMPAD ===============
+// ------------------------------------------------------------------------------------------------
+// Effetti del drumpad (filtro, drive, riverbero, eco) e scene di effetti con dissolvenza.
+//
+// Definisce: renderPadFxSwitch, addPadFxKnob, sceneEls, renderScenes, applyScene, sceneFadeTimer,
+//   fadeCancel.
+//
+// Usa da altri file:
+//   core/01-stato.js: clone.
+//   core/02-audio.js: audioCtx, holdParamAt, initAudio.
+//   core/05-interfaccia.js: $, formatHz, formatPercent, formatTime, knob, renders, seg.
+//   core/06-drumpad.js: PAD_FX_DEFAULTS, PAD_SCENE_DEFAULTS, applyPadFx, curProg, drumPrograms,
+//   lcdMsg, padBus, padStop, padStopAll, padVoices, saveDrumPrograms, setView.
+//   core/08-midi.js: toast.
+// ------------------------------------------------------------------------------------------------
 let renderPadFxSwitch = () => {};
 const addPadFxKnob = (par, label, key, o) =>
   knob(

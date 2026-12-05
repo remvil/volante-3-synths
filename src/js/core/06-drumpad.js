@@ -1,4 +1,35 @@
 // =============== DRUMPAD ===============
+// ------------------------------------------------------------------------------------------------
+// Drumpad: 10 programmi da 8 pad, campioni salvati in IndexedDB, suoni dimostrativi sintetizzati,
+// esecuzione dei pad (triggerPad), schermate PLAY, EDIT e PROGRAMMI. Qui c'è anche setScreen, che
+// passa da uno strumento all'altro (0 Synth, 1 Pad, 2 Poli 8, 3 Basso).
+//
+// Definisce: PAD_COLORS, DEMO_PADS, PAD_MODE_ICONS, TRIVELLA_PAD, newPad, newProg,
+//   defaultDrumPrograms, drumPrograms, PAD_FX_DEFAULTS, PAD_SCENE_DEFAULTS, saveDrumProgramsTimer,
+//   saveDrumPrograms, selectedPad, view, progSel, renaming, currentScreen, lcdHold, padBus,
+//   curProg, curPad, hasSound, sampleDb, openSampleDb, sampleDbOp, sampleDbPut, sampleDbGet,
+//   sampleDbDelete, padBuffers, demoBufs, revCache, padBufferKey, getPadBuffer, embeddedSamples,
+//   embeddedBuffers, loadEmbeddedSample, loadProgramBuffers, renderOffline, noiseSource,
+//   envelopeGain, biquad, chain, DEMO_GENERATORS, generateDemoSounds, padFx, lastDrive,
+//   impulseResponseTimer, padAudioInit, applyPadFx, makeImpulseResponse, padVoices, triggerPad,
+//   padStop, padRelease, padStopAll, padEl, padEls, dragFrom, dragSX, dragSY, dragOn, dragTo,
+//   swapPads, flash, setOn, lcdMsg, PAD_FOOTER_HINTS, renderPad, setView, setProg, padKnobRenders,
+//   addPadKnob, renderEdit, drawWave, sampleFileInput, removeArmedAt, progInfo, renderProgs,
+//   clearArmedAt, polyEl, OVL, placeScreenOverlay, setScreen, swipeEat, swipeZone.
+//
+// Usa da altri file:
+//   core/01-stato.js: clone.
+//   core/02-audio.js: audioCtx, clamp, comp, holdParamAt, initAudio, now.
+//   core/05-interfaccia.js: $, formatPercent, formatTime, knob, seg.
+//   core/07-drumpad-effetti.js: applyScene, fadeCancel, sceneFadeTimer.
+//   core/08-midi.js: padLearn.
+//   core/09-poli8.js: polyInit, renderPolyLcd.
+//   core/10-display-sl-mk2.js: slOn, slOvr, slRefresh.
+//   core/11-display-sl-mk3.js: sl3, sl3Note.
+//   core/12-basso.js: bassInit, renderBassLcd.
+//
+// Cambia variabili o sostituisce funzioni di altri file: padLearn, slOvr.
+// ------------------------------------------------------------------------------------------------
 const PAD_COLORS = [
   ["rosso", "#ff4a3a"],
   ["arancio", "#ff8a2a"],

@@ -1,4 +1,21 @@
 // =============== AUDIO ===============
+// ------------------------------------------------------------------------------------------------
+// Catena audio comune a tutta l'app: AudioContext, volume master, compressore, limitatore, delay a
+// nastro, LFO e ruote. La classe Voice è una nota del Volante-3: oscillatori, saturazione, due
+// filtri passa-basso in serie e VCA con inviluppo. startVoice e releaseVoice accendono e rilasciano
+// le note.
+//
+// Definisce: masterVolume, synthModWheelAmount, setSynthModWheel, masterVolumeGain, limiter,
+//   makeupGain, audioCtx, master, bus, comp, delay, delayFeedback, delayWet, lfo, lfoToPitch,
+//   lfoToFilter, pitchBendSource, filterWheelSource, noiseBuf, pulseWave, sharkWave, analyser,
+//   satCurve, voices, midiNoteToHz, clamp, holdParamAt, initAudio, applyGlobals, setWave, Voice,
+//   startVoice, releaseVoice, now.
+//
+// Usa da altri file:
+//   core/01-stato.js: synthParams.
+//   core/05-interfaccia.js: drawScope.
+//   core/06-drumpad.js: padAudioInit.
+// ------------------------------------------------------------------------------------------------
 let masterVolume = 1;
 try {
   const m = parseFloat(localStorage.getItem("v3mv"));

@@ -1,4 +1,29 @@
 // =============== POLIFONICO (stile Prophet-5) ===============
+// ------------------------------------------------------------------------------------------------
+// Poli 8: programmi di fabbrica (5 banchi da 8), collegamento al motore in AudioWorklet (polyNode,
+// vedi src/audio/poli8-worklet.js), controlli, schede, tastiera, HOLD e ruote. Salva con la chiave
+// "v3poly".
+//
+// Definisce: POLY_DEFAULTS, POLY_FACTORY_PROGRAMS, polyState, savePolyStateTimer, savePolyState,
+//   polyProgramParams, polyProgramName, polyProgramLabel, polyParams, yEdited, polyNode,
+//   polyOutput, polyEcho, polyInit, sendPolyParams, onPolyParamsChanged, loadPolyProgram,
+//   renderPolyLcd, addPolyKnob, addPolyToggle, formatSemitones, yKbdSeg, POLY_TABS, polyTab,
+//   setPolyTab, polySaveToMode, yFacArm, POLY_BANK_NAMES, polyBank, renderPolyPrograms,
+//   storePolyProgram, polyProgramSnapshot, polyKeyboardEl, yDown, yPtrs, polyKeyElements, yOct,
+//   polyLowestKeyNote, buildPolyKeyboard, markPolyKey, polyKey, trackPolyPointer, onPolyPointerUp,
+//   lastNK, renderPolyOctave, polyHoldOn, setPolyHold, polyPitchWheel, polyModWheel, DEF_POLY,
+//   runProgramAction.
+//
+// Usa da altri file:
+//   core/02-audio.js: audioCtx, comp, delay, initAudio.
+//   core/05-interfaccia.js: $, buildKbd, formatHz, formatPercent, formatTime, knob, regWheel,
+//   renders, seg, visibleKeyCount, wheel.
+//   core/06-drumpad.js: currentScreen, drumPrograms, setProg.
+//   core/08-midi.js: DEF_PAD, DEF_SYN, armTO, learnArm, learnMode, markArmed, toast.
+//   core/12-basso.js: bassState, loadBassPreset.
+//
+// Cambia variabili o sostituisce funzioni di altri file: learnArm.
+// ------------------------------------------------------------------------------------------------
 const POLY_DEFAULTS = {
   aFreq: 0,
   aSaw: 1,

@@ -1,4 +1,35 @@
 // =============== UI ===============
+// ------------------------------------------------------------------------------------------------
+// Interfaccia del Volante-3: manopole (knob), selettori (seg), oscillatori, inviluppi disegnati,
+// schede, BPM e TAP, passi del sequencer, ruote pitch e filtro, tastiera a schermo e del computer,
+// oscilloscopio. Salva lo stato ogni 2 secondi.
+//
+// Definisce: $, renders, formatTime, formatHz, formatPercent, NOTE_NAMES, noteName, knobRegistry,
+//   knob, ICONS, WNAME, seg, FOOT, addSynthKnob, applyMasterVolume, renderMasterFaders,
+//   setMasterVolume, envAfter, addClockKnob, drawEnv, tabs, curTab, setTab, renderPlayMode,
+//   renderPlayButton, renderBpm, setBpm, repeatTimer, onPressRepeat, tapTimes, renderMonoButton,
+//   renderOctave, renderTranspose, pads, renderPads, curStep, highlightStep, MINOR, wheel,
+//   regWheel, pitchWheel, filterWheel, keyboardEl, keyElements, isDesk, visibleKeyCount,
+//   lowestKeyNote, buildKbd, markKey, keyboardPointers, trackKeyboardPointer, onKeyboardPointerUp,
+//   PC_KEYBOARD_LAYOUT, pcKeysHeld, dock, locked, updateBodyPadding, renderDockLock, drawScope,
+//   ledT, lastSave.
+//
+// Usa da altri file:
+//   core/01-stato.js: DEFAULT_STEPS, PRESETS, SEQ_DEFAULTS, STEP_RATES, SYNTH_DEFAULTS, clone,
+//   holdOn, merge, octaveShift, playMode, rec, sel, seqSettings, steps, synthParams, tool,
+//   transpose.
+//   core/02-audio.js: analyser, applyGlobals, audioCtx, clamp, filterWheelSource, initAudio,
+//   masterVolume, masterVolumeGain, now, pitchBendSource, releaseVoice, startVoice, voices.
+//   core/03-tasti.js: heldNotes, keyOff, keyOn, panic, releaseUnheld.
+//   core/04-clock-sequencer.js: playing, slidePrev, startClock, stepUiQueue, stopClock.
+//   core/06-drumpad.js: currentScreen, setScreen.
+//   core/08-midi.js: armKnob, learnMode, toast.
+//   core/09-poli8.js: polyKey, polyLowestKeyNote, yOct.
+//   core/12-basso.js: bOct, bassKey, bassLowestKeyNote.
+//
+// Cambia variabili o sostituisce funzioni di altri file: holdOn, masterVolume, octaveShift,
+//   playMode, rec, sel, slidePrev, steps, synthParams, tool, transpose.
+// ------------------------------------------------------------------------------------------------
 const $ = (s) => document.querySelector(s);
 const renders = [];
 const formatTime = (v) => (v < 1 ? Math.round(v * 1000) + "ms" : v.toFixed(2) + "s");

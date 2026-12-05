@@ -1,4 +1,18 @@
 // ===== V2.4.0 · Poli 8: viste STILE 5 e STILE 800, triangolo sull'oscillatore A, inviluppo filtro bipolare =====
+// ------------------------------------------------------------------------------------------------
+// V2.4.0. Poli 8: viste STILE 5 e STILE 800, triangolo sull'oscillatore A, inviluppo del filtro
+// bipolare.
+//
+// Usa da altri file:
+//   core/02-audio.js: initAudio.
+//   core/05-interfaccia.js: $, knobRegistry.
+//   core/09-poli8.js: POLY_BANK_NAMES, POLY_DEFAULTS, addPolyKnob, addPolyToggle, loadPolyProgram,
+//   polyBank, polyParams, polyProgramName, polySaveToMode, polyState, renderPolyPrograms,
+//   storePolyProgram.
+//
+// Cambia variabili o sostituisce funzioni di altri file: polyBank, polySaveToMode,
+//   renderPolyPrograms.
+// ------------------------------------------------------------------------------------------------
 (function () {
   const PS = $("#polyScreen"),
     YP = $("#ypanel");

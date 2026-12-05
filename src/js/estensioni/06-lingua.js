@@ -1,4 +1,11 @@
 // ===== Lingua: italiano (predefinito) o inglese =====
+// ------------------------------------------------------------------------------------------------
+// Traduzione dell'interfaccia in inglese. L'italiano è la lingua predefinita; i nomi dei suoni
+// restano in italiano.
+//
+// Usa da altri file:
+//   core/05-interfaccia.js: $.
+// ------------------------------------------------------------------------------------------------
 // Traduce solo l'interfaccia; i nomi dei suoni, dei banchi e dei giri restano in italiano.
 (function () {
   const D = {

@@ -1,4 +1,15 @@
 // ===== V2.6.0 · mappatura libera, terza tastiera, menu delle tastiere comuni =====
+// ------------------------------------------------------------------------------------------------
+// V2.6.0. Mappatura libera dalla mappa delle tastiere (tasto ?), terza tastiera qualsiasi, menu
+// delle tastiere comuni.
+//
+// Usa da altri file:
+//   core/05-interfaccia.js: knobRegistry.
+//   core/06-drumpad.js: curProg, drumPrograms, renderPad, saveDrumPrograms.
+//   core/08-midi.js: ccBadges, midiAcc, midiAct, midiIns, midiMap, onMidi, saveMidiMap, toast.
+//
+// Cambia variabili o sostituisce funzioni di altri file: onMidi.
+// ------------------------------------------------------------------------------------------------
 (function () {
   const STR = ["SYNTH", "PAD", "POLI 8", "BASSO"];
   // ---------- tastiere comuni: solo la forma (tasti, manopole, fader, pad). I numeri dei controlli si prendono col learn ----------

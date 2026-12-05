@@ -1,4 +1,16 @@
 // ===== V2.4.0 · vista Mac: fila live, pannello senza schede, corde del basso =====
+// ------------------------------------------------------------------------------------------------
+// V2.4.0. Vista per schermi larghi: fila di controlli live, pannello senza schede, corde del basso.
+//
+// Usa da altri file:
+//   core/05-interfaccia.js: $, knob, knobRegistry.
+//   core/06-drumpad.js: currentScreen, polyEl, setScreen.
+//   core/08-midi.js: DEF_SYN, idScreen, midiMap.
+//   core/09-poli8.js: DEF_POLY, renderPolyPrograms.
+//   core/12-basso.js: bassKey, bassNotesDown.
+//
+// Cambia variabili o sostituisce funzioni di altri file: bassKey, idScreen, setScreen.
+// ------------------------------------------------------------------------------------------------
 (function () {
   const deskQ = () => innerWidth >= 1000 && innerHeight >= 520 && !matchMedia("(pointer:coarse)").matches;
   const isD = () => document.body.classList.contains("desk");

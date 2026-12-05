@@ -4,18 +4,34 @@
 
 - Questo branch è una versione a parte. **Non si unisce né a `test` né a `main` almeno fino al 19/12/2026**: prima va provato a lungo, per vedere quanto è stabile e quanto pesa.
 - `main` resta la versione per i concerti.
-- Il branch parte da `main` alla V2.8.0 del 05/12/2026. Le novità che arrivano su `main` dopo quella data vanno riportate a mano nei file di `src/` (vedi «Riallineare con main» in fondo).
-- Un passo per commit. Ogni passo deve superare il test di fumo prima del commit.
-- Il file `app/index.html` cambia spesso su `main`: più il branch resta fermo, più i conflitti saranno difficili. Per questo i primi passi sono quelli che toccano meno codice.
+- Il branch parte da `main` alla V2.8.0 del 05/12/2026 (commit `a4ee472`). Le novità che arrivano su `main` dopo quella data vanno riportate nei file di `src/` (vedi «Riallineare con main»).
+- Un passo per commit. Ogni passo deve superare `npm test` prima del commit.
 
-## Passi
+## Stato
 
-0. **Base e test** — fatto: `tests/smoke.py` apre la pagina in Chrome e segnala errori JavaScript ed elementi mancanti.
-1. **Campioni fuori dall'HTML** — il blocco base64 da circa 570 KB passa in `assets/`. Nessun cambiamento di comportamento.
-2. **CSS in un file** — lo stile esce da `index.html` e va in `css/`.
-3. **JavaScript in moduli ES** — un file per area (audio, sequencer, MIDI, drumpad, interfaccia, LIVE). Senza rinominare nulla.
-4. **Nomi comprensibili** — una sezione per commit, con verifica dopo ogni commit.
-5. **Build** (facoltativo) — Vite per generare `app/index.html` da `src/`, con TypeScript introdotto file per file.
+| Passo | Stato | Verifica |
+|---|---|---|
+| 0. Test automatico (`tests/smoke.py`) | fatto | Accende, suona note, sequencer, tutti gli strumenti, pad; confronta i dati salvati |
+| 1. Sorgenti in `src/` e build (`scripts/build.mjs`) | fatto | `app/index.html` ricostruito identico byte per byte alla V2.8.0 |
+| 2. Formattazione con Prettier | fatto | Stesso albero sintattico per tutti i 16 script, schermate identiche |
+| 3. Strumento di rinomina sicura (`scripts/rinomina.mjs`) e serie 1 (72 nomi) | fatto | Andata e ritorno con lo stesso albero sintattico, dati salvati identici, schermate identiche |
+| 4. Serie 2 (114 nomi: drumpad, Poli 8, basso) | fatto | Come la serie 1 |
+| 5. Intestazioni in italiano su ogni file e guida `src/LEGGIMI.md` | fatto | Solo commenti: albero sintattico invariato |
+| 6. Serie 3: MIDI, display SL, estensioni | da fare | |
+| 7. Unire le funzioni avvolte (`onMidi`, `setScreen`...) nel file principale | da valutare | Cambia il comportamento interno: serve prova d'ascolto e con le tastiere |
+| 8. TypeScript, file per file | da valutare | |
+
+## Peso
+
+Misure in Chrome senza finestra, 8 avvii per versione:
+
+| | V2.8.0 (main) | Questo branch |
+|---|---|---|
+| Dimensione di `app/index.html` | 1.033 KB | 1.186 KB (+15%: spazi, commenti, nomi lunghi) |
+| Avvio (mediana) | 1,5–1,8 s | 1,4–1,5 s, nel rumore della misura |
+| Memoria JavaScript | 10,0 MB | 10,0 MB |
+
+Il peso vero dell'app sono i caratteri (117 KB) e i campioni incorporati (571 KB), non il codice.
 
 ## Come si verifica
 
@@ -23,17 +39,47 @@ Automatica:
 
 ```
 pip install playwright && python -m playwright install chromium
-python tests/smoke.py
+npm test
+python tests/smoke.py --confronta /percorso/di/main/app/index.html
 ```
 
-Manuale, prima di unire a `main`:
+Manuale, prima di qualunque merge:
 
-- [ ] Synth: nota, glide, filtro, LFO, banchi e programmi
+- [ ] Synth: nota, glide, filtro, LFO, banchi e programmi, spostare e copiare programmi
 - [ ] Poli 8: accordi, UNISONO, HOLD, STILE 5 e STILE 800
 - [ ] Sequencer e arpeggiatore: play, step, BPM, TAP
-- [ ] Drumpad: caricamento file, pad, EDIT, effetti
-- [ ] MIDI: tastiera SL 49 e MPK Mini, MIDI Learn, mappatura, registro MIDI
+- [ ] Drumpad: caricamento file, pad, EDIT, effetti e scene
+- [ ] Basso: preset, giri dimostrativi
+- [ ] MIDI: 49SL e MPK Mini, SUONA DA, LEARN dalla fila, pad MPK come pulsanti, registro MIDI
+- [ ] Display SL MkIII: nomi e luci dei tasti
 - [ ] LIVE: trascinamento dei controlli, salvataggio del pannello
-- [ ] BACKUP: esporta e importa, anche un file vecchio
+- [ ] BACKUP e IMPORTA: anche un file di backup fatto con main
+- [ ] Suoni e impostazioni salvati con main che si aprono qui senza perdite
 - [ ] REC: la registrazione contiene l'audio atteso
-- [ ] Versione Mac (`npm start`) e versione nel browser (Chrome)
+- [ ] Versione Mac (`npm start`, `npm run dist`) e versione nel browser
+
+## Riallineare con main
+
+Su `main` si continua a modificare `app/index.html` direttamente. Qui invece `app/index.html` è generato: un merge di `main` dentro questo branch darebbe conflitti su tutto il file. Il modo sicuro è riportare le modifiche a mano:
+
+1. Guardare cosa è cambiato su main: `git diff a4ee472 origin/main -- app/index.html`.
+2. Trovare il punto corrispondente in `src/` (le intestazioni e `src/LEGGIMI.md` aiutano). Ricordarsi che qui alcuni nomi sono diversi: le tabelle in `docs/refactor/nomi-serie-*.json` dicono il nome nuovo di ogni nome vecchio.
+3. Applicare la modifica, poi `npm run build && npm test`.
+4. Aggiornare in questo file il commit di partenza.
+
+Se le modifiche su main sono molte, conviene un'altra strada: ripartire da main e rifare i passi 1–5. Sono automatici:
+
+```
+git checkout -b feature/refactor-codice-2 origin/main
+git checkout feature/refactor-codice -- scripts tests docs/refactor package.json package-lock.json .prettierrc.json .prettierignore src/LEGGIMI.md
+npm install
+python docs/refactor/strumenti/estrai.py app/index.html src
+npm run format
+node scripts/rinomina.mjs --mappa docs/refactor/nomi-serie-1.json
+node scripts/rinomina.mjs --mappa docs/refactor/nomi-serie-2.json
+node docs/refactor/strumenti/dipendenze.mjs
+python docs/refactor/strumenti/intestazioni.py
+npm run format && npm run build && npm test
+```
+
+Se main ha introdotto un nome nuovo uguale a uno dei nomi delle mappe, `rinomina.mjs` si ferma e lo dice. Un'estensione nuova si chiamerà `NN-nuova-estensione.js`: va rinominata a mano e descritta in `intestazioni.py`.

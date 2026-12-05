@@ -1,4 +1,19 @@
 // =============== SYNTH BASSO (Volante-B) ===============
+// ------------------------------------------------------------------------------------------------
+// Basso Volante-B: preset, motore a due oscillatori con filtri, tastiera, controlli e ruote. Salva
+// con la chiave "v3bass".
+//
+// Definisce: BASS_DEFAULTS, BASS_PRESETS, bassState, bassParams, bEdited, saveBassStateTimer,
+//   saveBassState, bassEngine, bassModWheelAmount, bLastDrive, bassNotesDown, bassInit,
+//   bassFilterHz, bassApply, bassNote, bassRelease, bassKey, setBassModWheel, onBassParamsChanged,
+//   loadBassPreset, renderBassLcd, addBassKnob, renderBassPresets, bassKeyboardEl, bPtrs,
+//   bassKeyElements, bOct, bassVisibleKeyCount, bassLowestKeyNote, buildBassKeyboard, markBassKey,
+//   trackBassPointer, onBassPointerUp, bLastNK, renderBassOctave, bassPitchWheel, DEF_BASS.
+//
+// Usa da altri file:
+//   core/02-audio.js: audioCtx, clamp, comp, holdParamAt, initAudio, midiNoteToHz, setWave.
+//   core/05-interfaccia.js: $, formatHz, formatPercent, formatTime, knob, regWheel, renders, wheel.
+// ------------------------------------------------------------------------------------------------
 const BASS_DEFAULTS = {
   w1: "sawtooth",
   w2: "square",

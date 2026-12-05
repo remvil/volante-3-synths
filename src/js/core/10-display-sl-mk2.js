@@ -1,4 +1,21 @@
 // =============== DISPLAY Novation SL MkII (protocollo Automap, template Ableton) ===============
+// ------------------------------------------------------------------------------------------------
+// Display della Novation SL MkII, pilotato con messaggi SysEx (protocollo Automap, template
+// Ableton).
+//
+// Definisce: SL_HDR, slOn, slAcc, slLast, slOvr, slT, midiSrcSL, midiSrcPads, isSL, slAllOuts,
+//   slOuts, slIsSrc, slActive, slSend, slAscii, slFld, SLMAP, slLines, slWrite, slRefresh, slFlash,
+//   slHook, slEnable, slR, slEnc.
+//
+// Usa da altri file:
+//   core/02-audio.js: initAudio.
+//   core/05-interfaccia.js: knobRegistry.
+//   core/06-drumpad.js: curProg, currentScreen.
+//   core/08-midi.js: midiAcc, midiInit, midiIns, midiStatus, onMidi, toast.
+//   core/11-display-sl-mk3.js: isSL3, sl3, sl3Outs, sl3Start, sl3Write.
+//
+// Cambia variabili o sostituisce funzioni di altri file: midiAcc, sl3.
+// ------------------------------------------------------------------------------------------------
 const SL_HDR = [0xf0, 0x00, 0x20, 0x29, 0x03, 0x03, 0x12, 0x00, 0x04, 0x00];
 let slOn = false,
   slAcc = null,

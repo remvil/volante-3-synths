@@ -1,4 +1,19 @@
 // =============== BACKUP: esporta / importa tutto ===============
+// ------------------------------------------------------------------------------------------------
+// Prima versione del backup: esporta e importa tutte le impostazioni e i campioni. La scelta di
+// cosa salvare è in estensioni/13-backup-scegliendo-cosa.js.
+//
+// Definisce: flushSaves, b64enc, b64dec, idbAll, backupExport, bkIn.
+//
+// Usa da altri file:
+//   core/01-stato.js: seqSettings, steps, synthParams.
+//   core/02-audio.js: masterVolume.
+//   core/05-interfaccia.js: $.
+//   core/06-drumpad.js: drumPrograms, openSampleDb.
+//   core/08-midi.js: midiMap, toast.
+//   core/09-poli8.js: polyState.
+//   core/12-basso.js: bassState.
+// ------------------------------------------------------------------------------------------------
 function flushSaves() {
   try {
     localStorage.setItem("v3pads", JSON.stringify(drumPrograms));

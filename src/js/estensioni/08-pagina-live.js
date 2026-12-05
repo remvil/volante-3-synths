@@ -1,4 +1,17 @@
 // ===== V2.6.0 · pagina LIVE componibile =====
+// ------------------------------------------------------------------------------------------------
+// V2.6.0. Pagina LIVE componibile: ci trascini i controlli dei quattro strumenti (fino a 16) e li
+// colleghi alle manopole della tastiera. Salva con la chiave "v3live".
+//
+// Usa da altri file:
+//   core/02-audio.js: clamp, initAudio, masterVolume.
+//   core/05-interfaccia.js: $, knob, knobRegistry, renderMasterFaders, renders, setMasterVolume.
+//   core/06-drumpad.js: currentScreen, setScreen.
+//   core/08-midi.js: armKnob, ccBadges, curName, idScreen, learnArm, learnAsk, learnCur, learnMode,
+//   learnPending, markArmed, midiBtn, midiCC, midiMap, physName, saveMidiMap, toast.
+//
+// Cambia variabili o sostituisce funzioni di altri file: idScreen, learnArm, midiCC.
+// ------------------------------------------------------------------------------------------------
 (function () {
   const STR = ["SYNTH", "PAD", "POLI 8", "BASSO"];
   // ---------- catalogo di tutti i controlli degli strumenti ----------

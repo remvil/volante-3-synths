@@ -1,4 +1,12 @@
 // =============== STATO ===============
+// ------------------------------------------------------------------------------------------------
+// Parametri e valori iniziali del Volante-3 (synthParams), del sequencer e dell'arpeggiatore
+// (seqSettings, steps) e i preset di fabbrica. All'avvio carica lo stato salvato nel browser con la
+// chiave "v3state".
+//
+// Definisce: STEP_RATES, SYNTH_DEFAULTS, SEQ_DEFAULTS, DEFAULT_STEPS, clone, merge, synthParams,
+//   seqSettings, steps, holdOn, octaveShift, playMode, tool, rec, sel, transpose, PRESETS.
+// ------------------------------------------------------------------------------------------------
 const STEP_RATES = [
   ["1/4", 1],
   ["1/8", 0.5],

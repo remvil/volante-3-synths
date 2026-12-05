@@ -1,4 +1,12 @@
+
 // Poli 8: motore polifonico a 8 voci (stile anni '70), AudioWorklet
+// ------------------------------------------------------------------------------------------------
+// Questo codice non gira nella pagina ma nel thread audio del browser (AudioWorklet). La pagina lo
+// legge dal blocco <script id="polyWorkletSrc"> e lo carica in core/09-poli8.js (polyInit).
+// Ha un ambito tutto suo: le variabili qui (per esempio P, i parametri) non sono quelle della
+// pagina, e la rinomina di scripts/rinomina.mjs non lo tocca.
+// La pagina manda i parametri con polyNode.port.postMessage; le note arrivano allo stesso modo.
+// ------------------------------------------------------------------------------------------------
 function blep(t, dt) {
   if (t < dt) {
     t /= dt;

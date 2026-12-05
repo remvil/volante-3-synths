@@ -1,4 +1,18 @@
 // =============== TASTI: routing ===============
+// ------------------------------------------------------------------------------------------------
+// Le note premute: keyOn e keyOff aggiungono e tolgono una nota dalla lista heldNotes e decidono se
+// suonarla subito, passarla all'arpeggiatore o trasporre il sequencer. panic ferma tutto.
+//
+// Definisce: heldNotes, arpNotes, keyOn, keyOff, releaseUnheld, panic.
+//
+// Usa da altri file:
+//   core/01-stato.js: holdOn, playMode, rec, sel, seqSettings, steps, synthParams, transpose.
+//   core/02-audio.js: audioCtx, initAudio, now, releaseVoice, startVoice, voices.
+//   core/04-clock-sequencer.js: playing, startClock, stopClock.
+//   core/05-interfaccia.js: markKey, renderPads, renderTranspose.
+//
+// Cambia variabili o sostituisce funzioni di altri file: sel, transpose.
+// ------------------------------------------------------------------------------------------------
 const heldNotes = [];
 let arpNotes = [];
 function keyOn(n) {

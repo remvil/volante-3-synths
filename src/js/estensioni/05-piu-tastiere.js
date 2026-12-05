@@ -1,4 +1,20 @@
 // ===== V2.4.0 · più tastiere: ogni tastiera suona lo strumento a cui la assegni; mappa guidata della MPK Mini =====
+// ------------------------------------------------------------------------------------------------
+// V2.4.0. Più tastiere MIDI insieme: ognuna suona lo strumento a cui la assegni (SUONA DA). Mappa
+// guidata della MPK Mini.
+//
+// Usa da altri file:
+//   core/02-audio.js: initAudio.
+//   core/03-tasti.js: heldNotes, keyOff.
+//   core/05-interfaccia.js: $.
+//   core/06-drumpad.js: curProg, currentScreen, setScreen.
+//   core/08-midi.js: learnMode, midiAcc, midiAct, midiCC, midiInit, midiIns, onMidi, padLearn,
+//   toast.
+//   core/09-poli8.js: polyHoldOn, polyKey, setPolyHold, yDown.
+//   core/12-basso.js: bassKey, bassNotesDown.
+//
+// Cambia variabili o sostituisce funzioni di altri file: currentScreen, onMidi, setScreen.
+// ------------------------------------------------------------------------------------------------
 (function () {
   const PROFS = ["SL", "MPK", "VOX", "ALTRA"];
   // riconosce la tastiera dal nome della porta USB

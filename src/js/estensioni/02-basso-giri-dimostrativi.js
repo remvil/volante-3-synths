@@ -1,4 +1,16 @@
 // ===== Giri di basso dimostrativi (30) =====
+// ------------------------------------------------------------------------------------------------
+// I 30 giri di basso dimostrativi.
+//
+// Usa da altri file:
+//   core/02-audio.js: initAudio.
+//   core/05-interfaccia.js: $.
+//   core/06-drumpad.js: setScreen.
+//   core/08-midi.js: toast.
+//   core/12-basso.js: bOct, bassInit, bassKey.
+//
+// Cambia variabili o sostituisce funzioni di altri file: setScreen.
+// ------------------------------------------------------------------------------------------------
 (function () {
   // ogni battuta = 16 sedicesimi: nota (es. E1, F#2, Bb1), '-' = tiene, '.' = pausa, 'x' = nota stoppata
   const G = [

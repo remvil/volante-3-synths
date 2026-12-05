@@ -1,4 +1,23 @@
 // =============== DISPLAY Novation SL MkIII (modo InControl) ===============
+// ------------------------------------------------------------------------------------------------
+// Display e luci della Novation SL MkIII in modo InControl.
+//
+// Definisce: S3, isSL3, sl3, sl3Outs, sl3Id, sl3Lab, sl3Txt, sl3Val, sl3N, sl3Send, sl3Col,
+//   sl3Write, sl3Note, bankStep, sl3ProgNote, sl3Start, SL3_STEP, sl3T, sl3Msg.
+//
+// Usa da altri file:
+//   core/02-audio.js: initAudio.
+//   core/05-interfaccia.js: knobRegistry.
+//   core/06-drumpad.js: currentScreen, drumPrograms, padRelease, renderPad, selectedPad, setProg,
+//   setScreen, triggerPad.
+//   core/08-midi.js: DEF_PAD, DEF_SYN, knobCC, learnArm, learnMode, mapGet, midiCC.
+//   core/09-poli8.js: DEF_POLY, loadPolyProgram, polyProgramLabel, polyProgramName, polyState,
+//   runProgramAction.
+//   core/10-display-sl-mk2.js: SLMAP, slAllOuts, slAscii, slOn.
+//   core/12-basso.js: DEF_BASS, bassState, loadBassPreset.
+//
+// Cambia variabili o sostituisce funzioni di altri file: selectedPad.
+// ------------------------------------------------------------------------------------------------
 const S3 = [0xf0, 0x00, 0x20, 0x29, 0x02, 0x0a, 0x01];
 const isSL3 = (p) => /SL\s*MK\s*III/i.test((p && p.name) || "");
 let sl3 = false;

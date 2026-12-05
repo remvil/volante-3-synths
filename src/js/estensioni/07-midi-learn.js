@@ -1,4 +1,19 @@
 // ===== V2.5.0 · MIDI Learn su tutti gli strumenti, separato per strumento =====
+// ------------------------------------------------------------------------------------------------
+// V2.5.0. MIDI Learn su tutti gli strumenti, con una mappa separata per strumento, e RESET MIDI.
+//
+// Usa da altri file:
+//   core/02-audio.js: initAudio.
+//   core/05-interfaccia.js: $, knobRegistry.
+//   core/06-drumpad.js: currentScreen, drumPrograms, padRelease, renderPad, saveDrumPrograms,
+//   selectedPad, triggerPad.
+//   core/08-midi.js: ccBadges, idScreen, knobCC, learnArm, learnMode, midiAct, midiCC, midiMap,
+//   midiNoteOn, onMidi, padForNote, padLearn, saveMidiMap, toast.
+//   core/09-poli8.js: runProgramAction.
+//   core/11-display-sl-mk3.js: isSL3.
+//
+// Cambia variabili o sostituisce funzioni di altri file: currentScreen, onMidi, selectedPad.
+// ------------------------------------------------------------------------------------------------
 (function () {
   const NOMI = { 0: "SYNTH", 1: "PAD", 2: "POLI 8", 3: "BASSO" };
   const prof = (src) => {

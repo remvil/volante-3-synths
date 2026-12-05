@@ -1,4 +1,30 @@
 // =============== MIDI ===============
+// ------------------------------------------------------------------------------------------------
+// Web MIDI: apertura delle porte, smistamento dei messaggi (onMidi), note e controlli (midiNoteOn,
+// midiCC) e MIDI Learn delle manopole. La mappa è midiMap, salvata con la chiave "v3midi".
+//
+// Definisce: midiAcc, learnMode, learnArm, padLearn, midiMap, saveMidiMap, PADK, POLYK, idScreen,
+//   KNOBCC, mapGet, DEF_SYN, DEF_PAD, toastT, toast, midiIns, midiStatus, midiInit, midiBtn,
+//   armKnob, armT, armTO, markArmed0, markArmed, ccBadges, knobCC, midiMon, midiActT, midiAct,
+//   onMidi, padForNote, midiNoteOn, midiNoteOff, learnPending, learnCur, physName, curName,
+//   learnAsk, learnApply, midiCC.
+//
+// Usa da altri file:
+//   core/01-stato.js: holdOn.
+//   core/02-audio.js: initAudio, setSynthModWheel.
+//   core/03-tasti.js: heldNotes, keyOff, keyOn, releaseUnheld.
+//   core/05-interfaccia.js: $, knobRegistry, pitchWheel, setMasterVolume.
+//   core/06-drumpad.js: currentScreen, drumPrograms, padRelease, renderPad, saveDrumPrograms,
+//   selectedPad, setProg, setScreen, triggerPad.
+//   core/09-poli8.js: DEF_POLY, loadPolyProgram, polyKey, polyModWheel, polyPitchWheel,
+//   runProgramAction, setPolyHold, yDown.
+//   core/10-display-sl-mk2.js: isSL, midiSrcPads, midiSrcSL, slEnc, slFlash, slIsSrc, slR.
+//   core/11-display-sl-mk3.js: isSL3, sl3Msg.
+//   core/12-basso.js: DEF_BASS, bassKey, bassNotesDown, bassPitchWheel, setBassModWheel.
+//
+// Cambia variabili o sostituisce funzioni di altri file: holdOn, midiSrcPads, midiSrcSL,
+//   selectedPad.
+// ------------------------------------------------------------------------------------------------
 let midiAcc = null,
   learnMode = false,
   learnArm = null,

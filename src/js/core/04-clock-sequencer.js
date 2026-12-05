@@ -1,4 +1,18 @@
 // =============== CLOCK ===============
+// ------------------------------------------------------------------------------------------------
+// Sequencer a 8 passi e arpeggiatore. scheduleAhead gira ogni 25 ms e prepara le note dei prossimi
+// 120 ms usando l'orologio audio, così il ritmo non dipende dal carico del browser. schedule decide
+// cosa suona a ogni passo.
+//
+// Definisce: playing, nextStepTime, stepIndex, timer, arpPos, slidePrev, stepUiQueue, stepDuration,
+//   startClock, stopClock, scheduleAhead, schedule, arpList.
+//
+// Usa da altri file:
+//   core/01-stato.js: STEP_RATES, playMode, seqSettings, steps, synthParams, transpose.
+//   core/02-audio.js: audioCtx, clamp, initAudio, now, releaseVoice, startVoice.
+//   core/03-tasti.js: arpNotes.
+//   core/05-interfaccia.js: highlightStep, renderPlayButton.
+// ------------------------------------------------------------------------------------------------
 let playing = false,
   nextStepTime = 0,
   stepIndex = 0,

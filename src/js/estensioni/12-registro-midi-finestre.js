@@ -1,4 +1,19 @@
 // ===== registro MIDI (diagnostica): un clic sulla scritta della versione mostra cosa arriva e dove va =====
+// ------------------------------------------------------------------------------------------------
+// Registro MIDI per la diagnostica (clic sulla versione), finestre trascinabili del registro e
+// dell'onda in uscita.
+//
+// Usa da altri file:
+//   core/02-audio.js: analyser, initAudio.
+//   core/05-interfaccia.js: knobRegistry.
+//   core/06-drumpad.js: currentScreen, drumPrograms, saveDrumPrograms.
+//   core/08-midi.js: midiAcc, midiInit, midiIns, midiMap, onMidi, saveMidiMap, toast.
+//   core/10-display-sl-mk2.js: slAllOuts, slEnable, slOn, slOuts, slSend.
+//   core/11-display-sl-mk3.js: sl3, sl3Outs, sl3Send.
+//
+// Cambia variabili o sostituisce funzioni di altri file: midiInit, onMidi, saveDrumPrograms,
+//   saveMidiMap, sl3Send, slEnable, slSend.
+// ------------------------------------------------------------------------------------------------
 (function () {
   const LOG = [],
     MAX = 500;

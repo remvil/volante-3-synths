@@ -1,5 +1,7 @@
 # Volante 3
 
+> **Branch `feature/refactor-codice`: versione sperimentale.** Qui il codice è diviso in file leggibili dentro `src/` e `app/index.html` si genera con `npm run build`. Da non unire a `test` o `main` prima del 19/12/2026. Guida: [src/LEGGIMI.md](src/LEGGIMI.md) · Piano e verifiche: [docs/refactor/PIANO.md](docs/refactor/PIANO.md).
+
 Synth per il live in stile anni '70: quattro strumenti in una sola app, tutti suonabili da tastiere MIDI.
 
 - **Volante-3**: synth monofonico a 3 oscillatori, con banchi di suoni e fila di controlli live
@@ -17,7 +19,7 @@ Ideato e sviluppato da **remvil** ([github.com/remvil](https://github.com/remvil
 
 | Parte | Tecnologia |
 |---|---|
-| Interfaccia e suoni | Un unico file `app/index.html`: HTML, CSS e JavaScript senza librerie esterne |
+| Interfaccia e suoni | Sorgenti in `src/` (HTML, CSS, JavaScript senza librerie esterne), riuniti in `app/index.html` da `npm run build` |
 | Motore audio | Web Audio API; il Poli 8 usa un AudioWorklet dedicato a 8 voci |
 | Tastiere | Web MIDI con SysEx: più tastiere insieme, ognuna assegnata a uno strumento, mappatura col learn |
 | Memoria | Suoni, banchi e mappature salvati in locale (localStorage e IndexedDB), con backup esportabile |
@@ -28,7 +30,10 @@ Ideato e sviluppato da **remvil** ([github.com/remvil](https://github.com/remvil
 
 | Percorso | Cosa contiene |
 |---|---|
-| `app/index.html` | Tutto Volante: interfaccia, suoni, MIDI, font e campioni incorporati |
+| `src/` | Il codice da modificare, diviso per argomento (vedi `src/LEGGIMI.md`) |
+| `scripts/` | `build.mjs` crea `app/index.html`; `rinomina.mjs` rinomina in sicurezza |
+| `tests/` | Test automatico (`npm test`) |
+| `app/index.html` | La pagina generata dal build: non modificarla a mano |
 | `main.js` | La finestra dell'app Electron |
 | `package.json` | Nome, versione e comandi |
 | `build/icon.png` | Icona dell'app |

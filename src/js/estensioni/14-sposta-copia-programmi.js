@@ -1,4 +1,10 @@
 // ===== Spostare e copiare programmi trascinando (Synth e Poli 8) =====
+// ------------------------------------------------------------------------------------------------
+// V2.8.0. Spostare e copiare programmi e banchi trascinandoli (Synth e Poli 8).
+//
+// Usa da altri file:
+//   core/08-midi.js: learnAsk, learnMode, toast.
+// ------------------------------------------------------------------------------------------------
 (function () {
   const css = document.createElement("style");
   css.textContent =

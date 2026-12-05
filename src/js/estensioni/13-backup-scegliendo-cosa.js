@@ -1,4 +1,13 @@
 // ===== BACKUP: esporta / importa le impostazioni scegliendo cosa =====
+// ------------------------------------------------------------------------------------------------
+// V2.8.0. BACKUP e IMPORTA scegliendo cosa: Synth, Poli 8, Drumpad, Basso, LIVE, MIDI,
+// impostazioni, campioni.
+//
+// Usa da altri file:
+//   core/06-drumpad.js: openSampleDb.
+//   core/08-midi.js: toast.
+//   core/13-backup.js: b64dec, b64enc, flushSaves, idbAll.
+// ------------------------------------------------------------------------------------------------
 (function () {
   const GR = [
     ["synth", "Synth · suono, sequencer, banchi mono", ["v3state", "v3monoBanks", "v3giro"]],
