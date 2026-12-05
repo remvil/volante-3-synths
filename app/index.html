@@ -643,7 +643,7 @@ body.liveOn #liveScreen{display:flex}
 .fljoy{width:66px;height:66px;flex:none;border-radius:50%;background:radial-gradient(circle,#3a3532 30%,#1a1715 31%,#121010 70%);border:2px solid #000;display:flex;align-items:center;justify-content:center;text-align:center;font:500 9px 'Oswald',sans-serif;letter-spacing:1px;color:#8a7d70}
 .flpads{display:grid;grid-template-columns:repeat(4,72px);gap:5px;flex:none}
 .flpad{height:40px;border-radius:5px;background:linear-gradient(#3a3532,#26221f);border:1px solid #000;display:flex;flex-direction:column;align-items:center;justify-content:center;font:500 10px 'Oswald',sans-serif;letter-spacing:1px;color:#7fd3ff;overflow:hidden;white-space:nowrap}
-.flpad em{font:600 8px 'IBM Plex Mono',monospace;font-style:normal;color:#8a7b6c}
+.flpad[data-t]{cursor:pointer}.flpad.has{color:#e9e1cf}.flpad.has.on{background:#7a4a14;border-color:#ff8a2a;color:#fff}body.learn .flpads [data-t]{outline:1px dashed #ffb35a;outline-offset:1px}.flpad.tgarmed{outline:2px solid #ffd23a!important}.flpad em{font:600 8px 'IBM Plex Mono',monospace;font-style:normal;color:#8a7b6c}
 .flkn{display:grid;gap:6px 8px;flex:none}.flkn.mpk{grid-template-columns:repeat(4,78px)}.flkn.sl{grid-template-columns:repeat(8,78px)}
 .flfd{display:grid;grid-template-columns:repeat(8,52px);gap:4px;flex:none}
 .flc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:86px;border-radius:6px}
@@ -2130,15 +2130,24 @@ let ySaveTo=false,yFacArm=0;
 const YBANKS=['OTTONI','ARCHI','TASTIERE','BASSI','EFFETTI'];let yBank=Math.floor(YS.cur/8);
 function yProgR(){
  const bk=$('#ybanks');bk.innerHTML='';
- YBANKS.forEach((n,k)=>{const b=document.createElement('button');b.textContent=(k+1)+' '+n;b.classList.toggle('on',k===yBank);b.onclick=()=>{yBank=k;yProgR();};bk.appendChild(b);});
+ YBANKS.forEach((n,k)=>{const b=document.createElement('button');b.title='Trascina su un altro banco per copiarlo';b.textContent=(k+1)+' '+n;b.classList.toggle('on',k===yBank);b.onclick=()=>{yBank=k;yProgR();};bk.appendChild(b);});
  const g=$('#yprogs');g.innerHTML='';g.classList.toggle('saveto',ySaveTo);
  for(let i=yBank*8;i<yBank*8+8;i++){const b=document.createElement('button');b.className='yp'+(i===YS.cur?' on':'')+(YS.user[i]?' user':'');
-  b.innerHTML='<i>'+yLabel(i)+'</i>';b.appendChild(document.createTextNode(yName(i)));
+  b.dataset.pk='poly';b.dataset.pi=i;b.title='Trascina su un altro programma per scambiarli · Alt per copiare';b.innerHTML='<i>'+yLabel(i)+'</i>';b.appendChild(document.createTextNode(yName(i)));
   b.onclick=()=>{initAudio();if(ySaveTo){ySaveTo=false;$('#ySaveTo').classList.remove('on');yStore(i);return;}yLoad(i);};g.appendChild(b);}
  const nm=$('#yName');if(document.activeElement!==nm&&!ySaveTo)nm.value=yName(YS.cur);
 }
 function yStore(i){const n=($('#yName').value.trim()||yName(YS.cur)).toUpperCase().slice(0,14);YS.user[i]={n,p:Object.assign({},PP)};YS.cur=i;yEdited=false;delete YS.edit;ySave();yLcd();yProgR();toast('Programma '+yLabel(i)+' salvato: '+n);}
 $('#ySave').onclick=()=>yStore(YS.cur);
+// spostare e copiare programmi (trascinando): vedi vPD in fondo
+const yEff=i=>({n:yName(i),p:Object.assign({},yProgParams(i))});
+window.yProgOps={
+ name:i=>yName(i),bankName:k=>YBANKS[k],
+ swap(i,j){const a=yEff(i),b=yEff(j);YS.user[i]=b;YS.user[j]=a;if(YS.cur===i)YS.cur=j;else if(YS.cur===j)YS.cur=i;ySave();yLcd();yProgR();},
+ copy(i,j){YS.user[j]=yEff(i);ySave();yLcd();yProgR();},
+ bank(k){yBank=k;yProgR();},
+ copyBank(a,b){for(let k=0;k<8;k++)YS.user[b*8+k]=yEff(a*8+k);ySave();yLcd();yProgR();}
+};
 $('#ySaveTo').onclick=()=>{ySaveTo=!ySaveTo;$('#ySaveTo').classList.toggle('on',ySaveTo);yProgR();if(ySaveTo)toast('Tocca il programma dove salvare',3000);};
 $('#yFactory').onclick=()=>{
  if(Date.now()-yFacArm>2500){yFacArm=Date.now();$('#yFactory').textContent='CONFERMA?';setTimeout(()=>$('#yFactory').textContent='FABBRICA',2500);return;}
@@ -2682,12 +2691,12 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  box.innerHTML='<span class="lab">Suoni</span><div class="mbk" role="group" aria-label="Banchi"></div><span class="mbn" id="mBankName"></span><div class="msl" id="mSlots"></div>'+
   '<span class="msv"><input id="mName" maxlength="18" aria-label="Nome del suono"><button class="btn" id="mSave">SALVA</button><button class="btn" id="mSaveIn">SALVA IN…</button><button class="btn" id="mFact">FABBRICA</button></span>';
  const bk=box.querySelector('.mbk'),sl=$('#mSlots');
- BANKS.forEach((n,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=i+1;b.title=n;b.setAttribute('aria-label',n);b.onclick=()=>{bank=i;mbR();};bk.appendChild(b);});
+ BANKS.forEach((n,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=i+1;b.title=n+' · trascina su un altro banco per copiarlo';b.setAttribute('aria-label',n);b.onclick=()=>{bank=i;mbR();};bk.appendChild(b);});
  for(let k=0;k<8;k++){const b=document.createElement('button');b.className='btn';b.onclick=()=>{const i=bank*8+k;if(armSave){armSave=false;$('#mSaveIn').classList.remove('on');store(i);mbR();return;}mLoad(i);};sl.appendChild(b);}
  function mbR(){
   bk.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===bank));
   $('#mBankName').textContent=BANKS[bank];
-  sl.querySelectorAll('button').forEach((b,k)=>{const i=bank*8+k;b.textContent=MB.slots[i].n;b.classList.toggle('on',i===MB.cur);});
+  sl.querySelectorAll('button').forEach((b,k)=>{const i=bank*8+k;b.dataset.pk='mono';b.dataset.pi=i;b.title='Trascina su un altro suono per scambiarli · Alt per copiare';b.textContent=MB.slots[i].n;b.classList.toggle('on',i===MB.cur);});
   if(document.activeElement!==$('#mName')&&!armSave)$('#mName').value=MB.slots[MB.cur].n;
  }
  function mLoad(i){
@@ -2712,7 +2721,12 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  window.vProgName0=()=>(bank+1)+'·'+(MB.cur%8+1)+'  '+(MB.slots[MB.cur].n||'').toUpperCase();
  // ◀ ▶ del programma (tastiera MIDI) anche sul mono
  const da=doAct;doAct=function(id){if(screen===0){mLoad(MB.cur+(id==='act:prev'?-1:1));return;}da(id);};
- window.monoBank={load:mLoad,get:()=>MB};
+ window.monoBank={load:mLoad,get:()=>MB,ops:{
+  name:i=>MB.slots[i].n,bankName:k=>BANKS[k],
+  swap(i,j){const t=MB.slots[i];MB.slots[i]=MB.slots[j];MB.slots[j]=t;if(MB.cur===i)MB.cur=j;else if(MB.cur===j)MB.cur=i;saveMB();mbR();},
+  copy(i,j){MB.slots[j]=clone(MB.slots[i]);saveMB();mbR();},
+  bank(k){bank=k;mbR();},
+  copyBank(a,b){for(let k=0;k<8;k++)MB.slots[b*8+k]=clone(MB.slots[a*8+k]);saveMB();mbR();}}};
 
  // ---------- fila dei passi del sequencer (vista Mac) ----------
  const row=document.createElement('div');row.className='stepRow';row.id='stepRow';
@@ -2783,7 +2797,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   '<div class="y8keys"></div><div class="y8bk"><button class="btn" id="y8bDn">BANCO ◀</button><button class="btn" id="y8bUp">BANCO ▶</button></div><div class="y8s"></div>';
  const progBtns=[],keyBtns=[];
  function clickProg(k){initAudio();const i=yBank*8+k;if(ySaveTo){ySaveTo=false;$('#ySaveTo').classList.remove('on');yStore(i);return;}yLoad(i);}
- YBANKS.forEach((n,k)=>{const b=document.createElement('button');b.className='btn';b.textContent=k+1;b.title=n;b.setAttribute('aria-label',n);b.onclick=()=>{yBank=k;yProgR();};row5.querySelector('.yp5bk').appendChild(b);});
+ YBANKS.forEach((n,k)=>{const b=document.createElement('button');b.className='btn';b.textContent=k+1;b.title=n+' · trascina su un altro banco per copiarlo';b.setAttribute('aria-label',n);b.onclick=()=>{yBank=k;yProgR();};row5.querySelector('.yp5bk').appendChild(b);});
  for(let k=0;k<8;k++){
   const b=document.createElement('button');b.className='yprog';b.innerHTML='<b>'+(k+1)+'</b><span></span>';b.onclick=()=>clickProg(k);row5.querySelector('.yp5p').appendChild(b);progBtns.push(b);
   const c=document.createElement('button');c.className='y8k';c.textContent=k+1;c.onclick=()=>clickProg(k);blk8.querySelector('.y8keys').appendChild(c);keyBtns.push(c);
@@ -2793,8 +2807,8 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  function progR(){
   row5.querySelectorAll('.yp5bk .btn').forEach((b,k)=>b.classList.toggle('on',k===yBank));
   row5.querySelector('#yP5bn').textContent='PROGRAMMA · '+YBANKS[yBank];
-  progBtns.forEach((b,k)=>{const i=yBank*8+k;b.classList.toggle('on',i===YS.cur);b.querySelector('span').textContent=yName(i);});
-  keyBtns.forEach((b,k)=>b.classList.toggle('on',yBank*8+k===YS.cur));
+  progBtns.forEach((b,k)=>{const i=yBank*8+k;b.dataset.pk='poly';b.dataset.pi=i;b.classList.toggle('on',i===YS.cur);b.querySelector('span').textContent=yName(i);});
+  keyBtns.forEach((b,k)=>{b.dataset.pk='poly';b.dataset.pi=yBank*8+k;b.classList.toggle('on',yBank*8+k===YS.cur);});
   const cb=Math.floor(YS.cur/8),cp=YS.cur%8;
   blk8.querySelector('#y8seg').textContent=(yBank===cb?L5[cb]+'-'+(cp+1):L5[yBank]+'-·');
   blk8.querySelector('#y8nm').textContent=yName(YS.cur)+' · '+YBANKS[cb];
@@ -2866,7 +2880,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  const connected=()=>new Set(midiIns().map(prof));
 
  // ---------- smistamento dei messaggi ----------
- let wiz=null,mpkHint=false,ov=null;
+ let wiz=null,mpkHint=false,ov=null,wantK=null;
  const prev=onMidi;
  onMidi=function(ev){
   const d=ev.data;if(!d||!d.length)return;
@@ -2967,6 +2981,17 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   wiz.step++;if(wiz.step>=16)wizEnd();else mapR();
  }
  const saveMPK=()=>{try{localStorage.setItem('v3mpk',JSON.stringify(MPK));}catch(_){}};
+
+ // LEARN senza il giro guidato: la manopola mossa sulla MPK prende il posto scelto (o il primo libero) della fila live
+ function autoKnob(ch,a){
+  if(a===1||a===64||a===123||a===48||(a>=76&&a<=79))return -1;
+  if(MPK&&((MPK.knobs||[]).some(x=>x&&x.ch===ch&&x.cc===a)||(MPK.pads||[]).some(x=>x&&x.t==='c'&&x.ch===ch&&x.cc===a)))return -1;
+  MPK=MPK||{knobs:[],pads:[]};MPK.knobs=MPK.knobs||[];MPK.pads=MPK.pads||[];
+  let i=wantK;if(i==null){for(let j=0;j<8;j++){if(!MPK.knobs[j]){i=j;break;}}}
+  if(i==null||i>=8)return -1;
+  MPK.knobs[i]={ch,cc:a};for(let j=0;j<8;j++)if(MPK.knobs[j]===undefined)MPK.knobs[j]=null;saveMPK();wantK=null;
+  toast('Manopola '+(i+1)+' della MPK riconosciuta',2200);try{rowsR();}catch(_){}
+  return i;}
  function wizEnd(){const old=MPK||{knobs:[],pads:[]};MPK={knobs:wiz.knobs,pads:wiz.pads.length?wiz.pads:old.pads};saveMPK();wiz=null;mapR();toast('MPK mappata: manopole → fila live, pad → drumpad',3500);}
  $('#kmAll').onclick=()=>{if(wiz&&!wiz.one){wiz.step=16;wizEnd();}else wizStart();};
  $('#kmClose').onclick=mapClose;
@@ -2978,7 +3003,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  // cambio schermata: l'altro strumento non resta attivo (note tenute, HOLD)
  const oSetScreen=setScreen;setScreen=function(){const s0=screen;const r=oSetScreen.apply(this,arguments);
   try{if(screen!==s0){if(s0===2){[...yDown].forEach(n=>yKey(n,false));if(yHoldOn)yHoldSet(false);}else if(s0===3){[...bDown].forEach(n=>bKey(n,false));}else if(s0===0){[...held].forEach(n=>keyOff(n));}}}catch(_){}return r;};
- window.vKbd={blocked,prof,route:()=>RT,mpk:()=>MPK,open:mapOpen,refresh:()=>{rowsR();if(ov.classList.contains('show'))mapR();},relearn:(k,i)=>{if(!needMPK())return;wiz={one:true,step:k?i:8+i};mapR();},rows:()=>rows};
+ window.vKbd={autoKnob,wantK:()=>wantK,wantKnob:i=>{wantK=i;toast('Muovi la manopola '+(i+1)+' della MPK',4000);},blocked,prof,route:()=>RT,mpk:()=>MPK,open:mapOpen,refresh:()=>{rowsR();if(ov.classList.contains('show'))mapR();},relearn:(k,i)=>{if(!needMPK())return;wiz={one:true,step:k?i:8+i};mapR();},rows:()=>rows};
 })();
 
 </script>
@@ -3182,6 +3207,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   const d=ev.data;if(!d||!d.length||d[0]>=0xF0)return prev(ev);
   const ty=d[0]&0xf0,ch=(d[0]&15)+1,a=d[1],b=d[2],src=ev.currentTarget||ev.target;
   // in LEARN il controllo arriva così com'è: la MPK non viene dirottata sulla fila live
+  if(learnMode&&ty===0xB0&&prof(src)==='MPK'&&window.vKbd&&vKbd.autoKnob&&(learnArm||vKbd.wantK()!=null)){vKbd.autoKnob(ch,a);if(!learnArm){midiAct();toast('Ora tocca il controllo del pannello da collegare e muovi di nuovo la manopola',4000);return;}}
   if(learnMode&&learnArm&&ty===0xB0){midiAct();midiCC(ch,a,b);return;}
   if(padLearn&&prof(src)==='MPK'&&(ty===0x90||ty===0x80)){midiAct();if(ty===0x90&&b>0)midiNoteOn(ch,a,b);return;}
   // pad della MPK collegati col learn ai pad del drumpad: suonano da qualunque schermata
@@ -3601,7 +3627,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   S.cbtn.classList.toggle('on',!!comp[s]);S.sec.classList.toggle('flcomp',!!comp[s]);
   let h='';
   if(f==='MPK'){
-   h='<div class="fljoy">JOYSTICK<br>bend · mod</div><div class="flpads">'+Array.from({length:8},(_,i)=>'<div class="flpad"><em>PAD '+(i+1)+'</em>'+(pads[i]||'—')+'</div>').join('')+'</div>'+
+   h='<div class="fljoy">JOYSTICK<br>bend · mod</div><div class="flpads">'+Array.from({length:8},(_,i)=>'<div class="flpad" data-t="b'+(21+i)+'" data-d="'+String(pads[i]||'—').replace(/"/g,'')+'"><em>PAD '+(i+1)+'</em><span>'+(pads[i]||'—')+'</span></div>').join('')+'</div>'+
     '<div class="flkn mpk">'+Array.from({length:8},(_,i)=>cellHTML('k'+i,i+1)).join('')+'</div>';
   }else if(f==='SL'){
    h='<div class="slx"><div class="wh"><div data-w="pitch"><i></i><span>PITCH</span></div><div data-w="mod"><i></i><span>MOD</span></div></div>'+
@@ -3614,7 +3640,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
    h=n.length?'<div class="flkn sl">'+n.map(k=>cellHTML(k,(k[0]==='f'?'F':'')+(+k.slice(1)+1))).join('')+'</div>':
     '<div class="flmsg">La tastiera 3 non ha ancora controlli conosciuti: premi <b>?</b> e nella scheda TASTIERA 3 tocca le sue manopole una volta.</div>';
   }
-  box.innerHTML=h+'<div class="flnote">'+(comp[s]?'Trascina una manopola dal pannello su un posto. Doppio clic su un posto = libero.':(learnMode?'LEARN: tocca un controllo e muovi quello della tastiera. Doppio clic su un posto = libero.':''))+'</div>';
+  box.innerHTML=h+'<div class="flnote">'+(comp[s]?'Trascina una manopola dal pannello su un posto. Doppio clic su un posto = libero.':(learnMode?(f==='MPK'?'LEARN: tocca un controllo sul pannello e muovi una manopola della MPK (va al primo posto libero), oppure clicca prima il posto. Per un pulsante: clicca un PAD qui e battilo sulla MPK, poi clicca l\'interruttore (o trascinalo sul PAD). Doppio clic su un posto = libero.':'LEARN: tocca un controllo e muovi quello della tastiera. Doppio clic su un posto = libero.'):''))+'</div>';
   box.querySelectorAll('.flc').forEach(c=>{const n=c.dataset.n,kind=n[0],i=+n.slice(1);let id;
    if(f==='K3'){const K=k3();id=k3Id(s,K&&K.ctl&&K.ctl[n]);}
    else if(kind==='f'&&i===7){c.classList.add('fixed');c.insertAdjacentHTML('beforeend','<div class="flfix">MASTER</div>');return;}
@@ -3623,7 +3649,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
    if(!id||!KREG[id]){c.classList.add('free');c.insertAdjacentHTML('beforeend','<div class="flfree"></div><span>libera</span>');}
    else if(kind==='f')slotFader(c,s,id);else slotKnob(c,s,id);
    c.addEventListener('dblclick',()=>{if(!comp[s]&&!learnMode)return;put(s,c,null);});
-   c.addEventListener('click',()=>{if(comp[s]&&pickId[s]){put(s,c,pickId[s]);pickId[s]=null;mark(s);}});
+   c.addEventListener('click',()=>{if(comp[s]&&pickId[s]){put(s,c,pickId[s]);pickId[s]=null;mark(s);}else if(learnMode&&f==='MPK'&&kind==='k'&&(!id||!KREG[id])&&window.vKbd&&vKbd.wantKnob)vKbd.wantKnob(i);});
   });
   ccBadges();setTimeout(fitAll,30);
  }
@@ -3718,7 +3744,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   window.__tgList=()=>list();window.__sa=()=>({slotArm,pend});
  const keyOf=(ty,ch,n)=>(ty==='n'?'n':'c')+ch+':'+n;
  const kind=k=>'b';
- function slotOf(k){const t=kind(k),a=SLT[t],n=21;let i=a.indexOf(k);if(i>=0)return t+i;for(i=0;i<n;i++)if(!a[i]){a[i]=k;return t+i;}return null;}
+ function slotOf(k,mp){const t=kind(k),a=SLT[t],lo=mp?21:0,n=mp?29:21;let i=a.indexOf(k);if(i>=0&&(mp?i>=21:i<21))return t+i;for(i=lo;i<n;i++)if(!a[i]){a[i]=k;return t+i;}return null;}
  const whName=id=>{const n=window.vCatName?vCatName(id):'';return ((n.split(' · ')[1])||(KREG[id]?KREG[id].o.label:id)).toUpperCase();};
  const label=id=>{const m=list()[id];return m?m.label:id.replace('tg:','');};
  // conferma prima di sostituire un collegamento esistente
@@ -3735,13 +3761,13 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   if(slotI!=null){const ok=SLT.b[slotI];if(ok&&ok!==k&&TG[ok]&&(!target||TG[ok]!==target))L.push('Questo posto ha già '+label(TG[ok])+' su «'+physK(ok)+'».');}
   return L;}
  function wheelConflict(wn,target){const o=WH[wn];return o&&o!==target&&KREG[o]?['La ruota '+(wn==='mod'?'MOD':'PITCH')+' comanda già '+whName(o)+' (nuovo: '+whName(target)+').']:[];}
- function apply(ty,ch,n){const arm=learnArm,k=keyOf(ty,ch,n);
+ function apply(ty,ch,n,mp){const arm=learnArm,k=keyOf(ty,ch,n);
   if(busy)return;
-  const go=()=>{const sl=slotOf(k);if(!sl){toast('Posti finiti: libera un tasto con doppio clic sulla fila live',3000);return;}
+  const go=()=>{const sl=slotOf(k,mp);if(!sl){toast('Posti finiti: libera un tasto con doppio clic sulla fila live',3000);return;}
    Object.keys(TG).forEach(q=>{if(TG[q]===arm)delete TG[q];});
    TG[k]=arm;save();learnArm=null;markArmed();toast((ty==='n'?'Nota '+n:'CC '+n)+' → '+label(arm)+' ✓',2200);paint();};
   confirmRepl(keyConflicts(k,arm,null),go);}
- window.vTg={drop:(x,y,id)=>{const el=document.elementFromPoint(x,y),c=el&&el.closest&&el.closest('.slx [data-t],.slx [data-w]');if(!c)return false;
+ window.vTg={drop:(x,y,id)=>{const el=document.elementFromPoint(x,y),c=el&&el.closest&&el.closest('.slx [data-t],.flpads [data-t],.slx [data-w]');if(!c)return false;
   const isT=String(id).startsWith('tg:');setPend(null);learnArm=null;try{markArmed();}catch(_){}
   if(c.dataset.w){if(isT){toast('Le ruote comandano manopole e fader',2500);return true;}slotArm={t:'w',n:c.dataset.w,target:id};toast('Ora muovi la ruota '+(c.dataset.w==='mod'?'MOD':'PITCH')+' sulla tastiera',4500);}
   else{if(!isT){toast('Ai tasti si collegano gli interruttori, non le manopole',2500);return true;}slotArm={t:'b',i:+c.dataset.t.slice(1),target:id};toast('Ora premi sulla tastiera il tasto da usare qui',4500);}
@@ -3766,6 +3792,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  onMidi=function(ev){
   const d=ev.data;if(!d||!d.length||d[0]>=0xF0)return prev(ev);
   const ty=d[0]&0xf0,ch=(d[0]&15)+1,a=d[1],b=d[2];
+  const fromMpk=!!(window.vKbd&&vKbd.prof&&vKbd.prof(ev.currentTarget||ev.target)==='MPK');
   const wn=ty===0xE0?'pitch':(ty===0xB0&&a===1?'mod':null);
   if(busy&&learnMode)return;
   if(learnMode&&slotArm){
@@ -3781,9 +3808,9 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   if(wn&&!learnMode&&WH[wn]&&KREG[WH[wn]]){midiAct();knobCC(WH[wn],wn==='mod'?b:Math.round(((b<<7)|a)/16383*127));return;}
   const isTg=learnMode&&learnArm&&String(learnArm).startsWith('tg:');
   if(isTg){
-   if(ty===0x90&&b>0){midiAct();apply('n',ch,a);return;}
+   if(ty===0x90&&b>0){midiAct();apply('n',ch,a,fromMpk);return;}
    if(ty===0x80||ty===0x90)return;
-   if(ty===0xB0){if(b===0)return;if((ch===16||ch===1)&&((a>=21&&a<=28)||(a>=41&&a<=48))){toast('Quella è una manopola o un fader: premi un tasto o un pad',3000);return;}midiAct();apply('c',ch,a);return;}
+   if(ty===0xB0){if(b===0)return;if((ch===16||ch===1)&&((a>=21&&a<=28)||(a>=41&&a<=48))){toast('Quella è una manopola o un fader: premi un tasto o un pad',3000);return;}midiAct();apply('c',ch,a,fromMpk);return;}
   }
   if(!learnMode){
    if(ty===0x90||ty===0x80||ty===0xB0){const k=keyOf(ty===0xB0?'c':'n',ch,a),id=TG[k];
@@ -3792,22 +3819,22 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   return prev(ev);
  };
  // nella fila live: etichette e stato; clic sul posto = premi; doppio clic in LEARN = libera
- function paint(){const L=list();document.querySelectorAll('.slx [data-t]').forEach(c=>{const t=c.dataset.t,k=SLT[t[0]][+t.slice(1)],id=k&&TG[k],m=id&&L[id];
+ function paint(){const L=list();document.querySelectorAll('.slx [data-t],.flpads [data-t]').forEach(c=>{const t=c.dataset.t,k=SLT[t[0]][+t.slice(1)],id=k&&TG[k],m=id&&L[id];
   c.classList.toggle('has',!!m);c.classList.toggle('on',!!m&&m.el.classList.contains('on'));
-  c.textContent=m?m.label:(k?'?':(c.dataset.d||''));c.title=m?m.label+' ('+k+')':'';});
+  if(c.classList.contains('flpad')){const sp=c.querySelector('span');if(sp)sp.textContent=m?m.label:(k?'?':(c.dataset.d||'—'));}else c.textContent=m?m.label:(k?'?':(c.dataset.d||''));c.title=m?m.label+' ('+k+')':'';});
   document.querySelectorAll('.slx [data-w]').forEach(w=>{const id=WH[w.dataset.w],k=id&&KREG[id],sp=w.querySelector('span'),th=w.querySelector('i');
    sp.textContent=k?whName(id):(w.dataset.w==='mod'?'MOD':'PITCH');w.classList.toggle('has',!!k);
    if(k)th.style.top=(1-Math.min(1,Math.max(0,k.toN(k.o.get()))))*(w.clientHeight-18)+'px';});
-  document.querySelectorAll('.slx [data-t],.slx [data-w]').forEach(c=>{const on=!!slotArm&&(c.dataset.w?slotArm.t==='w'&&slotArm.n===c.dataset.w:slotArm.t==='b'&&'b'+slotArm.i===c.dataset.t);c.classList.toggle('tgarmed',on);});
+  document.querySelectorAll('.slx [data-t],.flpads [data-t],.slx [data-w]').forEach(c=>{const on=!!slotArm&&(c.dataset.w?slotArm.t==='w'&&slotArm.n===c.dataset.w:slotArm.t==='b'&&'b'+slotArm.i===c.dataset.t);c.classList.toggle('tgarmed',on);});
   Object.keys(L).forEach(i=>L[i].el.classList.add('tgk'));
   Object.keys(L).forEach(i=>L[i].el.classList.toggle('tgarmed',learnArm===i));}
- document.addEventListener('click',e=>{const w=e.target.closest&&e.target.closest('.slx [data-w]'),c0=e.target.closest&&e.target.closest('.slx [data-t]');
+ document.addEventListener('click',e=>{const w=e.target.closest&&e.target.closest('.slx [data-w]'),c0=e.target.closest&&e.target.closest('.slx [data-t],.flpads [data-t]');
   if(learnMode&&(w||c0)){setPend(null);learnArm=null;try{markArmed();}catch(_){}slotArm=w?{t:'w',n:w.dataset.w}:{t:'b',i:+c0.dataset.t.slice(1)};
    toast(w?'Muovi la ruota '+(w.dataset.w==='mod'?'MOD':'PITCH')+' sulla tastiera':'Premi sulla tastiera il tasto da usare in questo posto',4500);paint();return;}});
- document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.slx [data-t]');if(!c)return;
+ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.slx [data-t],.flpads [data-t]');if(!c)return;
   const t=c.dataset.t,k=SLT[t[0]][+t.slice(1)],id=k&&TG[k],m=id&&list()[id];if(m&&!learnMode){initAudio();m.el.click();paint();}});
  document.addEventListener('dblclick',e=>{const w=e.target.closest&&e.target.closest('.slx [data-w]');if(w&&learnMode){delete WH[w.dataset.w];save();paint();toast('Ruota libera');return;}
-  const c=e.target.closest&&e.target.closest('.slx [data-t]');if(!c||!learnMode)return;
+  const c=e.target.closest&&e.target.closest('.slx [data-t],.flpads [data-t]');if(!c||!learnMode)return;
   const t=c.dataset.t,k=SLT[t[0]][+t.slice(1)];if(!k)return;delete TG[k];SLT[t[0]][+t.slice(1)]=null;save();paint();toast('Posto libero');});
  // luce sui tasti della SL: acceso quando l'interruttore del pannello è acceso (LED InControl: CC o nota sul canale 16, numero = quello del tasto)
  const LED_ON=0x40,LED_OFF=0;let ledPrev={},ledAct=false;
@@ -3818,7 +3845,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   if(!act){ledAct=false;return;}
   if(!ledAct){ledAct=true;ledPrev={};}
   const L=list(),now={};
-  Object.keys(TG).forEach(k=>{const m=L[TG[k]];if(m)now[k]=isOn(m.el)?LED_ON:LED_OFF;});
+  const mk=new Set((SLT.b||[]).slice(21));Object.keys(TG).forEach(k=>{if(mk.has(k))return;const m=L[TG[k]];if(m)now[k]=isOn(m.el)?LED_ON:LED_OFF;});
   Object.keys(ledPrev).forEach(k=>{if(!(k in now)){const b=ledMsg(k,LED_OFF);if(b)sl3Send(b);}});
   Object.keys(now).forEach(k=>{if(ledPrev[k]!==now[k]){const b=ledMsg(k,now[k]);if(b)sl3Send(b);}});
   ledPrev=now;}
@@ -4090,6 +4117,59 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   if(st&&!document.getElementById('bkxC')){const w=document.createElement('div');w.style.cssText='display:flex;gap:8px;margin-top:10px;justify-content:center';
    const a=mk('BACKUP',exportar),b=mk('IMPORTA',importar);a.id='bkxC';w.appendChild(a);w.appendChild(b);st.insertAdjacentElement('afterend',w);}
   if((document.getElementById('bkxA')&&document.getElementById('bkxC'))||n>100)clearInterval(t);},300);
+})();
+</script>
+<script>
+// ===== Spostare e copiare programmi trascinando (Synth e Poli 8) =====
+(function(){
+ const css=document.createElement('style');css.textContent=
+  '.pdghost{position:fixed;z-index:99998;pointer-events:none;background:linear-gradient(#ffb066,#e08a2c);color:#1f0e02;padding:5px 12px;border-radius:6px;font:600 12px Oswald,sans-serif;letter-spacing:.06em;box-shadow:0 4px 14px #000a;white-space:nowrap}'+
+  '.pdover{outline:2px dashed #ffb35a;outline-offset:1px}body.pdrag,body.pdrag *{cursor:grabbing!important;user-select:none!important}';
+ document.head.appendChild(css);
+ const OPS=k=>k==='poly'?window.yProgOps:(window.monoBank&&window.monoBank.ops);
+ const BSEL='.ybanks button,.yp5bk .btn,.mbk button';
+ const slotOf=e=>e&&e.closest?e.closest('[data-pk][data-pi]'):null;
+ const bankOf=e=>{const b=e&&e.closest?e.closest(BSEL):null;if(!b)return null;
+  const kind=b.closest('.mbk')?'mono':'poly';return {el:b,kind,k:Array.prototype.indexOf.call(b.parentElement.children,b)};};
+ let d=null,sup=0,over=null,dwell=null;
+ const clr=()=>{if(over){over.classList.remove('pdover');over=null;}clearTimeout(dwell);dwell=null;};
+ document.addEventListener('pointerdown',e=>{
+  if(e.button!==0||e.pointerType==='touch'||(typeof learnMode!=='undefined'&&learnMode))return;
+  const s=slotOf(e.target),b=s?null:bankOf(e.target);
+  if(s)d={t:'s',kind:s.dataset.pk,i:+s.dataset.pi,x:e.clientX,y:e.clientY,on:false,label:(s.textContent||'').replace(/\s+/g,' ').trim()};
+  else if(b)d={t:'b',kind:b.kind,i:b.k,x:e.clientX,y:e.clientY,on:false,label:'BANCO '+(b.k+1)};
+ },true);
+ document.addEventListener('pointermove',e=>{
+  if(!d)return;
+  if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)return;d.on=true;document.body.classList.add('pdrag');
+   d.g=document.createElement('div');d.g.className='pdghost';document.body.appendChild(d.g);}
+  d.g.textContent=(e.altKey||d.t==='b'?'⧉ ':'⇄ ')+d.label;d.g.style.left=(e.clientX+14)+'px';d.g.style.top=(e.clientY+10)+'px';
+  const el=document.elementFromPoint(e.clientX,e.clientY);
+  const s=d.t==='s'?slotOf(el):null,b=bankOf(el);
+  let tgt=null;
+  if(s&&s.dataset.pk===d.kind&&+s.dataset.pi!==d.i)tgt=s;
+  else if(d.t==='b'&&b&&b.kind===d.kind&&b.k!==d.i)tgt=b.el;
+  if(tgt!==over){clr();over=tgt;if(over)over.classList.add('pdover');}
+  // passando su un tasto banco per un attimo si cambia banco (per scegliere dove lasciare il programma)
+  if(d.t==='s'&&b&&b.kind===d.kind){if(d.dk!==b.k){clearTimeout(dwell);dwell=null;d.dk=b.k;if(d.sw!==b.k){const kk=b.k;dwell=setTimeout(()=>{dwell=null;if(!d)return;d.sw=kk;const o=OPS(d.kind);if(o)o.bank(kk);},450);}}}
+  else if(d.dk!=null||dwell){clearTimeout(dwell);dwell=null;d.dk=null;}
+ },true);
+ document.addEventListener('pointerup',e=>{
+  if(!d)return;const x=d;d=null;
+  if(!x.on)return;
+  document.body.classList.remove('pdrag');x.g&&x.g.remove();sup=performance.now();
+  const el=document.elementFromPoint(e.clientX,e.clientY),o=OPS(x.kind);clr();
+  if(!o)return;
+  if(x.t==='s'){const s=slotOf(el);if(!s||s.dataset.pk!==x.kind)return;const j=+s.dataset.pi;if(j===x.i)return;
+   if(e.altKey){o.copy(x.i,j);toast('Copiato «'+o.name(x.i)+'» in '+(Math.floor(j/8)+1)+'·'+(j%8+1));}
+   else{o.swap(x.i,j);toast('Scambiati «'+o.name(x.i)+'» e «'+o.name(j)+'»');}}
+  else{const b=bankOf(el);if(!b||b.kind!==x.kind||b.k===x.i)return;
+   const msg='Copiare il banco '+(x.i+1)+' '+o.bankName(x.i)+' sul banco '+(b.k+1)+' '+o.bankName(b.k)+'?<br>I suoni del banco '+(b.k+1)+' vengono sostituiti.';
+   learnAsk(msg,()=>{o.copyBank(x.i,b.k);toast('Banco '+(x.i+1)+' copiato sul banco '+(b.k+1));},()=>toast('Annullato'));}
+ },true);
+ document.addEventListener('pointercancel',()=>{if(d&&d.g)d.g.remove();document.body.classList.remove('pdrag');clr();d=null;},true);
+ // il clic che segue il trascinamento non deve caricare il programma
+ document.addEventListener('click',e=>{if(performance.now()-sup<120){e.stopPropagation();e.preventDefault();}},true);
 })();
 </script>
 </body>
