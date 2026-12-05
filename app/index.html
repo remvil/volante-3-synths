@@ -643,7 +643,7 @@ body.liveOn #liveScreen{display:flex}
 .fljoy{width:66px;height:66px;flex:none;border-radius:50%;background:radial-gradient(circle,#3a3532 30%,#1a1715 31%,#121010 70%);border:2px solid #000;display:flex;align-items:center;justify-content:center;text-align:center;font:500 9px 'Oswald',sans-serif;letter-spacing:1px;color:#8a7d70}
 .flpads{display:grid;grid-template-columns:repeat(4,72px);gap:5px;flex:none}
 .flpad{height:40px;border-radius:5px;background:linear-gradient(#3a3532,#26221f);border:1px solid #000;display:flex;flex-direction:column;align-items:center;justify-content:center;font:500 10px 'Oswald',sans-serif;letter-spacing:1px;color:#7fd3ff;overflow:hidden;white-space:nowrap}
-.flpad em{font:600 8px 'IBM Plex Mono',monospace;font-style:normal;color:#8a7b6c}
+.flpad[data-t]{cursor:pointer}.flpad.has{color:#e9e1cf}.flpad.has.on{background:#7a4a14;border-color:#ff8a2a;color:#fff}body.learn .flpads [data-t]{outline:1px dashed #ffb35a;outline-offset:1px}.flpad.tgarmed{outline:2px solid #ffd23a!important}.flpad em{font:600 8px 'IBM Plex Mono',monospace;font-style:normal;color:#8a7b6c}
 .flkn{display:grid;gap:6px 8px;flex:none}.flkn.mpk{grid-template-columns:repeat(4,78px)}.flkn.sl{grid-template-columns:repeat(8,78px)}
 .flfd{display:grid;grid-template-columns:repeat(8,52px);gap:4px;flex:none}
 .flc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:86px;border-radius:6px}
@@ -3627,7 +3627,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   S.cbtn.classList.toggle('on',!!comp[s]);S.sec.classList.toggle('flcomp',!!comp[s]);
   let h='';
   if(f==='MPK'){
-   h='<div class="fljoy">JOYSTICK<br>bend · mod</div><div class="flpads">'+Array.from({length:8},(_,i)=>'<div class="flpad"><em>PAD '+(i+1)+'</em>'+(pads[i]||'—')+'</div>').join('')+'</div>'+
+   h='<div class="fljoy">JOYSTICK<br>bend · mod</div><div class="flpads">'+Array.from({length:8},(_,i)=>'<div class="flpad" data-t="b'+(21+i)+'" data-d="'+String(pads[i]||'—').replace(/"/g,'')+'"><em>PAD '+(i+1)+'</em><span>'+(pads[i]||'—')+'</span></div>').join('')+'</div>'+
     '<div class="flkn mpk">'+Array.from({length:8},(_,i)=>cellHTML('k'+i,i+1)).join('')+'</div>';
   }else if(f==='SL'){
    h='<div class="slx"><div class="wh"><div data-w="pitch"><i></i><span>PITCH</span></div><div data-w="mod"><i></i><span>MOD</span></div></div>'+
@@ -3640,7 +3640,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
    h=n.length?'<div class="flkn sl">'+n.map(k=>cellHTML(k,(k[0]==='f'?'F':'')+(+k.slice(1)+1))).join('')+'</div>':
     '<div class="flmsg">La tastiera 3 non ha ancora controlli conosciuti: premi <b>?</b> e nella scheda TASTIERA 3 tocca le sue manopole una volta.</div>';
   }
-  box.innerHTML=h+'<div class="flnote">'+(comp[s]?'Trascina una manopola dal pannello su un posto. Doppio clic su un posto = libero.':(learnMode?(f==='MPK'?'LEARN: tocca un controllo sul pannello e muovi una manopola della MPK (va al primo posto libero), oppure clicca prima il posto. Doppio clic su un posto = libero.':'LEARN: tocca un controllo e muovi quello della tastiera. Doppio clic su un posto = libero.'):''))+'</div>';
+  box.innerHTML=h+'<div class="flnote">'+(comp[s]?'Trascina una manopola dal pannello su un posto. Doppio clic su un posto = libero.':(learnMode?(f==='MPK'?'LEARN: tocca un controllo sul pannello e muovi una manopola della MPK (va al primo posto libero), oppure clicca prima il posto. Per un pulsante: clicca un PAD qui e battilo sulla MPK, poi clicca l\'interruttore (o trascinalo sul PAD). Doppio clic su un posto = libero.':'LEARN: tocca un controllo e muovi quello della tastiera. Doppio clic su un posto = libero.'):''))+'</div>';
   box.querySelectorAll('.flc').forEach(c=>{const n=c.dataset.n,kind=n[0],i=+n.slice(1);let id;
    if(f==='K3'){const K=k3();id=k3Id(s,K&&K.ctl&&K.ctl[n]);}
    else if(kind==='f'&&i===7){c.classList.add('fixed');c.insertAdjacentHTML('beforeend','<div class="flfix">MASTER</div>');return;}
@@ -3744,7 +3744,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   window.__tgList=()=>list();window.__sa=()=>({slotArm,pend});
  const keyOf=(ty,ch,n)=>(ty==='n'?'n':'c')+ch+':'+n;
  const kind=k=>'b';
- function slotOf(k){const t=kind(k),a=SLT[t],n=21;let i=a.indexOf(k);if(i>=0)return t+i;for(i=0;i<n;i++)if(!a[i]){a[i]=k;return t+i;}return null;}
+ function slotOf(k,mp){const t=kind(k),a=SLT[t],lo=mp?21:0,n=mp?29:21;let i=a.indexOf(k);if(i>=0&&(mp?i>=21:i<21))return t+i;for(i=lo;i<n;i++)if(!a[i]){a[i]=k;return t+i;}return null;}
  const whName=id=>{const n=window.vCatName?vCatName(id):'';return ((n.split(' · ')[1])||(KREG[id]?KREG[id].o.label:id)).toUpperCase();};
  const label=id=>{const m=list()[id];return m?m.label:id.replace('tg:','');};
  // conferma prima di sostituire un collegamento esistente
@@ -3761,13 +3761,13 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   if(slotI!=null){const ok=SLT.b[slotI];if(ok&&ok!==k&&TG[ok]&&(!target||TG[ok]!==target))L.push('Questo posto ha già '+label(TG[ok])+' su «'+physK(ok)+'».');}
   return L;}
  function wheelConflict(wn,target){const o=WH[wn];return o&&o!==target&&KREG[o]?['La ruota '+(wn==='mod'?'MOD':'PITCH')+' comanda già '+whName(o)+' (nuovo: '+whName(target)+').']:[];}
- function apply(ty,ch,n){const arm=learnArm,k=keyOf(ty,ch,n);
+ function apply(ty,ch,n,mp){const arm=learnArm,k=keyOf(ty,ch,n);
   if(busy)return;
-  const go=()=>{const sl=slotOf(k);if(!sl){toast('Posti finiti: libera un tasto con doppio clic sulla fila live',3000);return;}
+  const go=()=>{const sl=slotOf(k,mp);if(!sl){toast('Posti finiti: libera un tasto con doppio clic sulla fila live',3000);return;}
    Object.keys(TG).forEach(q=>{if(TG[q]===arm)delete TG[q];});
    TG[k]=arm;save();learnArm=null;markArmed();toast((ty==='n'?'Nota '+n:'CC '+n)+' → '+label(arm)+' ✓',2200);paint();};
   confirmRepl(keyConflicts(k,arm,null),go);}
- window.vTg={drop:(x,y,id)=>{const el=document.elementFromPoint(x,y),c=el&&el.closest&&el.closest('.slx [data-t],.slx [data-w]');if(!c)return false;
+ window.vTg={drop:(x,y,id)=>{const el=document.elementFromPoint(x,y),c=el&&el.closest&&el.closest('.slx [data-t],.flpads [data-t],.slx [data-w]');if(!c)return false;
   const isT=String(id).startsWith('tg:');setPend(null);learnArm=null;try{markArmed();}catch(_){}
   if(c.dataset.w){if(isT){toast('Le ruote comandano manopole e fader',2500);return true;}slotArm={t:'w',n:c.dataset.w,target:id};toast('Ora muovi la ruota '+(c.dataset.w==='mod'?'MOD':'PITCH')+' sulla tastiera',4500);}
   else{if(!isT){toast('Ai tasti si collegano gli interruttori, non le manopole',2500);return true;}slotArm={t:'b',i:+c.dataset.t.slice(1),target:id};toast('Ora premi sulla tastiera il tasto da usare qui',4500);}
@@ -3792,6 +3792,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  onMidi=function(ev){
   const d=ev.data;if(!d||!d.length||d[0]>=0xF0)return prev(ev);
   const ty=d[0]&0xf0,ch=(d[0]&15)+1,a=d[1],b=d[2];
+  const fromMpk=!!(window.vKbd&&vKbd.prof&&vKbd.prof(ev.currentTarget||ev.target)==='MPK');
   const wn=ty===0xE0?'pitch':(ty===0xB0&&a===1?'mod':null);
   if(busy&&learnMode)return;
   if(learnMode&&slotArm){
@@ -3807,9 +3808,9 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   if(wn&&!learnMode&&WH[wn]&&KREG[WH[wn]]){midiAct();knobCC(WH[wn],wn==='mod'?b:Math.round(((b<<7)|a)/16383*127));return;}
   const isTg=learnMode&&learnArm&&String(learnArm).startsWith('tg:');
   if(isTg){
-   if(ty===0x90&&b>0){midiAct();apply('n',ch,a);return;}
+   if(ty===0x90&&b>0){midiAct();apply('n',ch,a,fromMpk);return;}
    if(ty===0x80||ty===0x90)return;
-   if(ty===0xB0){if(b===0)return;if((ch===16||ch===1)&&((a>=21&&a<=28)||(a>=41&&a<=48))){toast('Quella è una manopola o un fader: premi un tasto o un pad',3000);return;}midiAct();apply('c',ch,a);return;}
+   if(ty===0xB0){if(b===0)return;if((ch===16||ch===1)&&((a>=21&&a<=28)||(a>=41&&a<=48))){toast('Quella è una manopola o un fader: premi un tasto o un pad',3000);return;}midiAct();apply('c',ch,a,fromMpk);return;}
   }
   if(!learnMode){
    if(ty===0x90||ty===0x80||ty===0xB0){const k=keyOf(ty===0xB0?'c':'n',ch,a),id=TG[k];
@@ -3818,22 +3819,22 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   return prev(ev);
  };
  // nella fila live: etichette e stato; clic sul posto = premi; doppio clic in LEARN = libera
- function paint(){const L=list();document.querySelectorAll('.slx [data-t]').forEach(c=>{const t=c.dataset.t,k=SLT[t[0]][+t.slice(1)],id=k&&TG[k],m=id&&L[id];
+ function paint(){const L=list();document.querySelectorAll('.slx [data-t],.flpads [data-t]').forEach(c=>{const t=c.dataset.t,k=SLT[t[0]][+t.slice(1)],id=k&&TG[k],m=id&&L[id];
   c.classList.toggle('has',!!m);c.classList.toggle('on',!!m&&m.el.classList.contains('on'));
-  c.textContent=m?m.label:(k?'?':(c.dataset.d||''));c.title=m?m.label+' ('+k+')':'';});
+  if(c.classList.contains('flpad')){const sp=c.querySelector('span');if(sp)sp.textContent=m?m.label:(k?'?':(c.dataset.d||'—'));}else c.textContent=m?m.label:(k?'?':(c.dataset.d||''));c.title=m?m.label+' ('+k+')':'';});
   document.querySelectorAll('.slx [data-w]').forEach(w=>{const id=WH[w.dataset.w],k=id&&KREG[id],sp=w.querySelector('span'),th=w.querySelector('i');
    sp.textContent=k?whName(id):(w.dataset.w==='mod'?'MOD':'PITCH');w.classList.toggle('has',!!k);
    if(k)th.style.top=(1-Math.min(1,Math.max(0,k.toN(k.o.get()))))*(w.clientHeight-18)+'px';});
-  document.querySelectorAll('.slx [data-t],.slx [data-w]').forEach(c=>{const on=!!slotArm&&(c.dataset.w?slotArm.t==='w'&&slotArm.n===c.dataset.w:slotArm.t==='b'&&'b'+slotArm.i===c.dataset.t);c.classList.toggle('tgarmed',on);});
+  document.querySelectorAll('.slx [data-t],.flpads [data-t],.slx [data-w]').forEach(c=>{const on=!!slotArm&&(c.dataset.w?slotArm.t==='w'&&slotArm.n===c.dataset.w:slotArm.t==='b'&&'b'+slotArm.i===c.dataset.t);c.classList.toggle('tgarmed',on);});
   Object.keys(L).forEach(i=>L[i].el.classList.add('tgk'));
   Object.keys(L).forEach(i=>L[i].el.classList.toggle('tgarmed',learnArm===i));}
- document.addEventListener('click',e=>{const w=e.target.closest&&e.target.closest('.slx [data-w]'),c0=e.target.closest&&e.target.closest('.slx [data-t]');
+ document.addEventListener('click',e=>{const w=e.target.closest&&e.target.closest('.slx [data-w]'),c0=e.target.closest&&e.target.closest('.slx [data-t],.flpads [data-t]');
   if(learnMode&&(w||c0)){setPend(null);learnArm=null;try{markArmed();}catch(_){}slotArm=w?{t:'w',n:w.dataset.w}:{t:'b',i:+c0.dataset.t.slice(1)};
    toast(w?'Muovi la ruota '+(w.dataset.w==='mod'?'MOD':'PITCH')+' sulla tastiera':'Premi sulla tastiera il tasto da usare in questo posto',4500);paint();return;}});
- document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.slx [data-t]');if(!c)return;
+ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.slx [data-t],.flpads [data-t]');if(!c)return;
   const t=c.dataset.t,k=SLT[t[0]][+t.slice(1)],id=k&&TG[k],m=id&&list()[id];if(m&&!learnMode){initAudio();m.el.click();paint();}});
  document.addEventListener('dblclick',e=>{const w=e.target.closest&&e.target.closest('.slx [data-w]');if(w&&learnMode){delete WH[w.dataset.w];save();paint();toast('Ruota libera');return;}
-  const c=e.target.closest&&e.target.closest('.slx [data-t]');if(!c||!learnMode)return;
+  const c=e.target.closest&&e.target.closest('.slx [data-t],.flpads [data-t]');if(!c||!learnMode)return;
   const t=c.dataset.t,k=SLT[t[0]][+t.slice(1)];if(!k)return;delete TG[k];SLT[t[0]][+t.slice(1)]=null;save();paint();toast('Posto libero');});
  // luce sui tasti della SL: acceso quando l'interruttore del pannello è acceso (LED InControl: CC o nota sul canale 16, numero = quello del tasto)
  const LED_ON=0x40,LED_OFF=0;let ledPrev={},ledAct=false;
@@ -3844,7 +3845,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   if(!act){ledAct=false;return;}
   if(!ledAct){ledAct=true;ledPrev={};}
   const L=list(),now={};
-  Object.keys(TG).forEach(k=>{const m=L[TG[k]];if(m)now[k]=isOn(m.el)?LED_ON:LED_OFF;});
+  const mk=new Set((SLT.b||[]).slice(21));Object.keys(TG).forEach(k=>{if(mk.has(k))return;const m=L[TG[k]];if(m)now[k]=isOn(m.el)?LED_ON:LED_OFF;});
   Object.keys(ledPrev).forEach(k=>{if(!(k in now)){const b=ledMsg(k,LED_OFF);if(b)sl3Send(b);}});
   Object.keys(now).forEach(k=>{if(ledPrev[k]!==now[k]){const b=ledMsg(k,now[k]);if(b)sl3Send(b);}});
   ledPrev=now;}
