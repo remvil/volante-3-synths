@@ -3,15 +3,15 @@
 // REC: registra l'uscita finale con un AudioWorklet e salva il file WAV (nell'app per Mac in
 // Musica/Volante). Qui c'è anche il pulsante ACCENDI della schermata iniziale.
 //
-// Definisce: recNode, recOn, recChunks, recT0, recTimer, recLen, REC_MAX, recR, recStart, recStop,
-//   wavFile, crcT, crc32, zipOne, recFinish.
+// Definisce: recNode, recOn, recChunks, recT0, recTimer, recLen, REC_MAX, renderRecButton,
+//   recStart, recStop, wavFile, crcTable, crc32, zipOne, recFinish.
 //
 // Usa da altri file:
 //   core/02-audio.js: audioCtx, initAudio, limiter, masterVolumeGain.
 //   core/05-interfaccia.js: $, updateBodyPadding.
 //   core/08-midi.js: midiInit, toast.
 //   core/09-poli8.js: polyInit.
-//   core/10-display-sl-mk2.js: slEnable, slOn.
+//   core/10-display-sl-mk2.js: setSlDisplay, slDisplayOn.
 // ------------------------------------------------------------------------------------------------
 let recNode = null,
   recOn = false,
@@ -20,7 +20,7 @@ let recNode = null,
   recTimer = null,
   recLen = 0;
 const REC_MAX = 10 * 60;
-function recR() {
+function renderRecButton() {
   const sec = recOn ? Math.floor((performance.now() - recT0) / 1000) : 0,
     t = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
   document.querySelectorAll(".recb").forEach((b) => {
@@ -65,15 +65,15 @@ async function recStart() {
   recOn = true;
   recT0 = performance.now();
   recNode.port.postMessage({ on: true });
-  recR();
-  recTimer = setInterval(recR, 250);
+  renderRecButton();
+  recTimer = setInterval(renderRecButton, 250);
   toast("Registrazione avviata: tocca di nuovo per fermare (massimo 10 minuti)", 3000);
 }
 function recStop() {
   if (!recOn) return;
   recOn = false;
   clearInterval(recTimer);
-  recR();
+  renderRecButton();
   recNode.port.postMessage({ on: false });
 }
 function wavFile(chunks, len, sr) {
@@ -108,18 +108,18 @@ function wavFile(chunks, len, sr) {
     }
   return new Uint8Array(buf);
 }
-let crcT = null;
+let crcTable = null;
 function crc32(u) {
-  if (!crcT) {
-    crcT = new Uint32Array(256);
+  if (!crcTable) {
+    crcTable = new Uint32Array(256);
     for (let n = 0; n < 256; n++) {
       let c = n;
       for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-      crcT[n] = c >>> 0;
+      crcTable[n] = c >>> 0;
     }
   }
   let c = 0xffffffff;
-  for (let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8);
+  for (let i = 0; i < u.length; i++) c = crcTable[(c ^ u[i]) & 255] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 function zipOne(name, data) {
@@ -216,7 +216,7 @@ document.querySelectorAll(".recb").forEach(
 $("#start").onclick = () => {
   initAudio();
   midiInit(true).then(() => {
-    if (slOn) slEnable(true, true);
+    if (slDisplayOn) setSlDisplay(true, true);
   });
   polyInit();
   $("#start").remove();

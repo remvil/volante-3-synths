@@ -8,8 +8,8 @@
 //   core/03-tasti.js: heldNotes, keyOff.
 //   core/05-interfaccia.js: $.
 //   core/06-drumpad.js: curProg, currentScreen, setScreen.
-//   core/08-midi.js: learnMode, midiAcc, midiAct, midiCC, midiInit, midiIns, onMidi, padLearn,
-//   toast.
+//   core/08-midi.js: flashMidiActivity, learnMode, midiAccess, midiCC, midiInit, midiInputs,
+//   onMidi, padLearn, toast.
 //   core/09-poli8.js: polyHoldOn, polyKey, setPolyHold, yDown.
 //   core/12-basso.js: bassKey, bassNotesDown.
 //
@@ -44,7 +44,7 @@
   }
   const GSEL = () => RT.G || "TUTTE";
   const target = (p) => null;
-  const connected = () => new Set(midiIns().map(prof));
+  const connected = () => new Set(midiInputs().map(prof));
 
   // ---------- smistamento dei messaggi ----------
   let wiz = null,
@@ -64,7 +64,7 @@
       b = d[2];
     if (wiz && p === "MPK") {
       wizMsg(ty, ch, a, b);
-      midiAct();
+      flashMidiActivity();
       return;
     }
     if (p === "MPK" && !MPK && !mpkHint) {
@@ -77,13 +77,13 @@
       if (ty === 0xb0) {
         const k = MPK.knobs.findIndex((x) => x && x.ch === ch && x.cc === a);
         if (k >= 0) {
-          midiAct();
+          flashMidiActivity();
           withScreen(t, () => midiCC(1, 21 + k, b));
           return;
         }
         const q = MPK.pads.findIndex((x) => x && x.t === "c" && x.ch === ch && x.cc === a);
         if (q >= 0) {
-          midiAct();
+          flashMidiActivity();
           midiCC(1, 51 + q, b > 0 ? 127 : 0);
           return;
         }
@@ -91,7 +91,7 @@
       if (ty === 0x90 || ty === 0x80) {
         const q = MPK.pads.findIndex((x) => x && x.t === "n" && x.ch === ch && x.note === a);
         if (q >= 0) {
-          midiAct();
+          flashMidiActivity();
           midiCC(1, 51 + q, ty === 0x90 && b > 0 ? 127 : 0);
           return;
         }
@@ -148,7 +148,7 @@
       rowsR();
       window.vMidiLog && vMidiLog.note("Tastiera scelta: " + p);
       if (p !== "TUTTE") {
-        if (!midiAcc) midiInit(true).then(rowsR);
+        if (!midiAccess) midiInit(true).then(rowsR);
         toast(
           "Ascolto solo " +
             p +
@@ -186,7 +186,7 @@
   makeRow(3, $("#bStop").parentNode, $("#bStop"));
   rowsR();
   setInterval(() => {
-    if (midiAcc) rowsR();
+    if (midiAccess) rowsR();
   }, 2000);
 
   // ---------- schermata ? : mappa delle tastiere, e mappatura cliccando sul disegno ----------
@@ -290,7 +290,7 @@
   let mapT = null;
   async function mapOpen() {
     initAudio();
-    if (!midiAcc) await midiInit(true);
+    if (!midiAccess) await midiInit(true);
     ov.classList.add("show");
     mapR();
     clearInterval(mapT);

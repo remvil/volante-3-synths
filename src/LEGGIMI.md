@@ -58,7 +58,7 @@ Alcune estensioni si scambiano dati con `window.nome` (per esempio `window.vKbd`
 
 ## I prefissi dei nomi
 
-Dopo le due serie di rinomina molti nomi sono descrittivi. Quelli rimasti seguono questi prefissi:
+Dopo le tre serie di rinomina molti nomi sono descrittivi. Quelli rimasti seguono questi prefissi:
 
 | Prefisso | Strumento o area |
 |---|---|
@@ -66,10 +66,10 @@ Dopo le due serie di rinomina molti nomi sono descrittivi. Quelli rimasti seguon
 | `pad...`, `drum...` | Drumpad |
 | `poly...`, `y...` | Poli 8 |
 | `bass...`, `b...` | Basso |
-| `sl...`, `sl3...` | Display Novation SL MkII e MkIII |
+| `sl...` / `slMk3...` | Display Novation SL MkII e MkIII |
 | `...R` alla fine (`renderBpm` prima era `clkR`) | Funzione che aggiorna l'interfaccia |
 
-L'elenco completo dei nomi cambiati è in `docs/refactor/nomi-serie-1.json` e `nomi-serie-2.json` (vecchio nome → nuovo nome).
+L'elenco completo dei nomi cambiati è in `docs/refactor/nomi-serie-1.json`, `nomi-serie-2.json` e `nomi-serie-3.json` (vecchio nome → nuovo nome).
 
 ## Concetti chiave
 
@@ -100,6 +100,12 @@ node scripts/rinomina.mjs vecchio nuovo   # rinomina sicura di un nome globale
 
 Per il test, una volta sola: `pip install playwright && python -m playwright install chromium`.
 
-`npm test` apre l'app in Chrome senza finestra, preme ACCENDI, suona note, avvia il sequencer, passa per tutti gli strumenti e segnala qualsiasi errore. Con `python tests/smoke.py --confronta altro/index.html` confronta anche i dati salvati con un'altra versione.
+`npm test` apre l'app in Chrome senza finestra, preme ACCENDI, suona note, avvia il sequencer, gira manopole in ogni strumento, carica un campione su un pad e simula due tastiere MIDI (MPK Mini e SL MkIII) con note, manopole, un LEARN e il display della SL. Segnala qualsiasi errore. Con `python tests/smoke.py --confronta altro/index.html` confronta con un'altra versione i dati salvati, i messaggi mandati alla SL e il caricamento incrociato dei dati.
+
+Dopo una rinomina le intestazioni dei file vanno rigenerate, perché la rinomina non cambia i commenti:
+
+```
+node docs/refactor/strumenti/dipendenze.mjs && python docs/refactor/strumenti/intestazioni.py && npm run format
+```
 
 `scripts/rinomina.mjs` cambia un nome globale in tutti i file, senza toccare le variabili locali con lo stesso nome, e si rifiuta se il nuovo nome è già usato. Dopo ogni rinomina: `npm run build && npm test`.

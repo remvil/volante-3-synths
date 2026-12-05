@@ -15,7 +15,7 @@
 //   padStop, padRelease, padStopAll, padEl, padEls, dragFrom, dragSX, dragSY, dragOn, dragTo,
 //   swapPads, flash, setOn, lcdMsg, PAD_FOOTER_HINTS, renderPad, setView, setProg, padKnobRenders,
 //   addPadKnob, renderEdit, drawWave, sampleFileInput, removeArmedAt, progInfo, renderProgs,
-//   clearArmedAt, polyEl, OVL, placeScreenOverlay, setScreen, swipeEat, swipeZone.
+//   clearArmedAt, polyEl, SCREEN_OVERLAYS, placeScreenOverlay, setScreen, swipeEat, swipeZone.
 //
 // Usa da altri file:
 //   core/01-stato.js: clone.
@@ -24,11 +24,11 @@
 //   core/07-drumpad-effetti.js: applyScene, fadeCancel, sceneFadeTimer.
 //   core/08-midi.js: padLearn.
 //   core/09-poli8.js: polyInit, renderPolyLcd.
-//   core/10-display-sl-mk2.js: slOn, slOvr, slRefresh.
-//   core/11-display-sl-mk3.js: sl3, sl3Note.
+//   core/10-display-sl-mk2.js: refreshSlDisplay, slDisplayOn, slTempValues.
+//   core/11-display-sl-mk3.js: slMk3Active, slMk3NoteLight.
 //   core/12-basso.js: bassInit, renderBassLcd.
 //
-// Cambia variabili o sostituisce funzioni di altri file: padLearn, slOvr.
+// Cambia variabili o sostituisce funzioni di altri file: padLearn, slTempValues.
 // ------------------------------------------------------------------------------------------------
 const PAD_COLORS = [
   ["rosso", "#ff4a3a"],
@@ -824,7 +824,7 @@ function renderPad() {
   });
   $("#pfootTxt").textContent = PAD_FOOTER_HINTS[view];
   try {
-    slRefresh();
+    refreshSlDisplay();
   } catch (_) {}
   if (view === "edit") renderEdit();
   if (view === "progs") renderProgs();
@@ -1186,14 +1186,14 @@ $("#pStop").onclick = padStopAll;
 
 // --- cambio schermata: synth (0), pad (1), polifonico (2) ---
 const polyEl = $("#polyScreen"),
-  OVL = [
+  SCREEN_OVERLAYS = [
     [padEl, 1],
     [polyEl, 2],
     [$("#bassScreen"), 3],
   ];
 function placeScreenOverlay(dx, anim) {
   const W = innerWidth;
-  OVL.forEach(([el, i]) => {
+  SCREEN_OVERLAYS.forEach(([el, i]) => {
     const x = (i - currentScreen) * W + dx;
     el.style.transition = anim ? "transform .28s cubic-bezier(.2,.8,.2,1)" : "none";
     el.style.transform = "translateX(" + x + "px)";
@@ -1207,7 +1207,7 @@ function setScreen(s) {
   clearTimeout(setScreen.t);
   setScreen.t = setTimeout(
     () =>
-      OVL.forEach(([el, i]) => {
+      SCREEN_OVERLAYS.forEach(([el, i]) => {
         if (i !== currentScreen) el.style.visibility = "hidden";
       }),
     330,
@@ -1223,9 +1223,10 @@ function setScreen(s) {
     renderBassLcd();
   }
   try {
-    slOvr = {};
-    slRefresh();
-    if (sl3 && slOn) sl3Note("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][currentScreen]);
+    slTempValues = {};
+    refreshSlDisplay();
+    if (slMk3Active && slDisplayOn)
+      slMk3NoteLight("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][currentScreen]);
   } catch (_) {}
 }
 let swipeEat = false;

@@ -3,41 +3,45 @@
 // Display della Novation SL MkII, pilotato con messaggi SysEx (protocollo Automap, template
 // Ableton).
 //
-// Definisce: SL_HDR, slOn, slAcc, slLast, slOvr, slT, midiSrcSL, midiSrcPads, isSL, slAllOuts,
-//   slOuts, slIsSrc, slActive, slSend, slAscii, slFld, SLMAP, slLines, slWrite, slRefresh, slFlash,
-//   slHook, slEnable, slR, slEnc.
+// Definisce: SL_MK2_SYSEX_HEADER, slDisplayOn, slMidiAccess, slLastLines, slTempValues,
+//   slRefreshTimer, midiSrcSL, midiSrcPads, isSlMk2Port, slAllOutputs, slOutputs, isSlSource,
+//   isSlDisplayActive, sendToSlMk2, toSlAscii, slField, SL_MK2_LAYOUT, buildSlLines,
+//   writeSlDisplay, refreshSlDisplay, flashSlValue, hookSlInputs, setSlDisplay, renderSlButtons,
+//   onSlEncoder.
 //
 // Usa da altri file:
 //   core/02-audio.js: initAudio.
 //   core/05-interfaccia.js: knobRegistry.
 //   core/06-drumpad.js: curProg, currentScreen.
-//   core/08-midi.js: midiAcc, midiInit, midiIns, midiStatus, onMidi, toast.
-//   core/11-display-sl-mk3.js: isSL3, sl3, sl3Outs, sl3Start, sl3Write.
+//   core/08-midi.js: midiAccess, midiInit, midiInputs, midiStatus, onMidi, toast.
+//   core/11-display-sl-mk3.js: isSlMk3Port, slMk3Active, slMk3Outputs, startSlMk3,
+//   writeSlMk3Display.
 //
-// Cambia variabili o sostituisce funzioni di altri file: midiAcc, sl3.
+// Cambia variabili o sostituisce funzioni di altri file: midiAccess, slMk3Active.
 // ------------------------------------------------------------------------------------------------
-const SL_HDR = [0xf0, 0x00, 0x20, 0x29, 0x03, 0x03, 0x12, 0x00, 0x04, 0x00];
-let slOn = false,
-  slAcc = null,
-  slLast = {},
-  slOvr = {},
-  slT = null,
+const SL_MK2_SYSEX_HEADER = [0xf0, 0x00, 0x20, 0x29, 0x03, 0x03, 0x12, 0x00, 0x04, 0x00];
+let slDisplayOn = false,
+  slMidiAccess = null,
+  slLastLines = {},
+  slTempValues = {},
+  slRefreshTimer = null,
   midiSrcSL = false,
   midiSrcPads = false;
 try {
-  slOn = localStorage.getItem("v3sl") === "1";
+  slDisplayOn = localStorage.getItem("v3sl") === "1";
 } catch (_) {}
-const isSL = (p) => /SL\s*MK\s*II(?!I)|SLMKII(?!I)|ZERO\s*SL/i.test((p && p.name) || "");
-const slAllOuts = () => (slAcc ? [...slAcc.outputs.values()].filter((o) => o.state !== "disconnected") : []);
-const slOuts = () => {
-  const a = slAllOuts(),
-    m = a.filter(isSL);
+const isSlMk2Port = (p) => /SL\s*MK\s*II(?!I)|SLMKII(?!I)|ZERO\s*SL/i.test((p && p.name) || "");
+const slAllOutputs = () =>
+  slMidiAccess ? [...slMidiAccess.outputs.values()].filter((o) => o.state !== "disconnected") : [];
+const slOutputs = () => {
+  const a = slAllOutputs(),
+    m = a.filter(isSlMk2Port);
   return m.length ? m : a;
 };
-const slIsSrc = (p) => slOn && !sl3 && (isSL(p) || !midiIns().some(isSL));
-const slActive = () => slOn && slOuts().length > 0;
-function slSend(b) {
-  slOuts().forEach((o) => {
+const isSlSource = (p) => slDisplayOn && !slMk3Active && (isSlMk2Port(p) || !midiInputs().some(isSlMk2Port));
+const isSlDisplayActive = () => slDisplayOn && slOutputs().length > 0;
+function sendToSlMk2(b) {
+  slOutputs().forEach((o) => {
     try {
       o.send(b);
     } catch (e) {
@@ -45,22 +49,22 @@ function slSend(b) {
     }
   });
 }
-const slAscii = (t) =>
+const toSlAscii = (t) =>
   String(t)
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/→/g, ">")
     .replace(/[^\x20-\x7E]/g, "");
-const slFld = (a) =>
+const slField = (a) =>
   a
     .map((s) =>
-      slAscii(s || "")
+      toSlAscii(s || "")
         .toUpperCase()
         .slice(0, 8)
         .padEnd(9, " "),
     )
     .join("");
-const SLMAP = {
+const SL_MK2_LAYOUT = {
   3: {
     enc: [
       ["bknobs:Taglio:0", "TAGLIO"],
@@ -118,58 +122,68 @@ const SLMAP = {
     sld: ["V.ATT", "V.DEC", "V.SUS", "V.REL", "F.ATT", "F.DEC", "F.SUS", "MASTER"],
   },
 };
-function slLines() {
-  const m = SLMAP[currentScreen],
+function buildSlLines() {
+  const m = SL_MK2_LAYOUT[currentScreen],
     now = Date.now(),
     ov = (line, arr) =>
       arr.map((s, i) => {
-        const o = slOvr[line + ":" + i];
+        const o = slTempValues[line + ":" + i];
         return o && o.until > now ? o.t : s;
       });
   return {
-    1: slFld(
+    1: slField(
       ov(
         1,
         m.enc.map((e) => e[1]),
       ),
     ),
-    2: slFld(ov(2, m.pot)),
-    3: slFld(curProg().pads.map((p) => p.name || "-")),
-    4: slFld(ov(4, m.sld)),
+    2: slField(ov(2, m.pot)),
+    3: slField(curProg().pads.map((p) => p.name || "-")),
+    4: slField(ov(4, m.sld)),
   };
 }
-function slWrite(force) {
-  if (sl3) {
-    sl3Write();
+function writeSlDisplay(force) {
+  if (slMk3Active) {
+    writeSlMk3Display();
     return;
   }
-  if (!slActive()) return;
-  const L = slLines();
+  if (!isSlDisplayActive()) return;
+  const L = buildSlLines();
   for (const line of [1, 2, 3, 4]) {
     const t = L[line];
-    if (!force && slLast[line] === t) continue;
-    slLast[line] = t;
-    slSend([...SL_HDR, 0x02, 0x01, 0x00, line, 0x04, ...[...t].map((c) => c.charCodeAt(0)), 0x00, 0xf7]);
+    if (!force && slLastLines[line] === t) continue;
+    slLastLines[line] = t;
+    sendToSlMk2([
+      ...SL_MK2_SYSEX_HEADER,
+      0x02,
+      0x01,
+      0x00,
+      line,
+      0x04,
+      ...[...t].map((c) => c.charCodeAt(0)),
+      0x00,
+      0xf7,
+    ]);
   }
 }
-function slRefresh(force) {
-  clearTimeout(slT);
-  slT = setTimeout(() => slWrite(force), force ? 0 : 60);
+function refreshSlDisplay(force) {
+  clearTimeout(slRefreshTimer);
+  slRefreshTimer = setTimeout(() => writeSlDisplay(force), force ? 0 : 60);
 }
-function slFlash(line, i, id) {
+function flashSlValue(line, i, id) {
   const k = knobRegistry[id];
   if (!k) return;
-  slOvr[line + ":" + i] = { t: k.o.fmt(k.o.get()), until: Date.now() + 1200 };
-  slRefresh();
-  clearTimeout(slFlash["t" + line + i]);
-  slFlash["t" + line + i] = setTimeout(() => slRefresh(), 1250);
+  slTempValues[line + ":" + i] = { t: k.o.fmt(k.o.get()), until: Date.now() + 1200 };
+  refreshSlDisplay();
+  clearTimeout(flashSlValue["t" + line + i]);
+  flashSlValue["t" + line + i] = setTimeout(() => refreshSlDisplay(), 1250);
 }
-function slHook(acc) {
+function hookSlInputs(acc) {
   acc.inputs.forEach((inp) => {
     inp.onmidimessage = onMidi;
   });
 }
-async function slEnable(on, quiet) {
+async function setSlDisplay(on, quiet) {
   if (on) {
     if (!navigator.requestMIDIAccess) {
       toast("Questo browser non supporta il MIDI", 3500);
@@ -177,41 +191,41 @@ async function slEnable(on, quiet) {
     }
     try {
       const acc = await navigator.requestMIDIAccess({ sysex: true });
-      if (midiAcc && midiAcc !== acc)
-        midiAcc.inputs.forEach((i) => {
+      if (midiAccess && midiAccess !== acc)
+        midiAccess.inputs.forEach((i) => {
           i.onmidimessage = null;
         });
-      midiAcc = acc;
-      slAcc = acc;
-      slHook(acc);
+      midiAccess = acc;
+      slMidiAccess = acc;
+      hookSlInputs(acc);
       acc.onstatechange = () => {
-        slHook(acc);
+        hookSlInputs(acc);
         midiStatus();
-        if (sl3 && slOn) {
-          sl3Start();
+        if (slMk3Active && slDisplayOn) {
+          startSlMk3();
           return;
         }
-        if (slActive()) {
-          slSend([...SL_HDR, 0x01, 0x01, 0xf7]);
-          slLast = {};
-          slRefresh(true);
+        if (isSlDisplayActive()) {
+          sendToSlMk2([...SL_MK2_SYSEX_HEADER, 0x01, 0x01, 0xf7]);
+          slLastLines = {};
+          refreshSlDisplay(true);
         }
       };
     } catch (e) {
       if (!quiet)
         toast("Il browser non ha dato il permesso SysEx: senza, i display non si possono scrivere", 4500);
-      slOn = false;
-      slR();
+      slDisplayOn = false;
+      renderSlButtons();
       return;
     }
-    slOn = true;
-    const outs = slAllOuts();
-    sl3 = outs.some(isSL3);
-    if (sl3) {
-      sl3Start();
+    slDisplayOn = true;
+    const outs = slAllOutputs();
+    slMk3Active = outs.some(isSlMk3Port);
+    if (slMk3Active) {
+      startSlMk3();
       if (!quiet)
         toast(
-          sl3Outs().some((o) => /incontrol/i.test(o.name))
+          slMk3Outputs().some((o) => /incontrol/i.test(o.name))
             ? "SL MkIII: premi il tasto InControl sulla tastiera"
             : "Non vedo la porta InControl: collega la SL MkIII col cavo USB",
           6000,
@@ -219,41 +233,41 @@ async function slEnable(on, quiet) {
     } else if (!outs.length) {
       if (!quiet) toast("Il browser non vede uscite MIDI: la SL è collegata e accesa?", 5000);
     } else {
-      slSend([...SL_HDR, 0x01, 0x01, 0xf7]);
-      slLast = {};
-      slRefresh(true);
+      sendToSlMk2([...SL_MK2_SYSEX_HEADER, 0x01, 0x01, 0xf7]);
+      slLastLines = {};
+      refreshSlDisplay(true);
       if (!quiet)
         toast(
-          outs.some(isSL)
+          outs.some(isSlMk2Port)
             ? "Display SL MkII attivi"
             : "Non riconosco la SL dal nome, provo su: " + outs.map((o) => o.name).join(", "),
           6000,
         );
     }
   } else {
-    if (slActive()) slSend([...SL_HDR, 0x01, 0x00, 0xf7]);
-    slOn = false;
-    slLast = {};
+    if (isSlDisplayActive()) sendToSlMk2([...SL_MK2_SYSEX_HEADER, 0x01, 0x00, 0xf7]);
+    slDisplayOn = false;
+    slLastLines = {};
   }
   try {
-    localStorage.setItem("v3sl", slOn ? "1" : "0");
+    localStorage.setItem("v3sl", slDisplayOn ? "1" : "0");
   } catch (_) {}
-  slR();
+  renderSlButtons();
   midiStatus();
 }
-function slR() {
-  document.querySelectorAll(".slb").forEach((b) => b.classList.toggle("on", slOn));
+function renderSlButtons() {
+  document.querySelectorAll(".slb").forEach((b) => b.classList.toggle("on", slDisplayOn));
 }
 document.querySelectorAll(".slb").forEach(
   (b) =>
     (b.onclick = async () => {
       initAudio();
-      if (!midiAcc) await midiInit(false);
-      slEnable(!slOn);
+      if (!midiAccess) await midiInit(false);
+      setSlDisplay(!slDisplayOn);
     }),
 );
-function slEnc(i, v) {
-  const e = SLMAP[currentScreen].enc[i];
+function onSlEncoder(i, v) {
+  const e = SL_MK2_LAYOUT[currentScreen].enc[i];
   if (!e) return;
   const k = knobRegistry[e[0]];
   if (!k) return;
@@ -262,8 +276,8 @@ function slEnc(i, v) {
   k.o.set(k.fromN(n));
   k.render();
   k.o.after && k.o.after();
-  slFlash(1, i, e[0]);
+  flashSlValue(1, i, e[0]);
 }
 addEventListener("pagehide", () => {
-  if (slActive() && !sl3) slSend([...SL_HDR, 0x01, 0x00, 0xf7]);
+  if (isSlDisplayActive() && !slMk3Active) sendToSlMk2([...SL_MK2_SYSEX_HEADER, 0x01, 0x00, 0xf7]);
 });

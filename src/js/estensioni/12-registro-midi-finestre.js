@@ -7,12 +7,12 @@
 //   core/02-audio.js: analyser, initAudio.
 //   core/05-interfaccia.js: knobRegistry.
 //   core/06-drumpad.js: currentScreen, drumPrograms, saveDrumPrograms.
-//   core/08-midi.js: midiAcc, midiInit, midiIns, midiMap, onMidi, saveMidiMap, toast.
-//   core/10-display-sl-mk2.js: slAllOuts, slEnable, slOn, slOuts, slSend.
-//   core/11-display-sl-mk3.js: sl3, sl3Outs, sl3Send.
+//   core/08-midi.js: midiAccess, midiInit, midiInputs, midiMap, onMidi, saveMidiMap, toast.
+//   core/10-display-sl-mk2.js: sendToSlMk2, setSlDisplay, slAllOutputs, slDisplayOn, slOutputs.
+//   core/11-display-sl-mk3.js: sendToSlMk3, slMk3Active, slMk3Outputs.
 //
 // Cambia variabili o sostituisce funzioni di altri file: midiInit, onMidi, saveDrumPrograms,
-//   saveMidiMap, sl3Send, slEnable, slSend.
+//   saveMidiMap, sendToSlMk2, sendToSlMk3, setSlDisplay.
 // ------------------------------------------------------------------------------------------------
 (function () {
   const LOG = [],
@@ -168,7 +168,7 @@
   let lastOut = null;
   function patchOuts() {
     try {
-      slAllOuts().forEach((o) => {
+      slAllOutputs().forEach((o) => {
         if (o.__vlog) return;
         o.__vlog = 1;
         const orig = o.send;
@@ -197,18 +197,18 @@
       });
     } catch (_) {}
   }
-  const oSlSend = slSend;
-  slSend = function () {
+  const oSlSend = sendToSlMk2;
+  sendToSlMk2 = function () {
     patchOuts();
     return oSlSend.apply(this, arguments);
   };
-  const oSl3Send = sl3Send;
-  sl3Send = function () {
+  const oSl3Send = sendToSlMk3;
+  sendToSlMk3 = function () {
     patchOuts();
     return oSl3Send.apply(this, arguments);
   };
-  const oSlEn = slEnable;
-  slEnable = async function (on) {
+  const oSlEn = setSlDisplay;
+  setSlDisplay = async function (on) {
     const r = await oSlEn.apply(this, arguments);
     try {
       patchOuts();
@@ -216,15 +216,15 @@
         "DISPLAY SL " +
           (on ? "richiesto acceso" : "richiesto spento") +
           " → " +
-          (slOn ? "acceso" : "spento (permesso SysEx negato o nessuna uscita)") +
+          (slDisplayOn ? "acceso" : "spento (permesso SysEx negato o nessuna uscita)") +
           " · modo MkIII: " +
-          (sl3 ? "sì" : "no") +
+          (slMk3Active ? "sì" : "no") +
           " · uscite: " +
-          (slAllOuts()
+          (slAllOutputs()
             .map((o) => o.name)
             .join(", ") || "nessuna") +
           " · quelle usate: " +
-          ((sl3 ? sl3Outs() : slOuts()).map((o) => o.name).join(", ") || "nessuna"),
+          ((slMk3Active ? slMk3Outputs() : slOutputs()).map((o) => o.name).join(", ") || "nessuna"),
       );
     } catch (_) {}
     return r;
@@ -235,10 +235,10 @@
   midiInit = async function () {
     const r = await oInit.apply(this, arguments);
     try {
-      if (midiAcc && hooked !== midiAcc) {
-        hooked = midiAcc;
-        const o = midiAcc.onstatechange;
-        midiAcc.onstatechange = function (ev) {
+      if (midiAccess && hooked !== midiAccess) {
+        hooked = midiAccess;
+        const o = midiAccess.onstatechange;
+        midiAccess.onstatechange = function (ev) {
           try {
             const pt = ev && ev.port;
             if (pt && pt.type === "input")
@@ -271,7 +271,7 @@
   };
   function draw() {
     if (!box) return;
-    const ins = typeof midiIns === "function" ? midiIns().map((i) => i.name) : [];
+    const ins = typeof midiInputs === "function" ? midiInputs().map((i) => i.name) : [];
     box.querySelector(".lg-ports").textContent = ins.length
       ? "Porte collegate: " + ins.join(" · ")
       : "Nessuna tastiera collegata";

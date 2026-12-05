@@ -6,12 +6,13 @@
 // Usa da altri file:
 //   core/02-audio.js: initAudio.
 //   core/05-interfaccia.js: knobRegistry.
-//   core/08-midi.js: armKnob, armTO, curName, knobCC, learnArm, learnAsk, learnMode, markArmed,
-//   midiAct, midiMap, onMidi, toast.
-//   core/10-display-sl-mk2.js: slOn.
-//   core/11-display-sl-mk3.js: sl3, sl3Send.
+//   core/08-midi.js: applyCcToKnob, armKnobForLearn, askLearnConfirm, controlName,
+//   flashMidiActivity, learnArmedId, learnMode, markArmedKnob, midiMap, onMidi,
+//   startLearnArmTimeout, toast.
+//   core/10-display-sl-mk2.js: slDisplayOn.
+//   core/11-display-sl-mk3.js: sendToSlMk3, slMk3Active.
 //
-// Cambia variabili o sostituisce funzioni di altri file: armKnob, learnArm, onMidi.
+// Cambia variabili o sostituisce funzioni di altri file: armKnobForLearn, learnArmedId, onMidi.
 // ------------------------------------------------------------------------------------------------
 (function () {
   let TG = {},
@@ -175,7 +176,7 @@
     const hit = Object.keys(midiMap).find(
       (q) => q.endsWith("|" + m[1] + ":" + m[2]) && midiMap[q] && midiMap[q] !== "none",
     );
-    return hit ? curName(midiMap[hit]) : null;
+    return hit ? controlName(midiMap[hit]) : null;
   };
   function confirmRepl(lines, yes) {
     if (!lines.length) {
@@ -183,14 +184,14 @@
       return;
     }
     busy = true;
-    learnArm = null;
+    learnArmedId = null;
     slotArm = null;
     setPend(null);
     try {
-      markArmed();
+      markArmedKnob();
     } catch (_) {}
     paint();
-    learnAsk(
+    askLearnConfirm(
       lines.join("<br>") + "<br>Vuoi sostituirlo?",
       () => {
         busy = false;
@@ -231,7 +232,7 @@
       : [];
   }
   function apply(ty, ch, n, mp) {
-    const arm = learnArm,
+    const arm = learnArmedId,
       k = keyOf(ty, ch, n);
     if (busy) return;
     const go = () => {
@@ -245,8 +246,8 @@
       });
       TG[k] = arm;
       save();
-      learnArm = null;
-      markArmed();
+      learnArmedId = null;
+      markArmedKnob();
       toast((ty === "n" ? "Nota " + n : "CC " + n) + " → " + label(arm) + " ✓", 2200);
       paint();
     };
@@ -259,9 +260,9 @@
       if (!c) return false;
       const isT = String(id).startsWith("tg:");
       setPend(null);
-      learnArm = null;
+      learnArmedId = null;
       try {
-        markArmed();
+        markArmedKnob();
       } catch (_) {}
       if (c.dataset.w) {
         if (isT) {
@@ -371,26 +372,26 @@
         });
         return;
       }
-      if (learnArm === id) {
+      if (learnArmedId === id) {
         Object.keys(TG).forEach((q) => {
           if (TG[q] === id) delete TG[q];
         });
         save();
-        learnArm = null;
-        markArmed();
+        learnArmedId = null;
+        markArmedKnob();
         toast("Collegamento rimosso");
         paint();
         return;
       }
-      learnArm = id;
-      markArmed();
-      armTO();
+      learnArmedId = id;
+      markArmedKnob();
+      startLearnArmTimeout();
       toast("Ora premi un tasto o un pad della tastiera", 3500);
     },
     true,
   );
-  const ak0 = armKnob;
-  armKnob = function (id) {
+  const ak0 = armKnobForLearn;
+  armKnobForLearn = function (id) {
     if (pend && pend.w && knobRegistry[id]) {
       const w = pend.w;
       confirmRepl(wheelConflict(w, id), () => {
@@ -422,7 +423,7 @@
     if (learnMode && slotArm) {
       if (slotArm.t === "w") {
         if (wn) {
-          midiAct();
+          flashMidiActivity();
           if (slotArm.target) {
             const t = slotArm.target;
             confirmRepl(wheelConflict(wn, t), () => {
@@ -455,7 +456,7 @@
           !((ch === 16 || ch === 1) && ((a >= 21 && a <= 28) || (a >= 41 && a <= 48))) &&
           a !== 1;
       if (isN || isC) {
-        midiAct();
+        flashMidiActivity();
         const k = keyOf(isN ? "n" : "c", ch, a),
           si = slotArm.i,
           t = slotArm.target;
@@ -488,31 +489,31 @@
       return;
     }
 
-    if (wn && learnMode && learnArm && knobRegistry[learnArm]) {
-      midiAct();
-      const arm = learnArm;
+    if (wn && learnMode && learnArmedId && knobRegistry[learnArmedId]) {
+      flashMidiActivity();
+      const arm = learnArmedId;
       confirmRepl(wheelConflict(wn, arm), () => {
         Object.keys(WH).forEach((q) => {
           if (WH[q] === arm) delete WH[q];
         });
         WH[wn] = arm;
         save();
-        learnArm = null;
-        markArmed();
+        learnArmedId = null;
+        markArmedKnob();
         toast((wn === "mod" ? "MOD" : "PITCH") + " → " + whName(arm) + " ✓", 2200);
         paint();
       });
       return;
     }
     if (wn && !learnMode && WH[wn] && knobRegistry[WH[wn]]) {
-      midiAct();
-      knobCC(WH[wn], wn === "mod" ? b : Math.round((((b << 7) | a) / 16383) * 127));
+      flashMidiActivity();
+      applyCcToKnob(WH[wn], wn === "mod" ? b : Math.round((((b << 7) | a) / 16383) * 127));
       return;
     }
-    const isTg = learnMode && learnArm && String(learnArm).startsWith("tg:");
+    const isTg = learnMode && learnArmedId && String(learnArmedId).startsWith("tg:");
     if (isTg) {
       if (ty === 0x90 && b > 0) {
-        midiAct();
+        flashMidiActivity();
         apply("n", ch, a, fromMpk);
         return;
       }
@@ -523,7 +524,7 @@
           toast("Quella è una manopola o un fader: premi un tasto o un pad", 3000);
           return;
         }
-        midiAct();
+        flashMidiActivity();
         apply("c", ch, a, fromMpk);
         return;
       }
@@ -534,7 +535,7 @@
           id = TG[k];
         if (id) {
           const m = list()[id];
-          midiAct();
+          flashMidiActivity();
           if (m && ((ty === 0x90 && b > 0) || (ty === 0xb0 && b > 0))) {
             initAudio();
             m.el.click();
@@ -580,16 +581,16 @@
       c.classList.toggle("tgarmed", on);
     });
     Object.keys(L).forEach((i) => L[i].el.classList.add("tgk"));
-    Object.keys(L).forEach((i) => L[i].el.classList.toggle("tgarmed", learnArm === i));
+    Object.keys(L).forEach((i) => L[i].el.classList.toggle("tgarmed", learnArmedId === i));
   }
   document.addEventListener("click", (e) => {
     const w = e.target.closest && e.target.closest(".slx [data-w]"),
       c0 = e.target.closest && e.target.closest(".slx [data-t],.flpads [data-t]");
     if (learnMode && (w || c0)) {
       setPend(null);
-      learnArm = null;
+      learnArmedId = null;
       try {
-        markArmed();
+        markArmedKnob();
       } catch (_) {}
       slotArm = w ? { t: "w", n: w.dataset.w } : { t: "b", i: +c0.dataset.t.slice(1) };
       toast(
@@ -647,7 +648,8 @@
     return m ? [m[1] === "n" ? 0x9f : 0xbf, +m[3], v] : null;
   };
   function ledSync() {
-    const act = typeof slOn !== "undefined" && slOn && typeof sl3 !== "undefined" && sl3;
+    const act =
+      typeof slDisplayOn !== "undefined" && slDisplayOn && typeof slMk3Active !== "undefined" && slMk3Active;
     if (!act) {
       ledAct = false;
       return;
@@ -667,13 +669,13 @@
     Object.keys(ledPrev).forEach((k) => {
       if (!(k in now)) {
         const b = ledMsg(k, LED_OFF);
-        if (b) sl3Send(b);
+        if (b) sendToSlMk3(b);
       }
     });
     Object.keys(now).forEach((k) => {
       if (ledPrev[k] !== now[k]) {
         const b = ledMsg(k, now[k]);
-        if (b) sl3Send(b);
+        if (b) sendToSlMk3(b);
       }
     });
     ledPrev = now;

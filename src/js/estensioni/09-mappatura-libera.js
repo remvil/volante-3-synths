@@ -6,7 +6,8 @@
 // Usa da altri file:
 //   core/05-interfaccia.js: knobRegistry.
 //   core/06-drumpad.js: curProg, drumPrograms, renderPad, saveDrumPrograms.
-//   core/08-midi.js: ccBadges, midiAcc, midiAct, midiIns, midiMap, onMidi, saveMidiMap, toast.
+//   core/08-midi.js: flashMidiActivity, midiAccess, midiInputs, midiMap, onMidi, renderCcBadges,
+//   saveMidiMap, toast.
 //
 // Cambia variabili o sostituisce funzioni di altri file: onMidi.
 // ------------------------------------------------------------------------------------------------
@@ -82,7 +83,7 @@
       });
     if (id) midiMap[mine] = id;
     saveMidiMap();
-    ccBadges();
+    renderCcBadges();
   }
 
   // ---------- finestra "cosa deve fare?" con tutti i comandi di Volante ----------
@@ -205,7 +206,7 @@
           const w = wait;
           wait = null;
           clearTimeout(waitT);
-          midiAct();
+          flashMidiActivity();
           w.done(ch, a);
           refresh();
           return;
@@ -214,7 +215,7 @@
           const w = wait;
           wait = null;
           clearTimeout(waitT);
-          midiAct();
+          flashMidiActivity();
           w.done(ch, a);
           refresh();
           return;
@@ -369,7 +370,7 @@
   function k3R() {
     if (!km) return;
     const m = model(),
-      ins = midiIns().map((x) => x.name),
+      ins = midiInputs().map((x) => x.name),
       c = K3 && K3.port && ins.includes(K3.port);
     const nm = (K3 && K3.name) || "TASTIERA 3",
       rt = window.vKbd ? vKbd.route() : {};
@@ -620,8 +621,8 @@
   // riconoscimento automatico: una tastiera nuova e conosciuta propone la scheda TASTIERA 3
   let hinted = false;
   setInterval(() => {
-    if (hinted || !midiAcc || (K3 && K3.port)) return;
-    const n = midiIns()
+    if (hinted || !midiAccess || (K3 && K3.port)) return;
+    const n = midiInputs()
       .map((x) => x.name)
       .find((n) => MODELS.some((m) => m.re && m.re.test(n)) && !/mpk/i.test(n));
     if (n) {

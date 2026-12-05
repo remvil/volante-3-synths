@@ -5,17 +5,17 @@
 // Usa da altri file:
 //   core/05-interfaccia.js: $, knob, knobRegistry.
 //   core/06-drumpad.js: currentScreen, polyEl, setScreen.
-//   core/08-midi.js: DEF_SYN, idScreen, midiMap.
-//   core/09-poli8.js: DEF_POLY, renderPolyPrograms.
+//   core/08-midi.js: DEFAULT_CC_SYNTH, midiMap, screenOfControl.
+//   core/09-poli8.js: DEFAULT_CC_POLY, renderPolyPrograms.
 //   core/12-basso.js: bassKey, bassNotesDown.
 //
-// Cambia variabili o sostituisce funzioni di altri file: bassKey, idScreen, setScreen.
+// Cambia variabili o sostituisce funzioni di altri file: bassKey, screenOfControl, setScreen.
 // ------------------------------------------------------------------------------------------------
 (function () {
   const deskQ = () => innerWidth >= 1000 && innerHeight >= 520 && !matchMedia("(pointer:coarse)").matches;
   const isD = () => document.body.classList.contains("desk");
-  const oldIdS = idScreen;
-  idScreen = (id) => {
+  const oldIdS = screenOfControl;
+  screenOfControl = (id) => {
     const p = (id || "").split(":")[0];
     return p === "mlive" ? 0 : p === "ylive" ? 2 : old(id);
   };
@@ -62,8 +62,8 @@
       LR[scr].push(knob(cell, o));
     }
   }
-  liveRow($("#presets"), 0, DEF_SYN, "mlive");
-  liveRow(document.querySelector("#polyScreen .ytabs"), 2, DEF_POLY, "ylive");
+  liveRow($("#presets"), 0, DEFAULT_CC_SYNTH, "mlive");
+  liveRow(document.querySelector("#polyScreen .ytabs"), 2, DEFAULT_CC_POLY, "ylive");
   setInterval(() => {
     if (!isD() || document.hidden) return;
     (LR[currentScreen] || []).forEach((r) => r());

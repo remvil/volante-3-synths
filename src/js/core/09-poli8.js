@@ -11,18 +11,19 @@
 //   setPolyTab, polySaveToMode, yFacArm, POLY_BANK_NAMES, polyBank, renderPolyPrograms,
 //   storePolyProgram, polyProgramSnapshot, polyKeyboardEl, yDown, yPtrs, polyKeyElements, yOct,
 //   polyLowestKeyNote, buildPolyKeyboard, markPolyKey, polyKey, trackPolyPointer, onPolyPointerUp,
-//   lastNK, renderPolyOctave, polyHoldOn, setPolyHold, polyPitchWheel, polyModWheel, DEF_POLY,
-//   runProgramAction.
+//   lastNK, renderPolyOctave, polyHoldOn, setPolyHold, polyPitchWheel, polyModWheel,
+//   DEFAULT_CC_POLY, runProgramAction.
 //
 // Usa da altri file:
 //   core/02-audio.js: audioCtx, comp, delay, initAudio.
 //   core/05-interfaccia.js: $, buildKbd, formatHz, formatPercent, formatTime, knob, regWheel,
 //   renders, seg, visibleKeyCount, wheel.
 //   core/06-drumpad.js: currentScreen, drumPrograms, setProg.
-//   core/08-midi.js: DEF_PAD, DEF_SYN, armTO, learnArm, learnMode, markArmed, toast.
+//   core/08-midi.js: DEFAULT_CC_PAD, DEFAULT_CC_SYNTH, learnArmedId, learnMode, markArmedKnob,
+//   startLearnArmTimeout, toast.
 //   core/12-basso.js: bassState, loadBassPreset.
 //
-// Cambia variabili o sostituisce funzioni di altri file: learnArm.
+// Cambia variabili o sostituisce funzioni di altri file: learnArmedId.
 // ------------------------------------------------------------------------------------------------
 const POLY_DEFAULTS = {
   aFreq: 0,
@@ -1373,7 +1374,7 @@ regWheel("pvoice:Ruota pitch:0", "Ruota pitch", $("#yPitchW"), polyPitchWheel);
 regWheel("pvoice:Ruota mod:0", "Ruota mod", $("#yModW"), polyModWheel);
 
 // --- MIDI per il polifonico ---
-const DEF_POLY = {
+const DEFAULT_CC_POLY = {
   21: "pvcf:Taglio:0",
   22: "pvcf:Risonanza:0",
   23: "pvcf:Inviluppo:0",
@@ -1392,12 +1393,12 @@ const DEF_POLY = {
   48: "pfe:Rilascio:0",
   7: "pvoice:Volume:0",
 };
-delete DEF_SYN[48];
-delete DEF_PAD[48];
-delete DEF_POLY[48];
-DEF_SYN[7] = "mix:Volume:0";
-DEF_PAD[7] = "pvolK:Volume:0";
-DEF_POLY[7] = "pvoice:Volume:0";
+delete DEFAULT_CC_SYNTH[48];
+delete DEFAULT_CC_PAD[48];
+delete DEFAULT_CC_POLY[48];
+DEFAULT_CC_SYNTH[7] = "mix:Volume:0";
+DEFAULT_CC_PAD[7] = "pvolK:Volume:0";
+DEFAULT_CC_POLY[7] = "pvoice:Volume:0";
 function runProgramAction(id) {
   const d = id === "act:prev" ? -1 : 1;
   if (currentScreen === 3) {
@@ -1415,11 +1416,12 @@ document.addEventListener(
     if (!b) return;
     e.preventDefault();
     e.stopPropagation();
-    learnArm = b.dataset.act;
-    markArmed();
-    armTO();
+    learnArmedId = b.dataset.act;
+    markArmedKnob();
+    startLearnArmTimeout();
     toast(
-      "Ora premi il pulsante della tastiera per " + (learnArm === "act:prev" ? "programma ◀" : "programma ▶"),
+      "Ora premi il pulsante della tastiera per " +
+        (learnArmedId === "act:prev" ? "programma ◀" : "programma ▶"),
       3500,
     );
   },

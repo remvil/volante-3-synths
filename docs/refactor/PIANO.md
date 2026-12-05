@@ -11,13 +11,13 @@
 
 | Passo | Stato | Verifica |
 |---|---|---|
-| 0. Test automatico (`tests/smoke.py`) | fatto | Accende, suona, sequencer, manopole e forme d'onda in ogni strumento, volume master, campione caricato su un pad; confronta localStorage e IndexedDB con un'altra versione e prova il caricamento incrociato dei dati. Verificato che si accorge di un errore inserito apposta |
+| 0. Test automatico (`tests/smoke.py`) | fatto | Accende, suona, sequencer, manopole e forme d'onda in ogni strumento, volume master, campione caricato su un pad, due tastiere MIDI simulate (note, CC, pitch bend, LEARN, display SL MkIII). Confronta con un'altra versione localStorage, IndexedDB e messaggi mandati alla SL, e prova il caricamento incrociato dei dati. Verificato che si accorge di errori inseriti apposta (chiave di salvataggio, una lettera sul display SL) |
 | 1. Sorgenti in `src/` e build (`scripts/build.mjs`) | fatto | `app/index.html` ricostruito identico byte per byte alla V2.8.0 |
 | 2. Formattazione con Prettier | fatto | Stesso albero sintattico per tutti i 16 script, schermate identiche |
 | 3. Strumento di rinomina sicura (`scripts/rinomina.mjs`) e serie 1 (72 nomi) | fatto | Andata e ritorno con lo stesso albero sintattico, dati salvati identici, schermate identiche |
 | 4. Serie 2 (114 nomi: drumpad, Poli 8, basso) | fatto | Come la serie 1 |
 | 5. Intestazioni in italiano su ogni file e guida `src/LEGGIMI.md` | fatto | Solo commenti: albero sintattico invariato |
-| 6. Serie 3: MIDI, display SL, estensioni | da fare | |
+| 6. Serie 3 (69 nomi: MIDI, LEARN, display SL MkII e MkIII, registratore) | fatto | Andata e ritorno, test con MIDI simulato, dati e messaggi SL identici a main, schermate identiche |
 | 7. Unire le funzioni avvolte (`onMidi`, `setScreen`...) nel file principale | da valutare | Cambia il comportamento interno: serve prova d'ascolto e con le tastiere |
 | 8. TypeScript, file per file | da valutare | |
 
@@ -50,7 +50,7 @@ Manuale, prima di qualunque merge:
 - [ ] Sequencer e arpeggiatore: play, step, BPM, TAP
 - [ ] Drumpad: caricamento file, pad, EDIT, effetti e scene
 - [ ] Basso: preset, giri dimostrativi
-- [ ] MIDI: 49SL e MPK Mini, SUONA DA, LEARN dalla fila, pad MPK come pulsanti, registro MIDI
+- [ ] MIDI con le tastiere vere: 49SL e MPK Mini, SUONA DA, LEARN dalla fila, pad MPK come pulsanti, registro MIDI (il test usa tastiere simulate)
 - [ ] Display SL MkIII: nomi e luci dei tasti
 - [ ] LIVE: trascinamento dei controlli, salvataggio del pannello
 - [ ] BACKUP e IMPORTA: anche un file di backup fatto con main
@@ -77,6 +77,7 @@ python docs/refactor/strumenti/estrai.py app/index.html src
 npm run format
 node scripts/rinomina.mjs --mappa docs/refactor/nomi-serie-1.json
 node scripts/rinomina.mjs --mappa docs/refactor/nomi-serie-2.json
+node scripts/rinomina.mjs --mappa docs/refactor/nomi-serie-3.json
 node docs/refactor/strumenti/dipendenze.mjs
 python docs/refactor/strumenti/intestazioni.py
 npm run format && npm run build && npm test

@@ -6,8 +6,9 @@
 //   core/02-audio.js: clamp, initAudio.
 //   core/05-interfaccia.js: $, knob, knobRegistry.
 //   core/06-drumpad.js: curProg, currentScreen, drumPrograms, setProg, setScreen.
-//   core/08-midi.js: DEF_SYN, armKnob, ccBadges, learnMode, midiMap, saveMidiMap, toast.
-//   core/09-poli8.js: DEF_POLY, POLY_BANK_NAMES, loadPolyProgram, polyProgramLabel,
+//   core/08-midi.js: DEFAULT_CC_SYNTH, armKnobForLearn, learnMode, midiMap, renderCcBadges,
+//   saveMidiMap, toast.
+//   core/09-poli8.js: DEFAULT_CC_POLY, POLY_BANK_NAMES, loadPolyProgram, polyProgramLabel,
 //   polyProgramName, polyState, renderPolyLcd, renderPolyPrograms.
 //   core/12-basso.js: BASS_PRESETS, bassState, loadBassPreset.
 //
@@ -173,7 +174,7 @@
   } catch (_) {}
   const FORMS = ["MPK", "SL", "K3"],
     FNAME = { MPK: "MPK", SL: "SL49", K3: "TAST2" };
-  const DEFS = { 0: DEF_SYN, 2: DEF_POLY };
+  const DEFS = { 0: DEFAULT_CC_SYNTH, 2: DEFAULT_CC_POLY };
   let FL = {};
   try {
     FL = JSON.parse(localStorage.getItem("v3flt") || "{}") || {};
@@ -227,7 +228,7 @@
   const setSlot = (s, cc, id) => {
     midiMap[s + "|1:" + cc] = id || "none";
     saveMidiMap();
-    ccBadges();
+    renderCcBadges();
   };
   // tastiera 3: i posti sono i suoi controlli fisici già conosciuti
   const k3Id = (s, c) => (c ? midiMap[s + "|" + c.ch + ":" + c.cc] || null : null);
@@ -283,7 +284,7 @@
       if (comp[s]) return;
       initAudio();
       if (learnMode) {
-        armKnob(id);
+        armKnobForLearn(id);
         return;
       }
       tr.setPointerCapture(e.pointerId);
@@ -418,7 +419,7 @@
           vKbd.wantKnob(i);
       });
     });
-    ccBadges();
+    renderCcBadges();
     setTimeout(fitAll, 30);
   }
   function put(s, c, id) {
@@ -456,7 +457,7 @@
       if (id) midiMap[s + "|" + m.ch + ":" + m.cc] = id;
       else delete midiMap[s + "|" + m.ch + ":" + m.cc];
       saveMidiMap();
-      ccBadges();
+      renderCcBadges();
     } else setSlot(s, (kind === "k" ? 21 : 41) + i, id);
     build(s);
     if (id) toast((kind === "f" ? "Fader " : "Manopola ") + (i + 1) + " → " + shortName(id) + " ✓", 1800);
@@ -545,7 +546,7 @@
       } else if (d.moved && c && SECS[d.s].box.contains(c)) put(d.s, c, d.id);
       else if (!d.moved) {
         if (learnMode && !comp[d.s]) {
-          armKnob(d.id);
+          armKnobForLearn(d.id);
         } else {
           pickId[d.s] = pickId[d.s] === d.id ? null : d.id;
           mark(d.s);

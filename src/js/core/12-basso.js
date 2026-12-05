@@ -8,7 +8,7 @@
 //   bassFilterHz, bassApply, bassNote, bassRelease, bassKey, setBassModWheel, onBassParamsChanged,
 //   loadBassPreset, renderBassLcd, addBassKnob, renderBassPresets, bassKeyboardEl, bPtrs,
 //   bassKeyElements, bOct, bassVisibleKeyCount, bassLowestKeyNote, buildBassKeyboard, markBassKey,
-//   trackBassPointer, onBassPointerUp, bLastNK, renderBassOctave, bassPitchWheel, DEF_BASS.
+//   trackBassPointer, onBassPointerUp, bLastNK, renderBassOctave, bassPitchWheel, DEFAULT_CC_BASS.
 //
 // Usa da altri file:
 //   core/02-audio.js: audioCtx, clamp, comp, holdParamAt, initAudio, midiNoteToHz, setWave.
@@ -638,7 +638,7 @@ const bassPitchWheel = wheel($("#bPitchW"), true, (v) => {
 });
 regWheel("bknobs:Ruota pitch:0", "Ruota pitch", $("#bPitchW"), bassPitchWheel);
 // MIDI di base per il basso
-const DEF_BASS = {
+const DEFAULT_CC_BASS = {
   21: "bknobs:Taglio:0",
   22: "bknobs:Risonanza:0",
   23: "bknobs:Inviluppo:0",

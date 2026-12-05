@@ -3,7 +3,7 @@
 // V2.8.0. Spostare e copiare programmi e banchi trascinandoli (Synth e Poli 8).
 //
 // Usa da altri file:
-//   core/08-midi.js: learnAsk, learnMode, toast.
+//   core/08-midi.js: askLearnConfirm, learnMode, toast.
 // ------------------------------------------------------------------------------------------------
 (function () {
   const css = document.createElement("style");
@@ -154,7 +154,7 @@
           "?<br>I suoni del banco " +
           (b.k + 1) +
           " vengono sostituiti.";
-        learnAsk(
+        askLearnConfirm(
           msg,
           () => {
             o.copyBank(x.i, b.k);

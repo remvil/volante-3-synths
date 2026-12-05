@@ -7,10 +7,11 @@
 //   core/02-audio.js: clamp, initAudio, masterVolume.
 //   core/05-interfaccia.js: $, knob, knobRegistry, renderMasterFaders, renders, setMasterVolume.
 //   core/06-drumpad.js: currentScreen, setScreen.
-//   core/08-midi.js: armKnob, ccBadges, curName, idScreen, learnArm, learnAsk, learnCur, learnMode,
-//   learnPending, markArmed, midiBtn, midiCC, midiMap, physName, saveMidiMap, toast.
+//   core/08-midi.js: armKnobForLearn, askLearnConfirm, controlName, learnArmedId,
+//   learnCurrentTarget, learnMode, learnPending, markArmedKnob, midiCC, midiMap,
+//   physicalControlName, renderCcBadges, saveMidiMap, screenOfControl, toast, toggleMidi.
 //
-// Cambia variabili o sostituisce funzioni di altri file: idScreen, learnArm, midiCC.
+// Cambia variabili o sostituisce funzioni di altri file: learnArmedId, midiCC, screenOfControl.
 // ------------------------------------------------------------------------------------------------
 (function () {
   const STR = ["SYNTH", "PAD", "POLI 8", "BASSO"];
@@ -162,7 +163,7 @@
         e.stopPropagation();
         initAudio();
         if (learnMode) {
-          armKnob("mix:Master:0");
+          armKnobForLearn("mix:Master:0");
           document.querySelectorAll(".mfad").forEach((x) => x.classList.add("armed"));
           return;
         }
@@ -236,7 +237,7 @@
     b0.parentNode.appendChild(b);
   });
   $l("#midiL").onclick = async () => {
-    await midiBtn();
+    await toggleMidi();
     if (learnMode)
       toast(
         "LEARN LIVE: tocca un posto, poi muovi un controllo della tastiera. Vale da qualunque schermata",
@@ -298,7 +299,7 @@
         ? "La pagina LIVE è vuota. Premi <b>✎ COMPONI</b>: a destra compaiono i controlli di Synth, Pad, Poli 8 e Basso. Trascinali sui posti."
         : "Ogni posto ha il colore dello strumento da cui viene. Con <b>MIDI › LEARN</b> tocchi un posto e giri un controllo: resta collegato e funziona <b>anche quando guardi un altro strumento</b>.");
     drawer();
-    ccBadges();
+    renderCcBadges();
     lcd();
   }
   function slot(i) {
@@ -444,7 +445,7 @@
       e.preventDefault();
       initAudio();
       if (learnMode) {
-        armKnob("live:" + i);
+        armKnobForLearn("live:" + i);
         return;
       }
       tr.setPointerCapture(e.pointerId);
@@ -621,7 +622,7 @@
       midiMap["KMPK|" + key] = "live:" + i;
     });
     saveMidiMap();
-    ccBadges();
+    renderCcBadges();
     toast("Manopole 1–8 della MPK collegate ai posti 1–8 della pagina LIVE");
   };
   $l("#lvReset").onclick = () => {
@@ -629,13 +630,13 @@
       if (String(midiMap[k]).startsWith("live:")) delete midiMap[k];
     });
     saveMidiMap();
-    ccBadges();
+    renderCcBadges();
     toast("Collegamenti MIDI azzerati: LIVE");
   };
 
   // i posti LIVE si collegano per tutta l'app (chiave G), non per un solo strumento
-  const oldId = idScreen;
-  idScreen = (id) => (String(id || "").startsWith("live:") ? "G" : oldId(id));
+  const oldId = screenOfControl;
+  screenOfControl = (id) => (String(id || "").startsWith("live:") ? "G" : oldId(id));
   // un posto LIVE preso col learn sostituisce il collegamento precedente di quel posto
   const prevCC = midiCC;
   let liveAsk = false;
@@ -643,17 +644,17 @@
     if (liveAsk) return;
     if (
       learnMode &&
-      learnArm &&
-      String(learnArm).startsWith("live:") &&
+      learnArmedId &&
+      String(learnArmedId).startsWith("live:") &&
       !(ch === 1 && cc >= 51 && cc <= 58) &&
       !(cc >= 76 && cc <= 79) &&
       cc !== 48 &&
       cc !== 1
     ) {
-      const arm0 = learnArm,
+      const arm0 = learnArmedId,
         ch0 = ch === 16 && ((cc >= 21 && cc <= 28) || (cc >= 41 && cc <= 47)) ? 1 : ch,
         cur =
-          learnCur("G", ch0, cc) ||
+          learnCurrentTarget("G", ch0, cc) ||
           Object.keys(midiMap)
             .map((k) => (k.endsWith("|" + ch + ":" + cc) ? midiMap[k] : null))
             .find((x) => x && x !== "none");
@@ -661,13 +662,13 @@
         const nm = (x) =>
           String(x).startsWith("live:")
             ? "il posto " + (+String(x).slice(5) + 1) + " della fila"
-            : curName(x);
+            : controlName(x);
         liveAsk = true;
-        learnArm = null;
-        markArmed();
-        learnAsk(
+        learnArmedId = null;
+        markArmedKnob();
+        askLearnConfirm(
           "«" +
-            physName(ch0, cc) +
+            physicalControlName(ch0, cc) +
             "» comanda già " +
             nm(cur) +
             ".<br>Vuoi sostituirla con " +
@@ -675,7 +676,7 @@
             "?",
           () => {
             liveAsk = false;
-            learnArm = arm0;
+            learnArmedId = arm0;
             midiCC(ch, cc, v);
           },
           () => {
@@ -688,21 +689,21 @@
     }
     if (
       learnMode &&
-      learnArm &&
-      String(learnArm).startsWith("live:") &&
+      learnArmedId &&
+      String(learnArmedId).startsWith("live:") &&
       !(ch === 1 && cc >= 51 && cc <= 58) &&
       !(cc >= 76 && cc <= 79) &&
       cc !== 48 &&
       cc !== 1
     ) {
-      const a = learnArm;
+      const a = learnArmedId;
       Object.keys(midiMap).forEach((k) => {
         if (midiMap[k] === a) delete midiMap[k];
       });
       Object.keys(midiMap).forEach((k) => {
         if (k.endsWith("|" + ch + ":" + cc)) delete midiMap[k];
       });
-    } else if (learnMode && learnArm && learnArm !== "mix:Master:0") {
+    } else if (learnMode && learnArmedId && learnArmedId !== "mix:Master:0") {
       if (String(midiMap["G|" + ch + ":" + cc] || "").startsWith("live:"))
         delete midiMap["G|" + ch + ":" + cc];
       Object.keys(midiMap).forEach((k) => {

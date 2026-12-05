@@ -2,7 +2,8 @@
 
 Prima: node docs/refactor/strumenti/dipendenze.mjs
 Uso:   python docs/refactor/strumenti/intestazioni.py
-Non va eseguito due volte sugli stessi file: le intestazioni si sommerebbero.
+Si può rieseguire: toglie l'intestazione vecchia e scrive quella nuova
+(da fare dopo ogni rinomina, perché la rinomina non cambia i commenti).
 """
 import json, textwrap, os
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -55,6 +56,13 @@ for f, desc in D.items():
         lines += ['//', wrap('Cambia variabili o sostituisce funzioni di altri file: ', ', '.join(d['modifica']) + '.')]
     lines += ['// ' + '-' * 96, '']
     p = repo + f; s = open(p, encoding='utf-8').read()
+    # togli l'intestazione già presente (tra due righe "// ----")
+    SEP = '// ' + '-' * 96
+    parts = s.split('\n')
+    i0 = 1 if parts and parts[0].startswith('//') and not parts[0].startswith(SEP) else 0
+    if len(parts) > i0 and parts[i0] == SEP:
+        i1 = parts.index(SEP, i0 + 1)
+        s = '\n'.join(parts[:i0] + parts[i1 + 1:])
     # l'intestazione va dopo la riga del titolo originale
     first, rest = s.split('\n', 1) if s.startswith('//') else ('', s)
     if s.startswith('\n'): first, rest = '', s[1:]

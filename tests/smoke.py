@@ -4,12 +4,15 @@ Apre app/index.html in Chrome (senza finestra) e fa quello che farebbe una
 persona: preme ACCENDI, suona note dalla tastiera del computer, avvia e ferma
 il sequencer, gira manopole e cambia forme d'onda nel Synth, apre EDIT del
 drumpad e cambia un pad, gira manopole del Poli 8 e del basso, batte i pad.
+Simula anche due tastiere MIDI (MPK Mini e SL MkIII): note, manopole, pitch
+bend, un collegamento con LEARN e il display della SL.
 Fallisce se compare un errore JavaScript o se manca un elemento principale.
 
 Con --confronta ALTRO.html fa anche:
   1. gli stessi passi sull'altra versione (per esempio quella di main), e
      controlla che i dati salvati siano identici: localStorage e IndexedDB
-     (dove stanno i campioni dei pad);
+     (dove stanno i campioni dei pad), e che i messaggi mandati alla SL
+     siano gli stessi;
   2. il caricamento incrociato: i dati salvati dall'altra versione vengono
      aperti con questa, e viceversa; dopo il caricamento e un nuovo
      salvataggio non deve cambiare niente. Così si sa che suoni e
@@ -70,6 +73,33 @@ DUMP_JS = """async () => {
   return { ls, idb };
 }"""
 
+# Tastiere MIDI simulate: una MPK Mini e una Novation SL MkIII. Quello che l'app
+# manda alle uscite (per esempio i messaggi per il display della SL) finisce in
+# window.__midiOut; window.__midiSend(porta, [byte...]) simula un controllo mosso.
+FAKE_MIDI_JS = """(() => {
+  const log = [];
+  window.__midiOut = log;
+  const port = (id, name, type) => ({
+    id, name, type, manufacturer: 'test', version: '1', state: 'connected', connection: 'open',
+    onmidimessage: null, onstatechange: null,
+    addEventListener() {}, removeEventListener() {},
+    open() { return Promise.resolve(this); }, close() { return Promise.resolve(this); },
+    send(d) { log.push(name + ' ' + Array.from(d).join(',')); }, clear() {},
+  });
+  const ins = new Map([['mpk', port('mpk', 'MPK mini 3', 'input')],
+                       ['sl', port('sl', 'Novation SL MkIII SL MkIII MIDI', 'input')]]);
+  const outs = new Map([['slout', port('slout', 'Novation SL MkIII SL MkIII InControl', 'output')]]);
+  const access = { inputs: ins, outputs: outs, sysexEnabled: true, onstatechange: null,
+                   addEventListener() {}, removeEventListener() {} };
+  Object.defineProperty(navigator, 'requestMIDIAccess', { value: () => Promise.resolve(access), configurable: true });
+  window.__midiSend = (id, bytes) => {
+    const p = ins.get(id);
+    const ev = { data: new Uint8Array(bytes), currentTarget: p, target: p, timeStamp: performance.now() };
+    if (p.onmidimessage) p.onmidimessage(ev);
+  };
+})();"""
+
+
 # Prima del caricamento: rimette nel browser i dati salvati da un'altra versione.
 PRELOAD_JS = """(data) => {
   if (sessionStorage.getItem('__preloaded')) return;
@@ -85,6 +115,7 @@ def run(html_path: pathlib.Path, actions=True, preload=None):
         browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
         ctx = browser.new_context(viewport={"width": 1440, "height": 900})
         ctx.add_init_script("Math.random = () => 0.42;")
+        ctx.add_init_script(FAKE_MIDI_JS)
         if preload is not None:
             ctx.add_init_script(f"({PRELOAD_JS})({json.dumps(preload)});")
         page = ctx.new_page()
@@ -170,8 +201,43 @@ def run(html_path: pathlib.Path, actions=True, preload=None):
             play("a", 200)
             turn_knobs("#bassScreen", 4, 25)
             click("#bToPad")
+            # MIDI: note, manopole, pitch bend, LEARN e display SL
+            click("#toSynth")
+
+            def midi(port, *msgs):
+                for m in msgs:
+                    page.evaluate("([p, m]) => window.__midiSend(p, m)", [port, m])
+                    page.wait_for_timeout(60)
+
+            midi("mpk", [0x90, 60, 100], [0x90, 64, 90], [0x80, 60, 0], [0x80, 64, 0])
+            midi("mpk", [0xB0, 21, 90], [0xB0, 22, 30], [0xB0, 1, 64], [0xE0, 0, 96], [0xE0, 0, 64])
+            if click("#midiS", required=False):          # LEARN acceso
+                knob = next((k for k in page.query_selector_all("body .knob") if k.is_visible()), None)
+                if knob:
+                    knob.click()
+                    page.wait_for_timeout(200)
+                midi("mpk", [0xB0, 30, 64], [0xB0, 30, 70])
+                page.wait_for_timeout(300)
+                for b in page.query_selector_all("button[data-y]"):  # CONFERMA, se chiede di sostituire
+                    if b.is_visible():
+                        b.click()
+                click("#midiS", required=False)           # LEARN spento
+            midi("mpk", [0xB0, 30, 100])
+            click("#slBtn", required=False)               # DISPLAY SL
+            page.wait_for_timeout(800)
+            midi("sl", [0xB0, 21, 70], [0x90, 48, 100], [0x80, 48, 0])
+            click("#hToPoly")
+            midi("mpk", [0x90, 60, 100], [0x90, 67, 100])
+            page.wait_for_timeout(300)
+            midi("mpk", [0x80, 60, 0], [0x80, 67, 0], [0xB0, 21, 40])
+            click("#yToBass")
+            midi("mpk", [0x90, 40, 100], [0x80, 40, 0], [0xB0, 21, 50])
+            click("#bToPad")
+            midi("mpk", [0x99, 36, 100], [0x89, 36, 0])
+            page.wait_for_timeout(500)
         page.wait_for_timeout(2500)  # i salvataggi automatici aspettano qualche istante
         data = page.evaluate(DUMP_JS)
+        data["midi"] = page.evaluate("window.__midiOut ? window.__midiOut.slice() : []")
         browser.close()
     return errors, missing, data
 
@@ -179,6 +245,13 @@ def run(html_path: pathlib.Path, actions=True, preload=None):
 def compare(a, b, label_a, label_b):
     """Righe che descrivono le differenze tra due raccolte di dati salvati."""
     out = []
+    ma, mb = a.get("midi"), b.get("midi")
+    if ma is not None and mb is not None and ma != mb:
+        out.append(f"  messaggi MIDI mandati alla tastiera diversi: {len(ma)} contro {len(mb)}")
+        for x, y in zip(ma, mb):
+            if x != y:
+                out.append(f"    primo diverso:\n    {label_a}: {x[:150]}\n    {label_b}: {y[:150]}")
+                break
     for part in ("ls", "idb"):
         da, db = a[part], b[part]
         for k in sorted(set(da) | set(db)):
@@ -200,7 +273,10 @@ def main() -> int:
     errors, missing, data = run(here)
     if missing:
         errors.append("elementi mancanti: " + ", ".join(missing))
-    ok = report(f"uso dell'app ({len(data['ls'])} voci in localStorage, {len(data['idb'])} in IndexedDB)", errors)
+    if not data["midi"]:
+        errors.append("nessun messaggio MIDI in uscita: il display SL non è stato acceso")
+    ok = report(f"uso dell'app ({len(data['ls'])} voci in localStorage, {len(data['idb'])} in IndexedDB, "
+                f"{len(data['midi'])} messaggi MIDI in uscita)", errors)
 
     if "--confronta" in args:
         other = pathlib.Path(args[args.index("--confronta") + 1])

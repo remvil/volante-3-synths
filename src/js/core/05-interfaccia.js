@@ -23,7 +23,7 @@
 //   core/03-tasti.js: heldNotes, keyOff, keyOn, panic, releaseUnheld.
 //   core/04-clock-sequencer.js: playing, slidePrev, startClock, stepUiQueue, stopClock.
 //   core/06-drumpad.js: currentScreen, setScreen.
-//   core/08-midi.js: armKnob, learnMode, toast.
+//   core/08-midi.js: armKnobForLearn, learnMode, toast.
 //   core/09-poli8.js: polyKey, polyLowestKeyNote, yOct.
 //   core/12-basso.js: bOct, bassKey, bassLowestKeyNote.
 //
@@ -75,7 +75,7 @@ function knob(parent, o) {
     e.preventDefault();
     initAudio();
     if (learnMode) {
-      armKnob(w.dataset.kid);
+      armKnobForLearn(w.dataset.kid);
       return;
     }
     wrap.setPointerCapture(e.pointerId);
@@ -290,7 +290,7 @@ document.querySelectorAll(".mfad").forEach((f) => {
     e.stopPropagation();
     initAudio();
     if (learnMode) {
-      armKnob("mix:Master:0");
+      armKnobForLearn("mix:Master:0");
       document.querySelectorAll(".mfad").forEach((x) => x.classList.add("armed"));
       return;
     }

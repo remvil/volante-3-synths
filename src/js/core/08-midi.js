@@ -3,11 +3,13 @@
 // Web MIDI: apertura delle porte, smistamento dei messaggi (onMidi), note e controlli (midiNoteOn,
 // midiCC) e MIDI Learn delle manopole. La mappa è midiMap, salvata con la chiave "v3midi".
 //
-// Definisce: midiAcc, learnMode, learnArm, padLearn, midiMap, saveMidiMap, PADK, POLYK, idScreen,
-//   KNOBCC, mapGet, DEF_SYN, DEF_PAD, toastT, toast, midiIns, midiStatus, midiInit, midiBtn,
-//   armKnob, armT, armTO, markArmed0, markArmed, ccBadges, knobCC, midiMon, midiActT, midiAct,
-//   onMidi, padForNote, midiNoteOn, midiNoteOff, learnPending, learnCur, physName, curName,
-//   learnAsk, learnApply, midiCC.
+// Definisce: midiAccess, learnMode, learnArmedId, padLearn, midiMap, saveMidiMap, PAD_KNOB_GROUPS,
+//   POLY_KNOB_GROUPS, screenOfControl, isKnobCC, midiMapLookup, DEFAULT_CC_SYNTH, DEFAULT_CC_PAD,
+//   toastTimer, toast, midiInputs, midiStatus, midiInit, toggleMidi, armKnobForLearn,
+//   learnArmTimer, startLearnArmTimeout, markMasterArmed, markArmedKnob, renderCcBadges,
+//   applyCcToKnob, showMidiMessage, midiActivityTimer, flashMidiActivity, onMidi, padForMidiNote,
+//   midiNoteOn, midiNoteOff, learnPending, learnCurrentTarget, physicalControlName, controlName,
+//   askLearnConfirm, learnApply, midiCC.
 //
 // Usa da altri file:
 //   core/01-stato.js: holdOn.
@@ -16,18 +18,19 @@
 //   core/05-interfaccia.js: $, knobRegistry, pitchWheel, setMasterVolume.
 //   core/06-drumpad.js: currentScreen, drumPrograms, padRelease, renderPad, saveDrumPrograms,
 //   selectedPad, setProg, setScreen, triggerPad.
-//   core/09-poli8.js: DEF_POLY, loadPolyProgram, polyKey, polyModWheel, polyPitchWheel,
+//   core/09-poli8.js: DEFAULT_CC_POLY, loadPolyProgram, polyKey, polyModWheel, polyPitchWheel,
 //   runProgramAction, setPolyHold, yDown.
-//   core/10-display-sl-mk2.js: isSL, midiSrcPads, midiSrcSL, slEnc, slFlash, slIsSrc, slR.
-//   core/11-display-sl-mk3.js: isSL3, sl3Msg.
-//   core/12-basso.js: DEF_BASS, bassKey, bassNotesDown, bassPitchWheel, setBassModWheel.
+//   core/10-display-sl-mk2.js: flashSlValue, isSlMk2Port, isSlSource, midiSrcPads, midiSrcSL,
+//   onSlEncoder, renderSlButtons.
+//   core/11-display-sl-mk3.js: isSlMk3Port, onSlMk3Message.
+//   core/12-basso.js: DEFAULT_CC_BASS, bassKey, bassNotesDown, bassPitchWheel, setBassModWheel.
 //
 // Cambia variabili o sostituisce funzioni di altri file: holdOn, midiSrcPads, midiSrcSL,
 //   selectedPad.
 // ------------------------------------------------------------------------------------------------
-let midiAcc = null,
+let midiAccess = null,
   learnMode = false,
-  learnArm = null,
+  learnArmedId = null,
   padLearn = false;
 let midiMap = {};
 try {
@@ -38,28 +41,28 @@ let saveMidiMap = () => {
     localStorage.setItem("v3midi", JSON.stringify(midiMap));
   } catch (_) {}
 };
-const PADK = ["pvolK", "pknobs", "fxF", "fxR", "fxE"],
-  POLYK = ["poA", "poB", "pmix", "pvcf", "pfe", "pae", "ppm", "plfo", "pvoice"];
-function idScreen(id) {
+const PAD_KNOB_GROUPS = ["pvolK", "pknobs", "fxF", "fxR", "fxE"],
+  POLY_KNOB_GROUPS = ["poA", "poB", "pmix", "pvcf", "pfe", "pae", "ppm", "plfo", "pvoice"];
+function screenOfControl(id) {
   if (!id || id.startsWith("act:")) return currentScreen;
   const p = id.split(":")[0];
-  return p === "bknobs" ? 3 : PADK.includes(p) ? 1 : POLYK.includes(p) ? 2 : 0;
+  return p === "bknobs" ? 3 : PAD_KNOB_GROUPS.includes(p) ? 1 : POLY_KNOB_GROUPS.includes(p) ? 2 : 0;
 }
-const KNOBCC = (c) => (c >= 21 && c <= 28) || (c >= 41 && c <= 48) || c === 7 || c === 1 || c === 64;
+const isKnobCC = (c) => (c >= 21 && c <= 28) || (c >= 41 && c <= 48) || c === 7 || c === 1 || c === 64;
 Object.keys(midiMap).forEach((k) => {
   if (String(midiMap[k]).startsWith("act:")) delete midiMap[k];
 });
 saveMidiMap();
-function mapGet(ch, cc) {
+function midiMapLookup(ch, cc) {
   const gm = midiMap["G|" + ch + ":" + cc];
   if (gm) return gm;
   const v = midiMap[currentScreen + "|" + ch + ":" + cc];
   if (v) return v;
   const g = midiMap[ch + ":" + cc];
-  return g && idScreen(g) === currentScreen && !g.startsWith("act:") ? g : null;
+  return g && screenOfControl(g) === currentScreen && !g.startsWith("act:") ? g : null;
 }
 // mappa di base pensata per la Launchkey MK2 (manopole CC21–28, fader CC41–48, fader master CC7)
-const DEF_SYN = {
+const DEFAULT_CC_SYNTH = {
   21: "filt:Taglio:0",
   22: "filt:Enfasi:0",
   23: "filt:Inviluppo:0",
@@ -78,7 +81,7 @@ const DEF_SYN = {
   48: "echo:Mix:0",
   7: "mix:Volume:0",
 };
-const DEF_PAD = {
+const DEFAULT_CC_PAD = {
   21: "fxF:Taglio:0",
   22: "fxF:Enfasi:0",
   23: "fxF:Drive:0",
@@ -97,20 +100,21 @@ const DEF_PAD = {
   48: "fxE:Ripetiz.:0",
   7: "pvolK:Volume:0",
 };
-let toastT;
+let toastTimer;
 function toast(t, ms = 2400) {
   const el = $("#toast");
   el.textContent = t;
   el.classList.add("show");
-  clearTimeout(toastT);
-  toastT = setTimeout(() => el.classList.remove("show"), ms);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), ms);
 }
-const midiIns = () => (midiAcc ? [...midiAcc.inputs.values()].filter((i) => i.state !== "disconnected") : []);
+const midiInputs = () =>
+  midiAccess ? [...midiAccess.inputs.values()].filter((i) => i.state !== "disconnected") : [];
 function midiStatus() {
-  const n = midiIns().length;
-  if (typeof slR === "function" && document.getElementById("slBtn"))
+  const n = midiInputs().length;
+  if (typeof renderSlButtons === "function" && document.getElementById("slBtn"))
     try {
-      slR();
+      renderSlButtons();
     } catch (_) {}
   document.querySelectorAll(".midib").forEach((b) => {
     b.classList.toggle("ok", n > 0);
@@ -120,29 +124,29 @@ function midiStatus() {
   return n;
 }
 async function midiInit(silent) {
-  if (midiAcc) return true;
+  if (midiAccess) return true;
   if (!navigator.requestMIDIAccess) {
     if (!silent) toast("Questo browser non supporta il MIDI: serve Chrome (Android o computer)", 4500);
     return false;
   }
   try {
-    midiAcc = await navigator.requestMIDIAccess({ sysex: false });
+    midiAccess = await navigator.requestMIDIAccess({ sysex: false });
   } catch (e) {
     if (!silent) toast("MIDI bloccato qui: apri il file volante3.html in Chrome", 4500);
     return false;
   }
   const hook = () => {
-    midiAcc.inputs.forEach((inp) => {
+    midiAccess.inputs.forEach((inp) => {
       inp.onmidimessage = onMidi;
     });
     return midiStatus();
   };
-  midiAcc.onstatechange = () => {
+  midiAccess.onstatechange = () => {
     const n = hook();
     toast(
       n
         ? "MIDI: " +
-            midiIns()
+            midiInputs()
               .map((i) => i.name)
               .join(", ")
         : "MIDI: nessuna tastiera collegata",
@@ -153,7 +157,7 @@ async function midiInit(silent) {
     toast(
       n
         ? "MIDI collegato: " +
-            midiIns()
+            midiInputs()
               .map((i) => i.name)
               .join(", ")
         : "MIDI attivo, ma nessuna tastiera trovata",
@@ -161,23 +165,23 @@ async function midiInit(silent) {
     );
   return true;
 }
-async function midiBtn() {
+async function toggleMidi() {
   initAudio();
-  if (!midiAcc) {
+  if (!midiAccess) {
     await midiInit(false);
     return;
   }
-  if (!learnMode && !midiIns().length) {
+  if (!learnMode && !midiInputs().length) {
     midiStatus();
     toast("Il browser non vede tastiere MIDI: ricollega la Launchkey e tocca di nuovo MIDI", 4500);
     return;
   }
   learnMode = !learnMode;
-  learnArm = null;
+  learnArmedId = null;
   padLearn = false;
   document.body.classList.toggle("learn", learnMode);
-  markArmed();
-  ccBadges();
+  markArmedKnob();
+  renderCcBadges();
   midiStatus();
   try {
     window.vFila && [0, 2].forEach((x) => vFila.build(x));
@@ -186,58 +190,58 @@ async function midiBtn() {
     learnMode
       ? "LEARN: tocca una manopola sullo schermo, poi muovi un controllo. Ogni controllo della tastiera viene mostrato qui"
       : "Collegato: " +
-          midiIns()
+          midiInputs()
             .map((i) => i.name)
             .join(", "),
     learnMode ? 3800 : 2500,
   );
 }
-document.querySelectorAll(".midib").forEach((b) => (b.onclick = midiBtn));
-function armKnob(id) {
-  if (learnArm === id) {
+document.querySelectorAll(".midib").forEach((b) => (b.onclick = toggleMidi));
+function armKnobForLearn(id) {
+  if (learnArmedId === id) {
     Object.keys(midiMap).forEach((k) => {
       if (midiMap[k] === id) delete midiMap[k];
     });
     saveMidiMap();
-    learnArm = null;
-    markArmed();
-    ccBadges();
+    learnArmedId = null;
+    markArmedKnob();
+    renderCcBadges();
     toast("Collegamento rimosso");
     return;
   }
-  learnArm = id;
-  markArmed();
-  armTO();
+  learnArmedId = id;
+  markArmedKnob();
+  startLearnArmTimeout();
   toast("Ora muovi una manopola o un fader della tastiera", 3500);
 }
-let armT;
-function armTO() {
-  clearTimeout(armT);
-  armT = setTimeout(() => {
-    if (learnArm) {
-      learnArm = null;
-      markArmed();
+let learnArmTimer;
+function startLearnArmTimeout() {
+  clearTimeout(learnArmTimer);
+  learnArmTimer = setTimeout(() => {
+    if (learnArmedId) {
+      learnArmedId = null;
+      markArmedKnob();
       toast("Learn annullato: nessun controllo ricevuto", 2500);
     }
   }, 12000);
 }
-function markArmed0() {
+function markMasterArmed() {
   document.querySelectorAll(".mfad.armed").forEach((x) => x.classList.remove("armed"));
-  if (learnArm === "mix:Master:0")
+  if (learnArmedId === "mix:Master:0")
     document.querySelectorAll(".mfad").forEach((x) => x.classList.add("armed"));
 }
-function markArmed() {
-  markArmed0();
+function markArmedKnob() {
+  markMasterArmed();
   document.querySelectorAll(".knob.armed").forEach((k) => k.classList.remove("armed"));
-  if (learnArm && knobRegistry[learnArm]) knobRegistry[learnArm].w.classList.add("armed");
+  if (learnArmedId && knobRegistry[learnArmedId]) knobRegistry[learnArmedId].w.classList.add("armed");
 }
-function ccBadges() {
+function renderCcBadges() {
   Object.values(knobRegistry).forEach((k) => k.w.removeAttribute("data-cc"));
   Object.entries(midiMap).forEach(([k, id]) => {
     if (knobRegistry[id]) knobRegistry[id].w.dataset.cc = "CC" + k.split(":")[1];
   });
 }
-function knobCC(id, val) {
+function applyCcToKnob(id, val) {
   const k = knobRegistry[id];
   if (!k) return;
   if (id === "mix:Master:0") {
@@ -251,7 +255,7 @@ function knobCC(id, val) {
   clearTimeout(k.t);
   k.t = setTimeout(() => k.w.classList.remove("act"), 250);
 }
-function midiMon(src, d) {
+function showMidiMessage(src, d) {
   const ty = d[0] & 0xf0,
     ch = (d[0] & 15) + 1,
     T =
@@ -271,11 +275,11 @@ function midiMon(src, d) {
     4000,
   );
 }
-let midiActT;
-function midiAct() {
+let midiActivityTimer;
+function flashMidiActivity() {
   document.querySelectorAll(".midib").forEach((b) => b.classList.add("act"));
-  clearTimeout(midiActT);
-  midiActT = setTimeout(
+  clearTimeout(midiActivityTimer);
+  midiActivityTimer = setTimeout(
     () => document.querySelectorAll(".midib").forEach((b) => b.classList.remove("act")),
     90,
   );
@@ -283,16 +287,16 @@ function midiAct() {
 function onMidi(ev) {
   const d = ev.data;
   if (!d || !d.length) return;
-  if (d[0] < 0xf0) midiAct();
+  if (d[0] < 0xf0) flashMidiActivity();
   const src = ev.currentTarget || ev.target;
-  if (learnMode && !learnArm && d[0] < 0xf0) midiMon(src, d);
-  if ((d[0] & 15) === 15 && d[0] < 0xf0 && (/incontrol/i.test((src && src.name) || "") || isSL3(src))) {
-    sl3Msg(d);
+  if (learnMode && !learnArmedId && d[0] < 0xf0) showMidiMessage(src, d);
+  if ((d[0] & 15) === 15 && d[0] < 0xf0 && (/incontrol/i.test((src && src.name) || "") || isSlMk3Port(src))) {
+    onSlMk3Message(d);
     return;
   }
-  midiSrcSL = slIsSrc(src);
-  const slIns = midiIns().filter(isSL);
-  midiSrcPads = midiSrcSL && !/\b1\b/.test(src.name || "") && (slIns.length > 1 || midiIns().length > 1);
+  midiSrcSL = isSlSource(src);
+  const slIns = midiInputs().filter(isSlMk2Port);
+  midiSrcPads = midiSrcSL && !/\b1\b/.test(src.name || "") && (slIns.length > 1 || midiInputs().length > 1);
   const st = d[0],
     ty = st & 0xf0,
     ch = (st & 15) + 1,
@@ -311,7 +315,7 @@ function onMidi(ev) {
     else if (currentScreen === 1) setProg(a % 10);
   }
 }
-function padForNote(ch, n) {
+function padForMidiNote(ch, n) {
   for (let i = 0; i < 8; i++) {
     const m = drumPrograms.padMidi[i];
     if (m && m.ch === ch && m.note === n) return i;
@@ -340,7 +344,7 @@ function midiNoteOn(ch, n, vel) {
     renderPad();
     return;
   }
-  const pi = padForNote(ch, n);
+  const pi = padForMidiNote(ch, n);
   if (pi >= 0) {
     if (currentScreen === 1) {
       selectedPad = pi;
@@ -368,7 +372,7 @@ function midiNoteOff(ch, n) {
     padRelease(n - 36);
     return;
   }
-  const pi = padForNote(ch, n);
+  const pi = padForMidiNote(ch, n);
   if (pi >= 0) {
     padRelease(pi);
     return;
@@ -376,24 +380,24 @@ function midiNoteOff(ch, n) {
   if (currentScreen === 1 && n >= 48 && n < 56) padRelease(n - 48);
 }
 let learnPending = false;
-const learnCur = (s, ch, cc) => {
+const learnCurrentTarget = (s, ch, cc) => {
   const g = midiMap["G|" + ch + ":" + cc];
   if (g) return g;
   const v = midiMap[s + "|" + ch + ":" + cc];
   if (v) return v === "none" ? null : v;
   if (ch === 1 && ((cc >= 21 && cc <= 28) || (cc >= 41 && cc <= 47))) {
-    const D = s === 2 ? DEF_POLY : s === 0 ? DEF_SYN : null;
+    const D = s === 2 ? DEFAULT_CC_POLY : s === 0 ? DEFAULT_CC_SYNTH : null;
     return (D && D[cc]) || null;
   }
   return null;
 };
-const physName = (ch, cc) =>
+const physicalControlName = (ch, cc) =>
   ch === 1 && cc >= 21 && cc <= 28
     ? "manopola " + (cc - 20)
     : ch === 1 && cc >= 41 && cc <= 48
       ? "fader " + (cc - 40)
       : "CC " + cc;
-const curName = (id) =>
+const controlName = (id) =>
   id.startsWith("act:")
     ? id === "act:prev"
       ? "PROGRAMMA ◀"
@@ -403,7 +407,7 @@ const curName = (id) =>
       : knobRegistry[id]
         ? knobRegistry[id].o.label
         : id;
-function learnAsk(msg, yes, no) {
+function askLearnConfirm(msg, yes, no) {
   const o = document.createElement("div");
   o.style.cssText =
     "position:fixed;inset:0;z-index:99999;background:#000a;display:flex;align-items:center;justify-content:center";
@@ -448,11 +452,11 @@ function learnApply(ch, cc, arm) {
         4000,
       );
     delete midiMap[gk];
-    midiMap[idScreen(arm) + "|" + ch + ":" + cc] = arm;
+    midiMap[screenOfControl(arm) + "|" + ch + ":" + cc] = arm;
   }
   if (arm !== "mix:Master:0" && !String(arm).startsWith("act:")) {
-    const sc = idScreen(arm),
-      D = sc === 2 ? DEF_POLY : sc === 0 ? DEF_SYN : null;
+    const sc = screenOfControl(arm),
+      D = sc === 2 ? DEFAULT_CC_POLY : sc === 0 ? DEFAULT_CC_SYNTH : null;
     Object.keys(midiMap).forEach((k) => {
       if (midiMap[k] === arm && k.startsWith(sc + "|") && k !== sc + "|" + ch + ":" + cc) delete midiMap[k];
     });
@@ -469,9 +473,9 @@ function learnApply(ch, cc, arm) {
     : arm === "act:prev"
       ? "PROGRAMMA ◀"
       : "PROGRAMMA ▶";
-  learnArm = null;
-  markArmed();
-  ccBadges();
+  learnArmedId = null;
+  markArmedKnob();
+  renderCcBadges();
   toast("CC " + cc + " → " + lab.toUpperCase() + " ✓");
   try {
     window.vFila && [0, 2].forEach((x) => vFila.build(x));
@@ -480,7 +484,7 @@ function learnApply(ch, cc, arm) {
 function midiCC(ch, cc, v) {
   if (ch === 1 && cc >= 51 && cc <= 58) {
     const i = cc - 51;
-    if (learnMode && learnArm) {
+    if (learnMode && learnArmedId) {
       if (v > 0) toast("CC 51–58 suonano i pad: sono fissi, scegli un altro controllo", 3500);
       return;
     }
@@ -494,40 +498,40 @@ function midiCC(ch, cc, v) {
   }
   if (cc >= 76 && cc <= 79) {
     if (v > 0) {
-      if (learnMode && learnArm)
+      if (learnMode && learnArmedId)
         toast("I pulsanti SYNTH / PAD / POLY sono fissi: scegli un altro controllo", 3500);
       else setScreen(cc - 76);
     }
     return;
   }
-  if (learnMode && learnArm && (cc === 48 || cc === 1)) {
+  if (learnMode && learnArmedId && (cc === 48 || cc === 1)) {
     toast("Fader 8 (master) e mod wheel sono fissi: scegli un altro controllo", 3500);
     return;
   }
-  if (learnMode && learnArm && learnArm.startsWith("act:") && (KNOBCC(cc) || v === 0)) {
+  if (learnMode && learnArmedId && learnArmedId.startsWith("act:") && (isKnobCC(cc) || v === 0)) {
     if (v !== 0) toast("Quello è una manopola o un fader: premi un pulsante", 3000);
     return;
   }
   if (learnPending) return;
-  if (learnMode && learnArm) {
+  if (learnMode && learnArmedId) {
     if (ch === 16 && ((cc >= 21 && cc <= 28) || (cc >= 41 && cc <= 47))) ch = 1;
-    const arm = learnArm,
-      sc = idScreen(arm),
-      cur = arm === "mix:Master:0" ? null : learnCur(sc, ch, cc);
+    const arm = learnArmedId,
+      sc = screenOfControl(arm),
+      cur = arm === "mix:Master:0" ? null : learnCurrentTarget(sc, ch, cc);
     const go = () => {
       learnApply(ch, cc, arm);
     };
     if (cur && cur !== arm && !String(arm).startsWith("act:")) {
-      learnArm = null;
+      learnArmedId = null;
       learnPending = true;
-      markArmed();
-      learnAsk(
+      markArmedKnob();
+      askLearnConfirm(
         "«" +
-          physName(ch, cc) +
+          physicalControlName(ch, cc) +
           "» comanda già " +
-          curName(cur) +
+          controlName(cur) +
           ".<br>Vuoi sostituirla con " +
-          curName(arm) +
+          controlName(arm) +
           "?",
         () => {
           learnPending = false;
@@ -545,9 +549,9 @@ function midiCC(ch, cc, v) {
   }
   let slLine = 0,
     slIdx = 0;
-  if (midiSrcSL && !(learnMode && learnArm)) {
+  if (midiSrcSL && !(learnMode && learnArmedId)) {
     if (cc >= 120 && cc <= 127) {
-      slEnc(cc - 120, v);
+      onSlEncoder(cc - 120, v);
       return;
     }
     if (cc >= 8 && cc <= 15) {
@@ -565,7 +569,7 @@ function midiCC(ch, cc, v) {
   }
   if (cc === 48) {
     setMasterVolume((v / 127) * 1.2);
-    if (slLine) slFlash(slLine, slIdx, "mix:Master:0");
+    if (slLine) flashSlValue(slLine, slIdx, "mix:Master:0");
     return;
   }
   if (cc === 1) {
@@ -589,15 +593,21 @@ function midiCC(ch, cc, v) {
     return;
   }
   const id =
-    mapGet(ch, cc) ||
-    (currentScreen === 3 ? DEF_BASS : currentScreen === 2 ? DEF_POLY : currentScreen ? DEF_PAD : DEF_SYN)[cc];
+    midiMapLookup(ch, cc) ||
+    (currentScreen === 3
+      ? DEFAULT_CC_BASS
+      : currentScreen === 2
+        ? DEFAULT_CC_POLY
+        : currentScreen
+          ? DEFAULT_CC_PAD
+          : DEFAULT_CC_SYNTH)[cc];
   if (!id) return;
   if (id.startsWith("act:")) {
     if (v > 0) runProgramAction(id);
     return;
   }
-  knobCC(id, v);
-  if (slLine) slFlash(slLine, slIdx, id);
+  applyCcToKnob(id, v);
+  if (slLine) flashSlValue(slLine, slIdx, id);
 }
 $("#pUnlink").onclick = () => {
   const m = drumPrograms.padMidi[selectedPad];
@@ -609,7 +619,7 @@ $("#pUnlink").onclick = () => {
 };
 $("#pMidiN").onclick = async () => {
   initAudio();
-  if (!midiAcc && !(await midiInit(false))) return;
+  if (!midiAccess && !(await midiInit(false))) return;
   padLearn = !padLearn;
   toast(
     padLearn ? "Suona sulla tastiera il pad da collegare al PAD " + (selectedPad + 1) : "Annullato",
@@ -622,7 +632,7 @@ $("#midiReset").onclick = () => {
   saveMidiMap();
   drumPrograms.padMidi = Array(8).fill(null);
   saveDrumPrograms();
-  ccBadges();
+  renderCcBadges();
   renderPad();
   toast("Collegamenti MIDI azzerati");
 };
