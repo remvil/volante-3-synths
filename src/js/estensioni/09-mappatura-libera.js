@@ -55,22 +55,22 @@
     if (id === "act:prev") return "PROGRAMMA ◀";
     if (id === "act:next") return "PROGRAMMA ▶";
     if (id === "mix:Master:0") return "MASTER";
-    return KREG[id] ? vCatName(id) : "";
+    return knobRegistry[id] ? vCatName(id) : "";
   }
   window.vCmdName = cmdName;
-  const G = (ch, cc, pf) => (pf && MMAP["K" + pf + "|" + ch + ":" + cc]) || MMAP["G|" + ch + ":" + cc];
+  const G = (ch, cc, pf) => (pf && midiMap["K" + pf + "|" + ch + ":" + cc]) || midiMap["G|" + ch + ":" + cc];
   // collegamento di un controllo di una tastiera precisa (pf): non si scontra con lo stesso CC di un'altra tastiera
   function setG(ch, cc, id, pf) {
     const key = ch + ":" + cc,
       mine = "K" + pf + "|" + key;
-    delete MMAP[mine];
-    if (MMAP["G|" + key] && String(MMAP["G|" + key]).startsWith("live:")) delete MMAP["G|" + key];
+    delete midiMap[mine];
+    if (midiMap["G|" + key] && String(midiMap["G|" + key]).startsWith("live:")) delete midiMap["G|" + key];
     if (id && id.startsWith("live:"))
-      Object.keys(MMAP).forEach((k) => {
-        if (MMAP[k] === id && k.startsWith("K" + pf + "|")) delete MMAP[k];
+      Object.keys(midiMap).forEach((k) => {
+        if (midiMap[k] === id && k.startsWith("K" + pf + "|")) delete midiMap[k];
       });
-    if (id) MMAP[mine] = id;
-    saveM();
+    if (id) midiMap[mine] = id;
+    saveMidiMap();
     ccBadges();
   }
 
@@ -236,7 +236,7 @@
       }
       const q = m && m.pads[i];
       if (q && q.t === "n") {
-        const j = PD.padMidi.findIndex((x) => x && x.ch === q.ch && x.note === q.note);
+        const j = drumPrograms.padMidi.findIndex((x) => x && x.ch === q.ch && x.note === q.note);
         if (j >= 0) return "DRUMPAD " + (j + 1);
       }
       return null;
@@ -325,10 +325,10 @@
       const j = +b.dataset.pad;
       pkClose();
       const set = (ch, note) => {
-        PD.padMidi.forEach((m, x) => {
-          if (m && m.ch === ch && m.note === note) PD.padMidi[x] = null;
+        drumPrograms.padMidi.forEach((m, x) => {
+          if (m && m.ch === ch && m.note === note) drumPrograms.padMidi[x] = null;
         });
-        PD.padMidi[j] = { ch, note };
+        drumPrograms.padMidi[j] = { ch, note };
         savePD();
         renderPad();
         onSet && onSet(ch, note);
@@ -370,7 +370,7 @@
         let lab = "+ LEARN";
         if (c) {
           if (kind === "p") {
-            const j = PD.padMidi.findIndex((x) => x && x.ch === c.ch && x.note === c.note);
+            const j = drumPrograms.padMidi.findIndex((x) => x && x.ch === c.ch && x.note === c.note);
             lab = j >= 0 ? "DRUMPAD " + (j + 1) : "—";
           } else lab = cmdName(G(c.ch, c.cc, "ALTRA")) || "—";
         }
@@ -522,9 +522,9 @@
             "TOGLI",
             () => {
               if (kn) {
-                const j = PD.padMidi.findIndex((x) => x && x.ch === kn.ch && x.note === kn.note);
+                const j = drumPrograms.padMidi.findIndex((x) => x && x.ch === kn.ch && x.note === kn.note);
                 if (j >= 0) {
-                  PD.padMidi[j] = null;
+                  drumPrograms.padMidi[j] = null;
                   savePD();
                 }
               }

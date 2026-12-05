@@ -1,12 +1,12 @@
 // =============== BACKUP: esporta / importa tutto ===============
 function flushSaves() {
   try {
-    localStorage.setItem("v3pads", JSON.stringify(PD));
-    localStorage.setItem("v3poly", JSON.stringify(YS));
-    localStorage.setItem("v3state", JSON.stringify({ P, R, steps }));
-    localStorage.setItem("v3midi", JSON.stringify(MMAP));
-    localStorage.setItem("v3mv", MV);
-    localStorage.setItem("v3bass", JSON.stringify(BS));
+    localStorage.setItem("v3pads", JSON.stringify(drumPrograms));
+    localStorage.setItem("v3poly", JSON.stringify(polyState));
+    localStorage.setItem("v3state", JSON.stringify({ P: synthParams, R: seqSettings, steps }));
+    localStorage.setItem("v3midi", JSON.stringify(midiMap));
+    localStorage.setItem("v3mv", masterVolume);
+    localStorage.setItem("v3bass", JSON.stringify(bassState));
   } catch (_) {}
 }
 const b64enc = (ab) => {

@@ -1,13 +1,13 @@
 // =============== UI ===============
 const $ = (s) => document.querySelector(s);
 const renders = [];
-const fmtT = (v) => (v < 1 ? Math.round(v * 1000) + "ms" : v.toFixed(2) + "s");
-const fmtHz = (v) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v) + "");
-const pct = (v) => Math.round(v * 100) + "";
-const NN = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-const nName = (n) => NN[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
+const formatTime = (v) => (v < 1 ? Math.round(v * 1000) + "ms" : v.toFixed(2) + "s");
+const formatHz = (v) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v) + "");
+const formatPercent = (v) => Math.round(v * 100) + "";
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const noteName = (n) => NOTE_NAMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
 
-const KREG = {};
+const knobRegistry = {};
 function knob(parent, o) {
   const w = document.createElement("div");
   w.className = "knob";
@@ -72,9 +72,9 @@ function knob(parent, o) {
   const kb = ((parent.id ? parent : parent.closest("[id]")) || { id: "x" }).id + ":" + o.label;
   let kid = kb + ":0",
     kd = 0;
-  while (KREG[kid]) kid = kb + ":" + ++kd;
+  while (knobRegistry[kid]) kid = kb + ":" + ++kd;
   w.dataset.kid = kid;
-  KREG[kid] = { o, toN, fromN, render, w };
+  knobRegistry[kid] = { o, toN, fromN, render, w };
   renders.push(render);
   render();
   return render;
@@ -124,7 +124,7 @@ function seg(parent, items, get, set) {
 
 // oscillatori
 const FOOT = ["32′", "16′", "8′", "4′", "2′"];
-P.osc.forEach((_, i) => {
+synthParams.osc.forEach((_, i) => {
   const row = document.createElement("div");
   row.className = "oscrow";
   $("#oscs").appendChild(row);
@@ -133,12 +133,12 @@ P.osc.forEach((_, i) => {
   b.innerHTML = "<i></i>OSC " + (i + 1);
   row.appendChild(b);
   const r = () => {
-    b.classList.toggle("on", !!P.osc[i].on);
-    row.classList.toggle("off", !P.osc[i].on);
+    b.classList.toggle("on", !!synthParams.osc[i].on);
+    row.classList.toggle("off", !synthParams.osc[i].on);
   };
   b.onclick = () => {
     initAudio();
-    P.osc[i].on = P.osc[i].on ? 0 : 1;
+    synthParams.osc[i].on = synthParams.osc[i].on ? 0 : 1;
     r();
     applyGlobals();
   };
@@ -147,9 +147,9 @@ P.osc.forEach((_, i) => {
   seg(
     row,
     ["sine", "triangle", "shark", "sawtooth", "square", "pulse"],
-    () => P.osc[i].wave,
+    () => synthParams.osc[i].wave,
     (w) => {
-      P.osc[i].wave = w;
+      synthParams.osc[i].wave = w;
       applyGlobals();
     },
   );
@@ -159,13 +159,13 @@ P.osc.forEach((_, i) => {
     max: 4,
     step: 1,
     def: 2,
-    get: () => P.osc[i].foot,
+    get: () => synthParams.osc[i].foot,
     set: (v) => {
-      P.osc[i].foot = v;
+      synthParams.osc[i].foot = v;
     },
     fmt: (v) => FOOT[v],
     after: () => {
-      if (ac) voices.forEach((v) => v.setNote(v.note, now(), 0));
+      if (audioCtx) voices.forEach((v) => v.setNote(v.note, now(), 0));
     },
   });
   knob(row, {
@@ -173,9 +173,9 @@ P.osc.forEach((_, i) => {
     min: -12,
     max: 12,
     def: 0,
-    get: () => P.osc[i].tune,
+    get: () => synthParams.osc[i].tune,
     set: (v) => {
-      P.osc[i].tune = Math.abs(v) < 0.04 ? 0 : v;
+      synthParams.osc[i].tune = Math.abs(v) < 0.04 ? 0 : v;
     },
     fmt: (v) => (v > 0 ? "+" : "") + v.toFixed(2),
     after: applyGlobals,
@@ -185,73 +185,73 @@ P.osc.forEach((_, i) => {
     min: 0,
     max: 1,
     def: 0.6,
-    get: () => P.osc[i].lvl,
-    set: (v) => (P.osc[i].lvl = v),
-    fmt: pct,
+    get: () => synthParams.osc[i].lvl,
+    set: (v) => (synthParams.osc[i].lvl = v),
+    fmt: formatPercent,
     after: applyGlobals,
   });
 });
-const K = (id, label, key, o, isR = false) =>
+const addSynthKnob = (id, label, key, o, isR = false) =>
   knob(
     $(id),
     Object.assign(
       {
         label,
-        get: () => (isR ? R : P)[key],
+        get: () => (isR ? seqSettings : synthParams)[key],
         set: (v) => {
-          (isR ? R : P)[key] = v;
+          (isR ? seqSettings : synthParams)[key] = v;
         },
-        def: (isR ? RDEF : DEFAULT)[key],
+        def: (isR ? SEQ_DEFAULTS : SYNTH_DEFAULTS)[key],
         after: applyGlobals,
       },
       o,
     ),
   );
-K("#mix", "Rumore", "noise", { min: 0, max: 1, fmt: pct });
-K("#mix", "Volume", "vol", { min: 0, max: 1, fmt: pct });
+addSynthKnob("#mix", "Rumore", "noise", { min: 0, max: 1, fmt: formatPercent });
+addSynthKnob("#mix", "Volume", "vol", { min: 0, max: 1, fmt: formatPercent });
 knob(Object.assign(document.createElement("div"), { id: "mix" }), {
   label: "Master",
   min: 0,
   max: 1.2,
   def: 1,
-  get: () => MV,
+  get: () => masterVolume,
   set: (v) => {
-    MV = v;
+    masterVolume = v;
   },
-  fmt: pct,
+  fmt: formatPercent,
   after: () => {
-    applyMV();
-    mfadR();
+    applyMasterVolume();
+    renderMasterFaders();
   },
 });
-function applyMV() {
-  if (mvol) mvol.gain.setTargetAtTime(MV, ac.currentTime, 0.02);
+function applyMasterVolume() {
+  if (masterVolumeGain) masterVolumeGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, 0.02);
   try {
-    localStorage.setItem("v3mv", MV);
+    localStorage.setItem("v3mv", masterVolume);
   } catch (_) {}
 }
-function mfadR() {
+function renderMasterFaders() {
   document.querySelectorAll(".mfad").forEach((f) => {
-    const p = (MV / 1.2) * 100;
+    const p = (masterVolume / 1.2) * 100;
     f.querySelector(".mfill").style.width = p + "%";
     f.querySelector(".mthumb").style.left = p + "%";
-    f.querySelector(".mval").textContent = Math.round(MV * 100);
-    f.setAttribute("aria-valuenow", Math.round(MV * 100));
+    f.querySelector(".mval").textContent = Math.round(masterVolume * 100);
+    f.setAttribute("aria-valuenow", Math.round(masterVolume * 100));
   });
 }
-function setMV(v) {
-  MV = Math.round(clamp(v, 0, 1.2) * 100) / 100;
-  if (Math.abs(MV - 1) < 0.03) MV = 1;
-  applyMV();
-  mfadR();
-  const k = KREG["mix:Master:0"];
+function setMasterVolume(v) {
+  masterVolume = Math.round(clamp(v, 0, 1.2) * 100) / 100;
+  if (Math.abs(masterVolume - 1) < 0.03) masterVolume = 1;
+  applyMasterVolume();
+  renderMasterFaders();
+  const k = knobRegistry["mix:Master:0"];
   if (k) k.render();
 }
 document.querySelectorAll(".mfad").forEach((f) => {
   const tr = f.querySelector(".mtrack"),
     at = (e) => {
       const r = tr.getBoundingClientRect();
-      setMV(((e.clientX - r.left) / r.width) * 1.2);
+      setMasterVolume(((e.clientX - r.left) / r.width) * 1.2);
     };
   let lastTap = 0;
   f.addEventListener("pointerdown", (e) => {
@@ -267,7 +267,7 @@ document.querySelectorAll(".mfad").forEach((f) => {
     f.classList.add("act");
     const t = performance.now();
     if (t - lastTap < 300) {
-      setMV(1);
+      setMasterVolume(1);
       lastTap = 0;
       return;
     }
@@ -285,25 +285,25 @@ document.querySelectorAll(".mfad").forEach((f) => {
   f.addEventListener("pointercancel", end);
   f.addEventListener("keydown", (e) => {
     if (e.key === "ArrowRight" || e.key === "ArrowUp") {
-      setMV(MV + 0.05);
+      setMasterVolume(masterVolume + 0.05);
       e.preventDefault();
       e.stopPropagation();
     } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
-      setMV(MV - 0.05);
+      setMasterVolume(masterVolume - 0.05);
       e.preventDefault();
       e.stopPropagation();
     }
   });
 });
-mfadR();
-K("#filt", "Taglio", "cutoff", { min: 40, max: 16000, exp: 1, fmt: fmtHz });
-K("#filt", "Enfasi", "res", { min: 0, max: 22, fmt: (v) => v.toFixed(1) });
-K("#filt", "Drive", "drive", { min: 1, max: 8, pow: 1.6, fmt: (v) => v.toFixed(1) });
-K("#filt", "Inviluppo", "famt", { min: 0, max: 5, fmt: (v) => v.toFixed(1) + "ott" });
-K("#filt", "Tastiera", "kt", { min: 0, max: 1, fmt: pct });
+renderMasterFaders();
+addSynthKnob("#filt", "Taglio", "cutoff", { min: 40, max: 16000, exp: 1, fmt: formatHz });
+addSynthKnob("#filt", "Enfasi", "res", { min: 0, max: 22, fmt: (v) => v.toFixed(1) });
+addSynthKnob("#filt", "Drive", "drive", { min: 1, max: 8, pow: 1.6, fmt: (v) => v.toFixed(1) });
+addSynthKnob("#filt", "Inviluppo", "famt", { min: 0, max: 5, fmt: (v) => v.toFixed(1) + "ott" });
+addSynthKnob("#filt", "Tastiera", "kt", { min: 0, max: 1, fmt: formatPercent });
 const envAfter = () => {
-  drawEnv("#envF", P.fa, P.fd, P.fs, P.fr);
-  drawEnv("#envA", P.aa, P.ad, P.as, P.ar);
+  drawEnv("#envF", synthParams.fa, synthParams.fd, synthParams.fs, synthParams.fr);
+  drawEnv("#envA", synthParams.aa, synthParams.ad, synthParams.as, synthParams.ar);
 };
 [
   ["fa", "Attacco"],
@@ -311,13 +311,13 @@ const envAfter = () => {
   ["fs", "Sostegno"],
   ["fr", "Rilascio"],
 ].forEach(([k, l]) =>
-  K(
+  addSynthKnob(
     "#fenv",
     l,
     k,
     k === "fs"
-      ? { min: 0, max: 1, fmt: pct, after: envAfter }
-      : { min: 0.001, max: 5, pow: 3, fmt: fmtT, after: envAfter },
+      ? { min: 0, max: 1, fmt: formatPercent, after: envAfter }
+      : { min: 0.001, max: 5, pow: 3, fmt: formatTime, after: envAfter },
   ),
 );
 [
@@ -326,44 +326,50 @@ const envAfter = () => {
   ["as", "Sostegno"],
   ["ar", "Rilascio"],
 ].forEach(([k, l]) =>
-  K(
+  addSynthKnob(
     "#aenv",
     l,
     k,
     k === "as"
-      ? { min: 0, max: 1, fmt: pct, after: envAfter }
-      : { min: 0.001, max: 6, pow: 3, fmt: fmtT, after: envAfter },
+      ? { min: 0, max: 1, fmt: formatPercent, after: envAfter }
+      : { min: 0.001, max: 6, pow: 3, fmt: formatTime, after: envAfter },
   ),
 );
-K("#lfo", "Velocità", "lfoRate", { min: 0.05, max: 25, exp: 1, fmt: (v) => v.toFixed(v < 1 ? 2 : 1) + "Hz" });
-K("#lfo", "→ Pitch", "lfoPitch", { min: 0, max: 1200, pow: 2, fmt: (v) => Math.round(v) + "ct" });
-K("#lfo", "→ Filtro", "lfoFilt", { min: 0, max: 4800, pow: 2, fmt: (v) => Math.round(v) + "ct" });
+addSynthKnob("#lfo", "Velocità", "lfoRate", {
+  min: 0.05,
+  max: 25,
+  exp: 1,
+  fmt: (v) => v.toFixed(v < 1 ? 2 : 1) + "Hz",
+});
+addSynthKnob("#lfo", "→ Pitch", "lfoPitch", { min: 0, max: 1200, pow: 2, fmt: (v) => Math.round(v) + "ct" });
+addSynthKnob("#lfo", "→ Filtro", "lfoFilt", { min: 0, max: 4800, pow: 2, fmt: (v) => Math.round(v) + "ct" });
 seg(
   $("#lfoWave"),
   ["sine", "triangle", "sawtooth", "square"],
-  () => P.lfoWave,
+  () => synthParams.lfoWave,
   (w) => {
-    P.lfoWave = w;
+    synthParams.lfoWave = w;
     applyGlobals();
   },
 );
-K("#perf", "Glide", "glide", { min: 0, max: 2, pow: 3, fmt: fmtT });
-K("#perf", "Bend", "bendR", { min: 1, max: 24, step: 1, fmt: (v) => "±" + v + "st" });
-K("#echo", "Tempo", "dTime", { min: 0.04, max: 1.2, fmt: fmtT });
-K("#echo", "Ripetiz.", "dFb", { min: 0, max: 0.9, fmt: pct });
-K("#echo", "Mix", "dMix", { min: 0, max: 1, fmt: pct });
-const KR = (label, key, o) => K("#clk", label, key, Object.assign({ after: clkR }, o), true);
-KR("Tempo", "bpm", { min: 40, max: 240, step: 1, fmt: (v) => v + " bpm" });
-KR("Swing", "swing", { min: 0, max: 0.5, fmt: (v) => Math.round(50 + v * 50) + "%" });
-KR("Gate", "gate", { min: 0.05, max: 1, fmt: pct });
-KR("Divisione", "rate", { min: 0, max: 5, step: 1, fmt: (v) => RATES[v][0] });
-KR("Passi", "len", {
+addSynthKnob("#perf", "Glide", "glide", { min: 0, max: 2, pow: 3, fmt: formatTime });
+addSynthKnob("#perf", "Bend", "bendR", { min: 1, max: 24, step: 1, fmt: (v) => "±" + v + "st" });
+addSynthKnob("#echo", "Tempo", "dTime", { min: 0.04, max: 1.2, fmt: formatTime });
+addSynthKnob("#echo", "Ripetiz.", "dFb", { min: 0, max: 0.9, fmt: formatPercent });
+addSynthKnob("#echo", "Mix", "dMix", { min: 0, max: 1, fmt: formatPercent });
+const addClockKnob = (label, key, o) =>
+  addSynthKnob("#clk", label, key, Object.assign({ after: renderBpm }, o), true);
+addClockKnob("Tempo", "bpm", { min: 40, max: 240, step: 1, fmt: (v) => v + " bpm" });
+addClockKnob("Swing", "swing", { min: 0, max: 0.5, fmt: (v) => Math.round(50 + v * 50) + "%" });
+addClockKnob("Gate", "gate", { min: 0.05, max: 1, fmt: formatPercent });
+addClockKnob("Divisione", "rate", { min: 0, max: 5, step: 1, fmt: (v) => STEP_RATES[v][0] });
+addClockKnob("Passi", "len", {
   min: 1,
   max: 8,
   step: 1,
   fmt: (v) => v + "",
   after: () => {
-    if (sel >= R.len) sel = 0;
+    if (sel >= seqSettings.len) sel = 0;
     renderPads();
   },
 });
@@ -414,11 +420,11 @@ Object.keys(PRESETS).forEach((name) => {
     initAudio();
     const wasPlaying = playing;
     voices.slice().forEach((v) => v.stop());
-    P = merge(DEFAULT, PRESETS[name]);
+    synthParams = merge(SYNTH_DEFAULTS, PRESETS[name]);
     document.querySelectorAll("#presets .btn").forEach((x) => x.classList.toggle("on", x === b));
     renders.forEach((f) => f());
     envAfter();
-    monoR();
+    renderMonoButton();
     applyGlobals();
     if (wasPlaying) slidePrev = null;
   };
@@ -433,37 +439,37 @@ seg(
     ["arp", "ARP"],
     ["seq", "SEQ"],
   ],
-  () => mode,
+  () => playMode,
   (m) => {
-    if (m === mode) return;
+    if (m === playMode) return;
     panic();
-    mode = m;
-    modeR();
+    playMode = m;
+    renderPlayMode();
   },
 );
-function modeR() {
-  $("#seqRow").classList.toggle("show", mode === "seq");
-  $("#arpRow").classList.toggle("show", mode === "arp");
-  $("#play").style.display = mode === "seq" ? "" : "none";
-  padR();
+function renderPlayMode() {
+  $("#seqRow").classList.toggle("show", playMode === "seq");
+  $("#arpRow").classList.toggle("show", playMode === "arp");
+  $("#play").style.display = playMode === "seq" ? "" : "none";
+  updateBodyPadding();
 }
-const playR = () => {
+const renderPlayButton = () => {
   $("#play").textContent = playing ? "■" : "▶";
   $("#play").classList.toggle("on", playing);
 };
 $("#play").onclick = () => {
   playing ? stopClock() : startClock();
 };
-function clkR() {
-  $("#bpmV").textContent = R.bpm;
+function renderBpm() {
+  $("#bpmV").textContent = seqSettings.bpm;
 }
 const setBpm = (v) => {
-  R.bpm = clamp(Math.round(v), 40, 240);
-  clkR();
+  seqSettings.bpm = clamp(Math.round(v), 40, 240);
+  renderBpm();
   renders.forEach((f) => f());
 };
-let rep;
-const press = (el, fn) => {
+let repeatTimer;
+const onPressRepeat = (el, fn) => {
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     fn();
@@ -471,34 +477,34 @@ const press = (el, fn) => {
     const go = () => {
       fn();
       d = Math.max(40, d * 0.8);
-      rep = setTimeout(go, d);
+      repeatTimer = setTimeout(go, d);
     };
-    rep = setTimeout(go, d);
+    repeatTimer = setTimeout(go, d);
   });
   ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
-    el.addEventListener(ev, () => clearTimeout(rep)),
+    el.addEventListener(ev, () => clearTimeout(repeatTimer)),
   );
 };
-press($("#bpmDn"), () => setBpm(R.bpm - 1));
-press($("#bpmUp"), () => setBpm(R.bpm + 1));
-let taps = [];
+onPressRepeat($("#bpmDn"), () => setBpm(seqSettings.bpm - 1));
+onPressRepeat($("#bpmUp"), () => setBpm(seqSettings.bpm + 1));
+let tapTimes = [];
 $("#tap").onclick = () => {
   const t = performance.now();
-  taps = taps.filter((x) => t - x < 2500);
-  taps.push(t);
-  if (taps.length > 1) {
-    const iv = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
+  tapTimes = tapTimes.filter((x) => t - x < 2500);
+  tapTimes.push(t);
+  if (tapTimes.length > 1) {
+    const iv = (tapTimes[tapTimes.length - 1] - tapTimes[0]) / (tapTimes.length - 1);
     setBpm(60000 / iv);
   }
 };
-const monoR = () => {
-  $("#mono").textContent = P.mono ? "MONO" : "POLI";
-  $("#mono").classList.toggle("on", P.mono);
+const renderMonoButton = () => {
+  $("#mono").textContent = synthParams.mono ? "MONO" : "POLI";
+  $("#mono").classList.toggle("on", synthParams.mono);
 };
 $("#mono").onclick = () => {
   voices.slice().forEach((v) => v.stop());
-  P.mono = !P.mono;
-  monoR();
+  synthParams.mono = !synthParams.mono;
+  renderMonoButton();
 };
 $("#hold").onclick = () => {
   holdOn = !holdOn;
@@ -506,20 +512,20 @@ $("#hold").onclick = () => {
   if (!holdOn) releaseUnheld();
 };
 $("#panic").onclick = panic;
-const octR = () => {
-  $("#octV").textContent = (oct > 0 ? "+" : "") + oct;
+const renderOctave = () => {
+  $("#octV").textContent = (octaveShift > 0 ? "+" : "") + octaveShift;
   buildKbd();
 };
 $("#octDn").onclick = () => {
-  if (oct > -2) {
-    oct--;
-    octR();
+  if (octaveShift > -2) {
+    octaveShift--;
+    renderOctave();
   }
 };
 $("#octUp").onclick = () => {
-  if (oct < 2) {
-    oct++;
-    octR();
+  if (octaveShift < 2) {
+    octaveShift++;
+    renderOctave();
   }
 };
 seg(
@@ -531,8 +537,8 @@ seg(
     ["rnd", "?"],
     ["ord", "1·2·3"],
   ],
-  () => R.arpPat,
-  (v) => (R.arpPat = v),
+  () => seqSettings.arpPat,
+  (v) => (seqSettings.arpPat = v),
 );
 seg(
   $("#arpOctSeg"),
@@ -541,8 +547,8 @@ seg(
     [2, "2"],
     [3, "3"],
   ],
-  () => R.arpOct,
-  (v) => (R.arpOct = +v),
+  () => seqSettings.arpOct,
+  (v) => (seqSettings.arpOct = +v),
 );
 
 // sequencer
@@ -565,13 +571,13 @@ $("#rec").onclick = () => {
   $("#rec").classList.toggle("on", rec);
   renderPads();
 };
-const trR = () => {
-  $("#trV").textContent = "TR " + (trans > 0 ? "+" : "") + trans;
-  $("#trV").classList.toggle("on", trans !== 0);
+const renderTranspose = () => {
+  $("#trV").textContent = "TR " + (transpose > 0 ? "+" : "") + transpose;
+  $("#trV").classList.toggle("on", transpose !== 0);
 };
 $("#trV").onclick = () => {
-  trans = 0;
-  trR();
+  transpose = 0;
+  renderTranspose();
 };
 const pads = [];
 for (let i = 0; i < 8; i++) {
@@ -586,8 +592,8 @@ for (let i = 0; i < 8; i++) {
     if (tool === "sel") {
       sel = i;
       if (!rec && !playing && s.on) {
-        engOn(s.n + trans, now(), { acc: s.acc });
-        engOff(s.n + trans, now() + 0.2);
+        startVoice(s.n + transpose, now(), { acc: s.acc });
+        releaseVoice(s.n + transpose, now() + 0.2);
       }
     } else if (tool === "on") s.on = s.on ? 0 : 1;
     else if (tool === "acc") s.acc = s.acc ? 0 : 1;
@@ -602,11 +608,11 @@ function renderPads() {
       "pad" +
       (s.on ? "" : " off") +
       (i === sel && (rec || tool === "sel") ? " sel" : "") +
-      (i >= R.len ? " out" : "") +
+      (i >= seqSettings.len ? " out" : "") +
       (i === curStep ? " cur" : "");
     p.innerHTML =
       '<i class="pl"></i><b>' +
-      (s.on ? nName(s.n) : "—") +
+      (s.on ? noteName(s.n) : "—") +
       "</b><em>" +
       (s.acc ? "●" : "") +
       (s.sl ? " ⌒" : "") +
@@ -614,7 +620,7 @@ function renderPads() {
   });
 }
 let curStep = -1;
-function setCur(i) {
+function highlightStep(i) {
   if (i === curStep) return;
   curStep = i;
   pads.forEach((p, k) => p.classList.toggle("cur", k === i));
@@ -642,7 +648,7 @@ $("#clr").onclick = () => {
   renderPads();
 };
 $("#def").onclick = () => {
-  steps = clone(SDEF);
+  steps = clone(DEFAULT_STEPS);
   renderPads();
 };
 
@@ -705,7 +711,7 @@ function wheel(el, spring, onv) {
 }
 function regWheel(id, label, el, f) {
   el.dataset.kid = id;
-  KREG[id] = {
+  knobRegistry[id] = {
     o: {
       label,
       min: -1,
@@ -721,36 +727,36 @@ function regWheel(id, label, el, f) {
     w: el,
   };
 }
-const wP = wheel($("#wPitch"), true, (v) => {
-  if (ac) bend.offset.setTargetAtTime(v * P.bendR * 100, now(), 0.008);
+const pitchWheel = wheel($("#wPitch"), true, (v) => {
+  if (audioCtx) pitchBendSource.offset.setTargetAtTime(v * synthParams.bendR * 100, now(), 0.008);
 });
-const wF = wheel($("#wFilt"), false, (v) => {
-  if (ac) fWheel.offset.setTargetAtTime(v * 3600, now(), 0.01);
+const filterWheel = wheel($("#wFilt"), false, (v) => {
+  if (audioCtx) filterWheelSource.offset.setTargetAtTime(v * 3600, now(), 0.01);
 });
-regWheel("perf:Ruota pitch:0", "Ruota pitch", $("#wPitch"), wP);
-regWheel("perf:Ruota filtro:0", "Ruota filtro", $("#wFilt"), wF);
+regWheel("perf:Ruota pitch:0", "Ruota pitch", $("#wPitch"), pitchWheel);
+regWheel("perf:Ruota filtro:0", "Ruota filtro", $("#wFilt"), filterWheel);
 
 // tastiera
-const kbd = $("#kbd");
-let keyEls = {};
+const keyboardEl = $("#kbd");
+let keyElements = {};
 const isDesk = () => matchMedia("(pointer:fine)").matches && innerWidth >= 900;
-const nKeys = () => (innerWidth >= 1200 ? 49 : innerWidth >= 900 ? 37 : 25);
-const base = () => (nKeys() > 25 ? 36 : 48) + oct * 12;
+const visibleKeyCount = () => (innerWidth >= 1200 ? 49 : innerWidth >= 900 ? 37 : 25);
+const lowestKeyNote = () => (visibleKeyCount() > 25 ? 36 : 48) + octaveShift * 12;
 function buildKbd() {
-  kbd.innerHTML = "";
-  keyEls = {};
+  keyboardEl.innerHTML = "";
+  keyElements = {};
   const blk = [1, 3, 6, 8, 10],
     whites = [],
-    NK = nKeys();
+    NK = visibleKeyCount();
   for (let i = 0; i < NK; i++) if (!blk.includes(i % 12)) whites.push(i);
   const W = 100 / whites.length;
   whites.forEach((i) => {
     const d = document.createElement("div");
     d.className = "w";
     d.dataset.i = i;
-    if (i % 12 === 0) d.textContent = "C" + (Math.floor((base() + i) / 12) - 1);
-    kbd.appendChild(d);
-    keyEls[i] = d;
+    if (i % 12 === 0) d.textContent = "C" + (Math.floor((lowestKeyNote() + i) / 12) - 1);
+    keyboardEl.appendChild(d);
+    keyElements[i] = d;
   });
   for (let i = 0; i < NK; i++)
     if (blk.includes(i % 12)) {
@@ -760,56 +766,56 @@ function buildKbd() {
       d.dataset.i = i;
       d.style.left = (wi + 1) * W - W * 0.31 + "%";
       d.style.width = W * 0.62 + "%";
-      kbd.appendChild(d);
-      keyEls[i] = d;
+      keyboardEl.appendChild(d);
+      keyElements[i] = d;
     }
-  held.forEach((n) => markKey(n, true));
+  heldNotes.forEach((n) => markKey(n, true));
 }
 function markKey(n, on) {
-  const k = keyEls[n - base()];
+  const k = keyElements[n - lowestKeyNote()];
   if (k) k.classList.toggle("down", on);
 }
-const ptrs = new Map();
-function track(e) {
+const keyboardPointers = new Map();
+function trackKeyboardPointer(e) {
   const t = document.elementFromPoint(e.clientX, e.clientY),
     k = t && t.closest && t.closest(".w,.b");
-  const n = k && kbd.contains(k) ? base() + +k.dataset.i : null,
-    prev = ptrs.get(e.pointerId);
+  const n = k && keyboardEl.contains(k) ? lowestKeyNote() + +k.dataset.i : null,
+    prev = keyboardPointers.get(e.pointerId);
   if (prev === n) return;
   if (prev != null) keyOff(prev);
   if (n != null) keyOn(n);
-  ptrs.set(e.pointerId, n);
+  keyboardPointers.set(e.pointerId, n);
 }
-kbd.addEventListener("pointerdown", (e) => {
+keyboardEl.addEventListener("pointerdown", (e) => {
   e.preventDefault();
   initAudio();
   try {
-    kbd.setPointerCapture(e.pointerId);
+    keyboardEl.setPointerCapture(e.pointerId);
   } catch (_) {}
-  ptrs.set(e.pointerId, null);
-  track(e);
+  keyboardPointers.set(e.pointerId, null);
+  trackKeyboardPointer(e);
 });
-kbd.addEventListener("pointermove", (e) => {
-  if (ptrs.has(e.pointerId)) track(e);
+keyboardEl.addEventListener("pointermove", (e) => {
+  if (keyboardPointers.has(e.pointerId)) trackKeyboardPointer(e);
 });
-const kup = (e) => {
-  const p = ptrs.get(e.pointerId);
+const onKeyboardPointerUp = (e) => {
+  const p = keyboardPointers.get(e.pointerId);
   if (p != null) keyOff(p);
-  ptrs.delete(e.pointerId);
+  keyboardPointers.delete(e.pointerId);
 };
-kbd.addEventListener("pointerup", kup);
-kbd.addEventListener("pointercancel", kup);
+keyboardEl.addEventListener("pointerup", onKeyboardPointerUp);
+keyboardEl.addEventListener("pointercancel", onKeyboardPointerUp);
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 buildKbd();
 
-const MAP = "awsedftgyhujkolp;'";
-const pcHeld = {};
+const PC_KEYBOARD_LAYOUT = "awsedftgyhujkolp;'";
+const pcKeysHeld = {};
 document.addEventListener("keydown", (e) => {
   if (e.repeat || e.metaKey || e.ctrlKey || e.target.tagName === "INPUT") return;
   const k = e.key.toLowerCase(),
-    i = MAP.indexOf(k);
+    i = PC_KEYBOARD_LAYOUT.indexOf(k);
   if (i >= 0) {
-    if (pcHeld[k]) return;
+    if (pcKeysHeld[k]) return;
     let n = null;
     if (screen === 3) {
       n = bBase() + 12 + i;
@@ -818,19 +824,19 @@ document.addEventListener("keydown", (e) => {
       n = yBase() + 12 + i;
       yKey(n, true);
     } else if (screen === 0) {
-      n = base() + 12 + i;
+      n = lowestKeyNote() + 12 + i;
       keyOn(n);
     }
-    if (n != null) pcHeld[k] = [screen, n];
+    if (n != null) pcKeysHeld[k] = [screen, n];
   } else if (k === "z" || k === "x") {
     const d = k === "z" ? "Dn" : "Up",
       id = screen === 3 ? "#bOct" + d : screen === 2 ? "#yOct" + d : screen === 0 ? "#oct" + d : null;
     if (id) {
       $(id).click();
-      const v = screen === 3 ? bOct : screen === 2 ? yOct : oct;
+      const v = screen === 3 ? bOct : screen === 2 ? yOct : octaveShift;
       toast(
         "Tastiera del computer: A = " +
-          nName((screen === 3 ? bBase() : screen === 2 ? yBase() : base()) + 12) +
+          noteName((screen === 3 ? bBase() : screen === 2 ? yBase() : lowestKeyNote()) + 12) +
           " (ottava " +
           (v > 0 ? "+" : "") +
           v +
@@ -838,7 +844,7 @@ document.addEventListener("keydown", (e) => {
         1400,
       );
     }
-  } else if (k === " " && mode === "seq") {
+  } else if (k === " " && playMode === "seq") {
     e.preventDefault();
     playing ? stopClock() : startClock();
   }
@@ -852,18 +858,18 @@ document.addEventListener("keydown", (e) => {
 });
 document.addEventListener("keyup", (e) => {
   const k = e.key.toLowerCase(),
-    h = pcHeld[k];
+    h = pcKeysHeld[k];
   if (!h) return;
-  delete pcHeld[k];
+  delete pcKeysHeld[k];
   const [sc, n] = h;
   if (sc === 3) bKey(n, false);
   else if (sc === 2) yKey(n, false);
   else keyOff(n);
 });
 addEventListener("blur", () =>
-  Object.keys(pcHeld).forEach((k) => {
-    const [sc, n] = pcHeld[k];
-    delete pcHeld[k];
+  Object.keys(pcKeysHeld).forEach((k) => {
+    const [sc, n] = pcKeysHeld[k];
+    delete pcKeysHeld[k];
     if (sc === 3) bKey(n, false);
     else if (sc === 2) yKey(n, false);
     else keyOff(n);
@@ -876,34 +882,34 @@ let locked = true;
 try {
   locked = localStorage.getItem("v3lock") !== "0";
 } catch (_) {}
-function padR() {
+function updateBodyPadding() {
   document.body.style.paddingBottom = locked ? dock.offsetHeight + 10 + "px" : "";
 }
-const lockR = () => {
+const renderDockLock = () => {
   dock.classList.toggle("fixed", locked);
   $("#lock").classList.toggle("on", locked);
-  padR();
+  updateBodyPadding();
 };
 $("#lock").onclick = () => {
   locked = !locked;
   try {
     localStorage.setItem("v3lock", locked ? "1" : "0");
   } catch (_) {}
-  lockR();
+  renderDockLock();
 };
-if (window.ResizeObserver) new ResizeObserver(padR).observe(dock);
-addEventListener("resize", padR);
+if (window.ResizeObserver) new ResizeObserver(updateBodyPadding).observe(dock);
+addEventListener("resize", updateBodyPadding);
 
 // loop grafico: oscilloscopio + passo corrente
-function loop() {
+function drawScope() {
   const c = $("#scope"),
     g = c.getContext("2d"),
     buf = new Uint8Array(analyser.fftSize);
   const fr = () => {
     const t = now();
-    while (uiQ.length && uiQ[0].t <= t) {
-      const q = uiQ.shift();
-      if (q.i >= 0) setCur(q.i);
+    while (stepUiQueue.length && stepUiQueue[0].t <= t) {
+      const q = stepUiQueue.shift();
+      if (q.i >= 0) highlightStep(q.i);
       ledT = performance.now();
     }
     $("#tled").classList.toggle("on", playing && performance.now() - ledT < 70);
@@ -971,7 +977,7 @@ let ledT = 0;
 // salvataggio automatico
 let lastSave = "";
 setInterval(() => {
-  const s = JSON.stringify({ P, R, steps });
+  const s = JSON.stringify({ P: synthParams, R: seqSettings, steps });
   if (s !== lastSave) {
     lastSave = s;
     try {
@@ -980,10 +986,10 @@ setInterval(() => {
   }
 }, 2000);
 
-monoR();
-clkR();
-trR();
-modeR();
+renderMonoButton();
+renderBpm();
+renderTranspose();
+renderPlayMode();
 renderPads();
-lockR();
-playR();
+renderDockLock();
+renderPlayButton();

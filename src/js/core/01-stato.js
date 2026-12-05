@@ -1,5 +1,5 @@
 // =============== STATO ===============
-const RATES = [
+const STEP_RATES = [
   ["1/4", 1],
   ["1/8", 0.5],
   ["1/8T", 1 / 3],
@@ -7,7 +7,7 @@ const RATES = [
   ["1/16T", 1 / 6],
   ["1/32", 0.125],
 ];
-const DEFAULT = {
+const SYNTH_DEFAULTS = {
   osc: [
     { on: 1, wave: "sawtooth", foot: 2, tune: 0, lvl: 0.8 },
     { on: 1, wave: "shark", foot: 1, tune: 0.08, lvl: 0.5 },
@@ -39,8 +39,8 @@ const DEFAULT = {
   dMix: 0.18,
   mono: true,
 };
-const RDEF = { bpm: 112, swing: 0, gate: 0.55, rate: 3, len: 8, arpPat: "up", arpOct: 1 };
-const SDEF = [
+const SEQ_DEFAULTS = { bpm: 112, swing: 0, gate: 0.55, rate: 3, len: 8, arpPat: "up", arpOct: 1 };
+const DEFAULT_STEPS = [
   [45, 1, 1, 0],
   [45, 1, 0, 0],
   [57, 1, 0, 0],
@@ -56,24 +56,24 @@ const merge = (d, o) => {
   for (const k in o) r[k] = clone(o[k]);
   return r;
 };
-let P = clone(DEFAULT),
-  R = clone(RDEF),
-  steps = clone(SDEF);
+let synthParams = clone(SYNTH_DEFAULTS),
+  seqSettings = clone(SEQ_DEFAULTS),
+  steps = clone(DEFAULT_STEPS);
 try {
   const s = JSON.parse(localStorage.getItem("v3state") || "null");
   if (s) {
-    P = merge(DEFAULT, s.P || {});
-    R = merge(RDEF, s.R || {});
+    synthParams = merge(SYNTH_DEFAULTS, s.P || {});
+    seqSettings = merge(SEQ_DEFAULTS, s.R || {});
     if (s.steps && s.steps.length === 8) steps = s.steps;
   }
 } catch (_) {}
 let holdOn = false,
-  oct = 0,
-  mode = "keys",
+  octaveShift = 0,
+  playMode = "keys",
   tool = "sel",
   rec = false,
   sel = 0,
-  trans = 0;
+  transpose = 0;
 
 const PRESETS = {
   "Inseguimento": {

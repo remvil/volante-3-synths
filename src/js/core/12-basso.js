@@ -299,19 +299,19 @@ const BPRE = [
     },
   ],
 ];
-let BS = { cur: 0 };
+let bassState = { cur: 0 };
 try {
   const s = JSON.parse(localStorage.getItem("v3bass") || "null");
-  if (s && typeof s.cur === "number") BS = s;
+  if (s && typeof s.cur === "number") bassState = s;
 } catch (_) {}
-let BP = Object.assign({}, BDEF, BPRE[BS.cur][1], BS.edit || {}),
-  bEdited = !!BS.edit;
+let BP = Object.assign({}, BDEF, BPRE[bassState.cur][1], bassState.edit || {}),
+  bEdited = !!bassState.edit;
 let bSaveT;
 const bSave = () => {
   clearTimeout(bSaveT);
   bSaveT = setTimeout(() => {
     try {
-      localStorage.setItem("v3bass", JSON.stringify(BS));
+      localStorage.setItem("v3bass", JSON.stringify(bassState));
     } catch (_) {}
   }, 300);
 };
@@ -322,18 +322,18 @@ const bDown = [];
 function bassInit() {
   if (bE) return;
   initAudio();
-  const t = ac.currentTime;
-  const o1 = ac.createOscillator(),
-    o2 = ac.createOscillator(),
-    g1 = ac.createGain(),
-    g2 = ac.createGain(),
-    pre = ac.createGain(),
-    sh = ac.createWaveShaper(),
-    f1 = ac.createBiquadFilter(),
-    f2 = ac.createBiquadFilter(),
-    vca = ac.createGain(),
-    out = ac.createGain(),
-    bend = ac.createConstantSource();
+  const t = audioCtx.currentTime;
+  const o1 = audioCtx.createOscillator(),
+    o2 = audioCtx.createOscillator(),
+    g1 = audioCtx.createGain(),
+    g2 = audioCtx.createGain(),
+    pre = audioCtx.createGain(),
+    sh = audioCtx.createWaveShaper(),
+    f1 = audioCtx.createBiquadFilter(),
+    f2 = audioCtx.createBiquadFilter(),
+    vca = audioCtx.createGain(),
+    out = audioCtx.createGain(),
+    bend = audioCtx.createConstantSource();
   f1.type = f2.type = "lowpass";
   vca.gain.value = 0;
   pre.gain.value = 0.5;
@@ -352,15 +352,15 @@ function bassInit() {
   bend.connect(o2.detune);
   [o1, o2, bend].forEach((n) => n.start(t));
   bE = { o1, o2, g1, g2, pre, sh, f1, f2, vca, out, bend, note: 36 };
-  o1.frequency.value = o2.frequency.value = midiF(36);
+  o1.frequency.value = o2.frequency.value = midiNoteToHz(36);
   bassApply();
 }
 function bFilt(n) {
-  return clamp(BP.cut * Math.pow(midiF(n) / 65.4, 0.5) * Math.pow(2, bMW * 2.5), 25, 16000);
+  return clamp(BP.cut * Math.pow(midiNoteToHz(n) / 65.4, 0.5) * Math.pow(2, bMW * 2.5), 25, 16000);
 }
 function bassApply() {
   if (!bE) return;
-  const t = ac.currentTime;
+  const t = audioCtx.currentTime;
   setWave(bE.o1, BP.w1);
   setWave(bE.o2, BP.w2);
   bE.o2.detune.setTargetAtTime(BP.o2 * 100 + BP.det, t, 0.01);
@@ -385,13 +385,13 @@ function bassApply() {
   bE.out.gain.setTargetAtTime(BP.vol / (1 + BP.res * 0.05), t, 0.02);
 }
 function bassNote(n, vel, legato) {
-  const t = ac.currentTime,
-    f = midiF(n),
+  const t = audioCtx.currentTime,
+    f = midiNoteToHz(n),
     gl = legato && BP.glide > 0.005;
   bE.note = n;
   [bE.o1.frequency, bE.o2.frequency].forEach((p) => {
     if (gl) {
-      holdP(p, t);
+      holdParamAt(p, t);
       p.setTargetAtTime(f, t, BP.glide / 3);
     } else {
       p.cancelScheduledValues(t);
@@ -400,28 +400,28 @@ function bassNote(n, vel, legato) {
   });
   const ff = bFilt(n);
   [bE.f1, bE.f2].forEach((fl) => {
-    holdP(fl.frequency, t);
+    holdParamAt(fl.frequency, t);
     fl.frequency.setTargetAtTime(ff, t, gl ? BP.glide / 3 : 0.002);
   });
   if (legato) return;
   const pk = 0.55 + 0.45 * vel,
     g = bE.vca.gain;
-  holdP(g, t);
+  holdParamAt(g, t);
   g.linearRampToValueAtTime(pk, t + Math.max(0.002, BP.a));
   g.setTargetAtTime(BP.s * pk, t + BP.a, BP.dec / 3 + 0.001);
   const fp = BP.env * 1200 * (0.7 + 0.3 * vel);
   [bE.f1.detune, bE.f2.detune].forEach((d) => {
-    holdP(d, t);
+    holdParamAt(d, t);
     d.linearRampToValueAtTime(fp, t + 0.004);
     d.setTargetAtTime(fp * BP.fs, t + 0.004, BP.dec / 3 + 0.001);
   });
 }
 function bassRelease() {
-  const t = ac.currentTime;
-  holdP(bE.vca.gain, t);
+  const t = audioCtx.currentTime;
+  holdParamAt(bE.vca.gain, t);
   bE.vca.gain.setTargetAtTime(0, t, BP.r / 3 + 0.001);
   [bE.f1.detune, bE.f2.detune].forEach((d) => {
-    holdP(d, t);
+    holdParamAt(d, t);
     d.setTargetAtTime(0, t, BP.r / 3 + 0.001);
   });
 }
@@ -450,15 +450,15 @@ function bassMW(v) {
 function bChanged() {
   bassApply();
   bEdited = true;
-  BS.edit = Object.assign({}, BP);
+  bassState.edit = Object.assign({}, BP);
   bSave();
   bLcd();
 }
 function bLoad(i) {
-  BS.cur = ((i % 20) + 20) % 20;
-  BP = Object.assign({}, BDEF, BPRE[BS.cur][1]);
+  bassState.cur = ((i % 20) + 20) % 20;
+  BP = Object.assign({}, BDEF, BPRE[bassState.cur][1]);
   bEdited = false;
-  delete BS.edit;
+  delete bassState.edit;
   bSave();
   renders.forEach((f) => f());
   bassApply();
@@ -466,8 +466,8 @@ function bLoad(i) {
   bPresR();
 }
 function bLcd() {
-  $("#blA").textContent = String(BS.cur + 1).padStart(2, "0");
-  $("#blB").textContent = BPRE[BS.cur][0];
+  $("#blA").textContent = String(bassState.cur + 1).padStart(2, "0");
+  $("#blB").textContent = BPRE[bassState.cur][0];
   $("#blC").textContent = bEdited ? "MOD" : "";
 }
 // controlli
@@ -487,19 +487,19 @@ const BK = (label, key, o) =>
       o,
     ),
   );
-BK("Taglio", "cut", { min: 40, max: 4000, exp: 1, fmt: fmtHz });
+BK("Taglio", "cut", { min: 40, max: 4000, exp: 1, fmt: formatHz });
 BK("Risonanza", "res", { min: 0, max: 20, fmt: (v) => v.toFixed(1) });
 BK("Inviluppo", "env", { min: 0, max: 5, fmt: (v) => v.toFixed(1) + "ott" });
-BK("Decad.", "dec", { min: 0.03, max: 2, pow: 2, fmt: fmtT });
-BK("Glide", "glide", { min: 0, max: 0.5, pow: 2, fmt: fmtT });
-BK("Drive", "drive", { min: 0, max: 1, fmt: pct });
-BK("Volume", "vol", { min: 0, max: 1, fmt: pct });
+BK("Decad.", "dec", { min: 0.03, max: 2, pow: 2, fmt: formatTime });
+BK("Glide", "glide", { min: 0, max: 0.5, pow: 2, fmt: formatTime });
+BK("Drive", "drive", { min: 0, max: 1, fmt: formatPercent });
+BK("Volume", "vol", { min: 0, max: 1, fmt: formatPercent });
 function bPresR() {
   const g = $("#bpresets");
   g.innerHTML = "";
   BPRE.forEach(([n], i) => {
     const b = document.createElement("button");
-    b.className = "bp" + (i === BS.cur ? " on" : "");
+    b.className = "bp" + (i === bassState.cur ? " on" : "");
     b.innerHTML = "<i>" + String(i + 1).padStart(2, "0") + "</i>";
     b.appendChild(document.createTextNode(n));
     b.title = n;
@@ -512,8 +512,8 @@ function bPresR() {
 }
 bPresR();
 bLcd();
-$("#bPrev").onclick = () => bLoad(BS.cur - 1);
-$("#bNext").onclick = () => bLoad(BS.cur + 1);
+$("#bPrev").onclick = () => bLoad(bassState.cur - 1);
+$("#bNext").onclick = () => bLoad(bassState.cur + 1);
 $("#bStop").onclick = () => {
   bDown.slice().forEach((n) => bMark(n, false));
   bDown.length = 0;
@@ -614,7 +614,7 @@ $("#bOctUp").onclick = () => {
   }
 };
 const bWP = wheel($("#bPitchW"), true, (v) => {
-  if (bE) bE.bend.offset.setTargetAtTime(v * 200, ac.currentTime, 0.008);
+  if (bE) bE.bend.offset.setTargetAtTime(v * 200, audioCtx.currentTime, 0.008);
 });
 regWheel("bknobs:Ruota pitch:0", "Ruota pitch", $("#bPitchW"), bWP);
 // MIDI di base per il basso

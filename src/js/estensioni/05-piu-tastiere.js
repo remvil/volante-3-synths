@@ -431,7 +431,7 @@
         } else if (s0 === 3) {
           [...bDown].forEach((n) => bKey(n, false));
         } else if (s0 === 0) {
-          [...held].forEach((n) => keyOff(n));
+          [...heldNotes].forEach((n) => keyOff(n));
         }
       }
     } catch (_) {}

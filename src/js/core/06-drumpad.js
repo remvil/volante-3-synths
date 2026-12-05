@@ -45,10 +45,10 @@ function defaultPD() {
   Object.assign(progs[0].pads[0], TRIV);
   return { cur: 0, vol: 0.85, progs };
 }
-let PD = defaultPD();
+let drumPrograms = defaultPD();
 try {
   const s = JSON.parse(localStorage.getItem("v3pads") || "null");
-  if (s && s.progs && s.progs.length === 10) PD = s;
+  if (s && s.progs && s.progs.length === 10) drumPrograms = s;
 } catch (_) {}
 const FXDEF = {
   on: 1,
@@ -64,7 +64,7 @@ const FXDEF = {
   etime: 0.32,
   efb: 0.35,
 };
-PD.fx = Object.assign({}, FXDEF, PD.fx || {});
+drumPrograms.fx = Object.assign({}, FXDEF, drumPrograms.fx || {});
 const SCDEF = {
   "NATURALE": {
     ftype: "lowpass",
@@ -132,10 +132,10 @@ const SCDEF = {
     efb: 0.3,
   },
 };
-PD.scenes = Object.assign(clone(SCDEF), PD.scenes || {});
-if (!Array.isArray(PD.padMidi)) PD.padMidi = Array(8).fill(null);
+drumPrograms.scenes = Object.assign(clone(SCDEF), drumPrograms.scenes || {});
+if (!Array.isArray(drumPrograms.padMidi)) drumPrograms.padMidi = Array(8).fill(null);
 {
-  const p0 = PD.progs[0].pads[0];
+  const p0 = drumPrograms.progs[0].pads[0];
   if (p0.demo && p0.name === "SPARO") Object.assign(p0, TRIV);
 }
 let savePDt;
@@ -143,7 +143,7 @@ let savePD = () => {
   clearTimeout(savePDt);
   savePDt = setTimeout(() => {
     try {
-      localStorage.setItem("v3pads", JSON.stringify(PD));
+      localStorage.setItem("v3pads", JSON.stringify(drumPrograms));
     } catch (_) {}
   }, 250);
 };
@@ -154,7 +154,7 @@ let psel = 0,
   screen = 0,
   lcdHold = false,
   padBus = null;
-const curProg = () => PD.progs[PD.cur],
+const curProg = () => drumPrograms.progs[drumPrograms.cur],
   curPad = () => curProg().pads[psel];
 const hasSound = (p) => !!(p.demo || p.file || p.emb);
 
@@ -198,12 +198,12 @@ const bufs = {},
   revCache = new WeakMap();
 const bkey = (p, i) => p + "-" + i;
 function getBuf(pi, i, rev) {
-  const p = PD.progs[pi].pads[i],
+  const p = drumPrograms.progs[pi].pads[i],
     b = p.emb ? embBufs[p.emb] : p.demo ? demoBufs[p.demoIdx != null ? p.demoIdx : i] : bufs[bkey(pi, i)];
   if (!b || !rev) return b || null;
   let r = revCache.get(b);
   if (!r) {
-    r = ac.createBuffer(b.numberOfChannels, b.length, b.sampleRate);
+    r = audioCtx.createBuffer(b.numberOfChannels, b.length, b.sampleRate);
     for (let c = 0; c < b.numberOfChannels; c++) {
       const s = b.getChannelData(c),
         d = r.getChannelData(c);
@@ -216,7 +216,7 @@ function getBuf(pi, i, rev) {
 let EMB = null;
 const embBufs = {};
 async function loadEmb(k) {
-  if (embBufs[k] || !ac) return;
+  if (embBufs[k] || !audioCtx) return;
   try {
     if (!EMB) EMB = JSON.parse(document.getElementById("embSamples").textContent);
     const e = EMB[k];
@@ -224,14 +224,14 @@ async function loadEmb(k) {
     const bin = atob(e.b64),
       u = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    embBufs[k] = await ac.decodeAudioData(u.buffer);
+    embBufs[k] = await audioCtx.decodeAudioData(u.buffer);
   } catch (err) {
     console.warn(err);
   }
 }
 async function loadProgBufs(pi) {
-  if (!ac) return;
-  const pads = PD.progs[pi].pads;
+  if (!audioCtx) return;
+  const pads = drumPrograms.progs[pi].pads;
   for (const p of pads) if (p.emb) await loadEmb(p.emb);
   for (let i = 0; i < 8; i++) {
     const p = pads[i],
@@ -240,7 +240,7 @@ async function loadProgBufs(pi) {
       const d = await idbGet(k);
       if (d) {
         try {
-          bufs[k] = await ac.decodeAudioData(d.slice(0));
+          bufs[k] = await audioCtx.decodeAudioData(d.slice(0));
         } catch (e) {
           console.warn(e);
         }
@@ -451,37 +451,37 @@ const fx = {};
 let lastDrive = -1,
   irT;
 function padAudioInit() {
-  padBus = ac.createGain();
-  padBus.gain.value = PD.vol;
-  fx.out = ac.createGain();
+  padBus = audioCtx.createGain();
+  padBus.gain.value = drumPrograms.vol;
+  fx.out = audioCtx.createGain();
   fx.out.connect(comp);
-  fx.byp = ac.createGain();
-  fx.inG = ac.createGain();
+  fx.byp = audioCtx.createGain();
+  fx.inG = audioCtx.createGain();
   padBus.connect(fx.byp);
   fx.byp.connect(fx.out);
   padBus.connect(fx.inG);
-  fx.pre = ac.createGain();
-  fx.shp = ac.createWaveShaper();
-  fx.post = ac.createGain();
-  fx.f = ac.createBiquadFilter();
+  fx.pre = audioCtx.createGain();
+  fx.shp = audioCtx.createWaveShaper();
+  fx.post = audioCtx.createGain();
+  fx.f = audioCtx.createBiquadFilter();
   fx.inG.connect(fx.pre);
   fx.pre.connect(fx.shp);
   fx.shp.connect(fx.post);
   fx.post.connect(fx.f);
   fx.f.connect(fx.out);
-  fx.pd = ac.createDelay(1);
-  fx.conv = ac.createConvolver();
-  fx.rw = ac.createGain();
+  fx.pd = audioCtx.createDelay(1);
+  fx.conv = audioCtx.createConvolver();
+  fx.rw = audioCtx.createGain();
   fx.f.connect(fx.pd);
   fx.pd.connect(fx.conv);
   fx.conv.connect(fx.rw);
   fx.rw.connect(fx.out);
-  fx.d = ac.createDelay(2);
-  fx.dl = ac.createBiquadFilter();
+  fx.d = audioCtx.createDelay(2);
+  fx.dl = audioCtx.createBiquadFilter();
   fx.dl.type = "lowpass";
   fx.dl.frequency.value = 3200;
-  fx.fb = ac.createGain();
-  fx.ew = ac.createGain();
+  fx.fb = audioCtx.createGain();
+  fx.ew = audioCtx.createGain();
   fx.f.connect(fx.d);
   fx.d.connect(fx.dl);
   fx.dl.connect(fx.fb);
@@ -491,12 +491,12 @@ function padAudioInit() {
   fx.ew.connect(fx.pd);
   applyFx(true);
   genDemos();
-  loadProgBufs(PD.cur);
+  loadProgBufs(drumPrograms.cur);
 }
 function applyFx(ir) {
-  if (!ac || !fx.f) return;
-  const F = PD.fx,
-    t = ac.currentTime,
+  if (!audioCtx || !fx.f) return;
+  const F = drumPrograms.fx,
+    t = audioCtx.currentTime,
     tc = applyFx.slow ? 0.12 : 0.015,
     s = (p, v) => p.setTargetAtTime(v, t, tc);
   applyFx.slow = false;
@@ -527,8 +527,8 @@ function applyFx(ir) {
   }
 }
 async function makeIR() {
-  const F = PD.fx,
-    sr = ac.sampleRate,
+  const F = drumPrograms.fx,
+    sr = audioCtx.sampleRate,
     len = Math.ceil(sr * F.rdec),
     C = window.OfflineAudioContext || window.webkitOfflineAudioContext,
     c = new C(2, len, sr),
@@ -565,7 +565,7 @@ function padTrig(i, vel = 1) {
   initAudio();
   if (fadeT) fadeCancel();
   const p = curProg().pads[i],
-    buf = getBuf(PD.cur, i, p.rev);
+    buf = getBuf(drumPrograms.cur, i, p.rev);
   flash(i);
   if (!buf) return;
   if (p.mode === "loop" && pv[i]) {
@@ -577,17 +577,17 @@ function padTrig(i, vel = 1) {
       if (j !== i && q.choke === p.choke && pv[j]) padStop(j, 0.03);
     });
   if (pv[i]) padStop(i, 0.012);
-  const t = ac.currentTime,
-    src = ac.createBufferSource();
+  const t = audioCtx.currentTime,
+    src = audioCtx.createBufferSource();
   src.buffer = buf;
   src.playbackRate.value = Math.pow(2, p.tune / 12);
   src.loop = p.mode === "loop";
-  const g = ac.createGain();
+  const g = audioCtx.createGain();
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(p.vol * vel, t + Math.max(0.002, p.att));
   src.connect(g);
-  if (ac.createStereoPanner) {
-    const pn = ac.createStereoPanner();
+  if (audioCtx.createStereoPanner) {
+    const pn = audioCtx.createStereoPanner();
     pn.pan.value = p.pan;
     g.connect(pn);
     pn.connect(padBus);
@@ -609,8 +609,8 @@ function padStop(i, rel) {
   delete pv[i];
   setOn(i, false);
   const r = rel != null ? rel : curProg().pads[i].rel,
-    t = ac.currentTime;
-  holdP(v.g.gain, t);
+    t = audioCtx.currentTime;
+  holdParamAt(v.g.gain, t);
   v.g.gain.setTargetAtTime(0, t, r / 4 + 0.001);
   try {
     v.src.stop(t + r * 1.5 + 0.05);
@@ -692,7 +692,7 @@ document.addEventListener("pointerup", () => {
 });
 async function swapPads(a, b) {
   const pr = curProg(),
-    pi = PD.cur;
+    pi = drumPrograms.cur;
   if (pr.pads[a].demo && pr.pads[a].demoIdx == null) pr.pads[a].demoIdx = a;
   if (pr.pads[b].demo && pr.pads[b].demoIdx == null) pr.pads[b].demoIdx = b;
   padStop(a, 0.02);
@@ -743,7 +743,7 @@ const PFOOT = {
 };
 function renderPad() {
   const pr = curProg();
-  $("#lcdA").textContent = "P" + String(PD.cur + 1).padStart(2, "0");
+  $("#lcdA").textContent = "P" + String(drumPrograms.cur + 1).padStart(2, "0");
   $("#lcdB").textContent = pr.name;
   if (!lcdHold)
     $("#lcdC").textContent =
@@ -777,15 +777,15 @@ function setView(v) {
   padEl.classList.toggle("fxv", v === "fx");
   padEl.classList.toggle("editing", v === "edit");
   padEl.classList.toggle("progs", v === "progs");
-  if (v === "progs") progSel = PD.cur;
+  if (v === "progs") progSel = drumPrograms.cur;
   renderPad();
 }
 function setProg(n) {
   padStopAll();
-  PD.cur = n;
+  drumPrograms.cur = n;
   psel = 0;
-  const sc = PD.progs[n].scene;
-  if (sc && PD.scenes[sc]) applyScene(sc, true);
+  const sc = drumPrograms.progs[n].scene;
+  if (sc && drumPrograms.scenes[sc]) applyScene(sc, true);
   savePD();
   renderPad();
   loadProgBufs(n);
@@ -798,11 +798,11 @@ knob($("#pvolK"), {
   min: 0,
   max: 1,
   def: 0.85,
-  get: () => PD.vol,
-  set: (v) => (PD.vol = v),
-  fmt: pct,
+  get: () => drumPrograms.vol,
+  set: (v) => (drumPrograms.vol = v),
+  fmt: formatPercent,
   after: () => {
-    if (padBus) padBus.gain.setTargetAtTime(PD.vol, now(), 0.02);
+    if (padBus) padBus.gain.setTargetAtTime(drumPrograms.vol, now(), 0.02);
     savePD();
   },
 });
@@ -823,10 +823,10 @@ const PK = (label, key, o) =>
       ),
     ),
   );
-PK("Volume", "vol", { min: 0, max: 1.5, def: 0.8, fmt: pct });
+PK("Volume", "vol", { min: 0, max: 1.5, def: 0.8, fmt: formatPercent });
 PK("Intonaz.", "tune", { min: -24, max: 24, step: 1, def: 0, fmt: (v) => (v > 0 ? "+" : "") + v + " st" });
-PK("Attacco", "att", { min: 0, max: 2, pow: 3, def: 0, fmt: fmtT });
-PK("Rilascio", "rel", { min: 0.005, max: 4, pow: 3, def: 0.15, fmt: fmtT });
+PK("Attacco", "att", { min: 0, max: 2, pow: 3, def: 0, fmt: formatTime });
+PK("Rilascio", "rel", { min: 0.005, max: 4, pow: 3, def: 0.15, fmt: formatTime });
 PK("Pan", "pan", {
   min: -1,
   max: 1,
@@ -895,7 +895,7 @@ function renderEdit() {
   $("#psw")
     .querySelectorAll("button")
     .forEach((b) => b.classList.toggle("on", b.dataset.c === p.color));
-  const b = ac ? getBuf(PD.cur, psel, false) : null;
+  const b = audioCtx ? getBuf(drumPrograms.cur, psel, false) : null;
   $("#pfile").textContent = p.emb
     ? "trivella (registrazione)" + (b ? " · " + b.duration.toFixed(1) + " s" : "")
     : p.demo
@@ -905,7 +905,7 @@ function renderEdit() {
         : "nessun campione: tocca CARICA";
   $("#pRev").classList.toggle("on", !!p.rev);
   {
-    const m = PD.padMidi[psel];
+    const m = drumPrograms.padMidi[psel];
     $("#pMidiN").textContent = "MIDI ♪ " + (m ? m.note + (m.ch !== 10 ? " c" + m.ch : "") : 36 + psel);
     $("#pUnlink").hidden = !m;
   }
@@ -954,16 +954,16 @@ fileIn.onchange = async () => {
   fileIn.value = "";
   if (!f) return;
   initAudio();
-  const pi = PD.cur,
+  const pi = drumPrograms.cur,
     i = psel;
   lcdMsg("CARICO…");
   try {
     const ab = await f.arrayBuffer(),
-      buf = await ac.decodeAudioData(ab.slice(0)),
+      buf = await audioCtx.decodeAudioData(ab.slice(0)),
       k = bkey(pi, i);
     bufs[k] = buf;
     await idbPut(k, ab);
-    const p = PD.progs[pi].pads[i];
+    const p = drumPrograms.progs[pi].pads[i];
     p.file = f.name;
     p.demo = false;
     p.emb = "";
@@ -998,7 +998,7 @@ $("#pRemove").onclick = () => {
   }
   rmArm = 0;
   padStop(psel, 0.03);
-  const k = bkey(PD.cur, psel);
+  const k = bkey(drumPrograms.cur, psel);
   delete bufs[k];
   idbDel(k);
   p.file = "";
@@ -1017,14 +1017,14 @@ function progInfo(pr) {
 function renderProgs() {
   const L = $("#plist");
   L.innerHTML = "";
-  PD.progs.forEach((pr, i) => {
+  drumPrograms.progs.forEach((pr, i) => {
     const b = document.createElement("button");
     b.className = "prow" + (i === progSel ? " sel" : "");
     b.innerHTML =
       '<span class="n">' +
       String(i + 1).padStart(2, "0") +
       '</span><span class="nm"></span><span class="inf"></span>';
-    b.querySelector(".inf").textContent = (i === PD.cur ? "▶ " : "") + progInfo(pr);
+    b.querySelector(".inf").textContent = (i === drumPrograms.cur ? "▶ " : "") + progInfo(pr);
     if (renaming && i === progSel) {
       const inp = document.createElement("input");
       inp.maxLength = 12;
@@ -1061,15 +1061,15 @@ $("#prRen").onclick = () => {
   renderProgs();
 };
 $("#prDup").onclick = async () => {
-  const dst = PD.progs.findIndex((pr, i) => i !== progSel && !pr.pads.some(hasSound));
+  const dst = drumPrograms.progs.findIndex((pr, i) => i !== progSel && !pr.pads.some(hasSound));
   if (dst < 0) {
     lcdMsg("NESSUN PROGRAMMA LIBERO");
     return;
   }
-  const src = PD.progs[progSel],
+  const src = drumPrograms.progs[progSel],
     cp = clone(src);
   cp.name = (src.name + " 2").slice(0, 12);
-  PD.progs[dst] = cp;
+  drumPrograms.progs[dst] = cp;
   for (let i = 0; i < 8; i++) {
     if (src.pads[i].file && !src.pads[i].demo) {
       const d = await idbGet(bkey(progSel, i));
@@ -1092,20 +1092,20 @@ $("#prClr").onclick = () => {
   }
   clrArm = 0;
   $("#prClr").textContent = "SVUOTA";
-  if (progSel === PD.cur) padStopAll();
+  if (progSel === drumPrograms.cur) padStopAll();
   for (let i = 0; i < 8; i++) {
     delete bufs[bkey(progSel, i)];
     idbDel(bkey(progSel, i));
   }
-  PD.progs[progSel] = newProg(progSel);
+  drumPrograms.progs[progSel] = newProg(progSel);
   savePD();
   lcdMsg("P" + String(progSel + 1).padStart(2, "0") + " SVUOTATO");
   renderPad();
 };
 
 // pulsanti principali
-$("#pPrev").onclick = () => setProg((PD.cur + 9) % 10);
-$("#pNext").onclick = () => setProg((PD.cur + 1) % 10);
+$("#pPrev").onclick = () => setProg((drumPrograms.cur + 9) % 10);
+$("#pNext").onclick = () => setProg((drumPrograms.cur + 1) % 10);
 $("#pEdit").onclick = () => setView("edit");
 $("#lcdBtn").onclick = () => {
   if (view === "progs") setView("play");

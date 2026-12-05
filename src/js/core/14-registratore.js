@@ -21,16 +21,16 @@ async function recStart() {
   await polyInit();
   if (!recNode) {
     try {
-      recNode = new AudioWorkletNode(ac, "volante-rec", {
+      recNode = new AudioWorkletNode(audioCtx, "volante-rec", {
         numberOfInputs: 1,
         numberOfOutputs: 1,
         outputChannelCount: [2],
       });
-      const z = ac.createGain();
+      const z = audioCtx.createGain();
       z.gain.value = 0;
       recNode.connect(z);
-      z.connect(ac.destination);
-      (lim || mvol).connect(recNode);
+      z.connect(audioCtx.destination);
+      (limiter || masterVolumeGain).connect(recNode);
       recNode.port.onmessage = (e) => {
         const m = e.data;
         if (m.done) {
@@ -161,8 +161,8 @@ async function recFinish() {
       "-" +
       p2(D.getMinutes()),
     base = "volante-rec-" + stamp,
-    secs = (recLen / ac.sampleRate).toFixed(1);
-  const wav = wavFile(recChunks, recLen, ac.sampleRate);
+    secs = (recLen / audioCtx.sampleRate).toFixed(1);
+  const wav = wavFile(recChunks, recLen, audioCtx.sampleRate);
   recChunks = [];
   let dl = null;
   try {
@@ -206,5 +206,5 @@ $("#start").onclick = () => {
   });
   polyInit();
   $("#start").remove();
-  padR();
+  updateBodyPadding();
 };

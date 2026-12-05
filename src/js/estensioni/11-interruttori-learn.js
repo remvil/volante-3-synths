@@ -145,7 +145,7 @@
   }
   const whName = (id) => {
     const n = window.vCatName ? vCatName(id) : "";
-    return (n.split(" · ")[1] || (KREG[id] ? KREG[id].o.label : id)).toUpperCase();
+    return (n.split(" · ")[1] || (knobRegistry[id] ? knobRegistry[id].o.label : id)).toUpperCase();
   };
   const label = (id) => {
     const m = list()[id];
@@ -158,10 +158,10 @@
     if (TG[k]) return label(TG[k]);
     const m = /^c(\d+):(\d+)$/.exec(k);
     if (!m) return null;
-    const hit = Object.keys(MMAP).find(
-      (q) => q.endsWith("|" + m[1] + ":" + m[2]) && MMAP[q] && MMAP[q] !== "none",
+    const hit = Object.keys(midiMap).find(
+      (q) => q.endsWith("|" + m[1] + ":" + m[2]) && midiMap[q] && midiMap[q] !== "none",
     );
-    return hit ? curName(MMAP[hit]) : null;
+    return hit ? curName(midiMap[hit]) : null;
   };
   function confirmRepl(lines, yes) {
     if (!lines.length) {
@@ -204,7 +204,7 @@
   }
   function wheelConflict(wn, target) {
     const o = WH[wn];
-    return o && o !== target && KREG[o]
+    return o && o !== target && knobRegistry[o]
       ? [
           "La ruota " +
             (wn === "mod" ? "MOD" : "PITCH") +
@@ -377,7 +377,7 @@
   );
   const ak0 = armKnob;
   armKnob = function (id) {
-    if (pend && pend.w && KREG[id]) {
+    if (pend && pend.w && knobRegistry[id]) {
       const w = pend.w;
       confirmRepl(wheelConflict(w, id), () => {
         Object.keys(WH).forEach((q) => {
@@ -474,7 +474,7 @@
       return;
     }
 
-    if (wn && learnMode && learnArm && KREG[learnArm]) {
+    if (wn && learnMode && learnArm && knobRegistry[learnArm]) {
       midiAct();
       const arm = learnArm;
       confirmRepl(wheelConflict(wn, arm), () => {
@@ -490,7 +490,7 @@
       });
       return;
     }
-    if (wn && !learnMode && WH[wn] && KREG[WH[wn]]) {
+    if (wn && !learnMode && WH[wn] && knobRegistry[WH[wn]]) {
       midiAct();
       knobCC(WH[wn], wn === "mod" ? b : Math.round((((b << 7) | a) / 16383) * 127));
       return;
@@ -550,7 +550,7 @@
     });
     document.querySelectorAll(".slx [data-w]").forEach((w) => {
       const id = WH[w.dataset.w],
-        k = id && KREG[id],
+        k = id && knobRegistry[id],
         sp = w.querySelector("span"),
         th = w.querySelector("i");
       sp.textContent = k ? whName(id) : w.dataset.w === "mod" ? "MOD" : "PITCH";

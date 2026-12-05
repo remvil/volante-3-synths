@@ -16,7 +16,7 @@ const sl3Id = (cc) => {
 };
 const sl3Lab = (cc, arr, i) => {
   const own = mapGet(16, cc);
-  if (own && KREG[own]) return KREG[own].o.label;
+  if (own && knobRegistry[own]) return knobRegistry[own].o.label;
   return arr[i];
 };
 const sl3Txt = (col, obj, t) => [
@@ -27,11 +27,11 @@ const sl3Txt = (col, obj, t) => [
   0x00,
 ];
 const sl3Val = (id) => {
-  const k = KREG[id];
+  const k = knobRegistry[id];
   return k ? k.o.fmt(k.o.get()) : "";
 };
 const sl3N = (id) => {
-  const k = KREG[id];
+  const k = knobRegistry[id];
   return k ? Math.round(Math.min(1, Math.max(0, k.toN(k.o.get()))) * 127) : 0;
 };
 function sl3Send(b) {
@@ -89,15 +89,16 @@ function sl3Note(a, b2) {
 }
 function bankStep(d) {
   if (screen === 3) {
-    bLoad(BS.cur + d);
+    bLoad(bassState.cur + d);
     return;
   }
-  if (screen === 2) yLoad(((Math.floor(YS.cur / 8) + d + 5) % 5) * 8 + (YS.cur % 8));
-  else if (screen === 1) setProg((PD.cur + d + 10) % 10);
+  if (screen === 2) yLoad(((Math.floor(polyState.cur / 8) + d + 5) % 5) * 8 + (polyState.cur % 8));
+  else if (screen === 1) setProg((drumPrograms.cur + d + 10) % 10);
 }
 function sl3ProgNote() {
-  if (screen === 2) sl3Note("BANCO " + yLabel(YS.cur), yName(YS.cur));
-  else if (screen === 1) sl3Note("PROGRAMMA " + (PD.cur + 1), PD.progs[PD.cur].name);
+  if (screen === 2) sl3Note("BANCO " + yLabel(polyState.cur), yName(polyState.cur));
+  else if (screen === 1)
+    sl3Note("PROGRAMMA " + (drumPrograms.cur + 1), drumPrograms.progs[drumPrograms.cur].name);
 }
 function sl3Start() {
   sl3Send([...S3, 0x01, 0x01, 0xf7]);
@@ -121,7 +122,7 @@ function sl3Msg(d) {
     }
     if (a >= 21 && a <= 28) {
       const id = sl3Id(a),
-        k = KREG[id];
+        k = knobRegistry[id];
       if (!k) return;
       const dl = v < 64 ? v : v - 128;
       k.o.set(k.fromN(Math.min(1, Math.max(0, k.toN(k.o.get()) + dl * SL3_STEP))));
@@ -131,7 +132,7 @@ function sl3Msg(d) {
         sl3T[a] = setTimeout(() => {
           sl3T[a] = 0;
           sl3Send([...S3, 0x02, ...sl3Col(a - 21), 0xf7]);
-          const kk = KREG[sl3Id(a)];
+          const kk = knobRegistry[sl3Id(a)];
           if (kk) sl3Note(kk.o.label, sl3Val(sl3Id(a)));
         }, 60);
       }
@@ -142,7 +143,7 @@ function sl3Msg(d) {
       if (!id) return;
       knobCC(id, v);
       sl3Send([...S3, 0x02, ...sl3Col(a - 41), 0xf7]);
-      if (KREG[id]) sl3Note(KREG[id].o.label, sl3Val(id));
+      if (knobRegistry[id]) sl3Note(knobRegistry[id].o.label, sl3Val(id));
       return;
     }
     if (v > 0 && (a === 51 || a === 52 || a === 81 || a === 82 || a === 102 || a === 103)) {

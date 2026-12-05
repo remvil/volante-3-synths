@@ -809,25 +809,25 @@ const YPROG = [
     },
   ],
 ];
-let YS = { cur: 0, user: {} };
+let polyState = { cur: 0, user: {} };
 try {
   const s = JSON.parse(localStorage.getItem("v3poly") || "null");
-  if (s && typeof s.cur === "number") YS = Object.assign({ cur: 0, user: {} }, s);
+  if (s && typeof s.cur === "number") polyState = Object.assign({ cur: 0, user: {} }, s);
 } catch (_) {}
 let ySaveT;
 const ySave = () => {
   clearTimeout(ySaveT);
   ySaveT = setTimeout(() => {
     try {
-      localStorage.setItem("v3poly", JSON.stringify(YS));
+      localStorage.setItem("v3poly", JSON.stringify(polyState));
     } catch (_) {}
   }, 300);
 };
-const yProgParams = (i) => Object.assign({}, PDEF, YPROG[i][1], YS.user[i] ? YS.user[i].p : {});
-const yName = (i) => (YS.user[i] ? YS.user[i].n : YPROG[i][0]);
+const yProgParams = (i) => Object.assign({}, PDEF, YPROG[i][1], polyState.user[i] ? polyState.user[i].p : {});
+const yName = (i) => (polyState.user[i] ? polyState.user[i].n : YPROG[i][0]);
 const yLabel = (i) => Math.floor(i / 8) + 1 + "·" + ((i % 8) + 1);
-let PP = YS.edit ? Object.assign({}, PDEF, YS.edit) : yProgParams(YS.cur),
-  yEdited = !!YS.edit;
+let PP = polyState.edit ? Object.assign({}, PDEF, polyState.edit) : yProgParams(polyState.cur),
+  yEdited = !!polyState.edit;
 let ynode = null,
   yOut = null,
   yEcho = null;
@@ -837,7 +837,7 @@ async function polyInit() {
   polyInit.busy = true;
   initAudio();
   try {
-    if (!ac.audioWorklet) throw new Error("no worklet");
+    if (!audioCtx.audioWorklet) throw new Error("no worklet");
     const src = document.getElementById("polyWorkletSrc").textContent;
     const tries = [
       () => URL.createObjectURL(new Blob([src], { type: "application/javascript" })),
@@ -848,7 +848,7 @@ async function polyInit() {
       err;
     for (const t of tries) {
       try {
-        await ac.audioWorklet.addModule(t());
+        await audioCtx.audioWorklet.addModule(t());
         ok = true;
         break;
       } catch (e) {
@@ -856,13 +856,13 @@ async function polyInit() {
       }
     }
     if (!ok) throw err;
-    ynode = new AudioWorkletNode(ac, "volante-poly", {
+    ynode = new AudioWorkletNode(audioCtx, "volante-poly", {
       numberOfInputs: 0,
       numberOfOutputs: 1,
       outputChannelCount: [2],
     });
-    yOut = ac.createGain();
-    yEcho = ac.createGain();
+    yOut = audioCtx.createGain();
+    yEcho = audioCtx.createGain();
     ynode.connect(yOut);
     yOut.connect(comp);
     yOut.connect(yEcho);
@@ -877,23 +877,23 @@ async function polyInit() {
 function yParams() {
   if (!ynode) return;
   ynode.port.postMessage({ t: "p", p: Object.assign({}, PP) });
-  const t = ac.currentTime;
+  const t = audioCtx.currentTime;
   yOut.gain.setTargetAtTime(PP.vol, t, 0.02);
   yEcho.gain.setTargetAtTime(PP.echo, t, 0.02);
 }
 function yChanged() {
   yParams();
   yEdited = true;
-  YS.edit = Object.assign({}, PP);
+  polyState.edit = Object.assign({}, PP);
   ySave();
   yLcd();
 }
 function yLoad(i) {
-  YS.cur = ((i % 40) + 40) % 40;
-  yBank = Math.floor(YS.cur / 8);
-  PP = yProgParams(YS.cur);
+  polyState.cur = ((i % 40) + 40) % 40;
+  yBank = Math.floor(polyState.cur / 8);
+  PP = yProgParams(polyState.cur);
   yEdited = false;
-  delete YS.edit;
+  delete polyState.edit;
   ySave();
   if (ynode) ynode.port.postMessage({ t: "panic" });
   yDown.clear();
@@ -904,8 +904,8 @@ function yLoad(i) {
   yProgR();
 }
 function yLcd() {
-  $("#ylA").textContent = yLabel(YS.cur);
-  $("#ylB").textContent = yName(YS.cur);
+  $("#ylA").textContent = yLabel(polyState.cur);
+  $("#ylB").textContent = yName(polyState.cur);
   $("#ylC").textContent = [yEdited ? "MOD" : "", PP.uni ? "UNI" : ""].filter(Boolean).join(" · ");
 }
 
@@ -950,24 +950,24 @@ function ytog(par, label, key) {
 }
 const semi = (v) => (v > 0 ? "+" : "") + v + " st";
 YK("#poA", "Freq", "aFreq", { min: -24, max: 36, step: 1, fmt: semi });
-YK("#poA", "PW", "aPw", { min: 0.03, max: 0.97, fmt: pct });
+YK("#poA", "PW", "aPw", { min: 0.03, max: 0.97, fmt: formatPercent });
 ytog("#poA", "SAW", "aSaw");
 ytog("#poA", "IMPULSO", "aPulse");
 ytog("#poA", "SYNC", "aSync");
 YK("#poB", "Freq", "bFreq", { min: -24, max: 36, step: 1, fmt: semi });
 YK("#poB", "Fine", "bFine", { min: -50, max: 50, fmt: (v) => (v > 0 ? "+" : "") + Math.round(v) + " ct" });
-YK("#poB", "PW", "bPw", { min: 0.03, max: 0.97, fmt: pct });
+YK("#poB", "PW", "bPw", { min: 0.03, max: 0.97, fmt: formatPercent });
 ytog("#poB", "SAW", "bSaw");
 ytog("#poB", "TRI", "bTri");
 ytog("#poB", "IMPULSO", "bPulse");
 ytog("#poB", "LO FREQ", "bLo");
 ytog("#poB", "KBD", "bKbd");
-YK("#pmix", "Osc A", "mA", { min: 0, max: 1, fmt: pct });
-YK("#pmix", "Osc B", "mB", { min: 0, max: 1, fmt: pct });
-YK("#pmix", "Rumore", "mN", { min: 0, max: 1, fmt: pct });
-YK("#pvcf", "Taglio", "cut", { min: 30, max: 16000, exp: 1, fmt: fmtHz });
-YK("#pvcf", "Risonanza", "res", { min: 0, max: 1, fmt: pct });
-YK("#pvcf", "Inviluppo", "fEnv", { min: 0, max: 1, fmt: pct });
+YK("#pmix", "Osc A", "mA", { min: 0, max: 1, fmt: formatPercent });
+YK("#pmix", "Osc B", "mB", { min: 0, max: 1, fmt: formatPercent });
+YK("#pmix", "Rumore", "mN", { min: 0, max: 1, fmt: formatPercent });
+YK("#pvcf", "Taglio", "cut", { min: 30, max: 16000, exp: 1, fmt: formatHz });
+YK("#pvcf", "Risonanza", "res", { min: 0, max: 1, fmt: formatPercent });
+YK("#pvcf", "Inviluppo", "fEnv", { min: 0, max: 1, fmt: formatPercent });
 const yKbdSeg = document.createElement("div");
 yKbdSeg.style.display = "flex";
 yKbdSeg.style.flexDirection = "column";
@@ -999,7 +999,12 @@ seg(
   ["fs", "Sostegno"],
   ["fr", "Rilascio"],
 ].forEach(([k, l]) =>
-  YK("#pfe", l, k, k === "fs" ? { min: 0, max: 1, fmt: pct } : { min: 0.001, max: 10, pow: 3, fmt: fmtT }),
+  YK(
+    "#pfe",
+    l,
+    k,
+    k === "fs" ? { min: 0, max: 1, fmt: formatPercent } : { min: 0.001, max: 10, pow: 3, fmt: formatTime },
+  ),
 );
 [
   ["aa", "Attacco"],
@@ -1007,16 +1012,21 @@ seg(
   ["as", "Sostegno"],
   ["ar", "Rilascio"],
 ].forEach(([k, l]) =>
-  YK("#pae", l, k, k === "as" ? { min: 0, max: 1, fmt: pct } : { min: 0.001, max: 10, pow: 3, fmt: fmtT }),
+  YK(
+    "#pae",
+    l,
+    k,
+    k === "as" ? { min: 0, max: 1, fmt: formatPercent } : { min: 0.001, max: 10, pow: 3, fmt: formatTime },
+  ),
 );
-YK("#ppm", "Inv. filtro", "pmEnv", { min: 0, max: 1, fmt: pct });
-YK("#ppm", "Osc B", "pmB", { min: 0, max: 1, fmt: pct });
+YK("#ppm", "Inv. filtro", "pmEnv", { min: 0, max: 1, fmt: formatPercent });
+YK("#ppm", "Osc B", "pmB", { min: 0, max: 1, fmt: formatPercent });
 ytog("#ppm", "→ FREQ A", "pmFA");
 ytog("#ppm", "→ PW A", "pmPW");
 ytog("#ppm", "→ FILTRO", "pmFl");
 YK("#plfo", "Velocità", "lRate", { min: 0.05, max: 30, exp: 1, fmt: (v) => v.toFixed(v < 1 ? 2 : 1) + "Hz" });
-YK("#plfo", "Quantità", "lAmt", { min: 0, max: 1, fmt: pct });
-YK("#plfo", "Rumore", "lNoise", { min: 0, max: 1, fmt: pct });
+YK("#plfo", "Quantità", "lAmt", { min: 0, max: 1, fmt: formatPercent });
+YK("#plfo", "Rumore", "lNoise", { min: 0, max: 1, fmt: formatPercent });
 ytog("#plfo", "SAW", "lSaw");
 ytog("#plfo", "TRI", "lTri");
 ytog("#plfo", "QUADRA", "lSq");
@@ -1025,12 +1035,12 @@ ytog("#plfo", "→ FREQ B", "lFB");
 ytog("#plfo", "→ PW A", "lPWA");
 ytog("#plfo", "→ PW B", "lPWB");
 ytog("#plfo", "→ FILTRO", "lFl");
-YK("#pvoice", "Glide", "glide", { min: 0, max: 2, pow: 3, fmt: fmtT });
-YK("#pvoice", "Detune", "uDet", { min: 0, max: 1, fmt: pct });
-YK("#pvoice", "Velocity", "vel", { min: 0, max: 1, fmt: pct });
+YK("#pvoice", "Glide", "glide", { min: 0, max: 2, pow: 3, fmt: formatTime });
+YK("#pvoice", "Detune", "uDet", { min: 0, max: 1, fmt: formatPercent });
+YK("#pvoice", "Velocity", "vel", { min: 0, max: 1, fmt: formatPercent });
 YK("#pvoice", "Bend", "bendR", { min: 1, max: 12, step: 1, fmt: (v) => "±" + v + " st" });
-YK("#pvoice", "Eco", "echo", { min: 0, max: 1, fmt: pct });
-YK("#pvoice", "Volume", "vol", { min: 0, max: 1, fmt: pct });
+YK("#pvoice", "Eco", "echo", { min: 0, max: 1, fmt: formatPercent });
+YK("#pvoice", "Volume", "vol", { min: 0, max: 1, fmt: formatPercent });
 {
   const r = () => $("#yUni").classList.toggle("on", !!PP.uni);
   $("#yUni").onclick = () => {
@@ -1080,7 +1090,7 @@ $("#ylcd").onclick = () => {
 let ySaveTo = false,
   yFacArm = 0;
 const YBANKS = ["OTTONI", "ARCHI", "TASTIERE", "BASSI", "EFFETTI"];
-let yBank = Math.floor(YS.cur / 8);
+let yBank = Math.floor(polyState.cur / 8);
 function yProgR() {
   const bk = $("#ybanks");
   bk.innerHTML = "";
@@ -1100,7 +1110,7 @@ function yProgR() {
   g.classList.toggle("saveto", ySaveTo);
   for (let i = yBank * 8; i < yBank * 8 + 8; i++) {
     const b = document.createElement("button");
-    b.className = "yp" + (i === YS.cur ? " on" : "") + (YS.user[i] ? " user" : "");
+    b.className = "yp" + (i === polyState.cur ? " on" : "") + (polyState.user[i] ? " user" : "");
     b.dataset.pk = "poly";
     b.dataset.pi = i;
     b.title = "Trascina su un altro programma per scambiarli · Alt per copiare";
@@ -1119,20 +1129,20 @@ function yProgR() {
     g.appendChild(b);
   }
   const nm = $("#yName");
-  if (document.activeElement !== nm && !ySaveTo) nm.value = yName(YS.cur);
+  if (document.activeElement !== nm && !ySaveTo) nm.value = yName(polyState.cur);
 }
 function yStore(i) {
-  const n = ($("#yName").value.trim() || yName(YS.cur)).toUpperCase().slice(0, 14);
-  YS.user[i] = { n, p: Object.assign({}, PP) };
-  YS.cur = i;
+  const n = ($("#yName").value.trim() || yName(polyState.cur)).toUpperCase().slice(0, 14);
+  polyState.user[i] = { n, p: Object.assign({}, PP) };
+  polyState.cur = i;
   yEdited = false;
-  delete YS.edit;
+  delete polyState.edit;
   ySave();
   yLcd();
   yProgR();
   toast("Programma " + yLabel(i) + " salvato: " + n);
 }
-$("#ySave").onclick = () => yStore(YS.cur);
+$("#ySave").onclick = () => yStore(polyState.cur);
 // spostare e copiare programmi (trascinando): vedi vPD in fondo
 const yEff = (i) => ({ n: yName(i), p: Object.assign({}, yProgParams(i)) });
 window.yProgOps = {
@@ -1141,16 +1151,16 @@ window.yProgOps = {
   swap(i, j) {
     const a = yEff(i),
       b = yEff(j);
-    YS.user[i] = b;
-    YS.user[j] = a;
-    if (YS.cur === i) YS.cur = j;
-    else if (YS.cur === j) YS.cur = i;
+    polyState.user[i] = b;
+    polyState.user[j] = a;
+    if (polyState.cur === i) polyState.cur = j;
+    else if (polyState.cur === j) polyState.cur = i;
     ySave();
     yLcd();
     yProgR();
   },
   copy(i, j) {
-    YS.user[j] = yEff(i);
+    polyState.user[j] = yEff(i);
     ySave();
     yLcd();
     yProgR();
@@ -1160,7 +1170,7 @@ window.yProgOps = {
     yProgR();
   },
   copyBank(a, b) {
-    for (let k = 0; k < 8; k++) YS.user[b * 8 + k] = yEff(a * 8 + k);
+    for (let k = 0; k < 8; k++) polyState.user[b * 8 + k] = yEff(a * 8 + k);
     ySave();
     yLcd();
     yProgR();
@@ -1181,12 +1191,12 @@ $("#yFactory").onclick = () => {
   }
   yFacArm = 0;
   $("#yFactory").textContent = "FABBRICA";
-  delete YS.user[YS.cur];
-  yLoad(YS.cur);
+  delete polyState.user[polyState.cur];
+  yLoad(polyState.cur);
   toast("Ripristinato il suono di fabbrica");
 };
-$("#yPrev").onclick = () => yLoad(YS.cur - 1);
-$("#yNext").onclick = () => yLoad(YS.cur + 1);
+$("#yPrev").onclick = () => yLoad(polyState.cur - 1);
+$("#yNext").onclick = () => yLoad(polyState.cur + 1);
 
 // --- tastiera, ruote, hold ---
 const ykbd = $("#ykbd"),
@@ -1194,13 +1204,13 @@ const ykbd = $("#ykbd"),
   yPtrs = new Map();
 let yKeys = {},
   yOct = 0;
-const yBase = () => (nKeys() > 25 ? 36 : 48) + yOct * 12;
+const yBase = () => (visibleKeyCount() > 25 ? 36 : 48) + yOct * 12;
 function yBuild() {
   ykbd.innerHTML = "";
   yKeys = {};
   const blk = [1, 3, 6, 8, 10],
     whites = [],
-    NK = nKeys();
+    NK = visibleKeyCount();
   for (let i = 0; i < NK; i++) if (!blk.includes(i % 12)) whites.push(i);
   const W = 100 / whites.length;
   whites.forEach((i) => {
@@ -1275,9 +1285,9 @@ const yUp = (e) => {
 ykbd.addEventListener("pointerup", yUp);
 ykbd.addEventListener("pointercancel", yUp);
 yBuild();
-let lastNK = nKeys();
+let lastNK = visibleKeyCount();
 addEventListener("resize", () => {
-  const n = nKeys();
+  const n = visibleKeyCount();
   if (n !== lastNK) {
     lastNK = n;
     buildKbd();
@@ -1354,11 +1364,11 @@ DEF_POLY[7] = "pvoice:Volume:0";
 function doAct(id) {
   const d = id === "act:prev" ? -1 : 1;
   if (screen === 3) {
-    bLoad(BS.cur + d);
+    bLoad(bassState.cur + d);
     return;
   }
-  if (screen === 2) yLoad(YS.cur + d);
-  else if (screen === 1) setProg((PD.cur + d + 10) % 10);
+  if (screen === 2) yLoad(polyState.cur + d);
+  else if (screen === 1) setProg((drumPrograms.cur + d + 10) % 10);
 }
 document.addEventListener(
   "click",

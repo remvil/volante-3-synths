@@ -715,27 +715,27 @@
     const wasPlaying = playing;
     voices.slice().forEach((v) => v.stop());
     const s = MB.slots[i];
-    P = merge(DEFAULT, s.p);
+    synthParams = merge(SYNTH_DEFAULTS, s.p);
     if (s.s) {
       steps = clone(s.s.steps);
-      R.bpm = s.s.bpm;
-      R.rate = s.s.rate;
-      R.len = s.s.len || 8;
-      if (mode !== "seq") {
+      seqSettings.bpm = s.s.bpm;
+      seqSettings.rate = s.s.rate;
+      seqSettings.len = s.s.len || 8;
+      if (playMode !== "seq") {
         panic();
-        mode = "seq";
-        modeR();
+        playMode = "seq";
+        renderPlayMode();
       }
-      toast(s.n + " · SEQ " + R.bpm + " BPM · ▶ / spazio", 2600);
+      toast(s.n + " · SEQ " + seqSettings.bpm + " BPM · ▶ / spazio", 2600);
     }
     MB.cur = i;
     bank = Math.floor(i / 8);
     renders.forEach((f) => f());
     envAfter();
-    monoR();
+    renderMonoButton();
     applyGlobals();
     try {
-      clkR();
+      renderBpm();
       renderPads();
     } catch (_) {}
     if (wasPlaying) slidePrev = null;
@@ -747,8 +747,11 @@
     pendName = "";
     MB.slots[i] = {
       n,
-      p: clone(P),
-      s: mode === "seq" ? { steps: clone(steps), bpm: R.bpm, rate: R.rate, len: R.len } : null,
+      p: clone(synthParams),
+      s:
+        playMode === "seq"
+          ? { steps: clone(steps), bpm: seqSettings.bpm, rate: seqSettings.rate, len: seqSettings.len }
+          : null,
     };
     MB.cur = i;
     bank = Math.floor(i / 8);
@@ -837,9 +840,9 @@
       const s = steps[i];
       b.classList.toggle("on", !!s.on);
       b.classList.toggle("cur", i === curStep);
-      b.classList.toggle("out", i >= R.len);
+      b.classList.toggle("out", i >= seqSettings.len);
       b.classList.toggle("acc", !!s.acc);
-      b.querySelector("em").textContent = s.on ? nName(s.n) : "—";
+      b.querySelector("em").textContent = s.on ? noteName(s.n) : "—";
       b.setAttribute("aria-pressed", !!s.on);
     });
   }
@@ -848,16 +851,16 @@
     rp();
     stR();
   };
-  const sc = setCur;
-  setCur = function (i) {
+  const sc = highlightStep;
+  highlightStep = function (i) {
     sc(i);
     stR();
   };
   $("#stPlay").onclick = () => {
-    if (mode !== "seq") {
+    if (playMode !== "seq") {
       panic();
-      mode = "seq";
-      modeR();
+      playMode = "seq";
+      renderPlayMode();
     }
     $("#play").click();
   };

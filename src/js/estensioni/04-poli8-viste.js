@@ -19,7 +19,7 @@
   }
   // inviluppo del filtro bipolare: sotto lo zero chiude il filtro invece di aprirlo
   ["pvcf:Inviluppo:0", "ylive:Inviluppo:0"].forEach((id) => {
-    const k = KREG[id];
+    const k = knobRegistry[id];
     if (k) {
       k.o.min = -1;
       k.render();
@@ -122,18 +122,18 @@
       const i = yBank * 8 + k;
       b.dataset.pk = "poly";
       b.dataset.pi = i;
-      b.classList.toggle("on", i === YS.cur);
+      b.classList.toggle("on", i === polyState.cur);
       b.querySelector("span").textContent = yName(i);
     });
     keyBtns.forEach((b, k) => {
       b.dataset.pk = "poly";
       b.dataset.pi = yBank * 8 + k;
-      b.classList.toggle("on", yBank * 8 + k === YS.cur);
+      b.classList.toggle("on", yBank * 8 + k === polyState.cur);
     });
-    const cb = Math.floor(YS.cur / 8),
-      cp = YS.cur % 8;
+    const cb = Math.floor(polyState.cur / 8),
+      cp = polyState.cur % 8;
     blk8.querySelector("#y8seg").textContent = yBank === cb ? L5[cb] + "-" + (cp + 1) : L5[yBank] + "-·";
-    blk8.querySelector("#y8nm").textContent = yName(YS.cur) + " · " + YBANKS[cb];
+    blk8.querySelector("#y8nm").textContent = yName(polyState.cur) + " · " + YBANKS[cb];
   }
   const ypr = yProgR;
   yProgR = function () {

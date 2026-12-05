@@ -17,7 +17,7 @@
   // dove finisce un controllo: prima il collegamento della tastiera, poi quello globale, poi quello dello strumento visibile
   function dove(p, ch, cc) {
     const k = ch + ":" + cc;
-    const id = (p && MMAP["K" + p + "|" + k]) || MMAP["G|" + k] || MMAP[screen + "|" + k] || null;
+    const id = (p && midiMap["K" + p + "|" + k]) || midiMap["G|" + k] || midiMap[screen + "|" + k] || null;
     if (!id) {
       const m = p === "MPK" && window.vKbd && vKbd.mpk && vKbd.mpk();
       const j = m && m.knobs ? m.knobs.findIndex((x) => x && x.ch === ch && x.cc === cc) : -1;
@@ -35,11 +35,11 @@
       const i = +id.slice(5),
         L = window.vLive && vLive.get();
       const d = L && L.panels[L.cur].slots[i];
-      if (!KREG[id]) return "LIVE " + (i + 1) + ": POSTO VUOTO, nessun controllo nel posto";
+      if (!knobRegistry[id]) return "LIVE " + (i + 1) + ": POSTO VUOTO, nessun controllo nel posto";
       return "LIVE " + (i + 1) + " → " + (d ? "controllo presente" : "?");
     }
-    if (!KREG[id]) return id + ": controllo non presente in questo strumento";
-    return "OK → " + (KREG[id].o.label || id);
+    if (!knobRegistry[id]) return id + ": controllo non presente in questo strumento";
+    return "OK → " + (knobRegistry[id].o.label || id);
   }
   function riga(src, d) {
     const ty = d[0] & 0xf0,
@@ -58,8 +58,8 @@
       };
     if (ty === 0x90 && b > 0) {
       const j =
-        typeof PD !== "undefined" && PD.padMidi
-          ? PD.padMidi.findIndex((x) => x && x.ch === ch && x.note === a)
+        typeof drumPrograms !== "undefined" && drumPrograms.padMidi
+          ? drumPrograms.padMidi.findIndex((x) => x && x.ch === ch && x.note === a)
           : -1;
       return {
         t: ts(),
@@ -97,8 +97,8 @@
         (r.esito ? "  → " + r.esito : ""),
     ).join("\n");
   // collegamenti creati o tolti: una riga solo quando cambiano (nessun polling)
-  let snapM = JSON.stringify(MMAP),
-    snapP = JSON.stringify(PD.padMidi);
+  let snapM = JSON.stringify(midiMap),
+    snapP = JSON.stringify(drumPrograms.padMidi);
   function diffM(a, b, pre) {
     const A = JSON.parse(a),
       B = JSON.parse(b);
@@ -109,11 +109,11 @@
       if (!(k in B)) note(pre + "tolto " + k + " (era " + A[k] + ")");
     });
   }
-  const oSaveM = saveM;
-  saveM = function () {
+  const oSaveM = saveMidiMap;
+  saveMidiMap = function () {
     const r = oSaveM.apply(this, arguments);
     try {
-      const n = JSON.stringify(MMAP);
+      const n = JSON.stringify(midiMap);
       if (n !== snapM) {
         diffM(snapM, n, "collegamento ");
         snapM = n;
@@ -125,7 +125,7 @@
   savePD = function () {
     const r = oSavePD.apply(this, arguments);
     try {
-      const n = JSON.stringify(PD.padMidi),
+      const n = JSON.stringify(drumPrograms.padMidi),
         A = JSON.parse(snapP),
         B = JSON.parse(n);
       if (n !== snapP) {

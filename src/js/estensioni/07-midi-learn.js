@@ -25,9 +25,9 @@
   // collegamento imparato: prima lo strumento suonato da quella tastiera, poi quello visibile, poi gli altri
   const learned = (s, ch, cc) => {
     const k = ch + ":" + cc;
-    if (MMAP["G|" + k]) return MMAP["G|" + k];
-    if (MMAP[s + "|" + k]) return MMAP[s + "|" + k];
-    for (const o of [screen, 0, 1, 2, 3]) if (MMAP[o + "|" + k]) return MMAP[o + "|" + k];
+    if (midiMap["G|" + k]) return midiMap["G|" + k];
+    if (midiMap[s + "|" + k]) return midiMap[s + "|" + k];
+    for (const o of [screen, 0, 1, 2, 3]) if (midiMap[o + "|" + k]) return midiMap[o + "|" + k];
     return null;
   };
   const prev = onMidi;
@@ -68,7 +68,7 @@
     // pad della MPK collegati col learn ai pad del drumpad: suonano da qualunque schermata
     if ((prof(src) === "MPK" || prof(src) === "ALTRA") && (ty === 0x90 || ty === 0x80)) {
       const pi = padForNote(ch, a);
-      if (pi >= 0 && PD.padMidi[pi]) {
+      if (pi >= 0 && drumPrograms.padMidi[pi]) {
         midiAct();
         if (ty === 0x90 && b > 0) {
           initAudio();
@@ -88,8 +88,8 @@
       const pf = prof(src),
         t = targetOf(pf),
         s = t == null ? screen : t,
-        id = (pf && MMAP["K" + pf + "|" + ch + ":" + a]) || learned(s, ch, a);
-      if (id && (KREG[id] || id.startsWith("act:"))) {
+        id = (pf && midiMap["K" + pf + "|" + ch + ":" + a]) || learned(s, ch, a);
+      if (id && (knobRegistry[id] || id.startsWith("act:"))) {
         midiAct();
         if (id.startsWith("act:")) {
           if (b > 0) {
@@ -109,13 +109,13 @@
   };
   // RESET MIDI: azzera solo lo strumento in cui sei
   function resetScr(s) {
-    Object.keys(MMAP).forEach((k) => {
-      const id = MMAP[k];
-      if (k.startsWith(s + "|") || (!k.includes("|") && idScreen(id) === s)) delete MMAP[k];
+    Object.keys(midiMap).forEach((k) => {
+      const id = midiMap[k];
+      if (k.startsWith(s + "|") || (!k.includes("|") && idScreen(id) === s)) delete midiMap[k];
     });
-    saveM();
+    saveMidiMap();
     if (s === 1) {
-      PD.padMidi = Array(8).fill(null);
+      drumPrograms.padMidi = Array(8).fill(null);
       savePD();
       renderPad();
     }

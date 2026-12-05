@@ -3,13 +3,13 @@ let midiAcc = null,
   learnMode = false,
   learnArm = null,
   padLearn = false;
-let MMAP = {};
+let midiMap = {};
 try {
-  MMAP = JSON.parse(localStorage.getItem("v3midi") || "{}") || {};
+  midiMap = JSON.parse(localStorage.getItem("v3midi") || "{}") || {};
 } catch (_) {}
-let saveM = () => {
+let saveMidiMap = () => {
   try {
-    localStorage.setItem("v3midi", JSON.stringify(MMAP));
+    localStorage.setItem("v3midi", JSON.stringify(midiMap));
   } catch (_) {}
 };
 const PADK = ["pvolK", "pknobs", "fxF", "fxR", "fxE"],
@@ -20,16 +20,16 @@ function idScreen(id) {
   return p === "bknobs" ? 3 : PADK.includes(p) ? 1 : POLYK.includes(p) ? 2 : 0;
 }
 const KNOBCC = (c) => (c >= 21 && c <= 28) || (c >= 41 && c <= 48) || c === 7 || c === 1 || c === 64;
-Object.keys(MMAP).forEach((k) => {
-  if (String(MMAP[k]).startsWith("act:")) delete MMAP[k];
+Object.keys(midiMap).forEach((k) => {
+  if (String(midiMap[k]).startsWith("act:")) delete midiMap[k];
 });
-saveM();
+saveMidiMap();
 function mapGet(ch, cc) {
-  const gm = MMAP["G|" + ch + ":" + cc];
+  const gm = midiMap["G|" + ch + ":" + cc];
   if (gm) return gm;
-  const v = MMAP[screen + "|" + ch + ":" + cc];
+  const v = midiMap[screen + "|" + ch + ":" + cc];
   if (v) return v;
-  const g = MMAP[ch + ":" + cc];
+  const g = midiMap[ch + ":" + cc];
   return g && idScreen(g) === screen && !g.startsWith("act:") ? g : null;
 }
 // mappa di base pensata per la Launchkey MK2 (manopole CC21–28, fader CC41–48, fader master CC7)
@@ -169,10 +169,10 @@ async function midiBtn() {
 document.querySelectorAll(".midib").forEach((b) => (b.onclick = midiBtn));
 function armKnob(id) {
   if (learnArm === id) {
-    Object.keys(MMAP).forEach((k) => {
-      if (MMAP[k] === id) delete MMAP[k];
+    Object.keys(midiMap).forEach((k) => {
+      if (midiMap[k] === id) delete midiMap[k];
     });
-    saveM();
+    saveMidiMap();
     learnArm = null;
     markArmed();
     ccBadges();
@@ -203,19 +203,19 @@ function markArmed0() {
 function markArmed() {
   markArmed0();
   document.querySelectorAll(".knob.armed").forEach((k) => k.classList.remove("armed"));
-  if (learnArm && KREG[learnArm]) KREG[learnArm].w.classList.add("armed");
+  if (learnArm && knobRegistry[learnArm]) knobRegistry[learnArm].w.classList.add("armed");
 }
 function ccBadges() {
-  Object.values(KREG).forEach((k) => k.w.removeAttribute("data-cc"));
-  Object.entries(MMAP).forEach(([k, id]) => {
-    if (KREG[id]) KREG[id].w.dataset.cc = "CC" + k.split(":")[1];
+  Object.values(knobRegistry).forEach((k) => k.w.removeAttribute("data-cc"));
+  Object.entries(midiMap).forEach(([k, id]) => {
+    if (knobRegistry[id]) knobRegistry[id].w.dataset.cc = "CC" + k.split(":")[1];
   });
 }
 function knobCC(id, val) {
-  const k = KREG[id];
+  const k = knobRegistry[id];
   if (!k) return;
   if (id === "mix:Master:0") {
-    setMV((val / 127) * 1.2);
+    setMasterVolume((val / 127) * 1.2);
     return;
   }
   k.o.set(k.fromN(val / 127));
@@ -278,7 +278,7 @@ function onMidi(ev) {
   else if (ty === 0xe0) {
     const bv = (((b << 7) | a) - 8192) / 8192;
     if (screen === 2) yWP(bv);
-    else if (screen === 0) wP(bv);
+    else if (screen === 0) pitchWheel(bv);
     else if (screen === 3) bWP(bv);
   } else if (ty === 0xc0) {
     if (screen === 2) yLoad(a % 40);
@@ -287,10 +287,10 @@ function onMidi(ev) {
 }
 function padForNote(ch, n) {
   for (let i = 0; i < 8; i++) {
-    const m = PD.padMidi[i];
+    const m = drumPrograms.padMidi[i];
     if (m && m.ch === ch && m.note === n) return i;
   }
-  if (ch === 10 && n >= 36 && n <= 43 && !PD.padMidi[n - 36]) return n - 36;
+  if (ch === 10 && n >= 36 && n <= 43 && !drumPrograms.padMidi[n - 36]) return n - 36;
   return -1;
 }
 function midiNoteOn(ch, n, vel) {
@@ -304,10 +304,10 @@ function midiNoteOn(ch, n, vel) {
     return;
   }
   if (padLearn) {
-    PD.padMidi.forEach((m, i) => {
-      if (m && m.ch === ch && m.note === n) PD.padMidi[i] = null;
+    drumPrograms.padMidi.forEach((m, i) => {
+      if (m && m.ch === ch && m.note === n) drumPrograms.padMidi[i] = null;
     });
-    PD.padMidi[psel] = { ch, note: n };
+    drumPrograms.padMidi[psel] = { ch, note: n };
     savePD();
     padLearn = false;
     toast("PAD " + (psel + 1) + " ← nota " + n + " (canale " + ch + ") ✓");
@@ -337,7 +337,7 @@ function midiNoteOn(ch, n, vel) {
 function midiNoteOff(ch, n) {
   if (bDown.includes(n)) bKey(n, false);
   if (yDown.has(n)) yKey(n, false);
-  if (held.includes(n)) keyOff(n);
+  if (heldNotes.includes(n)) keyOff(n);
   if (midiSrcPads && n >= 36 && n <= 43) {
     padRelease(n - 36);
     return;
@@ -351,9 +351,9 @@ function midiNoteOff(ch, n) {
 }
 let learnPending = false;
 const learnCur = (s, ch, cc) => {
-  const g = MMAP["G|" + ch + ":" + cc];
+  const g = midiMap["G|" + ch + ":" + cc];
   if (g) return g;
-  const v = MMAP[s + "|" + ch + ":" + cc];
+  const v = midiMap[s + "|" + ch + ":" + cc];
   if (v) return v === "none" ? null : v;
   if (ch === 1 && ((cc >= 21 && cc <= 28) || (cc >= 41 && cc <= 47))) {
     const D = s === 2 ? DEF_POLY : s === 0 ? DEF_SYN : null;
@@ -374,8 +374,8 @@ const curName = (id) =>
       : "PROGRAMMA ▶"
     : window.vCatName
       ? vCatName(id)
-      : KREG[id]
-        ? KREG[id].o.label
+      : knobRegistry[id]
+        ? knobRegistry[id].o.label
         : id;
 function learnAsk(msg, yes, no) {
   const o = document.createElement("div");
@@ -406,39 +406,43 @@ function learnAsk(msg, yes, no) {
   o.querySelector("[data-y]").focus();
 }
 function learnApply(ch, cc, arm) {
-  delete MMAP[ch + ":" + cc];
+  delete midiMap[ch + ":" + cc];
   if (arm === "mix:Master:0") {
-    Object.keys(MMAP).forEach((k) => {
-      if (MMAP[k] === "mix:Master:0" || k.endsWith("|" + ch + ":" + cc)) delete MMAP[k];
+    Object.keys(midiMap).forEach((k) => {
+      if (midiMap[k] === "mix:Master:0" || k.endsWith("|" + ch + ":" + cc)) delete midiMap[k];
     });
-    MMAP["G|" + ch + ":" + cc] = arm;
+    midiMap["G|" + ch + ":" + cc] = arm;
   } else {
     const gk = "G|" + ch + ":" + cc;
-    if (MMAP[gk] === "mix:Master:0")
+    if (midiMap[gk] === "mix:Master:0")
       toast(
         "Quel CC era il MASTER: ora comanda " +
-          (KREG[arm] ? KREG[arm].o.label : "il nuovo controllo") +
+          (knobRegistry[arm] ? knobRegistry[arm].o.label : "il nuovo controllo") +
           " (il master resta scollegato)",
         4000,
       );
-    delete MMAP[gk];
-    MMAP[idScreen(arm) + "|" + ch + ":" + cc] = arm;
+    delete midiMap[gk];
+    midiMap[idScreen(arm) + "|" + ch + ":" + cc] = arm;
   }
   if (arm !== "mix:Master:0" && !String(arm).startsWith("act:")) {
     const sc = idScreen(arm),
       D = sc === 2 ? DEF_POLY : sc === 0 ? DEF_SYN : null;
-    Object.keys(MMAP).forEach((k) => {
-      if (MMAP[k] === arm && k.startsWith(sc + "|") && k !== sc + "|" + ch + ":" + cc) delete MMAP[k];
+    Object.keys(midiMap).forEach((k) => {
+      if (midiMap[k] === arm && k.startsWith(sc + "|") && k !== sc + "|" + ch + ":" + cc) delete midiMap[k];
     });
     if (D)
       Object.keys(D).forEach((c2) => {
         c2 = +c2;
-        if (D[c2] === arm && !(ch === 1 && c2 === cc) && !MMAP[sc + "|1:" + c2])
-          MMAP[sc + "|1:" + c2] = "none";
+        if (D[c2] === arm && !(ch === 1 && c2 === cc) && !midiMap[sc + "|1:" + c2])
+          midiMap[sc + "|1:" + c2] = "none";
       });
   }
-  saveM();
-  const lab = KREG[arm] ? KREG[arm].o.label : arm === "act:prev" ? "PROGRAMMA ◀" : "PROGRAMMA ▶";
+  saveMidiMap();
+  const lab = knobRegistry[arm]
+    ? knobRegistry[arm].o.label
+    : arm === "act:prev"
+      ? "PROGRAMMA ◀"
+      : "PROGRAMMA ▶";
   learnArm = null;
   markArmed();
   ccBadges();
@@ -534,14 +538,14 @@ function midiCC(ch, cc, v) {
     }
   }
   if (cc === 48) {
-    setMV((v / 127) * 1.2);
+    setMasterVolume((v / 127) * 1.2);
     if (slLine) slFlash(slLine, slIdx, "mix:Master:0");
     return;
   }
   if (cc === 1) {
     if (screen === 3) bassMW(v / 127);
     else if (screen === 2) yWM(v / 127);
-    else if (screen === 0) monoMW(v / 127);
+    else if (screen === 0) setSynthModWheel(v / 127);
     return;
   }
   if (cc === 64 && screen === 2) {
@@ -569,9 +573,9 @@ function midiCC(ch, cc, v) {
   if (slLine) slFlash(slLine, slIdx, id);
 }
 $("#pUnlink").onclick = () => {
-  const m = PD.padMidi[psel];
+  const m = drumPrograms.padMidi[psel];
   if (!m) return;
-  PD.padMidi[psel] = null;
+  drumPrograms.padMidi[psel] = null;
   savePD();
   renderPad();
   toast("PAD " + (psel + 1) + " scollegato dalla nota " + m.note, 3000);
@@ -584,9 +588,9 @@ $("#pMidiN").onclick = async () => {
 };
 $("#yMidiReset").onclick = () => $("#midiReset").click();
 $("#midiReset").onclick = () => {
-  MMAP = {};
-  saveM();
-  PD.padMidi = Array(8).fill(null);
+  midiMap = {};
+  saveMidiMap();
+  drumPrograms.padMidi = Array(8).fill(null);
   savePD();
   ccBadges();
   renderPad();

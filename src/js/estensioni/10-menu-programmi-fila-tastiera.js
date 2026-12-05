@@ -39,7 +39,7 @@
           const i = ddBank * 8 + j;
           return (
             '<button class="pdit' +
-            (i === YS.cur ? " on" : "") +
+            (i === polyState.cur ? " on" : "") +
             '" data-i="' +
             i +
             '" role="option"><b>' +
@@ -54,7 +54,7 @@
       dd.innerHTML = BPRE.map(
         ([n], i) =>
           '<button class="pdit' +
-          (i === BS.cur ? " on" : "") +
+          (i === bassState.cur ? " on" : "") +
           '" data-i="' +
           i +
           '" role="option"><b>' +
@@ -65,11 +65,11 @@
       ).join("");
     } else {
       dd.innerHTML =
-        PD.progs
+        drumPrograms.progs
           .map(
             (p, i) =>
               '<button class="pdit' +
-              (i === PD.cur ? " on" : "") +
+              (i === drumPrograms.cur ? " on" : "") +
               '" data-i="' +
               i +
               '" role="option"><b>P' +
@@ -87,7 +87,7 @@
       return;
     }
     ddFor = kind;
-    ddBank = kind === "poly" ? Math.floor(YS.cur / 8) : 0;
+    ddBank = kind === "poly" ? Math.floor(polyState.cur / 8) : 0;
     ddR();
     ddPlace(btn);
     dd.classList.add("show");
@@ -149,13 +149,13 @@
   // il master sulla SL è il fader 8: un vecchio collegamento del master su una manopola 21–28 (ch 1 o 16) viene tolto
   try {
     let ch = 0;
-    Object.keys(MMAP).forEach((k) => {
-      if (/^G\|(1|16):2[1-8]$/.test(k) && MMAP[k] === "mix:Master:0") {
-        delete MMAP[k];
+    Object.keys(midiMap).forEach((k) => {
+      if (/^G\|(1|16):2[1-8]$/.test(k) && midiMap[k] === "mix:Master:0") {
+        delete midiMap[k];
         ch = 1;
       }
     });
-    if (ch) saveM();
+    if (ch) saveMidiMap();
   } catch (_) {}
   const FORMS = ["MPK", "SL", "K3"],
     FNAME = { MPK: "MPK", SL: "SL49", K3: "TAST2" };
@@ -203,28 +203,28 @@
     if (formOf(s) === "MPK" && cc >= 21 && cc <= 28) {
       const m = mpkK()[cc - 21];
       if (!m) return null;
-      const v = MMAP[s + "|" + m.ch + ":" + m.cc] || MMAP["G|" + m.ch + ":" + m.cc];
-      return v && KREG[v] ? v : null;
+      const v = midiMap[s + "|" + m.ch + ":" + m.cc] || midiMap["G|" + m.ch + ":" + m.cc];
+      return v && knobRegistry[v] ? v : null;
     }
-    const v = MMAP[s + "|1:" + cc];
+    const v = midiMap[s + "|1:" + cc];
     if (v === "none") return null;
     return v || DEFS[s][cc] || null;
   };
   const setSlot = (s, cc, id) => {
-    MMAP[s + "|1:" + cc] = id || "none";
-    saveM();
+    midiMap[s + "|1:" + cc] = id || "none";
+    saveMidiMap();
     ccBadges();
   };
   // tastiera 3: i posti sono i suoi controlli fisici già conosciuti
-  const k3Id = (s, c) => (c ? MMAP[s + "|" + c.ch + ":" + c.cc] || null : null);
+  const k3Id = (s, c) => (c ? midiMap[s + "|" + c.ch + ":" + c.cc] || null : null);
   const SECS = {},
     comp = {},
     pickId = {};
   function shortName(id) {
-    return window.vCatName ? vCatName(id).split(" · ")[1] : KREG[id] ? KREG[id].o.label : id;
+    return window.vCatName ? vCatName(id).split(" · ")[1] : knobRegistry[id] ? knobRegistry[id].o.label : id;
   }
   function slotKnob(cell, s, id) {
-    const T = KREG[id];
+    const T = knobRegistry[id];
     if (!T) return;
     const o = Object.assign({}, T.o, {
       label: shortName(id),
@@ -236,13 +236,13 @@
     knob(cell, o);
     const w = cell.querySelector(".knob"),
       kid = w.dataset.kid;
-    const reg = KREG[kid];
-    delete KREG[kid];
+    const reg = knobRegistry[kid];
+    delete knobRegistry[kid];
     w.dataset.kid = id; // il learn sulla fila collega direttamente il parametro vero
     SECS[s].renders.push(reg.render);
   }
   function slotFader(cell, s, id) {
-    const T = KREG[id];
+    const T = knobRegistry[id];
     if (!T) return;
     const w = document.createElement("div");
     w.className = "flf";
@@ -291,7 +291,7 @@
     S.renders = [];
     const pads = (() => {
       try {
-        return PD.progs[PD.cur].pads.map((p) => (p && p.name) || "—");
+        return drumPrograms.progs[drumPrograms.cur].pads.map((p) => (p && p.name) || "—");
       } catch (_) {
         try {
           return curProg().pads.map((p) => p.name);
@@ -379,7 +379,7 @@
         return;
       } else id = slotId(s, (kind === "k" ? 21 : 41) + i);
       c.dataset.id = id || "";
-      if (!id || !KREG[id]) {
+      if (!id || !knobRegistry[id]) {
         c.classList.add("free");
         c.insertAdjacentHTML("beforeend", '<div class="flfree"></div><span>libera</span>');
       } else if (kind === "f") slotFader(c, s, id);
@@ -397,7 +397,7 @@
           learnMode &&
           f === "MPK" &&
           kind === "k" &&
-          (!id || !KREG[id]) &&
+          (!id || !knobRegistry[id]) &&
           window.vKbd &&
           vKbd.wantKnob
         )
@@ -420,28 +420,28 @@
           if (formOf(s) === "MPK") {
             if (base === 21 && slotId(s, cc) === id) {
               const m = mpkK()[q];
-              if (m) delete MMAP[s + "|" + m.ch + ":" + m.cc];
+              if (m) delete midiMap[s + "|" + m.ch + ":" + m.cc];
             }
-          } else if (slotId(s, cc) === id) MMAP[s + "|1:" + cc] = "none";
+          } else if (slotId(s, cc) === id) midiMap[s + "|1:" + cc] = "none";
         }
-      saveM();
+      saveMidiMap();
     }
     if (formOf(s) === "K3") {
       const K = k3(),
         p = K && K.ctl && K.ctl[n];
       if (!p) return;
-      if (id) MMAP[s + "|" + p.ch + ":" + p.cc] = id;
-      else delete MMAP[s + "|" + p.ch + ":" + p.cc];
-      saveM();
+      if (id) midiMap[s + "|" + p.ch + ":" + p.cc] = id;
+      else delete midiMap[s + "|" + p.ch + ":" + p.cc];
+      saveMidiMap();
     } else if (formOf(s) === "MPK") {
       const m = kind === "k" ? mpkK()[i] : null;
       if (!m) {
         toast("Per la MPK mappa prima le manopole dal tasto ?", 2600);
         return;
       }
-      if (id) MMAP[s + "|" + m.ch + ":" + m.cc] = id;
-      else delete MMAP[s + "|" + m.ch + ":" + m.cc];
-      saveM();
+      if (id) midiMap[s + "|" + m.ch + ":" + m.cc] = id;
+      else delete midiMap[s + "|" + m.ch + ":" + m.cc];
+      saveMidiMap();
       ccBadges();
     } else setSlot(s, (kind === "k" ? 21 : 41) + i, id);
     build(s);
@@ -449,7 +449,7 @@
   }
   function mark(s) {
     document.querySelectorAll(".knob.flpick").forEach((k) => k.classList.remove("flpick"));
-    if (pickId[s] && KREG[pickId[s]]) KREG[pickId[s]].w.classList.add("flpick");
+    if (pickId[s] && knobRegistry[pickId[s]]) knobRegistry[pickId[s]].w.classList.add("flpick");
   }
 
   // trascinamento dal pannello: in COMPONI le manopole del pannello non girano, si prendono
@@ -468,12 +468,12 @@
       src = null;
     if (SECS[s].box.contains(e.target)) {
       const c = e.target.closest(".flc");
-      if (!c || c.classList.contains("fixed") || !c.dataset.id || !KREG[c.dataset.id]) return;
+      if (!c || c.classList.contains("fixed") || !c.dataset.id || !knobRegistry[c.dataset.id]) return;
       id = c.dataset.id;
       src = c;
     } else {
       const w = e.target.closest(".knob,.wheel");
-      if (!w || !w.dataset.kid || !KREG[w.dataset.kid]) return;
+      if (!w || !w.dataset.kid || !knobRegistry[w.dataset.kid]) return;
       id = w.dataset.kid;
     }
     e.preventDefault();
@@ -602,7 +602,7 @@
     DEFS[s]
       ? Array.from({ length: 8 }, (_, i) => {
           const id = slotId(s, 21 + i);
-          return id && KREG[id] ? shortName(id) : "—";
+          return id && knobRegistry[id] ? shortName(id) : "—";
         })
       : null;
   const ss = setScreen;

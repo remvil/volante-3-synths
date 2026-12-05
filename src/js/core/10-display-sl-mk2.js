@@ -140,7 +140,7 @@ function slRefresh(force) {
   slT = setTimeout(() => slWrite(force), force ? 0 : 60);
 }
 function slFlash(line, i, id) {
-  const k = KREG[id];
+  const k = knobRegistry[id];
   if (!k) return;
   slOvr[line + ":" + i] = { t: k.o.fmt(k.o.get()), until: Date.now() + 1200 };
   slRefresh();
@@ -238,7 +238,7 @@ document.querySelectorAll(".slb").forEach(
 function slEnc(i, v) {
   const e = SLMAP[screen].enc[i];
   if (!e) return;
-  const k = KREG[e[0]];
+  const k = knobRegistry[e[0]];
   if (!k) return;
   const d = (v & 0x40 ? -1 : 1) * (v & 0x3f);
   const n = Math.min(1, Math.max(0, k.toN(k.o.get()) + d / 64));

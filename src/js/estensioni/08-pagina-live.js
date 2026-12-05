@@ -40,7 +40,7 @@
   };
   function nameOf(id) {
     const [p, l, n] = id.split(":");
-    const k = KREG[id];
+    const k = knobRegistry[id];
     const lab = k ? k.o.label : l;
     if (p === "oscs") return lab + " " + (+n + 1);
     if (p === "pmix" && lab === "Rumore") return "Rumore";
@@ -58,13 +58,13 @@
   }
   function catalog() {
     const out = [];
-    Object.keys(KREG).forEach((id) => {
+    Object.keys(knobRegistry).forEach((id) => {
       const p = id.split(":")[0];
       if (!GRP[p] || /live/.test(p)) return;
       out.push({
         id,
         s: scrOf(id),
-        grp: p === "oscs" && KREG[id].o.label === "Livello" ? "Mixer" : GRP[p],
+        grp: p === "oscs" && knobRegistry[id].o.label === "Livello" ? "Mixer" : GRP[p],
         name: nameOf(id),
       });
     });
@@ -141,7 +141,7 @@
       const tr = f.querySelector(".mtrack"),
         at = (e) => {
           const q = tr.getBoundingClientRect();
-          setMV(((e.clientX - q.left) / q.width) * 1.2);
+          setMasterVolume(((e.clientX - q.left) / q.width) * 1.2);
         };
       let lt = 0;
       f.addEventListener("pointerdown", (e) => {
@@ -157,7 +157,7 @@
         f.classList.add("act");
         const t = performance.now();
         if (t - lt < 300) {
-          setMV(1);
+          setMasterVolume(1);
           lt = 0;
           return;
         }
@@ -175,14 +175,14 @@
       f.addEventListener("pointercancel", end);
       f.addEventListener("keydown", (e) => {
         if (e.key === "ArrowRight" || e.key === "ArrowUp") {
-          setMV(MV + 0.05);
+          setMasterVolume(masterVolume + 0.05);
           e.preventDefault();
         } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
-          setMV(MV - 0.05);
+          setMasterVolume(masterVolume - 0.05);
           e.preventDefault();
         }
       });
-      mfadR();
+      renderMasterFaders();
     }
   }
   let open = false,
@@ -258,7 +258,7 @@
       .querySelectorAll("button")
       .forEach((b) => b.classList.toggle("on", +b.dataset.s === tab));
     Object.keys(SL).forEach((k) => {
-      delete KREG["live:" + k];
+      delete knobRegistry["live:" + k];
       delete SL[k];
     });
     const r1 = $l("#lvRow1"),
@@ -295,7 +295,7 @@
     s.className = "lvslot";
     s.dataset.i = i;
     s.innerHTML = '<span class="lvn">' + (i + 1) + "</span>";
-    const T = d && KREG[d.id];
+    const T = d && knobRegistry[d.id];
     if (!T) {
       s.classList.add("empty");
       s.insertAdjacentHTML(
@@ -335,11 +335,11 @@
       } else {
         knob(box, o);
         const kid = box.querySelector(".knob").dataset.kid;
-        reg = KREG[kid];
-        delete KREG[kid];
+        reg = knobRegistry[kid];
+        delete knobRegistry[kid];
         reg.w.dataset.kid = "live:" + i;
       }
-      KREG["live:" + i] = reg;
+      knobRegistry["live:" + i] = reg;
       SL[i] = reg;
       s.insertAdjacentHTML(
         "beforeend",
@@ -392,7 +392,7 @@
       if (j === i) return;
       [p.slots[i], p.slots[j]] = [p.slots[j], p.slots[i]];
     } else {
-      if (!KREG[what]) return;
+      if (!knobRegistry[what]) return;
       const old = p.slots[i];
       p.slots[i] = { id: what, type: (old && old.type) || "k" };
     }
@@ -602,20 +602,20 @@
     m.knobs.forEach((k, i) => {
       if (!k || i > 7) return;
       const key = k.ch + ":" + k.cc;
-      Object.keys(MMAP).forEach((x) => {
-        if (MMAP[x] === "live:" + i && x.startsWith("KMPK|")) delete MMAP[x];
+      Object.keys(midiMap).forEach((x) => {
+        if (midiMap[x] === "live:" + i && x.startsWith("KMPK|")) delete midiMap[x];
       });
-      MMAP["KMPK|" + key] = "live:" + i;
+      midiMap["KMPK|" + key] = "live:" + i;
     });
-    saveM();
+    saveMidiMap();
     ccBadges();
     toast("Manopole 1–8 della MPK collegate ai posti 1–8 della pagina LIVE");
   };
   $l("#lvReset").onclick = () => {
-    Object.keys(MMAP).forEach((k) => {
-      if (String(MMAP[k]).startsWith("live:")) delete MMAP[k];
+    Object.keys(midiMap).forEach((k) => {
+      if (String(midiMap[k]).startsWith("live:")) delete midiMap[k];
     });
-    saveM();
+    saveMidiMap();
     ccBadges();
     toast("Collegamenti MIDI azzerati: LIVE");
   };
@@ -641,8 +641,8 @@
         ch0 = ch === 16 && ((cc >= 21 && cc <= 28) || (cc >= 41 && cc <= 47)) ? 1 : ch,
         cur =
           learnCur("G", ch0, cc) ||
-          Object.keys(MMAP)
-            .map((k) => (k.endsWith("|" + ch + ":" + cc) ? MMAP[k] : null))
+          Object.keys(midiMap)
+            .map((k) => (k.endsWith("|" + ch + ":" + cc) ? midiMap[k] : null))
             .find((x) => x && x !== "none");
       if (cur && cur !== arm0 && !learnPending) {
         const nm = (x) =>
@@ -683,16 +683,17 @@
       cc !== 1
     ) {
       const a = learnArm;
-      Object.keys(MMAP).forEach((k) => {
-        if (MMAP[k] === a) delete MMAP[k];
+      Object.keys(midiMap).forEach((k) => {
+        if (midiMap[k] === a) delete midiMap[k];
       });
-      Object.keys(MMAP).forEach((k) => {
-        if (k.endsWith("|" + ch + ":" + cc)) delete MMAP[k];
+      Object.keys(midiMap).forEach((k) => {
+        if (k.endsWith("|" + ch + ":" + cc)) delete midiMap[k];
       });
     } else if (learnMode && learnArm && learnArm !== "mix:Master:0") {
-      if (String(MMAP["G|" + ch + ":" + cc] || "").startsWith("live:")) delete MMAP["G|" + ch + ":" + cc];
-      Object.keys(MMAP).forEach((k) => {
-        if (k[0] === "K" && k.endsWith("|" + ch + ":" + cc)) delete MMAP[k];
+      if (String(midiMap["G|" + ch + ":" + cc] || "").startsWith("live:"))
+        delete midiMap["G|" + ch + ":" + cc];
+      Object.keys(midiMap).forEach((k) => {
+        if (k[0] === "K" && k.endsWith("|" + ch + ":" + cc)) delete midiMap[k];
       });
     }
     return prevCC(ch, cc, v);

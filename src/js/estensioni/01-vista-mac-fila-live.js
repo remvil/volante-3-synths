@@ -22,8 +22,8 @@
     const box = sec.querySelector(".lvk");
     for (let i = 0; i < 8; i++) {
       const cc = 21 + i,
-        id = MMAP[scr + "|1:" + cc] || DEF[cc],
-        t = KREG[id];
+        id = midiMap[scr + "|1:" + cc] || DEF[cc],
+        t = knobRegistry[id];
       const cell = document.createElement("div");
       cell.className = "lvc";
       cell.innerHTML = "<i>" + (i + 1) + "</i>";
