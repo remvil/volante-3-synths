@@ -11,7 +11,7 @@
 
 | Passo | Stato | Verifica |
 |---|---|---|
-| 0. Test automatico (`tests/smoke.py`) | fatto | Accende, suona note, sequencer, tutti gli strumenti, pad; confronta i dati salvati |
+| 0. Test automatico (`tests/smoke.py`) | fatto | Accende, suona, sequencer, manopole e forme d'onda in ogni strumento, volume master, campione caricato su un pad; confronta localStorage e IndexedDB con un'altra versione e prova il caricamento incrociato dei dati. Verificato che si accorge di un errore inserito apposta |
 | 1. Sorgenti in `src/` e build (`scripts/build.mjs`) | fatto | `app/index.html` ricostruito identico byte per byte alla V2.8.0 |
 | 2. Formattazione con Prettier | fatto | Stesso albero sintattico per tutti i 16 script, schermate identiche |
 | 3. Strumento di rinomina sicura (`scripts/rinomina.mjs`) e serie 1 (72 nomi) | fatto | Andata e ritorno con lo stesso albero sintattico, dati salvati identici, schermate identiche |
