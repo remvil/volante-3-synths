@@ -15,11 +15,13 @@
     "dist": "electron-builder --mac dmg",
     "predist:zip": "node scripts/build.mjs",
     "dist:zip": "electron-builder --mac zip",
-    "test": "python3 tests/smoke.py"
+    "test": "python3 tests/smoke.py",
+    "format": "prettier --write \"src/js/**/*.js\" src/audio/poli8-worklet.js src/css/stile.css"
   },
   "devDependencies": {
     "electron": "^45.5.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "prettier": "^3.10.2"
   },
   "build": {
     "appId": "it.volante.synth",

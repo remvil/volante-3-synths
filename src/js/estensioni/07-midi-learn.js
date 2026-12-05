@@ -1,38 +1,155 @@
-
 // ===== V2.5.0 · MIDI Learn su tutti gli strumenti, separato per strumento =====
-(function(){
- const NOMI={0:'SYNTH',1:'PAD',2:'POLI 8',3:'BASSO'};
- const prof=src=>{const n=(src&&src.name)||'';if(n&&window.vKb3Port&&n===vKb3Port())return'ALTRA';if(/mpk|mk\s*mini/i.test(n))return'MPK';if(/continental|\bvox\b|korg/i.test(n))return'VOX';if(/sl\s*mk|novation|usb midi interface/i.test(n))return'SL';return'';};
- const route=()=>{try{return JSON.parse(localStorage.getItem('v3route')||'{}');}catch(_){return {};}};
- const targetOf=p=>{if(!p)return null;const r=route();for(const s of [0,2,3])if(r[s]===p)return s;return null;};
- // collegamento imparato: prima lo strumento suonato da quella tastiera, poi quello visibile, poi gli altri
- const learned=(s,ch,cc)=>{const k=ch+':'+cc;if(MMAP['G|'+k])return MMAP['G|'+k];if(MMAP[s+'|'+k])return MMAP[s+'|'+k];for(const o of [screen,0,1,2,3])if(MMAP[o+'|'+k])return MMAP[o+'|'+k];return null;};
- const prev=onMidi;
- onMidi=function(ev){
-  const d=ev.data;if(!d||!d.length||d[0]>=0xF0)return prev(ev);
-  const ty=d[0]&0xf0,ch=(d[0]&15)+1,a=d[1],b=d[2],src=ev.currentTarget||ev.target;
-  // in LEARN il controllo arriva così com'è: la MPK non viene dirottata sulla fila live
-  if(learnMode&&ty===0xB0&&prof(src)==='MPK'&&window.vKbd&&vKbd.autoKnob&&(learnArm||vKbd.wantK()!=null)){vKbd.autoKnob(ch,a);if(!learnArm){midiAct();toast('Ora tocca il controllo del pannello da collegare e muovi di nuovo la manopola',4000);return;}}
-  if(learnMode&&learnArm&&ty===0xB0){midiAct();midiCC(ch,a,b);return;}
-  if(padLearn&&prof(src)==='MPK'&&(ty===0x90||ty===0x80)){midiAct();if(ty===0x90&&b>0)midiNoteOn(ch,a,b);return;}
-  // pad della MPK collegati col learn ai pad del drumpad: suonano da qualunque schermata
-  if((prof(src)==='MPK'||prof(src)==='ALTRA')&&(ty===0x90||ty===0x80)){const pi=padForNote(ch,a);if(pi>=0&&PD.padMidi[pi]){midiAct();if(ty===0x90&&b>0){initAudio();psel=pi;padTrig(pi,.25+.75*b/127);if(screen===1)renderPad();}else padRelease(pi);return;}}
-  // un collegamento imparato vince sempre sulla mappa di partenza
-  if(ty===0xB0&&!learnMode&&!(ch===16&&a>=21&&a<=28&&(/incontrol/i.test((src&&src.name)||'')||isSL3(src)))){const pf=prof(src),t=targetOf(pf),s=t==null?screen:t,id=(pf&&MMAP['K'+pf+'|'+ch+':'+a])||learned(s,ch,a);
-   if(id&&(KREG[id]||id.startsWith('act:'))){midiAct();if(id.startsWith('act:')){if(b>0){const s0=screen;screen=s;try{doAct(id);}finally{screen=s0;}}}else knobCC(id,b);return;}}
-  return prev(ev);
- };
- // RESET MIDI: azzera solo lo strumento in cui sei
- function resetScr(s){
-  Object.keys(MMAP).forEach(k=>{const id=MMAP[k];if(k.startsWith(s+'|')||(!k.includes('|')&&idScreen(id)===s))delete MMAP[k];});saveM();
-  if(s===1){PD.padMidi=Array(8).fill(null);savePD();renderPad();}
-  ccBadges();toast('Collegamenti MIDI azzerati: '+NOMI[s]);
- }
- window.vMidiReset=resetScr;
- const mr=$('#midiReset'),yr=$('#yMidiReset');
- if(mr)mr.onclick=()=>resetScr(0);if(yr)yr.onclick=()=>resetScr(2);
- // Pad e Basso: RESET MIDI accanto al tasto MIDI, visibile durante il LEARN
- [['#midiP',1],['#midiB',3]].forEach(([sel,s])=>{const m=$(sel);if(!m)return;const r=document.createElement('button');r.className='btn mreset';r.textContent='RESET MIDI';r.onclick=()=>resetScr(s);m.insertAdjacentElement('afterend',r);});
- // quando entri in LEARN dice in quale strumento stai collegando
- document.querySelectorAll('.midib').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>{if(learnMode)toast('LEARN '+NOMI[screen]+': tocca una manopola, poi muovi un controllo della tastiera',4000);},0)));
+(function () {
+  const NOMI = { 0: "SYNTH", 1: "PAD", 2: "POLI 8", 3: "BASSO" };
+  const prof = (src) => {
+    const n = (src && src.name) || "";
+    if (n && window.vKb3Port && n === vKb3Port()) return "ALTRA";
+    if (/mpk|mk\s*mini/i.test(n)) return "MPK";
+    if (/continental|\bvox\b|korg/i.test(n)) return "VOX";
+    if (/sl\s*mk|novation|usb midi interface/i.test(n)) return "SL";
+    return "";
+  };
+  const route = () => {
+    try {
+      return JSON.parse(localStorage.getItem("v3route") || "{}");
+    } catch (_) {
+      return {};
+    }
+  };
+  const targetOf = (p) => {
+    if (!p) return null;
+    const r = route();
+    for (const s of [0, 2, 3]) if (r[s] === p) return s;
+    return null;
+  };
+  // collegamento imparato: prima lo strumento suonato da quella tastiera, poi quello visibile, poi gli altri
+  const learned = (s, ch, cc) => {
+    const k = ch + ":" + cc;
+    if (MMAP["G|" + k]) return MMAP["G|" + k];
+    if (MMAP[s + "|" + k]) return MMAP[s + "|" + k];
+    for (const o of [screen, 0, 1, 2, 3]) if (MMAP[o + "|" + k]) return MMAP[o + "|" + k];
+    return null;
+  };
+  const prev = onMidi;
+  onMidi = function (ev) {
+    const d = ev.data;
+    if (!d || !d.length || d[0] >= 0xf0) return prev(ev);
+    const ty = d[0] & 0xf0,
+      ch = (d[0] & 15) + 1,
+      a = d[1],
+      b = d[2],
+      src = ev.currentTarget || ev.target;
+    // in LEARN il controllo arriva così com'è: la MPK non viene dirottata sulla fila live
+    if (
+      learnMode &&
+      ty === 0xb0 &&
+      prof(src) === "MPK" &&
+      window.vKbd &&
+      vKbd.autoKnob &&
+      (learnArm || vKbd.wantK() != null)
+    ) {
+      vKbd.autoKnob(ch, a);
+      if (!learnArm) {
+        midiAct();
+        toast("Ora tocca il controllo del pannello da collegare e muovi di nuovo la manopola", 4000);
+        return;
+      }
+    }
+    if (learnMode && learnArm && ty === 0xb0) {
+      midiAct();
+      midiCC(ch, a, b);
+      return;
+    }
+    if (padLearn && prof(src) === "MPK" && (ty === 0x90 || ty === 0x80)) {
+      midiAct();
+      if (ty === 0x90 && b > 0) midiNoteOn(ch, a, b);
+      return;
+    }
+    // pad della MPK collegati col learn ai pad del drumpad: suonano da qualunque schermata
+    if ((prof(src) === "MPK" || prof(src) === "ALTRA") && (ty === 0x90 || ty === 0x80)) {
+      const pi = padForNote(ch, a);
+      if (pi >= 0 && PD.padMidi[pi]) {
+        midiAct();
+        if (ty === 0x90 && b > 0) {
+          initAudio();
+          psel = pi;
+          padTrig(pi, 0.25 + (0.75 * b) / 127);
+          if (screen === 1) renderPad();
+        } else padRelease(pi);
+        return;
+      }
+    }
+    // un collegamento imparato vince sempre sulla mappa di partenza
+    if (
+      ty === 0xb0 &&
+      !learnMode &&
+      !(ch === 16 && a >= 21 && a <= 28 && (/incontrol/i.test((src && src.name) || "") || isSL3(src)))
+    ) {
+      const pf = prof(src),
+        t = targetOf(pf),
+        s = t == null ? screen : t,
+        id = (pf && MMAP["K" + pf + "|" + ch + ":" + a]) || learned(s, ch, a);
+      if (id && (KREG[id] || id.startsWith("act:"))) {
+        midiAct();
+        if (id.startsWith("act:")) {
+          if (b > 0) {
+            const s0 = screen;
+            screen = s;
+            try {
+              doAct(id);
+            } finally {
+              screen = s0;
+            }
+          }
+        } else knobCC(id, b);
+        return;
+      }
+    }
+    return prev(ev);
+  };
+  // RESET MIDI: azzera solo lo strumento in cui sei
+  function resetScr(s) {
+    Object.keys(MMAP).forEach((k) => {
+      const id = MMAP[k];
+      if (k.startsWith(s + "|") || (!k.includes("|") && idScreen(id) === s)) delete MMAP[k];
+    });
+    saveM();
+    if (s === 1) {
+      PD.padMidi = Array(8).fill(null);
+      savePD();
+      renderPad();
+    }
+    ccBadges();
+    toast("Collegamenti MIDI azzerati: " + NOMI[s]);
+  }
+  window.vMidiReset = resetScr;
+  const mr = $("#midiReset"),
+    yr = $("#yMidiReset");
+  if (mr) mr.onclick = () => resetScr(0);
+  if (yr) yr.onclick = () => resetScr(2);
+  // Pad e Basso: RESET MIDI accanto al tasto MIDI, visibile durante il LEARN
+  [
+    ["#midiP", 1],
+    ["#midiB", 3],
+  ].forEach(([sel, s]) => {
+    const m = $(sel);
+    if (!m) return;
+    const r = document.createElement("button");
+    r.className = "btn mreset";
+    r.textContent = "RESET MIDI";
+    r.onclick = () => resetScr(s);
+    m.insertAdjacentElement("afterend", r);
+  });
+  // quando entri in LEARN dice in quale strumento stai collegando
+  document.querySelectorAll(".midib").forEach((b) =>
+    b.addEventListener("click", () =>
+      setTimeout(() => {
+        if (learnMode)
+          toast(
+            "LEARN " + NOMI[screen] + ": tocca una manopola, poi muovi un controllo della tastiera",
+            4000,
+          );
+      }, 0),
+    ),
+  );
 })();
