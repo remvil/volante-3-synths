@@ -2880,7 +2880,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  const connected=()=>new Set(midiIns().map(prof));
 
  // ---------- smistamento dei messaggi ----------
- let wiz=null,mpkHint=false,ov=null;
+ let wiz=null,mpkHint=false,ov=null,wantK=null;
  const prev=onMidi;
  onMidi=function(ev){
   const d=ev.data;if(!d||!d.length)return;
@@ -2981,6 +2981,17 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   wiz.step++;if(wiz.step>=16)wizEnd();else mapR();
  }
  const saveMPK=()=>{try{localStorage.setItem('v3mpk',JSON.stringify(MPK));}catch(_){}};
+
+ // LEARN senza il giro guidato: la manopola mossa sulla MPK prende il posto scelto (o il primo libero) della fila live
+ function autoKnob(ch,a){
+  if(a===1||a===64||a===123||a===48||(a>=76&&a<=79))return -1;
+  if(MPK&&((MPK.knobs||[]).some(x=>x&&x.ch===ch&&x.cc===a)||(MPK.pads||[]).some(x=>x&&x.t==='c'&&x.ch===ch&&x.cc===a)))return -1;
+  MPK=MPK||{knobs:[],pads:[]};MPK.knobs=MPK.knobs||[];MPK.pads=MPK.pads||[];
+  let i=wantK;if(i==null){for(let j=0;j<8;j++){if(!MPK.knobs[j]){i=j;break;}}}
+  if(i==null||i>=8)return -1;
+  MPK.knobs[i]={ch,cc:a};for(let j=0;j<8;j++)if(MPK.knobs[j]===undefined)MPK.knobs[j]=null;saveMPK();wantK=null;
+  toast('Manopola '+(i+1)+' della MPK riconosciuta',2200);try{rowsR();}catch(_){}
+  return i;}
  function wizEnd(){const old=MPK||{knobs:[],pads:[]};MPK={knobs:wiz.knobs,pads:wiz.pads.length?wiz.pads:old.pads};saveMPK();wiz=null;mapR();toast('MPK mappata: manopole → fila live, pad → drumpad',3500);}
  $('#kmAll').onclick=()=>{if(wiz&&!wiz.one){wiz.step=16;wizEnd();}else wizStart();};
  $('#kmClose').onclick=mapClose;
@@ -2992,7 +3003,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
  // cambio schermata: l'altro strumento non resta attivo (note tenute, HOLD)
  const oSetScreen=setScreen;setScreen=function(){const s0=screen;const r=oSetScreen.apply(this,arguments);
   try{if(screen!==s0){if(s0===2){[...yDown].forEach(n=>yKey(n,false));if(yHoldOn)yHoldSet(false);}else if(s0===3){[...bDown].forEach(n=>bKey(n,false));}else if(s0===0){[...held].forEach(n=>keyOff(n));}}}catch(_){}return r;};
- window.vKbd={blocked,prof,route:()=>RT,mpk:()=>MPK,open:mapOpen,refresh:()=>{rowsR();if(ov.classList.contains('show'))mapR();},relearn:(k,i)=>{if(!needMPK())return;wiz={one:true,step:k?i:8+i};mapR();},rows:()=>rows};
+ window.vKbd={autoKnob,wantK:()=>wantK,wantKnob:i=>{wantK=i;toast('Muovi la manopola '+(i+1)+' della MPK',4000);},blocked,prof,route:()=>RT,mpk:()=>MPK,open:mapOpen,refresh:()=>{rowsR();if(ov.classList.contains('show'))mapR();},relearn:(k,i)=>{if(!needMPK())return;wiz={one:true,step:k?i:8+i};mapR();},rows:()=>rows};
 })();
 
 </script>
@@ -3196,6 +3207,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
   const d=ev.data;if(!d||!d.length||d[0]>=0xF0)return prev(ev);
   const ty=d[0]&0xf0,ch=(d[0]&15)+1,a=d[1],b=d[2],src=ev.currentTarget||ev.target;
   // in LEARN il controllo arriva così com'è: la MPK non viene dirottata sulla fila live
+  if(learnMode&&ty===0xB0&&prof(src)==='MPK'&&window.vKbd&&vKbd.autoKnob&&(learnArm||vKbd.wantK()!=null)){vKbd.autoKnob(ch,a);if(!learnArm){midiAct();toast('Ora tocca il controllo del pannello da collegare e muovi di nuovo la manopola',4000);return;}}
   if(learnMode&&learnArm&&ty===0xB0){midiAct();midiCC(ch,a,b);return;}
   if(padLearn&&prof(src)==='MPK'&&(ty===0x90||ty===0x80)){midiAct();if(ty===0x90&&b>0)midiNoteOn(ch,a,b);return;}
   // pad della MPK collegati col learn ai pad del drumpad: suonano da qualunque schermata
@@ -3628,7 +3640,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
    h=n.length?'<div class="flkn sl">'+n.map(k=>cellHTML(k,(k[0]==='f'?'F':'')+(+k.slice(1)+1))).join('')+'</div>':
     '<div class="flmsg">La tastiera 3 non ha ancora controlli conosciuti: premi <b>?</b> e nella scheda TASTIERA 3 tocca le sue manopole una volta.</div>';
   }
-  box.innerHTML=h+'<div class="flnote">'+(comp[s]?'Trascina una manopola dal pannello su un posto. Doppio clic su un posto = libero.':(learnMode?'LEARN: tocca un controllo e muovi quello della tastiera. Doppio clic su un posto = libero.':''))+'</div>';
+  box.innerHTML=h+'<div class="flnote">'+(comp[s]?'Trascina una manopola dal pannello su un posto. Doppio clic su un posto = libero.':(learnMode?(f==='MPK'?'LEARN: tocca un controllo sul pannello e muovi una manopola della MPK (va al primo posto libero), oppure clicca prima il posto. Doppio clic su un posto = libero.':'LEARN: tocca un controllo e muovi quello della tastiera. Doppio clic su un posto = libero.'):''))+'</div>';
   box.querySelectorAll('.flc').forEach(c=>{const n=c.dataset.n,kind=n[0],i=+n.slice(1);let id;
    if(f==='K3'){const K=k3();id=k3Id(s,K&&K.ctl&&K.ctl[n]);}
    else if(kind==='f'&&i===7){c.classList.add('fixed');c.insertAdjacentHTML('beforeend','<div class="flfix">MASTER</div>');return;}
@@ -3637,7 +3649,7 @@ setTimeout(fitAll,600);document.fonts&&document.fonts.ready.then(fitAll);
    if(!id||!KREG[id]){c.classList.add('free');c.insertAdjacentHTML('beforeend','<div class="flfree"></div><span>libera</span>');}
    else if(kind==='f')slotFader(c,s,id);else slotKnob(c,s,id);
    c.addEventListener('dblclick',()=>{if(!comp[s]&&!learnMode)return;put(s,c,null);});
-   c.addEventListener('click',()=>{if(comp[s]&&pickId[s]){put(s,c,pickId[s]);pickId[s]=null;mark(s);}});
+   c.addEventListener('click',()=>{if(comp[s]&&pickId[s]){put(s,c,pickId[s]);pickId[s]=null;mark(s);}else if(learnMode&&f==='MPK'&&kind==='k'&&(!id||!KREG[id])&&window.vKbd&&vKbd.wantKnob)vKbd.wantKnob(i);});
   });
   ccBadges();setTimeout(fitAll,30);
  }
