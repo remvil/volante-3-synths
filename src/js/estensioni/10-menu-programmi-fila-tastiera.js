@@ -3,8 +3,9 @@
 // V2.7.0. Menu dei programmi sul display e fila live a forma della tastiera scelta.
 //
 // Usa da altri file:
+//   ../moduli/componenti/manopola.js: knob.
 //   core/02-audio.js: clamp, initAudio.
-//   core/05-interfaccia.js: $, knob, knobRegistry.
+//   core/05-interfaccia.js: $, knobRegistry.
 //   core/06-drumpad.js: curProg, currentScreen, drumPrograms, setProg, setScreen.
 //   core/08-midi.js: DEFAULT_CC_SYNTH, armKnobForLearn, learnMode, midiMap, renderCcBadges,
 //   saveMidiMap, toast.

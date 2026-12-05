@@ -4,8 +4,9 @@
 // colleghi alle manopole della tastiera. Salva con la chiave "v3live".
 //
 // Usa da altri file:
+//   ../moduli/componenti/manopola.js: knob.
 //   core/02-audio.js: clamp, initAudio, masterVolume.
-//   core/05-interfaccia.js: $, knob, knobRegistry, renderMasterFaders, renders, setMasterVolume.
+//   core/05-interfaccia.js: $, knobRegistry, renderMasterFaders, renders, setMasterVolume.
 //   core/06-drumpad.js: currentScreen, setScreen.
 //   core/08-midi.js: armKnobForLearn, askLearnConfirm, controlName, learnArmedId,
 //   learnCurrentTarget, learnMode, learnPending, markArmedKnob, midiCC, midiMap,

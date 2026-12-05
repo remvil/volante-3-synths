@@ -6,9 +6,10 @@
 //   fadeCancel.
 //
 // Usa da altri file:
+//   ../moduli/componenti/manopola.js: knob.
 //   core/01-stato.js: clone.
 //   core/02-audio.js: audioCtx, holdParamAt, initAudio.
-//   core/05-interfaccia.js: $, formatHz, formatPercent, formatTime, knob, renders, seg.
+//   core/05-interfaccia.js: $, formatHz, formatPercent, formatTime, renders, seg.
 //   core/06-drumpad.js: PAD_FX_DEFAULTS, PAD_SCENE_DEFAULTS, applyPadFx, curProg, drumPrograms,
 //   lcdMsg, padBus, padStop, padStopAll, padVoices, saveDrumPrograms, setView.
 //   core/08-midi.js: toast.

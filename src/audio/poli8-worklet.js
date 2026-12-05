@@ -1,4 +1,3 @@
-
 // Poli 8: motore polifonico a 8 voci (stile anni '70), AudioWorklet
 // ------------------------------------------------------------------------------------------------
 // Questo codice non gira nella pagina ma nel thread audio del browser (AudioWorklet). La pagina lo

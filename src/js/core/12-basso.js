@@ -11,8 +11,9 @@
 //   trackBassPointer, onBassPointerUp, bLastNK, renderBassOctave, bassPitchWheel, DEFAULT_CC_BASS.
 //
 // Usa da altri file:
+//   ../moduli/componenti/manopola.js: knob.
 //   core/02-audio.js: audioCtx, clamp, comp, holdParamAt, initAudio, midiNoteToHz, setWave.
-//   core/05-interfaccia.js: $, formatHz, formatPercent, formatTime, knob, regWheel, renders, wheel.
+//   core/05-interfaccia.js: $, formatHz, formatPercent, formatTime, regWheel, renders, wheel.
 // ------------------------------------------------------------------------------------------------
 const BASS_DEFAULTS = {
   w1: "sawtooth",

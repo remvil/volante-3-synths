@@ -9,7 +9,9 @@
 // - analizza gli ambiti (scope) di ogni file: cambia solo i riferimenti alla
 //   variabile globale; una variabile locale con lo stesso nome resta com'è;
 // - nelle scritture brevi come { P, R } mette { P: nuovoNome, ... }, così le
-//   chiavi dei dati salvati (localStorage, backup) non cambiano;
+//   chiavi dei dati salvati (localStorage, backup) non cambiano (tranne in
+//   src/moduli/ponte.js, dove il nome pubblicato deve cambiare con il resto);
+// - comprende i moduli di src/moduli (import ed export si rinominano insieme);
 // - si ferma se il nuovo nome esiste già, o se il vecchio nome compare come
 //   window.nome o dentro src/index.html (lì non può cambiarlo da solo).
 //
@@ -24,21 +26,33 @@ import * as eslintScope from "eslint-scope";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const JS = join(ROOT, "src", "js");
 
-export function jsFiles() {
-  return ["core", "estensioni"].flatMap((d) =>
-    readdirSync(join(JS, d)).filter((f) => f.endsWith(".js")).sort().map((f) => join(JS, d, f))
-  );
+const MODULI = join(ROOT, "src", "moduli");
+
+// tutti i file .js di una cartella e delle sue sottocartelle, in ordine
+function walk(dir) {
+  return readdirSync(dir, { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith(".js") ? [join(dir, e.name)] : []));
 }
 
-function analyze(src) {
-  const ast = espree.parse(src, { ecmaVersion: "latest", range: true });
-  const sm = eslintScope.analyze(ast, { ecmaVersion: 2022, sourceType: "script", childVisitorKeys: undefined });
-  return { ast, sm };
+export function jsFiles() {
+  return [...walk(join(JS, "core")), ...walk(join(JS, "estensioni")), ...walk(MODULI)];
+}
+
+const isModule = (f) => f && f.startsWith(MODULI);
+
+function analyze(src, file) {
+  const sourceType = isModule(file) ? "module" : "script";
+  const ast = espree.parse(src, { ecmaVersion: "latest", range: true, sourceType });
+  const sm = eslintScope.analyze(ast, { ecmaVersion: 2022, sourceType });
+  // nei moduli le dichiarazioni stanno nell'ambito del modulo, non in quello globale
+  const top = sourceType === "module" ? sm.globalScope.childScopes[0] : sm.globalScope;
+  return { ast, sm, top };
 }
 
 // Tutti i nomi usati in un file, in qualunque ambito, e i riferimenti globali.
-function namesIn(src) {
-  const { sm } = analyze(src);
+function namesIn(src, file) {
+  const { sm } = analyze(src, file);
   const names = new Set();
   for (const s of sm.scopes) {
     for (const v of s.variables) names.add(v.name);
@@ -47,9 +61,9 @@ function namesIn(src) {
   return names;
 }
 
-export function renameSource(src, map) {
-  const { ast, sm } = analyze(src);
-  const g = sm.globalScope;
+export function renameSource(src, map, file) {
+  const { ast, sm, top } = analyze(src, file);
+  const g = top;
   const targets = new Map(); // inizio -> nodo Identifier
   const add = (id) => map[id.name] && targets.set(id.range[0], id);
   for (const v of g.variables) {
@@ -57,7 +71,7 @@ export function renameSource(src, map) {
     v.identifiers.forEach(add);
     v.references.forEach((r) => add(r.identifier));
   }
-  for (const r of g.through) add(r.identifier);
+  for (const r of sm.globalScope.through) add(r.identifier);
 
   // proprietà scritte in forma breve: { P } -> { P: nuovo }
   const shorthand = new Set();
@@ -74,7 +88,9 @@ export function renameSource(src, map) {
   let out = src;
   for (const start of [...targets.keys()].sort((a, b) => b - a)) {
     const id = targets.get(start);
-    const repl = shorthand.has(start) ? `${id.name}: ${map[id.name]}` : map[id.name];
+    // nel ponte il nome pubblicato deve cambiare insieme al resto: niente { vecchio: nuovo }
+    const keepKey = shorthand.has(start) && !String(file || "").endsWith("ponte.js");
+    const repl = keepKey ? `${id.name}: ${map[id.name]}` : map[id.name];
     out = out.slice(0, id.range[0]) + repl + out.slice(id.range[1]);
   }
   return { out, count: targets.size };
@@ -96,7 +112,7 @@ function main() {
   const sources = Object.fromEntries(files.map((f) => [f, readFileSync(f, "utf8")]));
   const template = readFileSync(join(ROOT, "src", "index.html"), "utf8");
   const used = new Set();
-  for (const f of files) namesIn(sources[f]).forEach((n) => used.add(n));
+  for (const f of files) namesIn(sources[f], f).forEach((n) => used.add(n));
 
   const problems = [];
   for (const [from, to] of Object.entries(map)) {
@@ -114,7 +130,7 @@ function main() {
 
   let total = 0;
   for (const f of files) {
-    const { out, count } = renameSource(sources[f], map);
+    const { out, count } = renameSource(sources[f], map, f);
     if (!count) continue;
     total += count;
     console.log(`${String(count).padStart(5)}  ${f.slice(ROOT.length + 1)}`);

@@ -12,17 +12,20 @@ const info = {};
 const declaredBy = {};
 for (const f of jsFiles()) {
   const src = readFileSync(f, "utf8");
-  const ast = espree.parse(src, { ecmaVersion: "latest", range: true });
-  const sm = eslintScope.analyze(ast, { ecmaVersion: 2022, sourceType: "script" });
-  const g = sm.globalScope;
+  const sourceType = f.includes("/src/moduli/") ? "module" : "script";
+  const ast = espree.parse(src, { ecmaVersion: "latest", range: true, sourceType });
+  const sm = eslintScope.analyze(ast, { ecmaVersion: 2022, sourceType });
+  // nei moduli le dichiarazioni stanno nell'ambito del modulo; quello che il ponte pubblica
+  // su globalThis vale come definito dal modulo che lo esporta
+  const g = sourceType === "module" ? sm.globalScope.childScopes[0] : sm.globalScope;
   const decl = g.variables.filter((v) => v.defs.length).map((v) => v.name);
   decl.forEach((n) => (declaredBy[n] ||= f));
   const used = new Set(), written = new Set();
   const scan = (refs) => refs.forEach((r) => { const n = r.identifier.name; if (decl.includes(n) || BUILTIN.has(n)) return; used.add(n); if (r.isWrite()) written.add(n); });
-  scan(g.through);
+  scan(sm.globalScope.through);
   info[f] = { decl, used: [...used], written: [...written] };
 }
-const short = (f) => f.split("/src/js/")[1];
+const short = (f) => (f.includes("/src/js/") ? f.split("/src/js/")[1] : "../" + f.split("/src/")[1]);
 const out = {};
 for (const [f, i] of Object.entries(info)) {
   const from = {};

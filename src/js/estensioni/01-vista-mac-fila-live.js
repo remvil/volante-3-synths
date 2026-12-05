@@ -3,7 +3,8 @@
 // V2.4.0. Vista per schermi larghi: fila di controlli live, pannello senza schede, corde del basso.
 //
 // Usa da altri file:
-//   core/05-interfaccia.js: $, knob, knobRegistry.
+//   ../moduli/componenti/manopola.js: knob.
+//   core/05-interfaccia.js: $, knobRegistry.
 //   core/06-drumpad.js: currentScreen, polyEl, setScreen.
 //   core/08-midi.js: DEFAULT_CC_SYNTH, midiMap, screenOfControl.
 //   core/09-poli8.js: DEFAULT_CC_POLY, renderPolyPrograms.

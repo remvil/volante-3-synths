@@ -23,6 +23,7 @@ Electron e Chrome aprono l'app come file locale (`file://`). Da lì il browser n
 | `audio/poli8-worklet.js` | Il motore del Poli 8 e il registratore. Gira nel thread audio, con nomi suoi |
 | `js/core/` | Il blocco principale, diviso per sezione. Questi file finiscono tutti nello stesso `<script>`, uno dopo l'altro, nell'ordine dei numeri |
 | `js/estensioni/` | Le aggiunte delle versioni successive. Ognuna è un `<script>` a parte, quasi sempre chiuso in una funzione `(function () { ... })()` |
+| `moduli/` | Il codice già diviso in moduli JavaScript (`import` / `export`), per funzionalità. Per ora c'è la manopola (`componenti/manopola.js`). Vedi «Moduli» qui sotto |
 
 ### Il blocco principale (`js/core/`)
 
@@ -43,6 +44,25 @@ Electron e Chrome aprono l'app come file locale (`file://`). Da lì il browser n
 | `14-registratore.js` | REC e pulsante ACCENDI |
 
 Ogni file ha in cima un'intestazione con cosa definisce, cosa usa dagli altri file e quali variabili o funzioni di altri file cambia.
+
+## Moduli
+
+Il codice si sta spostando, un pezzo alla volta, in `src/moduli/`: file piccoli che dichiarano cosa usano (`import`) e cosa offrono (`export`). La struttura prevista:
+
+```
+moduli/
+├── ponte.js        rende i moduli disponibili al codice non ancora spostato
+├── componenti/     manopola, selettore, ruota, fader, tastiera a schermo
+├── strumenti/      synth, poli8, basso, drumpad
+├── audio/          catena audio, voci
+├── midi/           ingresso, learn, display delle tastiere
+├── dati/           salvataggio e backup
+└── interfaccia/    schermate, pagina LIVE, lingua
+```
+
+Il build riunisce `ponte.js` e tutto quello che importa in un solo script (con esbuild), caricato prima del blocco principale. Finché il passaggio non è finito, `ponte.js` pubblica ogni modulo con il suo nome di sempre (`knob`, ...), così il codice vecchio continua a trovarlo. Un modulo può usare per nome le variabili del codice vecchio (per esempio `knobRegistry`): l'intestazione del file le elenca, e diventeranno `import` quando anche quelle parti saranno moduli.
+
+Per spostare un altro pezzo: crea il file in `moduli/`, togli la funzione dal file vecchio, importala in `ponte.js` e aggiungila a `Object.assign(globalThis, {...})`, poi `npm run build && npm test`.
 
 ## Come sono collegati i file
 

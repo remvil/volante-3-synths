@@ -8,6 +8,8 @@
 // Segnaposto riconosciuti in src/index.html:
 //   <!-- @css percorso -->            inserisce il contenuto di un file CSS
 //   <!-- @raw percorso1 percorso2 --> inserisce uno o più file, uno di seguito all'altro
+//   <!-- @module percorso -->         riunisce un modulo e tutto quello che importa
+//                                     (import / export) in un solo script, con esbuild
 //
 // Uso:
 //   npm run build            scrive app/index.html leggibile (con commenti e spazi): per lavorare e cercare errori
@@ -19,7 +21,7 @@
 // chiamano tra loro per nome, e accorciarli romperebbe l'app.
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { transformSync } from "esbuild";
+import { buildSync, transformSync } from "esbuild";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -41,9 +43,24 @@ function minify(code, loader) {
   }).code;
 }
 
+function bundle(entry, min) {
+  const out = buildSync({
+    entryPoints: [join(SRC, entry)],
+    bundle: true,
+    format: "iife",
+    write: false,
+    target: "chrome120",
+    charset: "utf8",
+    legalComments: "none",
+    minify: min,
+  });
+  return "\n" + out.outputFiles[0].text;
+}
+
 export function build({ min = false } = {}) {
   const template = read("index.html");
-  return template.replace(/<!-- @(css|raw) ([^>]+?) -->/g, (_, _kind, paths) => {
+  return template.replace(/<!-- @(css|raw|module) ([^>]+?) -->/g, (_, kind, paths) => {
+    if (kind === "module") return bundle(paths.trim(), min);
     const files = paths.trim().split(/\s+/);
     const code = files.map(read).join("");
     if (!min) return code;

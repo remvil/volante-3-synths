@@ -15,9 +15,10 @@
 //   DEFAULT_CC_POLY, runProgramAction.
 //
 // Usa da altri file:
+//   ../moduli/componenti/manopola.js: knob.
 //   core/02-audio.js: audioCtx, comp, delay, initAudio.
-//   core/05-interfaccia.js: $, buildKbd, formatHz, formatPercent, formatTime, knob, regWheel,
-//   renders, seg, visibleKeyCount, wheel.
+//   core/05-interfaccia.js: $, buildKbd, formatHz, formatPercent, formatTime, regWheel, renders,
+//   seg, visibleKeyCount, wheel.
 //   core/06-drumpad.js: currentScreen, drumPrograms, setProg.
 //   core/08-midi.js: DEFAULT_CC_PAD, DEFAULT_CC_SYNTH, learnArmedId, learnMode, markArmedKnob,
 //   startLearnArmTimeout, toast.

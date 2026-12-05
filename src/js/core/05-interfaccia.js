@@ -1,20 +1,20 @@
 // =============== UI ===============
 // ------------------------------------------------------------------------------------------------
-// Interfaccia del Volante-3: manopole (knob), selettori (seg), oscillatori, inviluppi disegnati,
-// schede, BPM e TAP, passi del sequencer, ruote pitch e filtro, tastiera a schermo e del computer,
-// oscilloscopio. Salva lo stato ogni 2 secondi.
+// Interfaccia del Volante-3: selettori (seg), oscillatori, inviluppi disegnati, schede, BPM e TAP,
+// passi del sequencer, ruote pitch e filtro, tastiera a schermo e del computer, oscilloscopio.
+// Salva lo stato ogni 2 secondi. La manopola (knob) è nel modulo src/moduli/componenti/manopola.js.
 //
 // Definisce: $, renders, formatTime, formatHz, formatPercent, NOTE_NAMES, noteName, knobRegistry,
-//   knob, ICONS, WNAME, seg, FOOT, addSynthKnob, applyMasterVolume, renderMasterFaders,
-//   setMasterVolume, envAfter, addClockKnob, drawEnv, tabs, curTab, setTab, renderPlayMode,
-//   renderPlayButton, renderBpm, setBpm, repeatTimer, onPressRepeat, tapTimes, renderMonoButton,
-//   renderOctave, renderTranspose, pads, renderPads, curStep, highlightStep, MINOR, wheel,
-//   regWheel, pitchWheel, filterWheel, keyboardEl, keyElements, isDesk, visibleKeyCount,
-//   lowestKeyNote, buildKbd, markKey, keyboardPointers, trackKeyboardPointer, onKeyboardPointerUp,
-//   PC_KEYBOARD_LAYOUT, pcKeysHeld, dock, locked, updateBodyPadding, renderDockLock, drawScope,
-//   ledT, lastSave.
+//   ICONS, WNAME, seg, FOOT, addSynthKnob, applyMasterVolume, renderMasterFaders, setMasterVolume,
+//   envAfter, addClockKnob, drawEnv, tabs, curTab, setTab, renderPlayMode, renderPlayButton,
+//   renderBpm, setBpm, repeatTimer, onPressRepeat, tapTimes, renderMonoButton, renderOctave,
+//   renderTranspose, pads, renderPads, curStep, highlightStep, MINOR, wheel, regWheel, pitchWheel,
+//   filterWheel, keyboardEl, keyElements, isDesk, visibleKeyCount, lowestKeyNote, buildKbd,
+//   markKey, keyboardPointers, trackKeyboardPointer, onKeyboardPointerUp, PC_KEYBOARD_LAYOUT,
+//   pcKeysHeld, dock, locked, updateBodyPadding, renderDockLock, drawScope, ledT, lastSave.
 //
 // Usa da altri file:
+//   ../moduli/componenti/manopola.js: knob.
 //   core/01-stato.js: DEFAULT_STEPS, PRESETS, SEQ_DEFAULTS, STEP_RATES, SYNTH_DEFAULTS, clone,
 //   holdOn, merge, octaveShift, playMode, rec, sel, seqSettings, steps, synthParams, tool,
 //   transpose.
@@ -39,77 +39,7 @@ const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", 
 const noteName = (n) => NOTE_NAMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
 
 const knobRegistry = {};
-function knob(parent, o) {
-  const w = document.createElement("div");
-  w.className = "knob";
-  let ticks = "";
-  for (let i = 0; i < 11; i++)
-    ticks += '<i class="tk" style="transform:rotate(' + (-135 + 27 * i) + 'deg)"></i>';
-  w.innerHTML =
-    '<div class="kwrap">' +
-    ticks +
-    '<div class="dial"><div class="cap"></div><div class="ptr"></div></div></div><div class="kl">' +
-    o.label +
-    '</div><div class="kv"></div>';
-  parent.appendChild(w);
-  const wrap = w.firstChild,
-    dial = wrap.querySelector(".dial"),
-    kv = w.lastChild,
-    { min, max } = o,
-    pw = o.pow || 1;
-  const toN = (v) =>
-    o.exp ? Math.log(v / min) / Math.log(max / min) : Math.pow((v - min) / (max - min), 1 / pw);
-  const fromN = (n) => {
-    let v = o.exp ? min * Math.pow(max / min, n) : min + (max - min) * Math.pow(n, pw);
-    return o.step ? Math.round(v / o.step) * o.step : v;
-  };
-  const render = () => {
-    const n = clamp(toN(o.get()), 0, 1);
-    dial.style.setProperty("--r", -135 + 270 * n + "deg");
-    kv.textContent = o.fmt(o.get());
-  };
-  let sy,
-    sn,
-    lastTap = 0;
-  wrap.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    initAudio();
-    if (learnMode) {
-      armKnobForLearn(w.dataset.kid);
-      return;
-    }
-    wrap.setPointerCapture(e.pointerId);
-    sy = e.clientY;
-    sn = clamp(toN(o.get()), 0, 1);
-    w.classList.add("act");
-    const tm = performance.now();
-    if (tm - lastTap < 300) {
-      o.set(o.def);
-      render();
-      o.after && o.after();
-    }
-    lastTap = tm;
-  });
-  wrap.addEventListener("pointermove", (e) => {
-    if (!wrap.hasPointerCapture(e.pointerId)) return;
-    const sens = e.pointerType === "mouse" ? 180 : 150;
-    o.set(fromN(clamp(sn + (sy - e.clientY) / sens, 0, 1)));
-    render();
-    o.after && o.after();
-  });
-  const end = () => w.classList.remove("act");
-  wrap.addEventListener("pointerup", end);
-  wrap.addEventListener("pointercancel", end);
-  const kb = ((parent.id ? parent : parent.closest("[id]")) || { id: "x" }).id + ":" + o.label;
-  let kid = kb + ":0",
-    kd = 0;
-  while (knobRegistry[kid]) kid = kb + ":" + ++kd;
-  w.dataset.kid = kid;
-  knobRegistry[kid] = { o, toN, fromN, render, w };
-  renders.push(render);
-  render();
-  return render;
-}
+// La manopola (knob) ora è un modulo: src/moduli/componenti/manopola.js
 const ICONS = {
   sine: "M1 6 Q6.5 -4 12 6 T23 6",
   triangle: "M1 6 L6.5 1 L17.5 11 L23 6",

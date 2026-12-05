@@ -19,6 +19,7 @@
 | 5. Intestazioni in italiano su ogni file e guida `src/LEGGIMI.md` | fatto | Solo commenti: albero sintattico invariato |
 | 6. Serie 3 (69 nomi: MIDI, LEARN, display SL MkII e MkIII, registratore) | fatto | Andata e ritorno, test con MIDI simulato, dati e messaggi SL identici a main, schermate identiche |
 | 7. Build compatto (`npm run build:min`, usato dai comandi dist) | fatto | Test completo contro main, schermate identiche, Poli 8 con lo stesso livello d'uscita |
+| 9. MPK Mini: manopole 7 e 8 (CC 76–77) collegabili, niente parametri nascosti sui posti liberi della fila; `tests/mpk.py` | fatto | 25 controlli con MPK Mini 3 simulata; 49SL invariata; confronto con main identico |
 | 8. Comandi `dist:mac`, `dist:win` (ZIP portatile), `dist:win:installer` | fatto | ZIP Windows creato qui; installatore non verificato (Wine si blocca in questo ambiente); mai provato su un PC Windows |
 
 ### Fase 2: moduli e cartelle per funzionalità (prossima)
@@ -31,6 +32,21 @@ Oggi la divisione segue la storia del file: blocco principale più estensioni pe
 - riunisce le funzioni che più file sostituiscono (`onMidi`, `setScreen` e altre) in un solo punto.
 
 Cambia il funzionamento interno, non solo i nomi: si fa un componente alla volta, con `npm test` dopo ogni passo e una prova con le tastiere a ogni tappa.
+
+**Stato (5 dic):**
+
+| Passo | Stato | Verifica |
+|---|---|---|
+| 2.0 Build dei moduli (`<!-- @module -->` con esbuild), `src/moduli/ponte.js`, rinomina e intestazioni che capiscono i moduli | fatto | Rinomina provata attraverso un modulo e il ponte |
+| 2.1 Manopola → `moduli/componenti/manopola.js` | fatto | `npm test` (scenario e MPK), confronto con main, schermate identiche, versione compatta |
+| 2.2 Selettore (`seg`), ruote (`wheel`), fader del master → `componenti/` | da fare | |
+| 2.3 Utilità comuni (`clamp`, formati, `$`) → `componenti/` o `utili/` | da fare | |
+| 2.4 Salvataggio e backup → `dati/` | da fare | |
+| 2.5 Ingresso MIDI: una sola catena al posto delle 5 funzioni che avvolgono `onMidi` → `midi/` | da fare | Serve prova con 49SL e MPK vere |
+| 2.6 Strumenti, uno alla volta: basso, drumpad, Poli 8, synth → `strumenti/` | da fare | Prova d'ascolto per ognuno |
+| 2.7 Estensioni rimaste → nei moduli giusti; via `ponte.js` | da fare | |
+
+L'ordine va dal più semplice e meno rischioso (componenti senza stato) al più delicato (MIDI e strumenti).
 
 ### Fase 3: bassa urgenza
 

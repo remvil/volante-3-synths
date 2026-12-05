@@ -18,9 +18,10 @@
 //   clearArmedAt, polyEl, SCREEN_OVERLAYS, placeScreenOverlay, setScreen, swipeEat, swipeZone.
 //
 // Usa da altri file:
+//   ../moduli/componenti/manopola.js: knob.
 //   core/01-stato.js: clone.
 //   core/02-audio.js: audioCtx, clamp, comp, holdParamAt, initAudio, now.
-//   core/05-interfaccia.js: $, formatPercent, formatTime, knob, seg.
+//   core/05-interfaccia.js: $, formatPercent, formatTime, seg.
 //   core/07-drumpad-effetti.js: applyScene, fadeCancel, sceneFadeTimer.
 //   core/08-midi.js: padLearn.
 //   core/09-poli8.js: polyInit, renderPolyLcd.
