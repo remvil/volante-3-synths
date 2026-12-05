@@ -13,6 +13,12 @@
     "start": "electron .",
     "predist": "node scripts/build.mjs",
     "dist": "electron-builder --mac dmg",
+    "predist:mac": "node scripts/build.mjs",
+    "dist:mac": "electron-builder --mac dmg",
+    "predist:win": "node scripts/build.mjs",
+    "dist:win": "electron-builder --win zip --x64",
+    "predist:win:installer": "node scripts/build.mjs",
+    "dist:win:installer": "electron-builder --win nsis --x64",
     "predist:zip": "node scripts/build.mjs",
     "dist:zip": "electron-builder --mac zip",
     "test": "python3 tests/smoke.py",
@@ -50,6 +56,20 @@
     },
     "dmg": {
       "title": "Volante 3 ${version}"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "zip"
+      ],
+      "artifactName": "Volante-3-${version}-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Volante 3",
+      "artifactName": "Volante-3-${version}-Windows-setup.${ext}"
     }
   }
 }
