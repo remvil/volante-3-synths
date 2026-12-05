@@ -10,10 +10,16 @@
 //   <!-- @raw percorso1 percorso2 --> inserisce uno o più file, uno di seguito all'altro
 //
 // Uso:
-//   npm run build            scrive app/index.html
-//   npm run build -- --check controlla che app/index.html sia aggiornato, senza scriverlo
+//   npm run build            scrive app/index.html leggibile (con commenti e spazi): per lavorare e cercare errori
+//   npm run build:min        scrive app/index.html compatto (senza commenti e spazi): per l'app da distribuire
+//   npm run check            controlla che app/index.html leggibile sia aggiornato, senza scriverlo
+//
+// Nella versione compatta esbuild toglie commenti e spazi e accorcia i nomi
+// delle variabili locali. Non tocca i nomi globali: gli script della pagina si
+// chiamano tra loro per nome, e accorciarli romperebbe l'app.
 
 import { readFileSync, writeFileSync } from "node:fs";
+import { transformSync } from "esbuild";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,14 +29,32 @@ const OUT = join(ROOT, "app", "index.html");
 
 const read = (rel) => readFileSync(join(SRC, rel), "utf8");
 
-export function build() {
-  const template = read("index.html");
-  return template.replace(/<!-- @(css|raw) ([^>]+?) -->/g, (_, _kind, paths) =>
-    paths.trim().split(/\s+/).map(read).join("")
-  );
+function minify(code, loader) {
+  return transformSync(code, {
+    loader,
+    minifyWhitespace: true,
+    minifySyntax: true,
+    minifyIdentifiers: true,
+    target: "chrome120",
+    charset: "utf8",
+    legalComments: "none",
+  }).code;
 }
 
-const html = build();
+export function build({ min = false } = {}) {
+  const template = read("index.html");
+  return template.replace(/<!-- @(css|raw) ([^>]+?) -->/g, (_, _kind, paths) => {
+    const files = paths.trim().split(/\s+/);
+    const code = files.map(read).join("");
+    if (!min) return code;
+    if (files.every((f) => f.endsWith(".js"))) return minify(code, "js");
+    if (files.every((f) => f.endsWith(".css")) && !files.includes("css/caratteri.css")) return minify(code, "css");
+    return code; // campioni (JSON) e caratteri incorporati restano come sono
+  });
+}
+
+const min = process.argv.includes("--min");
+const html = build({ min });
 if (process.argv.includes("--check")) {
   const current = readFileSync(OUT, "utf8");
   if (current !== html) {
@@ -40,5 +64,6 @@ if (process.argv.includes("--check")) {
   console.log("app/index.html è aggiornato");
 } else {
   writeFileSync(OUT, html);
-  console.log(`app/index.html scritto (${(Buffer.byteLength(html) / 1024).toFixed(0)} KB)`);
+  const kb = (Buffer.byteLength(html) / 1024).toFixed(0);
+  console.log(`app/index.html scritto, versione ${min ? "compatta" : "leggibile"} (${kb} KB)`);
 }
