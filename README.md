@@ -19,26 +19,41 @@ Ideato e sviluppato da **remvil** ([github.com/remvil](https://github.com/remvil
 
 | Parte | Tecnologia |
 |---|---|
-| Interfaccia e suoni | Sorgenti in `src/` (HTML, CSS, JavaScript senza librerie esterne), riuniti in `app/index.html` da `npm run build` |
+| Interfaccia e suoni | HTML, CSS e JavaScript senza librerie esterne. Si scrivono divisi in `src/` e il build li riunisce in un'unica pagina, `app/index.html` |
+| Build | Node.js: `scripts/build.mjs`, con esbuild per la versione compatta |
 | Motore audio | Web Audio API; il Poli 8 usa un AudioWorklet dedicato a 8 voci |
 | Tastiere | Web MIDI con SysEx: più tastiere insieme, ognuna assegnata a uno strumento, mappatura col learn |
 | Memoria | Suoni, banchi e mappature salvati in locale (localStorage e IndexedDB), con backup esportabile |
-| App per Mac | Electron: permessi MIDI automatici, schermo sempre acceso, registrazioni in Musica/Volante |
+| App per Mac e Windows | Electron: permessi MIDI automatici, schermo sempre acceso, registrazioni nella cartella Musica/Volante |
 | Lingue | Italiano e inglese |
 
 ## Struttura
 
-| Percorso | Cosa contiene |
-|---|---|
-| `src/` | Il codice da modificare, diviso per argomento (vedi `src/LEGGIMI.md`) |
-| `scripts/` | `build.mjs` crea `app/index.html`; `rinomina.mjs` rinomina in sicurezza |
-| `tests/` | Test automatico (`npm test`) |
-| `app/index.html` | La pagina generata dal build: non modificarla a mano |
-| `main.js` | La finestra dell'app Electron |
-| `package.json` | Nome, versione e comandi |
-| `build/icon.png` | Icona dell'app |
-| `docs/v2.8/` | Manuale e guide per SL 49 e MPK Mini |
-| `CHANGELOG.md` | Cosa cambia in ogni versione |
+```
+volante-3-synths/
+├── src/                     il codice da modificare (guida: src/LEGGIMI.md)
+│   ├── index.html           struttura della pagina, con i segnaposto per il build
+│   ├── css/                 stile e caratteri incorporati
+│   ├── assets/              campioni audio incorporati
+│   ├── audio/               motore del Poli 8 (gira nel thread audio)
+│   └── js/
+│       ├── core/            il blocco principale, un file per sezione
+│       │                    (stato, audio, tasti, sequencer, interfaccia, drumpad,
+│       │                     MIDI, Poli 8, display SL, basso, backup, registratore)
+│       └── estensioni/      le aggiunte delle versioni 2.4–2.8 (LIVE, MIDI Learn,
+│                            più tastiere, lingua, backup a sezioni…)
+├── app/index.html           la pagina generata dal build: non modificarla a mano
+├── main.js                  la finestra dell'app Electron (Mac e Windows)
+├── scripts/                 build.mjs (crea la pagina), rinomina.mjs (rinomina sicura)
+├── tests/smoke.py           test automatico, con tastiere MIDI simulate
+├── build/icon.png           icona dell'app
+├── docs/v2.8/               manuale e guide per SL 49 e MPK Mini
+├── docs/refactor/           piano del riordino del codice e strumenti
+├── CHANGELOG.md             cosa cambia in ogni versione
+└── LICENSE                  testo della licenza GPL v3
+```
+
+La divisione di `src/js` segue ancora la storia del codice (blocco principale più aggiunte per versione). Il passo successivo, descritto in [docs/refactor/PIANO.md](docs/refactor/PIANO.md), è dividerlo per funzionalità: componenti, strumenti, audio, MIDI e dati.
 
 ## Installazione
 
@@ -46,7 +61,7 @@ Ideato e sviluppato da **remvil** ([github.com/remvil](https://github.com/remvil
 
 Apri `app/index.html` con **Google Chrome**, consenti l'accesso ai dispositivi MIDI e premi **ACCENDI**.
 
-### App per Mac
+### App per Mac e Windows
 
 Serve **Node.js** LTS (da https://nodejs.org oppure `brew install node`).
 
@@ -60,6 +75,19 @@ Per provarla:
 ```
 npm start
 ```
+
+### Lavorare sul codice
+
+Il codice si modifica **solo in `src/`**. La pagina `app/index.html` si rigenera con il build; `npm start` e tutti i comandi `dist` lo fanno da soli.
+
+| Comando | A cosa serve |
+|---|---|
+| `npm start` | Rifà il build e apre l'app |
+| `npm run build` | Crea `app/index.html` leggibile, con commenti e spazi: per lavorare e cercare errori |
+| `npm run build:min` | Crea `app/index.html` compatto, senza commenti e spazi (circa 180 KB in meno). I comandi `dist` usano questa versione e alla fine rimettono quella leggibile |
+| `npm run check` | Controlla che `app/index.html` sia aggiornato rispetto a `src/` |
+| `npm test` | Test automatico: apre l'app in Chrome senza finestra, suona, usa tutti gli strumenti e simula due tastiere MIDI. Serve una volta `pip install playwright && python -m playwright install chromium` |
+| `npm run format` | Rimette in ordine la formattazione dei file di `src/` |
 
 Per creare l'app installabile (ogni comando rifà prima il build di `app/index.html`):
 
@@ -84,7 +112,7 @@ Per creare l'app installabile (ogni comando rifà prima il build di `app/index.h
 ## Dove finiscono i dati
 
 - **Suoni, banchi, mappature:** dentro l'app (su Mac `~/Library/Application Support/Volante 3`, su Windows `%APPDATA%\Volante 3`) o nel browser. Usa **⬇ ESPORTA BACKUP** per averne una copia e **⬆ IMPORTA BACKUP** per ripristinarla.
-- **Registrazioni (REC):** in **Musica/Volante**.
+- **Registrazioni (REC):** nella cartella **Musica/Volante** (su Windows `Musica\Volante`).
 
 ## Versioni
 
@@ -92,4 +120,13 @@ Per creare l'app installabile (ogni comando rifà prima il build di `app/index.h
 
 ## Licenza
 
-GNU GPL v3, vedi [LICENSE](LICENSE).
+Volante 3 è software libero, distribuito con licenza **GNU General Public License versione 3** (GPL v3). Il testo completo è nel file [LICENSE](LICENSE).
+
+In breve, chiunque può:
+- usare Volante 3, anche dal vivo e per lavoro;
+- studiarne e modificarne il codice;
+- ridistribuirlo, modificato o no.
+
+Chi ridistribuisce Volante 3, o un programma che ne contiene il codice, deve farlo con la stessa licenza GPL v3, insieme al codice sorgente e citando l'autore. Il software è fornito così com'è, senza garanzie.
+
+Copyright © remvil.

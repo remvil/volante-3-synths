@@ -18,8 +18,23 @@
 | 4. Serie 2 (114 nomi: drumpad, Poli 8, basso) | fatto | Come la serie 1 |
 | 5. Intestazioni in italiano su ogni file e guida `src/LEGGIMI.md` | fatto | Solo commenti: albero sintattico invariato |
 | 6. Serie 3 (69 nomi: MIDI, LEARN, display SL MkII e MkIII, registratore) | fatto | Andata e ritorno, test con MIDI simulato, dati e messaggi SL identici a main, schermate identiche |
-| 7. Unire le funzioni avvolte (`onMidi`, `setScreen`...) nel file principale | da valutare | Cambia il comportamento interno: serve prova d'ascolto e con le tastiere |
-| 8. TypeScript, file per file | da valutare | |
+| 7. Build compatto (`npm run build:min`, usato dai comandi dist) | fatto | Test completo contro main, schermate identiche, Poli 8 con lo stesso livello d'uscita |
+| 8. Comandi `dist:mac`, `dist:win` (ZIP portatile), `dist:win:installer` | fatto | ZIP Windows creato qui; installatore non verificato (Wine si blocca in questo ambiente); mai provato su un PC Windows |
+
+### Fase 2: moduli e cartelle per funzionalità (prossima)
+
+Oggi la divisione segue la storia del file: blocco principale più estensioni per versione. Solo 31 funzioni su 324 hanno un commento proprio, e alcuni file sono lunghi (Poli 8 1.432 righe, drumpad 1.319, interfaccia 1.040). La fase 2:
+
+- passa ai moduli JavaScript (`import` / `export`): ogni file dichiara cosa usa; esbuild li riunisce comunque in una sola pagina;
+- divide per funzionalità: `componenti/` (manopola, selettore, ruota, fader, tastiera a schermo), `strumenti/` (synth, poli8, basso, drumpad), `audio/` (catena audio, voci, worklet), `midi/` (ingresso, learn, display SL), `dati/` (salvataggio, backup), `interfaccia/` (schermate, LIVE, lingua);
+- mette un commento su ogni funzione (cosa fa, parametri, cosa restituisce);
+- riunisce le funzioni che più file sostituiscono (`onMidi`, `setScreen` e altre) in un solo punto.
+
+Cambia il funzionamento interno, non solo i nomi: si fa un componente alla volta, con `npm test` dopo ogni passo e una prova con le tastiere a ogni tappa.
+
+### Fase 3: bassa urgenza
+
+TypeScript, un file alla volta partendo dai componenti; valutare librerie o framework esterni, forse in un progetto separato.
 
 ## Peso
 

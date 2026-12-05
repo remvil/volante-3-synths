@@ -6,7 +6,7 @@ Questa cartella contiene il codice sorgente di Volante 3, diviso in file leggibi
 npm run build
 ```
 
-`npm start` e `npm run dist` rifanno il build da soli, quindi basta modificare i file qui dentro.
+`npm start` e i comandi `dist` rifanno il build da soli, quindi basta modificare i file qui dentro. I comandi `dist` usano la versione compatta e alla fine rimettono quella leggibile.
 
 ## Perché un file unico alla fine
 
@@ -92,6 +92,7 @@ L'elenco completo dei nomi cambiati è in `docs/refactor/nomi-serie-1.json`, `no
 
 ```
 npm run build                 # ricrea app/index.html dai file di src/
+npm run build:min             # la stessa pagina compatta, senza commenti e spazi (la usano i comandi dist)
 npm run check                 # controlla che app/index.html sia aggiornato
 npm run format                # rimette in ordine la formattazione
 npm test                      # test automatico (serve Playwright, vedi sotto)
