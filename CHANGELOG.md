@@ -1,13 +1,10 @@
 # Novità di Volante 3
 
-## Non ancora rilasciato
-- **Spostare e copiare programmi trascinando** (Synth e Poli 8): trascina un programma su un altro per scambiarli, con Alt (Opt sul Mac) premuto per copiarlo; passando un attimo su un tasto banco durante il trascinamento si cambia banco, così lo puoi lasciare in un altro banco. Trascina un tasto banco su un altro per copiare tutto il banco (con conferma). Vale con il mouse.
-
-- **MPK Mini: LEARN diretto sulla fila live**: non serve più il giro guidato «MAPPA TUTTA LA MPK». Con LEARN tocca un controllo del pannello e muovi una manopola della MPK: si assegna al primo posto libero della fila (oppure clicca prima il posto libero che vuoi e muovi la manopola).
-- **MPK Mini: i pad come pulsanti dei synth**: nella fila live della MPK gli 8 pad sono posti collegabili come i tasti della SL. In LEARN clicca un PAD, battilo sulla MPK e clicca l’interruttore del pannello (oppure trascina l’interruttore sul PAD). Un pad collegato non suona più il drumpad; i pad non collegati funzionano come prima.
-
 ## V2.8.0 — 04/12/2026
 SHORTCUT LIVE come la Novation SL 49 MkIII, mappatura di tutti i bottoni e backup scegliendo cosa.
+- **Spostare e copiare programmi trascinando** (Synth e Poli 8): trascina un programma su un altro per scambiarli, con Alt (Opt sul Mac) premuto per copiarlo; passando un attimo su un tasto banco durante il trascinamento si cambia banco, così lo puoi lasciare in un altro banco. Trascina un tasto banco su un altro per copiare tutto il banco (con conferma). Vale con il mouse.
+- **MPK Mini: LEARN diretto sulla fila live**: non serve più il giro guidato «MAPPA TUTTA LA MPK». Con LEARN tocca un controllo del pannello e muovi una manopola della MPK: si assegna al primo posto libero della fila (oppure clicca prima il posto libero che vuoi e muovi la manopola).
+- **MPK Mini: i pad come pulsanti dei synth**: nella fila live della MPK gli 8 pad sono posti collegabili come i tasti della SL. In LEARN clicca un PAD, battilo sulla MPK e clicca l’interruttore del pannello (oppure trascina l’interruttore sul PAD). Un pad collegato non suona più il drumpad; i pad non collegati funzionano come prima.
 - **Fila live a forma di tastiera**: segue la tastiera scelta in **SUONA DA** (**49SL**, MPK, VOX, ALTRA); le schede MPK / SL49 / TAST2 e l'etichetta TEMPLATE non servono più. La SL si chiama ora **49SL**.
 - **Layout della 49SL**: ruote PITCH e MOD, 8 manopole, 16 tasti sopra gli 8 fader verticali (a destra), e i cinque tasti ▲ ▼ ■ ▶ ● a destra. Tolti i 16 pad.
 - **Tutto è mappabile**: PITCH, MOD, i 16 tasti e i tasti a destra (per esempio ▶ come play del sequencer). Anche tutti i bottoni di Synth, Poli 8 e Pad: forme d'onda degli oscillatori e dell'LFO, step 1–8 e play del sequencer, HOLD, MONO, UNISONO, effetti, banchi e programmi (anche PROG ◀ ▶ del Poli 8), pad e scene. Le ruote pitch e filtro a schermo si possono usare come bersaglio.
