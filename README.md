@@ -71,7 +71,7 @@ Per creare l'app installabile (ogni comando rifà prima il build di `app/index.h
 
 **Mac.** Il `.dmg` è `-arm64` per Mac Apple Silicon, `-x64` per Mac Intel. Aprilo e trascina **Volante 3** in **Applicazioni**. L'app non è firmata con un certificato Apple: al primo avvio fai clic destro sull'icona › **Apri** › **Apri**.
 
-**Windows.** Scompatta lo ZIP in una cartella e apri **Volante 3.exe**, oppure usa l'installatore. L'app non è firmata: al primo avvio Windows mostra «Windows ha protetto il PC», scegli **Ulteriori informazioni** › **Esegui comunque**. La versione Windows non è ancora stata provata con tastiere MIDI e audio veri. Le registrazioni e i backup vanno nella cartella **Musica\\Volante**.
+**Windows.** Scompatta lo ZIP in una cartella e apri **Volante 3.exe**, oppure usa l'installatore. L'app non è firmata: al primo avvio Windows mostra «Windows ha protetto il PC», scegli **Ulteriori informazioni** › **Esegui comunque**. La versione Windows non è ancora stata provata con tastiere MIDI e audio veri. Le registrazioni e i backup vanno nella cartella **Musica\Volante**.
 
 ## Uso veloce
 
@@ -83,7 +83,7 @@ Per creare l'app installabile (ogni comando rifà prima il build di `app/index.h
 
 ## Dove finiscono i dati
 
-- **Suoni, banchi, mappature:** dentro l'app (su Mac `~/Library/Application Support/Volante 3`, su Windows `%APPDATA%\\Volante 3`) o nel browser. Usa **⬇ ESPORTA BACKUP** per averne una copia e **⬆ IMPORTA BACKUP** per ripristinarla.
+- **Suoni, banchi, mappature:** dentro l'app (su Mac `~/Library/Application Support/Volante 3`, su Windows `%APPDATA%\Volante 3`) o nel browser. Usa **⬇ ESPORTA BACKUP** per averne una copia e **⬆ IMPORTA BACKUP** per ripristinarla.
 - **Registrazioni (REC):** in **Musica/Volante**.
 
 ## Versioni
