@@ -776,9 +776,9 @@
   window.vProgName0 = () =>
     bank + 1 + "·" + ((MB.cur % 8) + 1) + "  " + (MB.slots[MB.cur].n || "").toUpperCase();
   // ◀ ▶ del programma (tastiera MIDI) anche sul mono
-  const da = doAct;
-  doAct = function (id) {
-    if (screen === 0) {
+  const da = runProgramAction;
+  runProgramAction = function (id) {
+    if (currentScreen === 0) {
       mLoad(MB.cur + (id === "act:prev" ? -1 : 1));
       return;
     }

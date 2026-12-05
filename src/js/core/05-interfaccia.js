@@ -817,26 +817,39 @@ document.addEventListener("keydown", (e) => {
   if (i >= 0) {
     if (pcKeysHeld[k]) return;
     let n = null;
-    if (screen === 3) {
-      n = bBase() + 12 + i;
-      bKey(n, true);
-    } else if (screen === 2) {
-      n = yBase() + 12 + i;
-      yKey(n, true);
-    } else if (screen === 0) {
+    if (currentScreen === 3) {
+      n = bassLowestKeyNote() + 12 + i;
+      bassKey(n, true);
+    } else if (currentScreen === 2) {
+      n = polyLowestKeyNote() + 12 + i;
+      polyKey(n, true);
+    } else if (currentScreen === 0) {
       n = lowestKeyNote() + 12 + i;
       keyOn(n);
     }
-    if (n != null) pcKeysHeld[k] = [screen, n];
+    if (n != null) pcKeysHeld[k] = [currentScreen, n];
   } else if (k === "z" || k === "x") {
     const d = k === "z" ? "Dn" : "Up",
-      id = screen === 3 ? "#bOct" + d : screen === 2 ? "#yOct" + d : screen === 0 ? "#oct" + d : null;
+      id =
+        currentScreen === 3
+          ? "#bOct" + d
+          : currentScreen === 2
+            ? "#yOct" + d
+            : currentScreen === 0
+              ? "#oct" + d
+              : null;
     if (id) {
       $(id).click();
-      const v = screen === 3 ? bOct : screen === 2 ? yOct : octaveShift;
+      const v = currentScreen === 3 ? bOct : currentScreen === 2 ? yOct : octaveShift;
       toast(
         "Tastiera del computer: A = " +
-          noteName((screen === 3 ? bBase() : screen === 2 ? yBase() : lowestKeyNote()) + 12) +
+          noteName(
+            (currentScreen === 3
+              ? bassLowestKeyNote()
+              : currentScreen === 2
+                ? polyLowestKeyNote()
+                : lowestKeyNote()) + 12,
+          ) +
           " (ottava " +
           (v > 0 ? "+" : "") +
           v +
@@ -862,16 +875,16 @@ document.addEventListener("keyup", (e) => {
   if (!h) return;
   delete pcKeysHeld[k];
   const [sc, n] = h;
-  if (sc === 3) bKey(n, false);
-  else if (sc === 2) yKey(n, false);
+  if (sc === 3) bassKey(n, false);
+  else if (sc === 2) polyKey(n, false);
   else keyOff(n);
 });
 addEventListener("blur", () =>
   Object.keys(pcKeysHeld).forEach((k) => {
     const [sc, n] = pcKeysHeld[k];
     delete pcKeysHeld[k];
-    if (sc === 3) bKey(n, false);
-    else if (sc === 2) yKey(n, false);
+    if (sc === 3) bassKey(n, false);
+    else if (sc === 2) polyKey(n, false);
     else keyOff(n);
   }),
 );

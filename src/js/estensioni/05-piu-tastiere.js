@@ -89,13 +89,13 @@
   };
   // fa elaborare il messaggio come se fosse visibile lo strumento assegnato
   function withScreen(t, fn) {
-    if (t == null || t === screen) return fn();
-    const s0 = screen;
-    screen = t;
+    if (t == null || t === currentScreen) return fn();
+    const s0 = currentScreen;
+    currentScreen = t;
     try {
       fn();
     } finally {
-      if (screen === t) screen = s0;
+      if (currentScreen === t) currentScreen = s0;
     }
   }
 
@@ -224,7 +224,7 @@
   const R8x = (f) => Array.from({ length: 8 }, (_, i) => f(i));
   function forProf(p) {
     const t = target(p);
-    const s = t != null ? t : screen === 1 ? null : screen;
+    const s = t != null ? t : currentScreen === 1 ? null : currentScreen;
     return { t, s };
   }
   function mapR() {
@@ -421,15 +421,15 @@
   // cambio schermata: l'altro strumento non resta attivo (note tenute, HOLD)
   const oSetScreen = setScreen;
   setScreen = function () {
-    const s0 = screen;
+    const s0 = currentScreen;
     const r = oSetScreen.apply(this, arguments);
     try {
-      if (screen !== s0) {
+      if (currentScreen !== s0) {
         if (s0 === 2) {
-          [...yDown].forEach((n) => yKey(n, false));
-          if (yHoldOn) yHoldSet(false);
+          [...yDown].forEach((n) => polyKey(n, false));
+          if (polyHoldOn) setPolyHold(false);
         } else if (s0 === 3) {
-          [...bDown].forEach((n) => bKey(n, false));
+          [...bassNotesDown].forEach((n) => bassKey(n, false));
         } else if (s0 === 0) {
           [...heldNotes].forEach((n) => keyOff(n));
         }

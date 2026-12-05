@@ -102,7 +102,7 @@ const SLMAP = {
   },
 };
 function slLines() {
-  const m = SLMAP[screen],
+  const m = SLMAP[currentScreen],
     now = Date.now(),
     ov = (line, arr) =>
       arr.map((s, i) => {
@@ -236,7 +236,7 @@ document.querySelectorAll(".slb").forEach(
     }),
 );
 function slEnc(i, v) {
-  const e = SLMAP[screen].enc[i];
+  const e = SLMAP[currentScreen].enc[i];
   if (!e) return;
   const k = knobRegistry[e[0]];
   if (!k) return;

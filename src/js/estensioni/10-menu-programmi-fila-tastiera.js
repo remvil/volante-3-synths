@@ -22,7 +22,7 @@
     if (ddFor === "poly") {
       dd.innerHTML =
         '<div class="pdbk">' +
-        YBANKS.map(
+        POLY_BANK_NAMES.map(
           (n, k) =>
             '<button data-b="' +
             k +
@@ -43,15 +43,15 @@
             '" data-i="' +
             i +
             '" role="option"><b>' +
-            yLabel(i) +
+            polyProgramLabel(i) +
             "</b>" +
-            yName(i) +
+            polyProgramName(i) +
             "</button>"
           );
         }).join("") +
         '<button class="pdall">TUTTI I PROGRAMMI ›</button>';
     } else if (ddFor === "bass") {
-      dd.innerHTML = BPRE.map(
+      dd.innerHTML = BASS_PRESETS.map(
         ([n], i) =>
           '<button class="pdit' +
           (i === bassState.cur ? " on" : "") +
@@ -129,12 +129,12 @@
     }
     const i = +b.dataset.i;
     if (ddFor === "poly") {
-      yLoad(i);
+      loadPolyProgram(i);
       try {
-        yLcd();
-        yProgR();
+        renderPolyLcd();
+        renderPolyPrograms();
       } catch (_) {}
-    } else if (ddFor === "bass") bLoad(i);
+    } else if (ddFor === "bass") loadBassPreset(i);
     else setProg(i);
     ddClose();
   });
@@ -505,9 +505,9 @@
   document.addEventListener(
     "pointerdown",
     (e) => {
-      if (!learnMode && !comp[screen]) return;
+      if (!learnMode && !comp[currentScreen]) return;
       const w = e.target.closest && e.target.closest(".wheel");
-      if (w && w.dataset.kid && SECS[screen]) dragStart(screen, e);
+      if (w && w.dataset.kid && SECS[currentScreen]) dragStart(currentScreen, e);
     },
     true,
   );
@@ -593,7 +593,7 @@
   }, 300);
   // la vecchia fila non riceve più aggiornamenti: aggiorna i nuovi posti
   setInterval(() => {
-    const S = SECS[screen];
+    const S = SECS[currentScreen];
     if (S && !document.hidden) S.renders.forEach((r) => r());
   }, 150);
   // ricostruisce quando cambia il programma (nomi dei pad) o una mappatura dalla schermata ?

@@ -1,6 +1,6 @@
 // =============== EFFETTI DRUMPAD ===============
-let fxOnR = () => {};
-const FK = (par, label, key, o) =>
+let renderPadFxSwitch = () => {};
+const addPadFxKnob = (par, label, key, o) =>
   knob(
     $(par),
     Object.assign(
@@ -10,14 +10,14 @@ const FK = (par, label, key, o) =>
         set: (v) => {
           drumPrograms.fx[key] = v;
         },
-        def: FXDEF[key],
+        def: PAD_FX_DEFAULTS[key],
         after: () => {
-          applyFx(key === "rdec" || key === "rtone" ? "d" : false);
+          applyPadFx(key === "rdec" || key === "rtone" ? "d" : false);
           if (drumPrograms.fx.scene) {
             drumPrograms.fx.scene = null;
-            sceneR();
+            renderScenes();
           }
-          savePD();
+          saveDrumPrograms();
         },
       },
       o,
@@ -34,36 +34,36 @@ seg(
   (v) => {
     drumPrograms.fx.ftype = v;
     drumPrograms.fx.fcut = v === "lowpass" ? 20000 : v === "highpass" ? 30 : 1200;
-    applyFx();
-    savePD();
+    applyPadFx();
+    saveDrumPrograms();
     renders.forEach((f) => f());
   },
 );
-FK("#fxF", "Taglio", "fcut", { min: 30, max: 20000, exp: 1, fmt: formatHz });
-FK("#fxF", "Enfasi", "fres", { min: 0.3, max: 18, pow: 2, fmt: (v) => v.toFixed(1) });
-FK("#fxF", "Drive", "drive", { min: 0, max: 1, pow: 2, fmt: formatPercent });
-FK("#fxE", "Mix", "emix", { min: 0, max: 1, fmt: formatPercent });
-FK("#fxE", "Tempo", "etime", { min: 0.04, max: 1.2, fmt: formatTime });
-FK("#fxE", "Ripetiz.", "efb", { min: 0, max: 0.9, fmt: formatPercent });
-FK("#fxR", "Mix", "rmix", { min: 0, max: 1, fmt: formatPercent });
-FK("#fxR", "Durata", "rdec", { min: 0.3, max: 8, pow: 2, fmt: (v) => v.toFixed(1) + "s" });
-FK("#fxR", "Tono", "rtone", { min: 800, max: 14000, exp: 1, fmt: formatHz });
-FK("#fxR", "Pre-del.", "rpre", { min: 0, max: 0.25, fmt: formatTime });
-fxOnR = () => {
+addPadFxKnob("#fxF", "Taglio", "fcut", { min: 30, max: 20000, exp: 1, fmt: formatHz });
+addPadFxKnob("#fxF", "Enfasi", "fres", { min: 0.3, max: 18, pow: 2, fmt: (v) => v.toFixed(1) });
+addPadFxKnob("#fxF", "Drive", "drive", { min: 0, max: 1, pow: 2, fmt: formatPercent });
+addPadFxKnob("#fxE", "Mix", "emix", { min: 0, max: 1, fmt: formatPercent });
+addPadFxKnob("#fxE", "Tempo", "etime", { min: 0.04, max: 1.2, fmt: formatTime });
+addPadFxKnob("#fxE", "Ripetiz.", "efb", { min: 0, max: 0.9, fmt: formatPercent });
+addPadFxKnob("#fxR", "Mix", "rmix", { min: 0, max: 1, fmt: formatPercent });
+addPadFxKnob("#fxR", "Durata", "rdec", { min: 0.3, max: 8, pow: 2, fmt: (v) => v.toFixed(1) + "s" });
+addPadFxKnob("#fxR", "Tono", "rtone", { min: 800, max: 14000, exp: 1, fmt: formatHz });
+addPadFxKnob("#fxR", "Pre-del.", "rpre", { min: 0, max: 0.25, fmt: formatTime });
+renderPadFxSwitch = () => {
   $("#fxOn").classList.toggle("on", !!drumPrograms.fx.on);
   $("#fxOn").textContent = drumPrograms.fx.on ? "EFFETTI ON" : "EFFETTI OFF";
 };
 $("#fxOn").onclick = () => {
   drumPrograms.fx.on = drumPrograms.fx.on ? 0 : 1;
-  applyFx();
-  savePD();
-  fxOnR();
+  applyPadFx();
+  saveDrumPrograms();
+  renderPadFxSwitch();
 };
-fxOnR();
+renderPadFxSwitch();
 $("#pFx").onclick = () => setView("fx");
 // --- scene di effetti ---
 const sceneEls = {};
-function sceneR() {
+function renderScenes() {
   Object.entries(sceneEls).forEach(([n, b]) => b.classList.toggle("on", drumPrograms.fx.scene === n));
 }
 function applyScene(n, quiet) {
@@ -72,15 +72,15 @@ function applyScene(n, quiet) {
   const ir = sc.rdec !== drumPrograms.fx.rdec || sc.rtone !== drumPrograms.fx.rtone;
   Object.assign(drumPrograms.fx, clone(sc), { scene: n, on: 1 });
   curProg().scene = n;
-  applyFx.slow = true;
-  applyFx(ir ? "d" : false);
+  applyPadFx.slow = true;
+  applyPadFx(ir ? "d" : false);
   renders.forEach((f) => f());
-  fxOnR();
-  sceneR();
-  savePD();
+  renderPadFxSwitch();
+  renderScenes();
+  saveDrumPrograms();
   if (!quiet) lcdMsg("SCENA " + n);
 }
-Object.keys(SCDEF).forEach((n) => {
+Object.keys(PAD_SCENE_DEFAULTS).forEach((n) => {
   const b = document.createElement("button");
   b.className = "btn";
   b.textContent = n;
@@ -97,8 +97,8 @@ Object.keys(SCDEF).forEach((n) => {
       delete c.on;
       drumPrograms.scenes[n] = c;
       drumPrograms.fx.scene = n;
-      sceneR();
-      savePD();
+      renderScenes();
+      saveDrumPrograms();
       toast("Scena " + n + " salvata con gli effetti attuali");
     }, 800);
   });
@@ -112,13 +112,13 @@ Object.keys(SCDEF).forEach((n) => {
   });
   b.addEventListener("contextmenu", (e) => e.preventDefault());
 });
-sceneR();
+renderScenes();
 // --- sfuma ---
-let fadeT = null;
+let sceneFadeTimer = null;
 function fadeCancel() {
-  if (!fadeT) return;
-  clearTimeout(fadeT);
-  fadeT = null;
+  if (!sceneFadeTimer) return;
+  clearTimeout(sceneFadeTimer);
+  sceneFadeTimer = null;
   $("#pFade").classList.remove("on");
   if (audioCtx) {
     holdParamAt(padBus.gain, audioCtx.currentTime);
@@ -127,24 +127,24 @@ function fadeCancel() {
 }
 $("#pFade").onclick = () => {
   initAudio();
-  if (fadeT) {
+  if (sceneFadeTimer) {
     fadeCancel();
     padStopAll();
     lcdMsg("STOP");
     return;
   }
-  if (!Object.keys(pv).length) return;
+  if (!Object.keys(padVoices).length) return;
   const t = audioCtx.currentTime,
     d = 3;
   holdParamAt(padBus.gain, t);
   padBus.gain.linearRampToValueAtTime(0, t + d);
   $("#pFade").classList.add("on");
   lcdMsg("SFUMA…");
-  fadeT = setTimeout(
+  sceneFadeTimer = setTimeout(
     () => {
-      fadeT = null;
+      sceneFadeTimer = null;
       $("#pFade").classList.remove("on");
-      Object.keys(pv).forEach((k) => padStop(+k, 0.01));
+      Object.keys(padVoices).forEach((k) => padStop(+k, 0.01));
       padBus.gain.setTargetAtTime(drumPrograms.vol, audioCtx.currentTime + 0.05, 0.02);
     },
     d * 1000 + 30,

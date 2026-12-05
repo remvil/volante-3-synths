@@ -329,7 +329,7 @@
           if (m && m.ch === ch && m.note === note) drumPrograms.padMidi[x] = null;
         });
         drumPrograms.padMidi[j] = { ch, note };
-        savePD();
+        saveDrumPrograms();
         renderPad();
         onSet && onSet(ch, note);
         toast(title + " → DRUMPAD " + (j + 1) + " ✓", 2500);
@@ -525,7 +525,7 @@
                 const j = drumPrograms.padMidi.findIndex((x) => x && x.ch === kn.ch && x.note === kn.note);
                 if (j >= 0) {
                   drumPrograms.padMidi[j] = null;
-                  savePD();
+                  saveDrumPrograms();
                 }
               }
               delete K3.ctl["p" + i];

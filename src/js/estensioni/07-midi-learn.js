@@ -27,7 +27,7 @@
     const k = ch + ":" + cc;
     if (midiMap["G|" + k]) return midiMap["G|" + k];
     if (midiMap[s + "|" + k]) return midiMap[s + "|" + k];
-    for (const o of [screen, 0, 1, 2, 3]) if (midiMap[o + "|" + k]) return midiMap[o + "|" + k];
+    for (const o of [currentScreen, 0, 1, 2, 3]) if (midiMap[o + "|" + k]) return midiMap[o + "|" + k];
     return null;
   };
   const prev = onMidi;
@@ -72,9 +72,9 @@
         midiAct();
         if (ty === 0x90 && b > 0) {
           initAudio();
-          psel = pi;
-          padTrig(pi, 0.25 + (0.75 * b) / 127);
-          if (screen === 1) renderPad();
+          selectedPad = pi;
+          triggerPad(pi, 0.25 + (0.75 * b) / 127);
+          if (currentScreen === 1) renderPad();
         } else padRelease(pi);
         return;
       }
@@ -87,18 +87,18 @@
     ) {
       const pf = prof(src),
         t = targetOf(pf),
-        s = t == null ? screen : t,
+        s = t == null ? currentScreen : t,
         id = (pf && midiMap["K" + pf + "|" + ch + ":" + a]) || learned(s, ch, a);
       if (id && (knobRegistry[id] || id.startsWith("act:"))) {
         midiAct();
         if (id.startsWith("act:")) {
           if (b > 0) {
-            const s0 = screen;
-            screen = s;
+            const s0 = currentScreen;
+            currentScreen = s;
             try {
-              doAct(id);
+              runProgramAction(id);
             } finally {
-              screen = s0;
+              currentScreen = s0;
             }
           }
         } else knobCC(id, b);
@@ -116,7 +116,7 @@
     saveMidiMap();
     if (s === 1) {
       drumPrograms.padMidi = Array(8).fill(null);
-      savePD();
+      saveDrumPrograms();
       renderPad();
     }
     ccBadges();
@@ -146,7 +146,7 @@
       setTimeout(() => {
         if (learnMode)
           toast(
-            "LEARN " + NOMI[screen] + ": tocca una manopola, poi muovi un controllo della tastiera",
+            "LEARN " + NOMI[currentScreen] + ": tocca una manopola, poi muovi un controllo della tastiera",
             4000,
           );
       }, 0),

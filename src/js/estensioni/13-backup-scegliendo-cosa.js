@@ -173,7 +173,7 @@
               sel.forEach((g) => g.keys.forEach((k) => (k.indexOf("idb:") === 0 ? ib : ls).push(k)));
               ls.forEach((k) => localStorage.setItem(k, clean[k]));
               if (ib.length) {
-                const d = await db();
+                const d = await openSampleDb();
                 await new Promise((res, rej) => {
                   const tx = d.transaction("s", "readwrite"),
                     st = tx.objectStore("s");

@@ -12,7 +12,10 @@ const sl3Id = (cc) => {
   let m = mapGet(16, cc) || mapGet(1, cc);
   if (m === "mix:Master:0") m = null;
   if (m === "none") return null;
-  return m || (screen === 3 ? DEF_BASS : screen === 2 ? DEF_POLY : screen ? DEF_PAD : DEF_SYN)[cc];
+  return (
+    m ||
+    (currentScreen === 3 ? DEF_BASS : currentScreen === 2 ? DEF_POLY : currentScreen ? DEF_PAD : DEF_SYN)[cc]
+  );
 };
 const sl3Lab = (cc, arr, i) => {
   const own = mapGet(16, cc);
@@ -45,7 +48,7 @@ function sl3Send(b) {
   });
 }
 function sl3Col(i) {
-  const m = SLMAP[screen],
+  const m = SLMAP[currentScreen],
     kid = sl3Id(21 + i),
     fid = sl3Id(41 + i);
   return [
@@ -88,22 +91,24 @@ function sl3Note(a, b2) {
   sl3Send([...S3, 0x04, ...l(a), ...l(b2), 0xf7]);
 }
 function bankStep(d) {
-  if (screen === 3) {
-    bLoad(bassState.cur + d);
+  if (currentScreen === 3) {
+    loadBassPreset(bassState.cur + d);
     return;
   }
-  if (screen === 2) yLoad(((Math.floor(polyState.cur / 8) + d + 5) % 5) * 8 + (polyState.cur % 8));
-  else if (screen === 1) setProg((drumPrograms.cur + d + 10) % 10);
+  if (currentScreen === 2)
+    loadPolyProgram(((Math.floor(polyState.cur / 8) + d + 5) % 5) * 8 + (polyState.cur % 8));
+  else if (currentScreen === 1) setProg((drumPrograms.cur + d + 10) % 10);
 }
 function sl3ProgNote() {
-  if (screen === 2) sl3Note("BANCO " + yLabel(polyState.cur), yName(polyState.cur));
-  else if (screen === 1)
+  if (currentScreen === 2)
+    sl3Note("BANCO " + polyProgramLabel(polyState.cur), polyProgramName(polyState.cur));
+  else if (currentScreen === 1)
     sl3Note("PROGRAMMA " + (drumPrograms.cur + 1), drumPrograms.progs[drumPrograms.cur].name);
 }
 function sl3Start() {
   sl3Send([...S3, 0x01, 0x01, 0xf7]);
   sl3Write();
-  sl3Note("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][screen]);
+  sl3Note("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][currentScreen]);
 }
 const SL3_STEP = 0.005,
   sl3T = {}; // passo per scatto delle manopole relative della SL (era .01: un giro veloce faceva tutta la corsa)
@@ -147,7 +152,7 @@ function sl3Msg(d) {
       return;
     }
     if (v > 0 && (a === 51 || a === 52 || a === 81 || a === 82 || a === 102 || a === 103)) {
-      doAct(a === 51 || a === 81 || a === 102 ? "act:prev" : "act:next");
+      runProgramAction(a === 51 || a === 81 || a === 102 ? "act:prev" : "act:next");
       sl3ProgNote();
       return;
     }
@@ -160,7 +165,7 @@ function sl3Msg(d) {
     if (lid) {
       if (lid.startsWith("act:")) {
         if (v > 0) {
-          doAct(lid);
+          runProgramAction(lid);
           sl3ProgNote();
         }
       } else knobCC(lid, v);
@@ -171,10 +176,10 @@ function sl3Msg(d) {
     const pi = a >= 96 && a <= 103 ? a - 96 : a >= 112 && a <= 119 ? a - 112 : -1;
     if (pi < 0) return;
     if (ty === 0x90 && v > 0) {
-      if (screen !== 1) return;
+      if (currentScreen !== 1) return;
       initAudio();
-      psel = pi;
-      padTrig(pi, 0.25 + (0.75 * v) / 127);
+      selectedPad = pi;
+      triggerPad(pi, 0.25 + (0.75 * v) / 127);
       renderPad();
     } else padRelease(pi);
   }

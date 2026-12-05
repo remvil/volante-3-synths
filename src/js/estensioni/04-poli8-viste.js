@@ -6,11 +6,15 @@
 
   // ---------- motore e controlli ----------
   // accordatura fine anche sull'oscillatore A
-  PDEF.aFine = 0;
-  if (PP.aFine == null) PP.aFine = 0;
-  YK("#poA", "Fine", "aFine", { min: -50, max: 50, fmt: (v) => (v > 0 ? "+" : "") + Math.round(v) + " ct" });
+  POLY_DEFAULTS.aFine = 0;
+  if (polyParams.aFine == null) polyParams.aFine = 0;
+  addPolyKnob("#poA", "Fine", "aFine", {
+    min: -50,
+    max: 50,
+    fmt: (v) => (v > 0 ? "+" : "") + Math.round(v) + " ct",
+  });
   // triangolo anche sull'oscillatore A (come sul Pro-800)
-  ytog("#poA", "TRI", "aTri");
+  addPolyToggle("#poA", "TRI", "aTri");
   {
     const g = $("#poA .ytg"),
       bs = [...g.children],
@@ -72,24 +76,24 @@
     keyBtns = [];
   function clickProg(k) {
     initAudio();
-    const i = yBank * 8 + k;
-    if (ySaveTo) {
-      ySaveTo = false;
+    const i = polyBank * 8 + k;
+    if (polySaveToMode) {
+      polySaveToMode = false;
       $("#ySaveTo").classList.remove("on");
-      yStore(i);
+      storePolyProgram(i);
       return;
     }
-    yLoad(i);
+    loadPolyProgram(i);
   }
-  YBANKS.forEach((n, k) => {
+  POLY_BANK_NAMES.forEach((n, k) => {
     const b = document.createElement("button");
     b.className = "btn";
     b.textContent = k + 1;
     b.title = n + " · trascina su un altro banco per copiarlo";
     b.setAttribute("aria-label", n);
     b.onclick = () => {
-      yBank = k;
-      yProgR();
+      polyBank = k;
+      renderPolyPrograms();
     };
     row5.querySelector(".yp5bk").appendChild(b);
   });
@@ -108,35 +112,36 @@
     keyBtns.push(c);
   }
   blk8.querySelector("#y8bDn").onclick = () => {
-    yBank = (yBank + 4) % 5;
-    yProgR();
+    polyBank = (polyBank + 4) % 5;
+    renderPolyPrograms();
   };
   blk8.querySelector("#y8bUp").onclick = () => {
-    yBank = (yBank + 1) % 5;
-    yProgR();
+    polyBank = (polyBank + 1) % 5;
+    renderPolyPrograms();
   };
   function progR() {
-    row5.querySelectorAll(".yp5bk .btn").forEach((b, k) => b.classList.toggle("on", k === yBank));
-    row5.querySelector("#yP5bn").textContent = "PROGRAMMA · " + YBANKS[yBank];
+    row5.querySelectorAll(".yp5bk .btn").forEach((b, k) => b.classList.toggle("on", k === polyBank));
+    row5.querySelector("#yP5bn").textContent = "PROGRAMMA · " + POLY_BANK_NAMES[polyBank];
     progBtns.forEach((b, k) => {
-      const i = yBank * 8 + k;
+      const i = polyBank * 8 + k;
       b.dataset.pk = "poly";
       b.dataset.pi = i;
       b.classList.toggle("on", i === polyState.cur);
-      b.querySelector("span").textContent = yName(i);
+      b.querySelector("span").textContent = polyProgramName(i);
     });
     keyBtns.forEach((b, k) => {
       b.dataset.pk = "poly";
-      b.dataset.pi = yBank * 8 + k;
-      b.classList.toggle("on", yBank * 8 + k === polyState.cur);
+      b.dataset.pi = polyBank * 8 + k;
+      b.classList.toggle("on", polyBank * 8 + k === polyState.cur);
     });
     const cb = Math.floor(polyState.cur / 8),
       cp = polyState.cur % 8;
-    blk8.querySelector("#y8seg").textContent = yBank === cb ? L5[cb] + "-" + (cp + 1) : L5[yBank] + "-·";
-    blk8.querySelector("#y8nm").textContent = yName(polyState.cur) + " · " + YBANKS[cb];
+    blk8.querySelector("#y8seg").textContent =
+      polyBank === cb ? L5[cb] + "-" + (cp + 1) : L5[polyBank] + "-·";
+    blk8.querySelector("#y8nm").textContent = polyProgramName(polyState.cur) + " · " + POLY_BANK_NAMES[cb];
   }
-  const ypr = yProgR;
-  yProgR = function () {
+  const ypr = renderPolyPrograms;
+  renderPolyPrograms = function () {
     ypr();
     progR();
   };

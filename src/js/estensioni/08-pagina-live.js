@@ -235,7 +235,7 @@
     const p = PN(),
       n = p.slots.slice(0, p.n).filter(Boolean).length;
     $l("#lvA").textContent = p.name;
-    $l("#lvB").textContent = n + "/" + p.n + " · TASTI → " + STR[screen];
+    $l("#lvB").textContent = n + "/" + p.n + " · TASTI → " + STR[currentScreen];
     $l("#lvCount").textContent = n + " / " + p.n + " CONTROLLI";
   }
 

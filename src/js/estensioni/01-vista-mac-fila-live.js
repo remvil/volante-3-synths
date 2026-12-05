@@ -54,7 +54,7 @@
   liveRow(document.querySelector("#polyScreen .ytabs"), 2, DEF_POLY, "ylive");
   setInterval(() => {
     if (!isD() || document.hidden) return;
-    (LR[screen] || []).forEach((r) => r());
+    (LR[currentScreen] || []).forEach((r) => r());
   }, 120);
   // banchi del Poli 8 sulla vista Mac
   const yb = document.createElement("button");
@@ -65,7 +65,7 @@
   const showProg = (on) => {
     polyEl.classList.toggle("showprog", on);
     yb.classList.toggle("on", on);
-    if (on) yProgR();
+    if (on) renderPolyPrograms();
     fitAll();
   };
   yb.onclick = () => showProg(!polyEl.classList.contains("showprog"));
@@ -148,7 +148,7 @@
     const dot = $("#fdot"),
       cap = $("#fcap");
     if (!dot) return;
-    const n = bDown.length ? bDown[bDown.length - 1] : null;
+    const n = bassNotesDown.length ? bassNotesDown[bassNotesDown.length - 1] : null;
     if (n == null) {
       dot.style.display = "none";
       cap.textContent = "";
@@ -171,8 +171,8 @@
     cap.textContent =
       "STAI SUONANDO: " + itN(n) + " · corda " + best.l + (best.f ? ", tasto " + best.f : ", a vuoto");
   }
-  const bk0 = bKey;
-  bKey = function (n, on, vel) {
+  const bk0 = bassKey;
+  bassKey = function (n, on, vel) {
     bk0(n, on, vel);
     fretR();
   };

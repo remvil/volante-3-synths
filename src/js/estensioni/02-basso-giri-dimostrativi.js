@@ -203,7 +203,7 @@
   const ST = () => (60 / GR[sel].bpm / 4) * 1000;
   function off() {
     if (cur != null) {
-      bKey(cur, false);
+      bassKey(cur, false);
       cur = null;
     }
   }
@@ -220,7 +220,7 @@
         off();
         const n = ev[1] + bOct * 12;
         cur = n;
-        bKey(n, true, ev[3]);
+        bassKey(n, true, ev[3]);
         const len = ev[4] ? st * 0.3 : ev[2] * st * (ev[2] > 1 ? 0.88 : 0.55);
         setTimeout(() => {
           if (cur === n) off();

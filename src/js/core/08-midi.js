@@ -15,7 +15,7 @@ let saveMidiMap = () => {
 const PADK = ["pvolK", "pknobs", "fxF", "fxR", "fxE"],
   POLYK = ["poA", "poB", "pmix", "pvcf", "pfe", "pae", "ppm", "plfo", "pvoice"];
 function idScreen(id) {
-  if (!id || id.startsWith("act:")) return screen;
+  if (!id || id.startsWith("act:")) return currentScreen;
   const p = id.split(":")[0];
   return p === "bknobs" ? 3 : PADK.includes(p) ? 1 : POLYK.includes(p) ? 2 : 0;
 }
@@ -27,10 +27,10 @@ saveMidiMap();
 function mapGet(ch, cc) {
   const gm = midiMap["G|" + ch + ":" + cc];
   if (gm) return gm;
-  const v = midiMap[screen + "|" + ch + ":" + cc];
+  const v = midiMap[currentScreen + "|" + ch + ":" + cc];
   if (v) return v;
   const g = midiMap[ch + ":" + cc];
-  return g && idScreen(g) === screen && !g.startsWith("act:") ? g : null;
+  return g && idScreen(g) === currentScreen && !g.startsWith("act:") ? g : null;
 }
 // mappa di base pensata per la Launchkey MK2 (manopole CC21–28, fader CC41–48, fader master CC7)
 const DEF_SYN = {
@@ -277,12 +277,12 @@ function onMidi(ev) {
   else if (ty === 0xb0) midiCC(ch, a, b);
   else if (ty === 0xe0) {
     const bv = (((b << 7) | a) - 8192) / 8192;
-    if (screen === 2) yWP(bv);
-    else if (screen === 0) pitchWheel(bv);
-    else if (screen === 3) bWP(bv);
+    if (currentScreen === 2) polyPitchWheel(bv);
+    else if (currentScreen === 0) pitchWheel(bv);
+    else if (currentScreen === 3) bassPitchWheel(bv);
   } else if (ty === 0xc0) {
-    if (screen === 2) yLoad(a % 40);
-    else if (screen === 1) setProg(a % 10);
+    if (currentScreen === 2) loadPolyProgram(a % 40);
+    else if (currentScreen === 1) setProg(a % 10);
   }
 }
 function padForNote(ch, n) {
@@ -296,9 +296,9 @@ function padForNote(ch, n) {
 function midiNoteOn(ch, n, vel) {
   initAudio();
   if (midiSrcPads && n >= 36 && n <= 43 && !padLearn) {
-    if (screen === 1) {
-      psel = n - 36;
-      padTrig(n - 36, 0.25 + (0.75 * vel) / 127);
+    if (currentScreen === 1) {
+      selectedPad = n - 36;
+      triggerPad(n - 36, 0.25 + (0.75 * vel) / 127);
       renderPad();
     }
     return;
@@ -307,36 +307,36 @@ function midiNoteOn(ch, n, vel) {
     drumPrograms.padMidi.forEach((m, i) => {
       if (m && m.ch === ch && m.note === n) drumPrograms.padMidi[i] = null;
     });
-    drumPrograms.padMidi[psel] = { ch, note: n };
-    savePD();
+    drumPrograms.padMidi[selectedPad] = { ch, note: n };
+    saveDrumPrograms();
     padLearn = false;
-    toast("PAD " + (psel + 1) + " ← nota " + n + " (canale " + ch + ") ✓");
+    toast("PAD " + (selectedPad + 1) + " ← nota " + n + " (canale " + ch + ") ✓");
     renderPad();
     return;
   }
   const pi = padForNote(ch, n);
   if (pi >= 0) {
-    if (screen === 1) {
-      psel = pi;
-      padTrig(pi, 0.25 + (0.75 * vel) / 127);
+    if (currentScreen === 1) {
+      selectedPad = pi;
+      triggerPad(pi, 0.25 + (0.75 * vel) / 127);
       renderPad();
     }
     return;
   }
-  if (screen === 1) return; // le note non mappate sulla schermata PAD non suonano nulla (niente pad fissi su C3–G3)
-  if (screen === 3) {
-    bKey(n, true, 0.2 + (0.8 * vel) / 127);
+  if (currentScreen === 1) return; // le note non mappate sulla schermata PAD non suonano nulla (niente pad fissi su C3–G3)
+  if (currentScreen === 3) {
+    bassKey(n, true, 0.2 + (0.8 * vel) / 127);
     return;
   }
-  if (screen === 2) {
-    yKey(n, true, 0.2 + (0.8 * vel) / 127);
+  if (currentScreen === 2) {
+    polyKey(n, true, 0.2 + (0.8 * vel) / 127);
     return;
   }
   keyOn(n);
 }
 function midiNoteOff(ch, n) {
-  if (bDown.includes(n)) bKey(n, false);
-  if (yDown.has(n)) yKey(n, false);
+  if (bassNotesDown.includes(n)) bassKey(n, false);
+  if (yDown.has(n)) polyKey(n, false);
   if (heldNotes.includes(n)) keyOff(n);
   if (midiSrcPads && n >= 36 && n <= 43) {
     padRelease(n - 36);
@@ -347,7 +347,7 @@ function midiNoteOff(ch, n) {
     padRelease(pi);
     return;
   }
-  if (screen === 1 && n >= 48 && n < 56) padRelease(n - 48);
+  if (currentScreen === 1 && n >= 48 && n < 56) padRelease(n - 48);
 }
 let learnPending = false;
 const learnCur = (s, ch, cc) => {
@@ -460,9 +460,9 @@ function midiCC(ch, cc, v) {
     }
     if (v > 0) {
       initAudio();
-      psel = i;
-      padTrig(i, 1);
-      if (screen === 1) renderPad();
+      selectedPad = i;
+      triggerPad(i, 1);
+      if (currentScreen === 1) renderPad();
     } else padRelease(i);
     return;
   }
@@ -533,7 +533,7 @@ function midiCC(ch, cc, v) {
       slIdx = cc - 16;
       cc = 41 + slIdx;
     } else if (cc === 24 || cc === 25) {
-      if (v) doAct(cc === 24 ? "act:prev" : "act:next");
+      if (v) runProgramAction(cc === 24 ? "act:prev" : "act:next");
       return;
     }
   }
@@ -543,16 +543,16 @@ function midiCC(ch, cc, v) {
     return;
   }
   if (cc === 1) {
-    if (screen === 3) bassMW(v / 127);
-    else if (screen === 2) yWM(v / 127);
-    else if (screen === 0) setSynthModWheel(v / 127);
+    if (currentScreen === 3) setBassModWheel(v / 127);
+    else if (currentScreen === 2) polyModWheel(v / 127);
+    else if (currentScreen === 0) setSynthModWheel(v / 127);
     return;
   }
-  if (cc === 64 && screen === 2) {
-    yHoldSet(v >= 64);
+  if (cc === 64 && currentScreen === 2) {
+    setPolyHold(v >= 64);
     return;
   }
-  if (cc === 64 && screen === 1) return;
+  if (cc === 64 && currentScreen === 1) return;
   if (cc === 64) {
     const on = v >= 64;
     if (on !== holdOn) {
@@ -563,35 +563,39 @@ function midiCC(ch, cc, v) {
     return;
   }
   const id =
-    mapGet(ch, cc) || (screen === 3 ? DEF_BASS : screen === 2 ? DEF_POLY : screen ? DEF_PAD : DEF_SYN)[cc];
+    mapGet(ch, cc) ||
+    (currentScreen === 3 ? DEF_BASS : currentScreen === 2 ? DEF_POLY : currentScreen ? DEF_PAD : DEF_SYN)[cc];
   if (!id) return;
   if (id.startsWith("act:")) {
-    if (v > 0) doAct(id);
+    if (v > 0) runProgramAction(id);
     return;
   }
   knobCC(id, v);
   if (slLine) slFlash(slLine, slIdx, id);
 }
 $("#pUnlink").onclick = () => {
-  const m = drumPrograms.padMidi[psel];
+  const m = drumPrograms.padMidi[selectedPad];
   if (!m) return;
-  drumPrograms.padMidi[psel] = null;
-  savePD();
+  drumPrograms.padMidi[selectedPad] = null;
+  saveDrumPrograms();
   renderPad();
-  toast("PAD " + (psel + 1) + " scollegato dalla nota " + m.note, 3000);
+  toast("PAD " + (selectedPad + 1) + " scollegato dalla nota " + m.note, 3000);
 };
 $("#pMidiN").onclick = async () => {
   initAudio();
   if (!midiAcc && !(await midiInit(false))) return;
   padLearn = !padLearn;
-  toast(padLearn ? "Suona sulla tastiera il pad da collegare al PAD " + (psel + 1) : "Annullato", 3500);
+  toast(
+    padLearn ? "Suona sulla tastiera il pad da collegare al PAD " + (selectedPad + 1) : "Annullato",
+    3500,
+  );
 };
 $("#yMidiReset").onclick = () => $("#midiReset").click();
 $("#midiReset").onclick = () => {
   midiMap = {};
   saveMidiMap();
   drumPrograms.padMidi = Array(8).fill(null);
-  savePD();
+  saveDrumPrograms();
   ccBadges();
   renderPad();
   toast("Collegamenti MIDI azzerati");

@@ -17,7 +17,8 @@
   // dove finisce un controllo: prima il collegamento della tastiera, poi quello globale, poi quello dello strumento visibile
   function dove(p, ch, cc) {
     const k = ch + ":" + cc;
-    const id = (p && midiMap["K" + p + "|" + k]) || midiMap["G|" + k] || midiMap[screen + "|" + k] || null;
+    const id =
+      (p && midiMap["K" + p + "|" + k]) || midiMap["G|" + k] || midiMap[currentScreen + "|" + k] || null;
     if (!id) {
       const m = p === "MPK" && window.vKbd && vKbd.mpk && vKbd.mpk();
       const j = m && m.knobs ? m.knobs.findIndex((x) => x && x.ch === ch && x.cc === cc) : -1;
@@ -121,8 +122,8 @@
     } catch (_) {}
     return r;
   };
-  const oSavePD = savePD;
-  savePD = function () {
+  const oSavePD = saveDrumPrograms;
+  saveDrumPrograms = function () {
     const r = oSavePD.apply(this, arguments);
     try {
       const n = JSON.stringify(drumPrograms.padMidi),
@@ -478,7 +479,7 @@
   let buf = null;
   (function fr() {
     requestAnimationFrame(fr);
-    if (typeof screen === "undefined" || screen !== 2 || document.hidden) return;
+    if (typeof currentScreen === "undefined" || currentScreen !== 2 || document.hidden) return;
     let an = null;
     try {
       an = analyser;

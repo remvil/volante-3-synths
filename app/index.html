@@ -6925,26 +6925,39 @@ document.addEventListener("keydown", (e) => {
   if (i >= 0) {
     if (pcKeysHeld[k]) return;
     let n = null;
-    if (screen === 3) {
-      n = bBase() + 12 + i;
-      bKey(n, true);
-    } else if (screen === 2) {
-      n = yBase() + 12 + i;
-      yKey(n, true);
-    } else if (screen === 0) {
+    if (currentScreen === 3) {
+      n = bassLowestKeyNote() + 12 + i;
+      bassKey(n, true);
+    } else if (currentScreen === 2) {
+      n = polyLowestKeyNote() + 12 + i;
+      polyKey(n, true);
+    } else if (currentScreen === 0) {
       n = lowestKeyNote() + 12 + i;
       keyOn(n);
     }
-    if (n != null) pcKeysHeld[k] = [screen, n];
+    if (n != null) pcKeysHeld[k] = [currentScreen, n];
   } else if (k === "z" || k === "x") {
     const d = k === "z" ? "Dn" : "Up",
-      id = screen === 3 ? "#bOct" + d : screen === 2 ? "#yOct" + d : screen === 0 ? "#oct" + d : null;
+      id =
+        currentScreen === 3
+          ? "#bOct" + d
+          : currentScreen === 2
+            ? "#yOct" + d
+            : currentScreen === 0
+              ? "#oct" + d
+              : null;
     if (id) {
       $(id).click();
-      const v = screen === 3 ? bOct : screen === 2 ? yOct : octaveShift;
+      const v = currentScreen === 3 ? bOct : currentScreen === 2 ? yOct : octaveShift;
       toast(
         "Tastiera del computer: A = " +
-          noteName((screen === 3 ? bBase() : screen === 2 ? yBase() : lowestKeyNote()) + 12) +
+          noteName(
+            (currentScreen === 3
+              ? bassLowestKeyNote()
+              : currentScreen === 2
+                ? polyLowestKeyNote()
+                : lowestKeyNote()) + 12,
+          ) +
           " (ottava " +
           (v > 0 ? "+" : "") +
           v +
@@ -6970,16 +6983,16 @@ document.addEventListener("keyup", (e) => {
   if (!h) return;
   delete pcKeysHeld[k];
   const [sc, n] = h;
-  if (sc === 3) bKey(n, false);
-  else if (sc === 2) yKey(n, false);
+  if (sc === 3) bassKey(n, false);
+  else if (sc === 2) polyKey(n, false);
   else keyOff(n);
 });
 addEventListener("blur", () =>
   Object.keys(pcKeysHeld).forEach((k) => {
     const [sc, n] = pcKeysHeld[k];
     delete pcKeysHeld[k];
-    if (sc === 3) bKey(n, false);
-    else if (sc === 2) yKey(n, false);
+    if (sc === 3) bassKey(n, false);
+    else if (sc === 2) polyKey(n, false);
     else keyOff(n);
   }),
 );
@@ -7102,7 +7115,7 @@ renderPads();
 renderDockLock();
 renderPlayButton();
 // =============== DRUMPAD ===============
-const PCOL = [
+const PAD_COLORS = [
   ["rosso", "#ff4a3a"],
   ["arancio", "#ff8a2a"],
   ["giallo", "#ffd24a"],
@@ -7110,7 +7123,7 @@ const PCOL = [
   ["blu", "#4a9cff"],
   ["crema", "#ece0c2"],
 ];
-const DEMO = [
+const DEMO_PADS = [
   ["SPARO", "#ff4a3a", "one"],
   ["SIRENA", "#4a9cff", "loop"],
   ["FRENATA", "#ffd24a", "one"],
@@ -7120,11 +7133,19 @@ const DEMO = [
   ["VETRI", "#4a9cff", "one"],
   ["MOTORE", "#ff8a2a", "loop"],
 ];
-const MI = { one: "1×", gate: "▮", loop: "⟳" };
-const TRIV = { name: "TRIVELLA", emb: "trivella", demo: false, file: "", mode: "gate", rel: 0.3, vol: 0.9 };
+const PAD_MODE_ICONS = { one: "1×", gate: "▮", loop: "⟳" };
+const TRIVELLA_PAD = {
+  name: "TRIVELLA",
+  emb: "trivella",
+  demo: false,
+  file: "",
+  mode: "gate",
+  rel: 0.3,
+  vol: 0.9,
+};
 const newPad = (i) => ({
   name: "",
-  color: PCOL[[0, 4, 2, 1, 3, 5, 4, 1][i]][1],
+  color: PAD_COLORS[[0, 4, 2, 1, 3, 5, 4, 1][i]][1],
   vol: 0.8,
   tune: 0,
   att: 0,
@@ -7141,19 +7162,21 @@ const newProg = (p) => ({
   name: "PROG " + String(p + 1).padStart(2, "0"),
   pads: [...Array(8)].map((_, i) => newPad(i)),
 });
-function defaultPD() {
+function defaultDrumPrograms() {
   const progs = [...Array(10)].map((_, p) => newProg(p));
   progs[0].name = "POLIZIA";
-  DEMO.forEach(([n, c, m], i) => Object.assign(progs[0].pads[i], { name: n, color: c, mode: m, demo: true }));
-  Object.assign(progs[0].pads[0], TRIV);
+  DEMO_PADS.forEach(([n, c, m], i) =>
+    Object.assign(progs[0].pads[i], { name: n, color: c, mode: m, demo: true }),
+  );
+  Object.assign(progs[0].pads[0], TRIVELLA_PAD);
   return { cur: 0, vol: 0.85, progs };
 }
-let drumPrograms = defaultPD();
+let drumPrograms = defaultDrumPrograms();
 try {
   const s = JSON.parse(localStorage.getItem("v3pads") || "null");
   if (s && s.progs && s.progs.length === 10) drumPrograms = s;
 } catch (_) {}
-const FXDEF = {
+const PAD_FX_DEFAULTS = {
   on: 1,
   ftype: "lowpass",
   fcut: 20000,
@@ -7167,8 +7190,8 @@ const FXDEF = {
   etime: 0.32,
   efb: 0.35,
 };
-drumPrograms.fx = Object.assign({}, FXDEF, drumPrograms.fx || {});
-const SCDEF = {
+drumPrograms.fx = Object.assign({}, PAD_FX_DEFAULTS, drumPrograms.fx || {});
+const PAD_SCENE_DEFAULTS = {
   "NATURALE": {
     ftype: "lowpass",
     fcut: 20000,
@@ -7235,49 +7258,49 @@ const SCDEF = {
     efb: 0.3,
   },
 };
-drumPrograms.scenes = Object.assign(clone(SCDEF), drumPrograms.scenes || {});
+drumPrograms.scenes = Object.assign(clone(PAD_SCENE_DEFAULTS), drumPrograms.scenes || {});
 if (!Array.isArray(drumPrograms.padMidi)) drumPrograms.padMidi = Array(8).fill(null);
 {
   const p0 = drumPrograms.progs[0].pads[0];
-  if (p0.demo && p0.name === "SPARO") Object.assign(p0, TRIV);
+  if (p0.demo && p0.name === "SPARO") Object.assign(p0, TRIVELLA_PAD);
 }
-let savePDt;
-let savePD = () => {
-  clearTimeout(savePDt);
-  savePDt = setTimeout(() => {
+let saveDrumProgramsTimer;
+let saveDrumPrograms = () => {
+  clearTimeout(saveDrumProgramsTimer);
+  saveDrumProgramsTimer = setTimeout(() => {
     try {
       localStorage.setItem("v3pads", JSON.stringify(drumPrograms));
     } catch (_) {}
   }, 250);
 };
-let psel = 0,
+let selectedPad = 0,
   view = "play",
   progSel = 0,
   renaming = false,
-  screen = 0,
+  currentScreen = 0,
   lcdHold = false,
   padBus = null;
 const curProg = () => drumPrograms.progs[drumPrograms.cur],
-  curPad = () => curProg().pads[psel];
+  curPad = () => curProg().pads[selectedPad];
 const hasSound = (p) => !!(p.demo || p.file || p.emb);
 
 // --- IndexedDB per i campioni ---
-let idb = null;
-function db() {
+let sampleDb = null;
+function openSampleDb() {
   return new Promise((res, rej) => {
-    if (idb) return res(idb);
+    if (sampleDb) return res(sampleDb);
     if (!window.indexedDB) return rej("no-idb");
     const r = indexedDB.open("volante3", 1);
     r.onupgradeneeded = () => r.result.createObjectStore("s");
     r.onsuccess = () => {
-      idb = r.result;
-      res(idb);
+      sampleDb = r.result;
+      res(sampleDb);
     };
     r.onerror = () => rej(r.error);
   });
 }
-const idbOp = (mode, fn) =>
-  db()
+const sampleDbOp = (mode, fn) =>
+  openSampleDb()
     .then(
       (d) =>
         new Promise((res, rej) => {
@@ -7291,18 +7314,22 @@ const idbOp = (mode, fn) =>
       console.warn(e);
       return null;
     });
-const idbPut = (k, v) => idbOp("readwrite", (s) => s.put(v, k));
-const idbGet = (k) => idbOp("readonly", (s) => s.get(k));
-const idbDel = (k) => idbOp("readwrite", (s) => s.delete(k));
+const sampleDbPut = (k, v) => sampleDbOp("readwrite", (s) => s.put(v, k));
+const sampleDbGet = (k) => sampleDbOp("readonly", (s) => s.get(k));
+const sampleDbDelete = (k) => sampleDbOp("readwrite", (s) => s.delete(k));
 
 // --- buffer ---
-const bufs = {},
+const padBuffers = {},
   demoBufs = [],
   revCache = new WeakMap();
-const bkey = (p, i) => p + "-" + i;
-function getBuf(pi, i, rev) {
+const padBufferKey = (p, i) => p + "-" + i;
+function getPadBuffer(pi, i, rev) {
   const p = drumPrograms.progs[pi].pads[i],
-    b = p.emb ? embBufs[p.emb] : p.demo ? demoBufs[p.demoIdx != null ? p.demoIdx : i] : bufs[bkey(pi, i)];
+    b = p.emb
+      ? embeddedBuffers[p.emb]
+      : p.demo
+        ? demoBufs[p.demoIdx != null ? p.demoIdx : i]
+        : padBuffers[padBufferKey(pi, i)];
   if (!b || !rev) return b || null;
   let r = revCache.get(b);
   if (!r) {
@@ -7316,34 +7343,34 @@ function getBuf(pi, i, rev) {
   }
   return r;
 }
-let EMB = null;
-const embBufs = {};
-async function loadEmb(k) {
-  if (embBufs[k] || !audioCtx) return;
+let embeddedSamples = null;
+const embeddedBuffers = {};
+async function loadEmbeddedSample(k) {
+  if (embeddedBuffers[k] || !audioCtx) return;
   try {
-    if (!EMB) EMB = JSON.parse(document.getElementById("embSamples").textContent);
-    const e = EMB[k];
+    if (!embeddedSamples) embeddedSamples = JSON.parse(document.getElementById("embSamples").textContent);
+    const e = embeddedSamples[k];
     if (!e) return;
     const bin = atob(e.b64),
       u = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    embBufs[k] = await audioCtx.decodeAudioData(u.buffer);
+    embeddedBuffers[k] = await audioCtx.decodeAudioData(u.buffer);
   } catch (err) {
     console.warn(err);
   }
 }
-async function loadProgBufs(pi) {
+async function loadProgramBuffers(pi) {
   if (!audioCtx) return;
   const pads = drumPrograms.progs[pi].pads;
-  for (const p of pads) if (p.emb) await loadEmb(p.emb);
+  for (const p of pads) if (p.emb) await loadEmbeddedSample(p.emb);
   for (let i = 0; i < 8; i++) {
     const p = pads[i],
-      k = bkey(pi, i);
-    if (!p.demo && p.file && !bufs[k]) {
-      const d = await idbGet(k);
+      k = padBufferKey(pi, i);
+    if (!p.demo && p.file && !padBuffers[k]) {
+      const d = await sampleDbGet(k);
       if (d) {
         try {
-          bufs[k] = await audioCtx.decodeAudioData(d.slice(0));
+          padBuffers[k] = await audioCtx.decodeAudioData(d.slice(0));
         } catch (e) {
           console.warn(e);
         }
@@ -7354,13 +7381,13 @@ async function loadProgBufs(pi) {
 }
 
 // --- suoni di prova (sintetizzati) ---
-function offR(dur, fn) {
+function renderOffline(dur, fn) {
   const C = window.OfflineAudioContext || window.webkitOfflineAudioContext,
     c = new C(1, Math.ceil(44100 * dur), 44100);
   fn(c);
   return c.startRendering();
 }
-function nzS(c, dur) {
+function noiseSource(c, dur) {
   const b = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate),
     d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -7369,7 +7396,7 @@ function nzS(c, dur) {
   s.start(0);
   return s;
 }
-function envG(c, t0, peak, dec) {
+function envelopeGain(c, t0, peak, dec) {
   const g = c.createGain();
   g.gain.setValueAtTime(0, 0);
   g.gain.setValueAtTime(0, t0);
@@ -7377,7 +7404,7 @@ function envG(c, t0, peak, dec) {
   g.gain.setTargetAtTime(0, t0 + 0.003, dec);
   return g;
 }
-function bq(c, type, f, q) {
+function biquad(c, type, f, q) {
   const b = c.createBiquadFilter();
   b.type = type;
   b.frequency.value = f;
@@ -7388,20 +7415,20 @@ const chain = (...n) => {
   for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]);
   return n[n.length - 1];
 };
-const GEN = [
+const DEMO_GENERATORS = [
   [
     1.3,
     (c) => {
-      const f = bq(c, "lowpass", 7000);
+      const f = biquad(c, "lowpass", 7000);
       f.frequency.setValueAtTime(7000, 0);
       f.frequency.exponentialRampToValueAtTime(220, 0.5);
-      chain(nzS(c, 1.3), f, envG(c, 0, 1, 0.12), c.destination);
+      chain(noiseSource(c, 1.3), f, envelopeGain(c, 0, 1, 0.12), c.destination);
       const o = c.createOscillator();
       o.frequency.setValueAtTime(150, 0);
       o.frequency.exponentialRampToValueAtTime(40, 0.25);
-      chain(o, envG(c, 0, 0.9, 0.08), c.destination);
+      chain(o, envelopeGain(c, 0, 0.9, 0.08), c.destination);
       o.start(0);
-      chain(nzS(c, 1.3), bq(c, "lowpass", 900), envG(c, 0.08, 0.28, 0.35), c.destination);
+      chain(noiseSource(c, 1.3), biquad(c, "lowpass", 900), envelopeGain(c, 0.08, 0.28, 0.35), c.destination);
     },
   ],
   [
@@ -7418,7 +7445,7 @@ const GEN = [
       chain(l, lg, o.frequency);
       const g = c.createGain();
       g.gain.value = 0.4;
-      chain(o, bq(c, "lowpass", 2600), g, c.destination);
+      chain(o, biquad(c, "lowpass", 2600), g, c.destination);
       o.start(0);
       l.start(0);
     },
@@ -7426,7 +7453,7 @@ const GEN = [
   [
     1.8,
     (c) => {
-      const bp = bq(c, "bandpass", 3200, 6);
+      const bp = biquad(c, "bandpass", 3200, 6);
       bp.frequency.setValueAtTime(3200, 0);
       bp.frequency.linearRampToValueAtTime(2200, 1.6);
       const o = c.createOscillator();
@@ -7445,7 +7472,7 @@ const GEN = [
       g.gain.linearRampToValueAtTime(0.9, 0.08);
       g.gain.setValueAtTime(0.9, 1.2);
       g.gain.linearRampToValueAtTime(0, 1.75);
-      chain(nzS(c, 1.8), bp, g);
+      chain(noiseSource(c, 1.8), bp, g);
       chain(o, og, g);
       g.connect(c.destination);
       o.start(0);
@@ -7458,10 +7485,15 @@ const GEN = [
       const o = c.createOscillator();
       o.frequency.setValueAtTime(110, 0);
       o.frequency.exponentialRampToValueAtTime(42, 0.3);
-      chain(o, envG(c, 0, 1, 0.09), c.destination);
+      chain(o, envelopeGain(c, 0, 1, 0.09), c.destination);
       o.start(0);
-      chain(nzS(c, 0.8), bq(c, "lowpass", 1200), envG(c, 0, 0.6, 0.03), c.destination);
-      chain(nzS(c, 0.8), bq(c, "bandpass", 3000, 3), envG(c, 0.13, 0.3, 0.02), c.destination);
+      chain(noiseSource(c, 0.8), biquad(c, "lowpass", 1200), envelopeGain(c, 0, 0.6, 0.03), c.destination);
+      chain(
+        noiseSource(c, 0.8),
+        biquad(c, "bandpass", 3000, 3),
+        envelopeGain(c, 0.13, 0.3, 0.02),
+        c.destination,
+      );
     },
   ],
   [
@@ -7471,7 +7503,7 @@ const GEN = [
       am.gain.setValueAtTime(0, 0);
       for (let t = 0.2; t < 1.6; t += 0.04 + Math.random() * 0.06)
         am.gain.setValueAtTime(Math.random() * 0.55, t);
-      chain(nzS(c, 1.6), bq(c, "bandpass", 1700, 1.2), am, c.destination);
+      chain(noiseSource(c, 1.6), biquad(c, "bandpass", 1700, 1.2), am, c.destination);
       const b = c.createOscillator();
       b.frequency.value = 1050;
       const bg = c.createGain();
@@ -7486,26 +7518,36 @@ const GEN = [
     1.1,
     (c) => {
       [0, 0.48].forEach((t, k) => {
-        chain(nzS(c, 1.1), bq(c, "lowpass", k ? 520 : 420), envG(c, t, 0.9, 0.04), c.destination);
+        chain(
+          noiseSource(c, 1.1),
+          biquad(c, "lowpass", k ? 520 : 420),
+          envelopeGain(c, t, 0.9, 0.04),
+          c.destination,
+        );
         const o = c.createOscillator();
         o.frequency.setValueAtTime(130, 0);
         o.frequency.setValueAtTime(130, t);
         o.frequency.exponentialRampToValueAtTime(60, t + 0.1);
-        chain(o, envG(c, t, 0.5, 0.04), c.destination);
+        chain(o, envelopeGain(c, t, 0.5, 0.04), c.destination);
         o.start(0);
-        chain(nzS(c, 1.1), bq(c, "highpass", 3000), envG(c, t + 0.05, 0.15, 0.03), c.destination);
+        chain(
+          noiseSource(c, 1.1),
+          biquad(c, "highpass", 3000),
+          envelopeGain(c, t + 0.05, 0.15, 0.03),
+          c.destination,
+        );
       });
     },
   ],
   [
     1.4,
     (c) => {
-      chain(nzS(c, 1.4), bq(c, "highpass", 2500), envG(c, 0, 0.9, 0.06), c.destination);
+      chain(noiseSource(c, 1.4), biquad(c, "highpass", 2500), envelopeGain(c, 0, 0.9, 0.06), c.destination);
       for (let k = 0; k < 28; k++) {
         const t = Math.random() * Math.random() * 1.0,
           o = c.createOscillator();
         o.frequency.value = 2500 + Math.random() * 6000;
-        chain(o, envG(c, t, 0.1 + Math.random() * 0.15, 0.03 + Math.random() * 0.08), c.destination);
+        chain(o, envelopeGain(c, t, 0.1 + Math.random() * 0.15, 0.03 + Math.random() * 0.08), c.destination);
         o.start(0);
       }
     },
@@ -7515,7 +7557,7 @@ const GEN = [
     (c) => {
       const g = c.createGain();
       g.gain.value = 0.5;
-      const f = bq(c, "lowpass", 320, 4);
+      const f = biquad(c, "lowpass", 320, 4);
       [45, 45.5].forEach((fr) => {
         const o = c.createOscillator();
         o.type = "sawtooth";
@@ -7529,16 +7571,16 @@ const GEN = [
       lg.gain.value = 0.3;
       chain(l, lg, g.gain);
       l.start(0);
-      chain(nzS(c, 2), bq(c, "lowpass", 200), f);
+      chain(noiseSource(c, 2), biquad(c, "lowpass", 200), f);
       f.connect(g);
       g.connect(c.destination);
     },
   ],
 ];
-async function genDemos() {
+async function generateDemoSounds() {
   for (let i = 0; i < 8; i++) {
     try {
-      const b = await offR(GEN[i][0], GEN[i][1]);
+      const b = await renderOffline(DEMO_GENERATORS[i][0], DEMO_GENERATORS[i][1]);
       const d = b.getChannelData(0);
       let m = 0;
       for (let k = 0; k < d.length; k++) m = Math.max(m, Math.abs(d[k]));
@@ -7550,64 +7592,64 @@ async function genDemos() {
   }
   renderPad();
 }
-const fx = {};
+const padFx = {};
 let lastDrive = -1,
-  irT;
+  impulseResponseTimer;
 function padAudioInit() {
   padBus = audioCtx.createGain();
   padBus.gain.value = drumPrograms.vol;
-  fx.out = audioCtx.createGain();
-  fx.out.connect(comp);
-  fx.byp = audioCtx.createGain();
-  fx.inG = audioCtx.createGain();
-  padBus.connect(fx.byp);
-  fx.byp.connect(fx.out);
-  padBus.connect(fx.inG);
-  fx.pre = audioCtx.createGain();
-  fx.shp = audioCtx.createWaveShaper();
-  fx.post = audioCtx.createGain();
-  fx.f = audioCtx.createBiquadFilter();
-  fx.inG.connect(fx.pre);
-  fx.pre.connect(fx.shp);
-  fx.shp.connect(fx.post);
-  fx.post.connect(fx.f);
-  fx.f.connect(fx.out);
-  fx.pd = audioCtx.createDelay(1);
-  fx.conv = audioCtx.createConvolver();
-  fx.rw = audioCtx.createGain();
-  fx.f.connect(fx.pd);
-  fx.pd.connect(fx.conv);
-  fx.conv.connect(fx.rw);
-  fx.rw.connect(fx.out);
-  fx.d = audioCtx.createDelay(2);
-  fx.dl = audioCtx.createBiquadFilter();
-  fx.dl.type = "lowpass";
-  fx.dl.frequency.value = 3200;
-  fx.fb = audioCtx.createGain();
-  fx.ew = audioCtx.createGain();
-  fx.f.connect(fx.d);
-  fx.d.connect(fx.dl);
-  fx.dl.connect(fx.fb);
-  fx.fb.connect(fx.d);
-  fx.dl.connect(fx.ew);
-  fx.ew.connect(fx.out);
-  fx.ew.connect(fx.pd);
-  applyFx(true);
-  genDemos();
-  loadProgBufs(drumPrograms.cur);
+  padFx.out = audioCtx.createGain();
+  padFx.out.connect(comp);
+  padFx.byp = audioCtx.createGain();
+  padFx.inG = audioCtx.createGain();
+  padBus.connect(padFx.byp);
+  padFx.byp.connect(padFx.out);
+  padBus.connect(padFx.inG);
+  padFx.pre = audioCtx.createGain();
+  padFx.shp = audioCtx.createWaveShaper();
+  padFx.post = audioCtx.createGain();
+  padFx.f = audioCtx.createBiquadFilter();
+  padFx.inG.connect(padFx.pre);
+  padFx.pre.connect(padFx.shp);
+  padFx.shp.connect(padFx.post);
+  padFx.post.connect(padFx.f);
+  padFx.f.connect(padFx.out);
+  padFx.pd = audioCtx.createDelay(1);
+  padFx.conv = audioCtx.createConvolver();
+  padFx.rw = audioCtx.createGain();
+  padFx.f.connect(padFx.pd);
+  padFx.pd.connect(padFx.conv);
+  padFx.conv.connect(padFx.rw);
+  padFx.rw.connect(padFx.out);
+  padFx.d = audioCtx.createDelay(2);
+  padFx.dl = audioCtx.createBiquadFilter();
+  padFx.dl.type = "lowpass";
+  padFx.dl.frequency.value = 3200;
+  padFx.fb = audioCtx.createGain();
+  padFx.ew = audioCtx.createGain();
+  padFx.f.connect(padFx.d);
+  padFx.d.connect(padFx.dl);
+  padFx.dl.connect(padFx.fb);
+  padFx.fb.connect(padFx.d);
+  padFx.dl.connect(padFx.ew);
+  padFx.ew.connect(padFx.out);
+  padFx.ew.connect(padFx.pd);
+  applyPadFx(true);
+  generateDemoSounds();
+  loadProgramBuffers(drumPrograms.cur);
 }
-function applyFx(ir) {
-  if (!audioCtx || !fx.f) return;
+function applyPadFx(ir) {
+  if (!audioCtx || !padFx.f) return;
   const F = drumPrograms.fx,
     t = audioCtx.currentTime,
-    tc = applyFx.slow ? 0.12 : 0.015,
+    tc = applyPadFx.slow ? 0.12 : 0.015,
     s = (p, v) => p.setTargetAtTime(v, t, tc);
-  applyFx.slow = false;
-  s(fx.inG.gain, F.on ? 1 : 0);
-  s(fx.byp.gain, F.on ? 0 : 1);
-  if (fx.f.type !== F.ftype) fx.f.type = F.ftype;
-  s(fx.f.frequency, F.fcut);
-  s(fx.f.Q, F.fres);
+  applyPadFx.slow = false;
+  s(padFx.inG.gain, F.on ? 1 : 0);
+  s(padFx.byp.gain, F.on ? 0 : 1);
+  if (padFx.f.type !== F.ftype) padFx.f.type = F.ftype;
+  s(padFx.f.frequency, F.fcut);
+  s(padFx.f.Q, F.fres);
   const k = F.drive * 60;
   if (F.drive !== lastDrive) {
     lastDrive = F.drive;
@@ -7616,20 +7658,20 @@ function applyFx(ir) {
       const x = i / 511.5 - 1;
       c[i] = ((1 + k) * x) / (1 + k * Math.abs(x));
     }
-    fx.shp.curve = c;
+    padFx.shp.curve = c;
   }
-  s(fx.post.gain, 1 / Math.sqrt(1 + k));
-  s(fx.rw.gain, F.rmix * 1.4);
-  s(fx.pd.delayTime, F.rpre);
-  s(fx.ew.gain, F.emix);
-  s(fx.d.delayTime, F.etime);
-  s(fx.fb.gain, F.efb);
+  s(padFx.post.gain, 1 / Math.sqrt(1 + k));
+  s(padFx.rw.gain, F.rmix * 1.4);
+  s(padFx.pd.delayTime, F.rpre);
+  s(padFx.ew.gain, F.emix);
+  s(padFx.d.delayTime, F.etime);
+  s(padFx.fb.gain, F.efb);
   if (ir) {
-    clearTimeout(irT);
-    irT = setTimeout(makeIR, ir === true ? 0 : 220);
+    clearTimeout(impulseResponseTimer);
+    impulseResponseTimer = setTimeout(makeImpulseResponse, ir === true ? 0 : 220);
   }
 }
-async function makeIR() {
+async function makeImpulseResponse() {
   const F = drumPrograms.fx,
     sr = audioCtx.sampleRate,
     len = Math.ceil(sr * F.rdec),
@@ -7656,30 +7698,30 @@ async function makeIR() {
   lp.connect(g);
   g.connect(c.destination);
   try {
-    fx.conv.buffer = await c.startRendering();
+    padFx.conv.buffer = await c.startRendering();
   } catch (e) {
     console.warn(e);
   }
 }
 
 // --- esecuzione ---
-const pv = {};
-function padTrig(i, vel = 1) {
+const padVoices = {};
+function triggerPad(i, vel = 1) {
   initAudio();
-  if (fadeT) fadeCancel();
+  if (sceneFadeTimer) fadeCancel();
   const p = curProg().pads[i],
-    buf = getBuf(drumPrograms.cur, i, p.rev);
+    buf = getPadBuffer(drumPrograms.cur, i, p.rev);
   flash(i);
   if (!buf) return;
-  if (p.mode === "loop" && pv[i]) {
+  if (p.mode === "loop" && padVoices[i]) {
     padStop(i, 0.05);
     return;
   }
   if (p.choke)
     curProg().pads.forEach((q, j) => {
-      if (j !== i && q.choke === p.choke && pv[j]) padStop(j, 0.03);
+      if (j !== i && q.choke === p.choke && padVoices[j]) padStop(j, 0.03);
     });
-  if (pv[i]) padStop(i, 0.012);
+  if (padVoices[i]) padStop(i, 0.012);
   const t = audioCtx.currentTime,
     src = audioCtx.createBufferSource();
   src.buffer = buf;
@@ -7697,19 +7739,19 @@ function padTrig(i, vel = 1) {
   } else g.connect(padBus);
   src.start(t);
   const v = { src, g };
-  pv[i] = v;
+  padVoices[i] = v;
   setOn(i, true);
   src.onended = () => {
-    if (pv[i] === v) {
-      delete pv[i];
+    if (padVoices[i] === v) {
+      delete padVoices[i];
       setOn(i, false);
     }
   };
 }
 function padStop(i, rel) {
-  const v = pv[i];
+  const v = padVoices[i];
   if (!v) return;
-  delete pv[i];
+  delete padVoices[i];
   setOn(i, false);
   const r = rel != null ? rel : curProg().pads[i].rel,
     t = audioCtx.currentTime;
@@ -7723,7 +7765,7 @@ function padRelease(i) {
   if (curProg().pads[i].mode === "gate") padStop(i);
 }
 function padStopAll() {
-  Object.keys(pv).forEach((k) => padStop(+k, 0.04));
+  Object.keys(padVoices).forEach((k) => padStop(+k, 0.04));
 }
 
 // --- UI pad ---
@@ -7741,8 +7783,8 @@ for (let i = 0; i < 8; i++) {
   padEls.push(b);
   b.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    psel = i;
-    padTrig(i);
+    selectedPad = i;
+    triggerPad(i);
     renderPad();
   });
   const rel = () => padRelease(i);
@@ -7801,24 +7843,24 @@ async function swapPads(a, b) {
   padStop(a, 0.02);
   padStop(b, 0.02);
   [pr.pads[a], pr.pads[b]] = [pr.pads[b], pr.pads[a]];
-  const ka = bkey(pi, a),
-    kb = bkey(pi, b),
-    ba = bufs[ka],
-    bb = bufs[kb];
-  if (bb) bufs[ka] = bb;
-  else delete bufs[ka];
-  if (ba) bufs[kb] = ba;
-  else delete bufs[kb];
-  psel = b;
-  savePD();
+  const ka = padBufferKey(pi, a),
+    kb = padBufferKey(pi, b),
+    ba = padBuffers[ka],
+    bb = padBuffers[kb];
+  if (bb) padBuffers[ka] = bb;
+  else delete padBuffers[ka];
+  if (ba) padBuffers[kb] = ba;
+  else delete padBuffers[kb];
+  selectedPad = b;
+  saveDrumPrograms();
   renderPad();
   lcdMsg("PAD " + (a + 1) + " ⇄ PAD " + (b + 1));
-  const da = await idbGet(ka),
-    dbb = await idbGet(kb);
-  if (dbb) await idbPut(ka, dbb);
-  else await idbDel(ka);
-  if (da) await idbPut(kb, da);
-  else await idbDel(kb);
+  const da = await sampleDbGet(ka),
+    dbb = await sampleDbGet(kb);
+  if (dbb) await sampleDbPut(ka, dbb);
+  else await sampleDbDelete(ka);
+  if (da) await sampleDbPut(kb, da);
+  else await sampleDbDelete(kb);
 }
 function flash(i) {
   const b = padEls[i];
@@ -7838,7 +7880,7 @@ function lcdMsg(t) {
     renderPad();
   }, 1800);
 }
-const PFOOT = {
+const PAD_FOOTER_HINTS = {
   play: "TOCCA IL DISPLAY PER I PROGRAMMI · SCORRI SULLA BARRA IN ALTO PER IL SYNTH",
   edit: "TOCCA UN PAD PER MODIFICARLO · TRASCINALO SU UN ALTRO PER SCAMBIARLI",
   progs: "SCEGLI UN PROGRAMMA E TOCCA CARICA",
@@ -7853,19 +7895,19 @@ function renderPad() {
       view === "fx"
         ? "EFFETTI"
         : view === "edit"
-          ? "EDIT · PAD " + (psel + 1)
-          : "PAD " + (psel + 1) + " · " + (curPad().name || "VUOTO");
+          ? "EDIT · PAD " + (selectedPad + 1)
+          : "PAD " + (selectedPad + 1) + " · " + (curPad().name || "VUOTO");
   padEls.forEach((b, i) => {
     const p = pr.pads[i],
       h = hasSound(p);
     b.style.setProperty("--c", p.color);
     b.querySelector(".plab").textContent = p.name || "VUOTO";
     b.classList.toggle("empty", !h);
-    b.classList.toggle("sel", i === psel);
-    b.querySelector(".pm").textContent = h ? MI[p.mode] : "";
+    b.classList.toggle("sel", i === selectedPad);
+    b.querySelector(".pm").textContent = h ? PAD_MODE_ICONS[p.mode] : "";
     b.setAttribute("aria-label", "Pad " + (i + 1) + ": " + (p.name || "vuoto"));
   });
-  $("#pfootTxt").textContent = PFOOT[view];
+  $("#pfootTxt").textContent = PAD_FOOTER_HINTS[view];
   try {
     slRefresh();
   } catch (_) {}
@@ -7886,16 +7928,16 @@ function setView(v) {
 function setProg(n) {
   padStopAll();
   drumPrograms.cur = n;
-  psel = 0;
+  selectedPad = 0;
   const sc = drumPrograms.progs[n].scene;
   if (sc && drumPrograms.scenes[sc]) applyScene(sc, true);
-  savePD();
+  saveDrumPrograms();
   renderPad();
-  loadProgBufs(n);
+  loadProgramBuffers(n);
 }
 
 // edit
-const padKR = [];
+const padKnobRenders = [];
 knob($("#pvolK"), {
   label: "Volume",
   min: 0,
@@ -7906,11 +7948,11 @@ knob($("#pvolK"), {
   fmt: formatPercent,
   after: () => {
     if (padBus) padBus.gain.setTargetAtTime(drumPrograms.vol, now(), 0.02);
-    savePD();
+    saveDrumPrograms();
   },
 });
-const PK = (label, key, o) =>
-  padKR.push(
+const addPadKnob = (label, key, o) =>
+  padKnobRenders.push(
     knob(
       $("#pknobs"),
       Object.assign(
@@ -7920,23 +7962,29 @@ const PK = (label, key, o) =>
           set: (v) => {
             curPad()[key] = v;
           },
-          after: savePD,
+          after: saveDrumPrograms,
         },
         o,
       ),
     ),
   );
-PK("Volume", "vol", { min: 0, max: 1.5, def: 0.8, fmt: formatPercent });
-PK("Intonaz.", "tune", { min: -24, max: 24, step: 1, def: 0, fmt: (v) => (v > 0 ? "+" : "") + v + " st" });
-PK("Attacco", "att", { min: 0, max: 2, pow: 3, def: 0, fmt: formatTime });
-PK("Rilascio", "rel", { min: 0.005, max: 4, pow: 3, def: 0.15, fmt: formatTime });
-PK("Pan", "pan", {
+addPadKnob("Volume", "vol", { min: 0, max: 1.5, def: 0.8, fmt: formatPercent });
+addPadKnob("Intonaz.", "tune", {
+  min: -24,
+  max: 24,
+  step: 1,
+  def: 0,
+  fmt: (v) => (v > 0 ? "+" : "") + v + " st",
+});
+addPadKnob("Attacco", "att", { min: 0, max: 2, pow: 3, def: 0, fmt: formatTime });
+addPadKnob("Rilascio", "rel", { min: 0.005, max: 4, pow: 3, def: 0.15, fmt: formatTime });
+addPadKnob("Pan", "pan", {
   min: -1,
   max: 1,
   def: 0,
   fmt: (v) => (Math.abs(v) < 0.05 ? "C" : (v < 0 ? "S " : "D ") + Math.round(Math.abs(v) * 100)),
 });
-padKR.push(
+padKnobRenders.push(
   seg(
     $("#pmodeSeg"),
     [
@@ -7946,14 +7994,14 @@ padKR.push(
     ],
     () => curPad().mode,
     (v) => {
-      if (pv[psel]) padStop(psel, 0.03);
+      if (padVoices[selectedPad]) padStop(selectedPad, 0.03);
       curPad().mode = v;
-      savePD();
+      saveDrumPrograms();
       renderPad();
     },
   ),
 );
-padKR.push(
+padKnobRenders.push(
   seg(
     $("#pchokeSeg"),
     [
@@ -7965,30 +8013,30 @@ padKR.push(
     () => curPad().choke,
     (v) => {
       curPad().choke = +v;
-      savePD();
+      saveDrumPrograms();
     },
   ),
 );
-PCOL.forEach(([n, hex]) => {
+PAD_COLORS.forEach(([n, hex]) => {
   const b = document.createElement("button");
   b.style.background = hex;
   b.dataset.c = hex;
   b.setAttribute("aria-label", "Colore " + n);
   b.onclick = () => {
     curPad().color = hex;
-    savePD();
+    saveDrumPrograms();
     renderPad();
   };
   $("#psw").appendChild(b);
 });
 $("#ptitle").addEventListener("input", (e) => {
   curPad().name = e.target.value.toUpperCase().slice(0, 10);
-  savePD();
+  saveDrumPrograms();
   renderPad();
 });
 $("#pRev").onclick = () => {
   curPad().rev = !curPad().rev;
-  savePD();
+  saveDrumPrograms();
   renderPad();
 };
 function renderEdit() {
@@ -7998,7 +8046,7 @@ function renderEdit() {
   $("#psw")
     .querySelectorAll("button")
     .forEach((b) => b.classList.toggle("on", b.dataset.c === p.color));
-  const b = audioCtx ? getBuf(drumPrograms.cur, psel, false) : null;
+  const b = audioCtx ? getPadBuffer(drumPrograms.cur, selectedPad, false) : null;
   $("#pfile").textContent = p.emb
     ? "trivella (registrazione)" + (b ? " · " + b.duration.toFixed(1) + " s" : "")
     : p.demo
@@ -8008,12 +8056,12 @@ function renderEdit() {
         : "nessun campione: tocca CARICA";
   $("#pRev").classList.toggle("on", !!p.rev);
   {
-    const m = drumPrograms.padMidi[psel];
-    $("#pMidiN").textContent = "MIDI ♪ " + (m ? m.note + (m.ch !== 10 ? " c" + m.ch : "") : 36 + psel);
+    const m = drumPrograms.padMidi[selectedPad];
+    $("#pMidiN").textContent = "MIDI ♪ " + (m ? m.note + (m.ch !== 10 ? " c" + m.ch : "") : 36 + selectedPad);
     $("#pUnlink").hidden = !m;
   }
   $("#pRemove").textContent = "✕";
-  padKR.forEach((f) => f());
+  padKnobRenders.forEach((f) => f());
   drawWave(b, p.rev);
 }
 function drawWave(b, rev) {
@@ -8043,29 +8091,29 @@ function drawWave(b, rev) {
   }
 }
 // caricamento file
-const fileIn = document.createElement("input");
-fileIn.type = "file";
-fileIn.accept = "audio/*,.wav,.mp3,.aif,.aiff,.m4a,.ogg,.flac";
-fileIn.style.display = "none";
-document.body.appendChild(fileIn);
+const sampleFileInput = document.createElement("input");
+sampleFileInput.type = "file";
+sampleFileInput.accept = "audio/*,.wav,.mp3,.aif,.aiff,.m4a,.ogg,.flac";
+sampleFileInput.style.display = "none";
+document.body.appendChild(sampleFileInput);
 $("#pLoad").onclick = () => {
   initAudio();
-  fileIn.click();
+  sampleFileInput.click();
 };
-fileIn.onchange = async () => {
-  const f = fileIn.files[0];
-  fileIn.value = "";
+sampleFileInput.onchange = async () => {
+  const f = sampleFileInput.files[0];
+  sampleFileInput.value = "";
   if (!f) return;
   initAudio();
   const pi = drumPrograms.cur,
-    i = psel;
+    i = selectedPad;
   lcdMsg("CARICO…");
   try {
     const ab = await f.arrayBuffer(),
       buf = await audioCtx.decodeAudioData(ab.slice(0)),
-      k = bkey(pi, i);
-    bufs[k] = buf;
-    await idbPut(k, ab);
+      k = padBufferKey(pi, i);
+    padBuffers[k] = buf;
+    await sampleDbPut(k, ab);
     const p = drumPrograms.progs[pi].pads[i];
     p.file = f.name;
     p.demo = false;
@@ -8076,7 +8124,7 @@ fileIn.onchange = async () => {
         .replace(/\.[^.]+$/, "")
         .toUpperCase()
         .slice(0, 10);
-    savePD();
+    saveDrumPrograms();
     lcdMsg("CARICATO ✓");
     renderPad();
   } catch (e) {
@@ -8086,29 +8134,31 @@ fileIn.onchange = async () => {
 };
 $("#pListen").addEventListener("pointerdown", (e) => {
   e.preventDefault();
-  padTrig(psel);
+  triggerPad(selectedPad);
 });
-["pointerup", "pointercancel"].forEach((ev) => $("#pListen").addEventListener(ev, () => padRelease(psel)));
-let rmArm = 0;
+["pointerup", "pointercancel"].forEach((ev) =>
+  $("#pListen").addEventListener(ev, () => padRelease(selectedPad)),
+);
+let removeArmedAt = 0;
 $("#pRemove").onclick = () => {
   const p = curPad();
   if (!hasSound(p)) return;
-  if (Date.now() - rmArm > 2500) {
-    rmArm = Date.now();
+  if (Date.now() - removeArmedAt > 2500) {
+    removeArmedAt = Date.now();
     $("#pRemove").textContent = "OK?";
     lcdMsg("TOCCA ANCORA PER TOGLIERE");
     return;
   }
-  rmArm = 0;
-  padStop(psel, 0.03);
-  const k = bkey(drumPrograms.cur, psel);
-  delete bufs[k];
-  idbDel(k);
+  removeArmedAt = 0;
+  padStop(selectedPad, 0.03);
+  const k = padBufferKey(drumPrograms.cur, selectedPad);
+  delete padBuffers[k];
+  sampleDbDelete(k);
   p.file = "";
   p.demo = false;
   p.emb = "";
   p.dur = 0;
-  savePD();
+  saveDrumPrograms();
   renderPad();
 };
 
@@ -8137,7 +8187,7 @@ function renderProgs() {
         if (!renaming) return;
         renaming = false;
         pr.name = (inp.value.trim() || pr.name).toUpperCase().slice(0, 12);
-        savePD();
+        saveDrumPrograms();
         renderPad();
       };
       inp.addEventListener("keydown", (e) => {
@@ -8175,33 +8225,34 @@ $("#prDup").onclick = async () => {
   drumPrograms.progs[dst] = cp;
   for (let i = 0; i < 8; i++) {
     if (src.pads[i].file && !src.pads[i].demo) {
-      const d = await idbGet(bkey(progSel, i));
-      if (d) await idbPut(bkey(dst, i), d);
-      if (bufs[bkey(progSel, i)]) bufs[bkey(dst, i)] = bufs[bkey(progSel, i)];
+      const d = await sampleDbGet(padBufferKey(progSel, i));
+      if (d) await sampleDbPut(padBufferKey(dst, i), d);
+      if (padBuffers[padBufferKey(progSel, i)])
+        padBuffers[padBufferKey(dst, i)] = padBuffers[padBufferKey(progSel, i)];
     }
   }
   progSel = dst;
-  savePD();
+  saveDrumPrograms();
   lcdMsg("COPIATO IN P" + String(dst + 1).padStart(2, "0"));
   renderPad();
 };
-let clrArm = 0;
+let clearArmedAt = 0;
 $("#prClr").onclick = () => {
-  if (Date.now() - clrArm > 2500) {
-    clrArm = Date.now();
+  if (Date.now() - clearArmedAt > 2500) {
+    clearArmedAt = Date.now();
     $("#prClr").textContent = "CONFERMA?";
     setTimeout(() => ($("#prClr").textContent = "SVUOTA"), 2500);
     return;
   }
-  clrArm = 0;
+  clearArmedAt = 0;
   $("#prClr").textContent = "SVUOTA";
   if (progSel === drumPrograms.cur) padStopAll();
   for (let i = 0; i < 8; i++) {
-    delete bufs[bkey(progSel, i)];
-    idbDel(bkey(progSel, i));
+    delete padBuffers[padBufferKey(progSel, i)];
+    sampleDbDelete(padBufferKey(progSel, i));
   }
   drumPrograms.progs[progSel] = newProg(progSel);
-  savePD();
+  saveDrumPrograms();
   lcdMsg("P" + String(progSel + 1).padStart(2, "0") + " SVUOTATO");
   renderPad();
 };
@@ -8225,41 +8276,41 @@ const polyEl = $("#polyScreen"),
     [polyEl, 2],
     [$("#bassScreen"), 3],
   ];
-function placeOvl(dx, anim) {
+function placeScreenOverlay(dx, anim) {
   const W = innerWidth;
   OVL.forEach(([el, i]) => {
-    const x = (i - screen) * W + dx;
+    const x = (i - currentScreen) * W + dx;
     el.style.transition = anim ? "transform .28s cubic-bezier(.2,.8,.2,1)" : "none";
     el.style.transform = "translateX(" + x + "px)";
     if (Math.abs(x) < W) el.style.visibility = "visible";
   });
 }
 function setScreen(s) {
-  screen = clamp(s, 0, 3);
-  placeOvl(0, true);
-  document.documentElement.style.overflow = screen ? "hidden" : "";
+  currentScreen = clamp(s, 0, 3);
+  placeScreenOverlay(0, true);
+  document.documentElement.style.overflow = currentScreen ? "hidden" : "";
   clearTimeout(setScreen.t);
   setScreen.t = setTimeout(
     () =>
       OVL.forEach(([el, i]) => {
-        if (i !== screen) el.style.visibility = "hidden";
+        if (i !== currentScreen) el.style.visibility = "hidden";
       }),
     330,
   );
-  if (screen) initAudio();
-  if (screen === 1) renderPad();
-  if (screen === 2) {
+  if (currentScreen) initAudio();
+  if (currentScreen === 1) renderPad();
+  if (currentScreen === 2) {
     polyInit();
-    yLcd();
+    renderPolyLcd();
   }
-  if (screen === 3) {
+  if (currentScreen === 3) {
     bassInit();
-    bLcd();
+    renderBassLcd();
   }
   try {
     slOvr = {};
     slRefresh();
-    if (sl3 && slOn) sl3Note("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][screen]);
+    if (sl3 && slOn) sl3Note("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][currentScreen]);
   } catch (_) {}
 }
 let swipeEat = false;
@@ -8286,7 +8337,7 @@ function swipeZone(el) {
     }
     if (drag) {
       const W = innerWidth;
-      placeOvl(clamp(dx, screen === 3 ? 0 : -W, screen === 0 ? 0 : W), false);
+      placeScreenOverlay(clamp(dx, currentScreen === 3 ? 0 : -W, currentScreen === 0 ? 0 : W), false);
     }
   });
   const end = (e) => {
@@ -8295,7 +8346,13 @@ function swipeZone(el) {
     if (!drag) return;
     drag = false;
     const dx = e.clientX - sx;
-    setScreen(dx < -60 && screen < 3 ? screen + 1 : dx > 60 && screen > 0 ? screen - 1 : screen);
+    setScreen(
+      dx < -60 && currentScreen < 3
+        ? currentScreen + 1
+        : dx > 60 && currentScreen > 0
+          ? currentScreen - 1
+          : currentScreen,
+    );
     swipeEat = true;
     setTimeout(() => (swipeEat = false), 60);
   };
@@ -8325,27 +8382,27 @@ $("#toSynth").onclick = () => setScreen(0);
 $("#padToPoly").onclick = () => setScreen(2);
 $("#yToSynth").onclick = () => setScreen(0);
 $("#yToPad").onclick = () => setScreen(1);
-addEventListener("resize", () => placeOvl(0, false));
+addEventListener("resize", () => placeScreenOverlay(0, false));
 
 // tastiera del computer: 1–8 sui pad
 document.addEventListener("keydown", (e) => {
-  if (!screen || e.repeat || e.target.tagName === "INPUT") return;
+  if (!currentScreen || e.repeat || e.target.tagName === "INPUT") return;
   const n = +e.key;
   if (n >= 1 && n <= 8) {
-    psel = n - 1;
-    padTrig(n - 1);
+    selectedPad = n - 1;
+    triggerPad(n - 1);
     renderPad();
   }
 });
 document.addEventListener("keyup", (e) => {
-  if (!screen) return;
+  if (!currentScreen) return;
   const n = +e.key;
   if (n >= 1 && n <= 8) padRelease(n - 1);
 });
 renderPad();
 // =============== EFFETTI DRUMPAD ===============
-let fxOnR = () => {};
-const FK = (par, label, key, o) =>
+let renderPadFxSwitch = () => {};
+const addPadFxKnob = (par, label, key, o) =>
   knob(
     $(par),
     Object.assign(
@@ -8355,14 +8412,14 @@ const FK = (par, label, key, o) =>
         set: (v) => {
           drumPrograms.fx[key] = v;
         },
-        def: FXDEF[key],
+        def: PAD_FX_DEFAULTS[key],
         after: () => {
-          applyFx(key === "rdec" || key === "rtone" ? "d" : false);
+          applyPadFx(key === "rdec" || key === "rtone" ? "d" : false);
           if (drumPrograms.fx.scene) {
             drumPrograms.fx.scene = null;
-            sceneR();
+            renderScenes();
           }
-          savePD();
+          saveDrumPrograms();
         },
       },
       o,
@@ -8379,36 +8436,36 @@ seg(
   (v) => {
     drumPrograms.fx.ftype = v;
     drumPrograms.fx.fcut = v === "lowpass" ? 20000 : v === "highpass" ? 30 : 1200;
-    applyFx();
-    savePD();
+    applyPadFx();
+    saveDrumPrograms();
     renders.forEach((f) => f());
   },
 );
-FK("#fxF", "Taglio", "fcut", { min: 30, max: 20000, exp: 1, fmt: formatHz });
-FK("#fxF", "Enfasi", "fres", { min: 0.3, max: 18, pow: 2, fmt: (v) => v.toFixed(1) });
-FK("#fxF", "Drive", "drive", { min: 0, max: 1, pow: 2, fmt: formatPercent });
-FK("#fxE", "Mix", "emix", { min: 0, max: 1, fmt: formatPercent });
-FK("#fxE", "Tempo", "etime", { min: 0.04, max: 1.2, fmt: formatTime });
-FK("#fxE", "Ripetiz.", "efb", { min: 0, max: 0.9, fmt: formatPercent });
-FK("#fxR", "Mix", "rmix", { min: 0, max: 1, fmt: formatPercent });
-FK("#fxR", "Durata", "rdec", { min: 0.3, max: 8, pow: 2, fmt: (v) => v.toFixed(1) + "s" });
-FK("#fxR", "Tono", "rtone", { min: 800, max: 14000, exp: 1, fmt: formatHz });
-FK("#fxR", "Pre-del.", "rpre", { min: 0, max: 0.25, fmt: formatTime });
-fxOnR = () => {
+addPadFxKnob("#fxF", "Taglio", "fcut", { min: 30, max: 20000, exp: 1, fmt: formatHz });
+addPadFxKnob("#fxF", "Enfasi", "fres", { min: 0.3, max: 18, pow: 2, fmt: (v) => v.toFixed(1) });
+addPadFxKnob("#fxF", "Drive", "drive", { min: 0, max: 1, pow: 2, fmt: formatPercent });
+addPadFxKnob("#fxE", "Mix", "emix", { min: 0, max: 1, fmt: formatPercent });
+addPadFxKnob("#fxE", "Tempo", "etime", { min: 0.04, max: 1.2, fmt: formatTime });
+addPadFxKnob("#fxE", "Ripetiz.", "efb", { min: 0, max: 0.9, fmt: formatPercent });
+addPadFxKnob("#fxR", "Mix", "rmix", { min: 0, max: 1, fmt: formatPercent });
+addPadFxKnob("#fxR", "Durata", "rdec", { min: 0.3, max: 8, pow: 2, fmt: (v) => v.toFixed(1) + "s" });
+addPadFxKnob("#fxR", "Tono", "rtone", { min: 800, max: 14000, exp: 1, fmt: formatHz });
+addPadFxKnob("#fxR", "Pre-del.", "rpre", { min: 0, max: 0.25, fmt: formatTime });
+renderPadFxSwitch = () => {
   $("#fxOn").classList.toggle("on", !!drumPrograms.fx.on);
   $("#fxOn").textContent = drumPrograms.fx.on ? "EFFETTI ON" : "EFFETTI OFF";
 };
 $("#fxOn").onclick = () => {
   drumPrograms.fx.on = drumPrograms.fx.on ? 0 : 1;
-  applyFx();
-  savePD();
-  fxOnR();
+  applyPadFx();
+  saveDrumPrograms();
+  renderPadFxSwitch();
 };
-fxOnR();
+renderPadFxSwitch();
 $("#pFx").onclick = () => setView("fx");
 // --- scene di effetti ---
 const sceneEls = {};
-function sceneR() {
+function renderScenes() {
   Object.entries(sceneEls).forEach(([n, b]) => b.classList.toggle("on", drumPrograms.fx.scene === n));
 }
 function applyScene(n, quiet) {
@@ -8417,15 +8474,15 @@ function applyScene(n, quiet) {
   const ir = sc.rdec !== drumPrograms.fx.rdec || sc.rtone !== drumPrograms.fx.rtone;
   Object.assign(drumPrograms.fx, clone(sc), { scene: n, on: 1 });
   curProg().scene = n;
-  applyFx.slow = true;
-  applyFx(ir ? "d" : false);
+  applyPadFx.slow = true;
+  applyPadFx(ir ? "d" : false);
   renders.forEach((f) => f());
-  fxOnR();
-  sceneR();
-  savePD();
+  renderPadFxSwitch();
+  renderScenes();
+  saveDrumPrograms();
   if (!quiet) lcdMsg("SCENA " + n);
 }
-Object.keys(SCDEF).forEach((n) => {
+Object.keys(PAD_SCENE_DEFAULTS).forEach((n) => {
   const b = document.createElement("button");
   b.className = "btn";
   b.textContent = n;
@@ -8442,8 +8499,8 @@ Object.keys(SCDEF).forEach((n) => {
       delete c.on;
       drumPrograms.scenes[n] = c;
       drumPrograms.fx.scene = n;
-      sceneR();
-      savePD();
+      renderScenes();
+      saveDrumPrograms();
       toast("Scena " + n + " salvata con gli effetti attuali");
     }, 800);
   });
@@ -8457,13 +8514,13 @@ Object.keys(SCDEF).forEach((n) => {
   });
   b.addEventListener("contextmenu", (e) => e.preventDefault());
 });
-sceneR();
+renderScenes();
 // --- sfuma ---
-let fadeT = null;
+let sceneFadeTimer = null;
 function fadeCancel() {
-  if (!fadeT) return;
-  clearTimeout(fadeT);
-  fadeT = null;
+  if (!sceneFadeTimer) return;
+  clearTimeout(sceneFadeTimer);
+  sceneFadeTimer = null;
   $("#pFade").classList.remove("on");
   if (audioCtx) {
     holdParamAt(padBus.gain, audioCtx.currentTime);
@@ -8472,24 +8529,24 @@ function fadeCancel() {
 }
 $("#pFade").onclick = () => {
   initAudio();
-  if (fadeT) {
+  if (sceneFadeTimer) {
     fadeCancel();
     padStopAll();
     lcdMsg("STOP");
     return;
   }
-  if (!Object.keys(pv).length) return;
+  if (!Object.keys(padVoices).length) return;
   const t = audioCtx.currentTime,
     d = 3;
   holdParamAt(padBus.gain, t);
   padBus.gain.linearRampToValueAtTime(0, t + d);
   $("#pFade").classList.add("on");
   lcdMsg("SFUMA…");
-  fadeT = setTimeout(
+  sceneFadeTimer = setTimeout(
     () => {
-      fadeT = null;
+      sceneFadeTimer = null;
       $("#pFade").classList.remove("on");
-      Object.keys(pv).forEach((k) => padStop(+k, 0.01));
+      Object.keys(padVoices).forEach((k) => padStop(+k, 0.01));
       padBus.gain.setTargetAtTime(drumPrograms.vol, audioCtx.currentTime + 0.05, 0.02);
     },
     d * 1000 + 30,
@@ -8512,7 +8569,7 @@ let saveMidiMap = () => {
 const PADK = ["pvolK", "pknobs", "fxF", "fxR", "fxE"],
   POLYK = ["poA", "poB", "pmix", "pvcf", "pfe", "pae", "ppm", "plfo", "pvoice"];
 function idScreen(id) {
-  if (!id || id.startsWith("act:")) return screen;
+  if (!id || id.startsWith("act:")) return currentScreen;
   const p = id.split(":")[0];
   return p === "bknobs" ? 3 : PADK.includes(p) ? 1 : POLYK.includes(p) ? 2 : 0;
 }
@@ -8524,10 +8581,10 @@ saveMidiMap();
 function mapGet(ch, cc) {
   const gm = midiMap["G|" + ch + ":" + cc];
   if (gm) return gm;
-  const v = midiMap[screen + "|" + ch + ":" + cc];
+  const v = midiMap[currentScreen + "|" + ch + ":" + cc];
   if (v) return v;
   const g = midiMap[ch + ":" + cc];
-  return g && idScreen(g) === screen && !g.startsWith("act:") ? g : null;
+  return g && idScreen(g) === currentScreen && !g.startsWith("act:") ? g : null;
 }
 // mappa di base pensata per la Launchkey MK2 (manopole CC21–28, fader CC41–48, fader master CC7)
 const DEF_SYN = {
@@ -8774,12 +8831,12 @@ function onMidi(ev) {
   else if (ty === 0xb0) midiCC(ch, a, b);
   else if (ty === 0xe0) {
     const bv = (((b << 7) | a) - 8192) / 8192;
-    if (screen === 2) yWP(bv);
-    else if (screen === 0) pitchWheel(bv);
-    else if (screen === 3) bWP(bv);
+    if (currentScreen === 2) polyPitchWheel(bv);
+    else if (currentScreen === 0) pitchWheel(bv);
+    else if (currentScreen === 3) bassPitchWheel(bv);
   } else if (ty === 0xc0) {
-    if (screen === 2) yLoad(a % 40);
-    else if (screen === 1) setProg(a % 10);
+    if (currentScreen === 2) loadPolyProgram(a % 40);
+    else if (currentScreen === 1) setProg(a % 10);
   }
 }
 function padForNote(ch, n) {
@@ -8793,9 +8850,9 @@ function padForNote(ch, n) {
 function midiNoteOn(ch, n, vel) {
   initAudio();
   if (midiSrcPads && n >= 36 && n <= 43 && !padLearn) {
-    if (screen === 1) {
-      psel = n - 36;
-      padTrig(n - 36, 0.25 + (0.75 * vel) / 127);
+    if (currentScreen === 1) {
+      selectedPad = n - 36;
+      triggerPad(n - 36, 0.25 + (0.75 * vel) / 127);
       renderPad();
     }
     return;
@@ -8804,36 +8861,36 @@ function midiNoteOn(ch, n, vel) {
     drumPrograms.padMidi.forEach((m, i) => {
       if (m && m.ch === ch && m.note === n) drumPrograms.padMidi[i] = null;
     });
-    drumPrograms.padMidi[psel] = { ch, note: n };
-    savePD();
+    drumPrograms.padMidi[selectedPad] = { ch, note: n };
+    saveDrumPrograms();
     padLearn = false;
-    toast("PAD " + (psel + 1) + " ← nota " + n + " (canale " + ch + ") ✓");
+    toast("PAD " + (selectedPad + 1) + " ← nota " + n + " (canale " + ch + ") ✓");
     renderPad();
     return;
   }
   const pi = padForNote(ch, n);
   if (pi >= 0) {
-    if (screen === 1) {
-      psel = pi;
-      padTrig(pi, 0.25 + (0.75 * vel) / 127);
+    if (currentScreen === 1) {
+      selectedPad = pi;
+      triggerPad(pi, 0.25 + (0.75 * vel) / 127);
       renderPad();
     }
     return;
   }
-  if (screen === 1) return; // le note non mappate sulla schermata PAD non suonano nulla (niente pad fissi su C3–G3)
-  if (screen === 3) {
-    bKey(n, true, 0.2 + (0.8 * vel) / 127);
+  if (currentScreen === 1) return; // le note non mappate sulla schermata PAD non suonano nulla (niente pad fissi su C3–G3)
+  if (currentScreen === 3) {
+    bassKey(n, true, 0.2 + (0.8 * vel) / 127);
     return;
   }
-  if (screen === 2) {
-    yKey(n, true, 0.2 + (0.8 * vel) / 127);
+  if (currentScreen === 2) {
+    polyKey(n, true, 0.2 + (0.8 * vel) / 127);
     return;
   }
   keyOn(n);
 }
 function midiNoteOff(ch, n) {
-  if (bDown.includes(n)) bKey(n, false);
-  if (yDown.has(n)) yKey(n, false);
+  if (bassNotesDown.includes(n)) bassKey(n, false);
+  if (yDown.has(n)) polyKey(n, false);
   if (heldNotes.includes(n)) keyOff(n);
   if (midiSrcPads && n >= 36 && n <= 43) {
     padRelease(n - 36);
@@ -8844,7 +8901,7 @@ function midiNoteOff(ch, n) {
     padRelease(pi);
     return;
   }
-  if (screen === 1 && n >= 48 && n < 56) padRelease(n - 48);
+  if (currentScreen === 1 && n >= 48 && n < 56) padRelease(n - 48);
 }
 let learnPending = false;
 const learnCur = (s, ch, cc) => {
@@ -8957,9 +9014,9 @@ function midiCC(ch, cc, v) {
     }
     if (v > 0) {
       initAudio();
-      psel = i;
-      padTrig(i, 1);
-      if (screen === 1) renderPad();
+      selectedPad = i;
+      triggerPad(i, 1);
+      if (currentScreen === 1) renderPad();
     } else padRelease(i);
     return;
   }
@@ -9030,7 +9087,7 @@ function midiCC(ch, cc, v) {
       slIdx = cc - 16;
       cc = 41 + slIdx;
     } else if (cc === 24 || cc === 25) {
-      if (v) doAct(cc === 24 ? "act:prev" : "act:next");
+      if (v) runProgramAction(cc === 24 ? "act:prev" : "act:next");
       return;
     }
   }
@@ -9040,16 +9097,16 @@ function midiCC(ch, cc, v) {
     return;
   }
   if (cc === 1) {
-    if (screen === 3) bassMW(v / 127);
-    else if (screen === 2) yWM(v / 127);
-    else if (screen === 0) setSynthModWheel(v / 127);
+    if (currentScreen === 3) setBassModWheel(v / 127);
+    else if (currentScreen === 2) polyModWheel(v / 127);
+    else if (currentScreen === 0) setSynthModWheel(v / 127);
     return;
   }
-  if (cc === 64 && screen === 2) {
-    yHoldSet(v >= 64);
+  if (cc === 64 && currentScreen === 2) {
+    setPolyHold(v >= 64);
     return;
   }
-  if (cc === 64 && screen === 1) return;
+  if (cc === 64 && currentScreen === 1) return;
   if (cc === 64) {
     const on = v >= 64;
     if (on !== holdOn) {
@@ -9060,41 +9117,45 @@ function midiCC(ch, cc, v) {
     return;
   }
   const id =
-    mapGet(ch, cc) || (screen === 3 ? DEF_BASS : screen === 2 ? DEF_POLY : screen ? DEF_PAD : DEF_SYN)[cc];
+    mapGet(ch, cc) ||
+    (currentScreen === 3 ? DEF_BASS : currentScreen === 2 ? DEF_POLY : currentScreen ? DEF_PAD : DEF_SYN)[cc];
   if (!id) return;
   if (id.startsWith("act:")) {
-    if (v > 0) doAct(id);
+    if (v > 0) runProgramAction(id);
     return;
   }
   knobCC(id, v);
   if (slLine) slFlash(slLine, slIdx, id);
 }
 $("#pUnlink").onclick = () => {
-  const m = drumPrograms.padMidi[psel];
+  const m = drumPrograms.padMidi[selectedPad];
   if (!m) return;
-  drumPrograms.padMidi[psel] = null;
-  savePD();
+  drumPrograms.padMidi[selectedPad] = null;
+  saveDrumPrograms();
   renderPad();
-  toast("PAD " + (psel + 1) + " scollegato dalla nota " + m.note, 3000);
+  toast("PAD " + (selectedPad + 1) + " scollegato dalla nota " + m.note, 3000);
 };
 $("#pMidiN").onclick = async () => {
   initAudio();
   if (!midiAcc && !(await midiInit(false))) return;
   padLearn = !padLearn;
-  toast(padLearn ? "Suona sulla tastiera il pad da collegare al PAD " + (psel + 1) : "Annullato", 3500);
+  toast(
+    padLearn ? "Suona sulla tastiera il pad da collegare al PAD " + (selectedPad + 1) : "Annullato",
+    3500,
+  );
 };
 $("#yMidiReset").onclick = () => $("#midiReset").click();
 $("#midiReset").onclick = () => {
   midiMap = {};
   saveMidiMap();
   drumPrograms.padMidi = Array(8).fill(null);
-  savePD();
+  saveDrumPrograms();
   ccBadges();
   renderPad();
   toast("Collegamenti MIDI azzerati");
 };
 // =============== POLIFONICO (stile Prophet-5) ===============
-const PDEF = {
+const POLY_DEFAULTS = {
   aFreq: 0,
   aSaw: 1,
   aPulse: 0,
@@ -9147,7 +9208,7 @@ const PDEF = {
   echo: 0,
   bendR: 2,
 };
-const YPROG = [
+const POLY_FACTORY_PROGRAMS = [
   // Banco 1 — ottoni e soli
   [
     "OTTONI 5",
@@ -9909,26 +9970,29 @@ try {
   const s = JSON.parse(localStorage.getItem("v3poly") || "null");
   if (s && typeof s.cur === "number") polyState = Object.assign({ cur: 0, user: {} }, s);
 } catch (_) {}
-let ySaveT;
-const ySave = () => {
-  clearTimeout(ySaveT);
-  ySaveT = setTimeout(() => {
+let savePolyStateTimer;
+const savePolyState = () => {
+  clearTimeout(savePolyStateTimer);
+  savePolyStateTimer = setTimeout(() => {
     try {
       localStorage.setItem("v3poly", JSON.stringify(polyState));
     } catch (_) {}
   }, 300);
 };
-const yProgParams = (i) => Object.assign({}, PDEF, YPROG[i][1], polyState.user[i] ? polyState.user[i].p : {});
-const yName = (i) => (polyState.user[i] ? polyState.user[i].n : YPROG[i][0]);
-const yLabel = (i) => Math.floor(i / 8) + 1 + "·" + ((i % 8) + 1);
-let PP = polyState.edit ? Object.assign({}, PDEF, polyState.edit) : yProgParams(polyState.cur),
+const polyProgramParams = (i) =>
+  Object.assign({}, POLY_DEFAULTS, POLY_FACTORY_PROGRAMS[i][1], polyState.user[i] ? polyState.user[i].p : {});
+const polyProgramName = (i) => (polyState.user[i] ? polyState.user[i].n : POLY_FACTORY_PROGRAMS[i][0]);
+const polyProgramLabel = (i) => Math.floor(i / 8) + 1 + "·" + ((i % 8) + 1);
+let polyParams = polyState.edit
+    ? Object.assign({}, POLY_DEFAULTS, polyState.edit)
+    : polyProgramParams(polyState.cur),
   yEdited = !!polyState.edit;
-let ynode = null,
-  yOut = null,
-  yEcho = null;
+let polyNode = null,
+  polyOutput = null,
+  polyEcho = null;
 
 async function polyInit() {
-  if (ynode || polyInit.busy) return;
+  if (polyNode || polyInit.busy) return;
   polyInit.busy = true;
   initAudio();
   try {
@@ -9951,77 +10015,77 @@ async function polyInit() {
       }
     }
     if (!ok) throw err;
-    ynode = new AudioWorkletNode(audioCtx, "volante-poly", {
+    polyNode = new AudioWorkletNode(audioCtx, "volante-poly", {
       numberOfInputs: 0,
       numberOfOutputs: 1,
       outputChannelCount: [2],
     });
-    yOut = audioCtx.createGain();
-    yEcho = audioCtx.createGain();
-    ynode.connect(yOut);
-    yOut.connect(comp);
-    yOut.connect(yEcho);
-    yEcho.connect(delay);
-    yParams();
+    polyOutput = audioCtx.createGain();
+    polyEcho = audioCtx.createGain();
+    polyNode.connect(polyOutput);
+    polyOutput.connect(comp);
+    polyOutput.connect(polyEcho);
+    polyEcho.connect(delay);
+    sendPolyParams();
   } catch (e) {
     console.warn(e);
     toast("Il polifonico non può partire in questo browser", 4500);
   }
   polyInit.busy = false;
 }
-function yParams() {
-  if (!ynode) return;
-  ynode.port.postMessage({ t: "p", p: Object.assign({}, PP) });
+function sendPolyParams() {
+  if (!polyNode) return;
+  polyNode.port.postMessage({ t: "p", p: Object.assign({}, polyParams) });
   const t = audioCtx.currentTime;
-  yOut.gain.setTargetAtTime(PP.vol, t, 0.02);
-  yEcho.gain.setTargetAtTime(PP.echo, t, 0.02);
+  polyOutput.gain.setTargetAtTime(polyParams.vol, t, 0.02);
+  polyEcho.gain.setTargetAtTime(polyParams.echo, t, 0.02);
 }
-function yChanged() {
-  yParams();
+function onPolyParamsChanged() {
+  sendPolyParams();
   yEdited = true;
-  polyState.edit = Object.assign({}, PP);
-  ySave();
-  yLcd();
+  polyState.edit = Object.assign({}, polyParams);
+  savePolyState();
+  renderPolyLcd();
 }
-function yLoad(i) {
+function loadPolyProgram(i) {
   polyState.cur = ((i % 40) + 40) % 40;
-  yBank = Math.floor(polyState.cur / 8);
-  PP = yProgParams(polyState.cur);
+  polyBank = Math.floor(polyState.cur / 8);
+  polyParams = polyProgramParams(polyState.cur);
   yEdited = false;
   delete polyState.edit;
-  ySave();
-  if (ynode) ynode.port.postMessage({ t: "panic" });
+  savePolyState();
+  if (polyNode) polyNode.port.postMessage({ t: "panic" });
   yDown.clear();
   document.querySelectorAll("#ykbd .down").forEach((k) => k.classList.remove("down"));
   renders.forEach((f) => f());
-  yParams();
-  yLcd();
-  yProgR();
+  sendPolyParams();
+  renderPolyLcd();
+  renderPolyPrograms();
 }
-function yLcd() {
-  $("#ylA").textContent = yLabel(polyState.cur);
-  $("#ylB").textContent = yName(polyState.cur);
-  $("#ylC").textContent = [yEdited ? "MOD" : "", PP.uni ? "UNI" : ""].filter(Boolean).join(" · ");
+function renderPolyLcd() {
+  $("#ylA").textContent = polyProgramLabel(polyState.cur);
+  $("#ylB").textContent = polyProgramName(polyState.cur);
+  $("#ylC").textContent = [yEdited ? "MOD" : "", polyParams.uni ? "UNI" : ""].filter(Boolean).join(" · ");
 }
 
 // --- controlli ---
-const YK = (par, label, key, o) =>
+const addPolyKnob = (par, label, key, o) =>
   knob(
     $(par),
     Object.assign(
       {
         label,
-        get: () => PP[key],
+        get: () => polyParams[key],
         set: (v) => {
-          PP[key] = v;
+          polyParams[key] = v;
         },
-        def: PDEF[key],
-        after: yChanged,
+        def: POLY_DEFAULTS[key],
+        after: onPolyParamsChanged,
       },
       o,
     ),
   );
-function ytog(par, label, key) {
+function addPolyToggle(par, label, key) {
   const b = document.createElement("button");
   b.className = "btn ytog";
   b.textContent = label;
@@ -10033,36 +10097,40 @@ function ytog(par, label, key) {
     host.appendChild(g);
   }
   g.appendChild(b);
-  const r = () => b.classList.toggle("on", !!PP[key]);
+  const r = () => b.classList.toggle("on", !!polyParams[key]);
   b.onclick = () => {
     initAudio();
-    PP[key] = PP[key] ? 0 : 1;
+    polyParams[key] = polyParams[key] ? 0 : 1;
     r();
-    yChanged();
+    onPolyParamsChanged();
   };
   renders.push(r);
   r();
 }
-const semi = (v) => (v > 0 ? "+" : "") + v + " st";
-YK("#poA", "Freq", "aFreq", { min: -24, max: 36, step: 1, fmt: semi });
-YK("#poA", "PW", "aPw", { min: 0.03, max: 0.97, fmt: formatPercent });
-ytog("#poA", "SAW", "aSaw");
-ytog("#poA", "IMPULSO", "aPulse");
-ytog("#poA", "SYNC", "aSync");
-YK("#poB", "Freq", "bFreq", { min: -24, max: 36, step: 1, fmt: semi });
-YK("#poB", "Fine", "bFine", { min: -50, max: 50, fmt: (v) => (v > 0 ? "+" : "") + Math.round(v) + " ct" });
-YK("#poB", "PW", "bPw", { min: 0.03, max: 0.97, fmt: formatPercent });
-ytog("#poB", "SAW", "bSaw");
-ytog("#poB", "TRI", "bTri");
-ytog("#poB", "IMPULSO", "bPulse");
-ytog("#poB", "LO FREQ", "bLo");
-ytog("#poB", "KBD", "bKbd");
-YK("#pmix", "Osc A", "mA", { min: 0, max: 1, fmt: formatPercent });
-YK("#pmix", "Osc B", "mB", { min: 0, max: 1, fmt: formatPercent });
-YK("#pmix", "Rumore", "mN", { min: 0, max: 1, fmt: formatPercent });
-YK("#pvcf", "Taglio", "cut", { min: 30, max: 16000, exp: 1, fmt: formatHz });
-YK("#pvcf", "Risonanza", "res", { min: 0, max: 1, fmt: formatPercent });
-YK("#pvcf", "Inviluppo", "fEnv", { min: 0, max: 1, fmt: formatPercent });
+const formatSemitones = (v) => (v > 0 ? "+" : "") + v + " st";
+addPolyKnob("#poA", "Freq", "aFreq", { min: -24, max: 36, step: 1, fmt: formatSemitones });
+addPolyKnob("#poA", "PW", "aPw", { min: 0.03, max: 0.97, fmt: formatPercent });
+addPolyToggle("#poA", "SAW", "aSaw");
+addPolyToggle("#poA", "IMPULSO", "aPulse");
+addPolyToggle("#poA", "SYNC", "aSync");
+addPolyKnob("#poB", "Freq", "bFreq", { min: -24, max: 36, step: 1, fmt: formatSemitones });
+addPolyKnob("#poB", "Fine", "bFine", {
+  min: -50,
+  max: 50,
+  fmt: (v) => (v > 0 ? "+" : "") + Math.round(v) + " ct",
+});
+addPolyKnob("#poB", "PW", "bPw", { min: 0.03, max: 0.97, fmt: formatPercent });
+addPolyToggle("#poB", "SAW", "bSaw");
+addPolyToggle("#poB", "TRI", "bTri");
+addPolyToggle("#poB", "IMPULSO", "bPulse");
+addPolyToggle("#poB", "LO FREQ", "bLo");
+addPolyToggle("#poB", "KBD", "bKbd");
+addPolyKnob("#pmix", "Osc A", "mA", { min: 0, max: 1, fmt: formatPercent });
+addPolyKnob("#pmix", "Osc B", "mB", { min: 0, max: 1, fmt: formatPercent });
+addPolyKnob("#pmix", "Rumore", "mN", { min: 0, max: 1, fmt: formatPercent });
+addPolyKnob("#pvcf", "Taglio", "cut", { min: 30, max: 16000, exp: 1, fmt: formatHz });
+addPolyKnob("#pvcf", "Risonanza", "res", { min: 0, max: 1, fmt: formatPercent });
+addPolyKnob("#pvcf", "Inviluppo", "fEnv", { min: 0, max: 1, fmt: formatPercent });
 const yKbdSeg = document.createElement("div");
 yKbdSeg.style.display = "flex";
 yKbdSeg.style.flexDirection = "column";
@@ -10076,10 +10144,10 @@ seg(
     [0.5, "½"],
     [1, "1"],
   ],
-  () => PP.kbd,
+  () => polyParams.kbd,
   (v) => {
-    PP.kbd = +v;
-    yChanged();
+    polyParams.kbd = +v;
+    onPolyParamsChanged();
   },
 );
 {
@@ -10094,7 +10162,7 @@ seg(
   ["fs", "Sostegno"],
   ["fr", "Rilascio"],
 ].forEach(([k, l]) =>
-  YK(
+  addPolyKnob(
     "#pfe",
     l,
     k,
@@ -10107,50 +10175,55 @@ seg(
   ["as", "Sostegno"],
   ["ar", "Rilascio"],
 ].forEach(([k, l]) =>
-  YK(
+  addPolyKnob(
     "#pae",
     l,
     k,
     k === "as" ? { min: 0, max: 1, fmt: formatPercent } : { min: 0.001, max: 10, pow: 3, fmt: formatTime },
   ),
 );
-YK("#ppm", "Inv. filtro", "pmEnv", { min: 0, max: 1, fmt: formatPercent });
-YK("#ppm", "Osc B", "pmB", { min: 0, max: 1, fmt: formatPercent });
-ytog("#ppm", "→ FREQ A", "pmFA");
-ytog("#ppm", "→ PW A", "pmPW");
-ytog("#ppm", "→ FILTRO", "pmFl");
-YK("#plfo", "Velocità", "lRate", { min: 0.05, max: 30, exp: 1, fmt: (v) => v.toFixed(v < 1 ? 2 : 1) + "Hz" });
-YK("#plfo", "Quantità", "lAmt", { min: 0, max: 1, fmt: formatPercent });
-YK("#plfo", "Rumore", "lNoise", { min: 0, max: 1, fmt: formatPercent });
-ytog("#plfo", "SAW", "lSaw");
-ytog("#plfo", "TRI", "lTri");
-ytog("#plfo", "QUADRA", "lSq");
-ytog("#plfo", "→ FREQ A", "lFA");
-ytog("#plfo", "→ FREQ B", "lFB");
-ytog("#plfo", "→ PW A", "lPWA");
-ytog("#plfo", "→ PW B", "lPWB");
-ytog("#plfo", "→ FILTRO", "lFl");
-YK("#pvoice", "Glide", "glide", { min: 0, max: 2, pow: 3, fmt: formatTime });
-YK("#pvoice", "Detune", "uDet", { min: 0, max: 1, fmt: formatPercent });
-YK("#pvoice", "Velocity", "vel", { min: 0, max: 1, fmt: formatPercent });
-YK("#pvoice", "Bend", "bendR", { min: 1, max: 12, step: 1, fmt: (v) => "±" + v + " st" });
-YK("#pvoice", "Eco", "echo", { min: 0, max: 1, fmt: formatPercent });
-YK("#pvoice", "Volume", "vol", { min: 0, max: 1, fmt: formatPercent });
+addPolyKnob("#ppm", "Inv. filtro", "pmEnv", { min: 0, max: 1, fmt: formatPercent });
+addPolyKnob("#ppm", "Osc B", "pmB", { min: 0, max: 1, fmt: formatPercent });
+addPolyToggle("#ppm", "→ FREQ A", "pmFA");
+addPolyToggle("#ppm", "→ PW A", "pmPW");
+addPolyToggle("#ppm", "→ FILTRO", "pmFl");
+addPolyKnob("#plfo", "Velocità", "lRate", {
+  min: 0.05,
+  max: 30,
+  exp: 1,
+  fmt: (v) => v.toFixed(v < 1 ? 2 : 1) + "Hz",
+});
+addPolyKnob("#plfo", "Quantità", "lAmt", { min: 0, max: 1, fmt: formatPercent });
+addPolyKnob("#plfo", "Rumore", "lNoise", { min: 0, max: 1, fmt: formatPercent });
+addPolyToggle("#plfo", "SAW", "lSaw");
+addPolyToggle("#plfo", "TRI", "lTri");
+addPolyToggle("#plfo", "QUADRA", "lSq");
+addPolyToggle("#plfo", "→ FREQ A", "lFA");
+addPolyToggle("#plfo", "→ FREQ B", "lFB");
+addPolyToggle("#plfo", "→ PW A", "lPWA");
+addPolyToggle("#plfo", "→ PW B", "lPWB");
+addPolyToggle("#plfo", "→ FILTRO", "lFl");
+addPolyKnob("#pvoice", "Glide", "glide", { min: 0, max: 2, pow: 3, fmt: formatTime });
+addPolyKnob("#pvoice", "Detune", "uDet", { min: 0, max: 1, fmt: formatPercent });
+addPolyKnob("#pvoice", "Velocity", "vel", { min: 0, max: 1, fmt: formatPercent });
+addPolyKnob("#pvoice", "Bend", "bendR", { min: 1, max: 12, step: 1, fmt: (v) => "±" + v + " st" });
+addPolyKnob("#pvoice", "Eco", "echo", { min: 0, max: 1, fmt: formatPercent });
+addPolyKnob("#pvoice", "Volume", "vol", { min: 0, max: 1, fmt: formatPercent });
 {
-  const r = () => $("#yUni").classList.toggle("on", !!PP.uni);
+  const r = () => $("#yUni").classList.toggle("on", !!polyParams.uni);
   $("#yUni").onclick = () => {
     initAudio();
-    PP.uni = PP.uni ? 0 : 1;
-    if (ynode) ynode.port.postMessage({ t: "panic" });
+    polyParams.uni = polyParams.uni ? 0 : 1;
+    if (polyNode) polyNode.port.postMessage({ t: "panic" });
     r();
-    yChanged();
+    onPolyParamsChanged();
   };
   renders.push(r);
   r();
 }
 
 // --- schede ---
-const YTABS = [
+const POLY_TABS = [
   ["osc", "OSC"],
   ["vcf", "FILTRO"],
   ["env", "INVIL."],
@@ -10158,124 +10231,124 @@ const YTABS = [
   ["voice", "VOCE"],
   ["prog", "PROG."],
 ];
-let yTab = "osc";
-YTABS.forEach(([k, l]) => {
+let polyTab = "osc";
+POLY_TABS.forEach(([k, l]) => {
   const b = document.createElement("button");
   b.textContent = l;
   b.dataset.y = k;
-  b.onclick = () => yTabSet(k);
+  b.onclick = () => setPolyTab(k);
   $("#ytabs").appendChild(b);
 });
-function yTabSet(k) {
-  yTab = k;
+function setPolyTab(k) {
+  polyTab = k;
   document.querySelectorAll(".ysec").forEach((s) => s.classList.toggle("show", s.dataset.y === k));
   document.querySelectorAll("#ytabs button").forEach((b) => b.classList.toggle("on", b.dataset.y === k));
-  if (k === "prog") yProgR();
+  if (k === "prog") renderPolyPrograms();
 }
-yTabSet("osc");
+setPolyTab("osc");
 $("#ylcd").onclick = () => {
   if (matchMedia("(min-width:860px) and (min-height:600px)").matches) {
     document.querySelector(".ysec[data-y=prog]").scrollIntoView({ behavior: "smooth" });
     return;
   }
-  yTabSet(yTab === "prog" ? "osc" : "prog");
+  setPolyTab(polyTab === "prog" ? "osc" : "prog");
 };
 
 // --- programmi ---
-let ySaveTo = false,
+let polySaveToMode = false,
   yFacArm = 0;
-const YBANKS = ["OTTONI", "ARCHI", "TASTIERE", "BASSI", "EFFETTI"];
-let yBank = Math.floor(polyState.cur / 8);
-function yProgR() {
+const POLY_BANK_NAMES = ["OTTONI", "ARCHI", "TASTIERE", "BASSI", "EFFETTI"];
+let polyBank = Math.floor(polyState.cur / 8);
+function renderPolyPrograms() {
   const bk = $("#ybanks");
   bk.innerHTML = "";
-  YBANKS.forEach((n, k) => {
+  POLY_BANK_NAMES.forEach((n, k) => {
     const b = document.createElement("button");
     b.title = "Trascina su un altro banco per copiarlo";
     b.textContent = k + 1 + " " + n;
-    b.classList.toggle("on", k === yBank);
+    b.classList.toggle("on", k === polyBank);
     b.onclick = () => {
-      yBank = k;
-      yProgR();
+      polyBank = k;
+      renderPolyPrograms();
     };
     bk.appendChild(b);
   });
   const g = $("#yprogs");
   g.innerHTML = "";
-  g.classList.toggle("saveto", ySaveTo);
-  for (let i = yBank * 8; i < yBank * 8 + 8; i++) {
+  g.classList.toggle("saveto", polySaveToMode);
+  for (let i = polyBank * 8; i < polyBank * 8 + 8; i++) {
     const b = document.createElement("button");
     b.className = "yp" + (i === polyState.cur ? " on" : "") + (polyState.user[i] ? " user" : "");
     b.dataset.pk = "poly";
     b.dataset.pi = i;
     b.title = "Trascina su un altro programma per scambiarli · Alt per copiare";
-    b.innerHTML = "<i>" + yLabel(i) + "</i>";
-    b.appendChild(document.createTextNode(yName(i)));
+    b.innerHTML = "<i>" + polyProgramLabel(i) + "</i>";
+    b.appendChild(document.createTextNode(polyProgramName(i)));
     b.onclick = () => {
       initAudio();
-      if (ySaveTo) {
-        ySaveTo = false;
+      if (polySaveToMode) {
+        polySaveToMode = false;
         $("#ySaveTo").classList.remove("on");
-        yStore(i);
+        storePolyProgram(i);
         return;
       }
-      yLoad(i);
+      loadPolyProgram(i);
     };
     g.appendChild(b);
   }
   const nm = $("#yName");
-  if (document.activeElement !== nm && !ySaveTo) nm.value = yName(polyState.cur);
+  if (document.activeElement !== nm && !polySaveToMode) nm.value = polyProgramName(polyState.cur);
 }
-function yStore(i) {
-  const n = ($("#yName").value.trim() || yName(polyState.cur)).toUpperCase().slice(0, 14);
-  polyState.user[i] = { n, p: Object.assign({}, PP) };
+function storePolyProgram(i) {
+  const n = ($("#yName").value.trim() || polyProgramName(polyState.cur)).toUpperCase().slice(0, 14);
+  polyState.user[i] = { n, p: Object.assign({}, polyParams) };
   polyState.cur = i;
   yEdited = false;
   delete polyState.edit;
-  ySave();
-  yLcd();
-  yProgR();
-  toast("Programma " + yLabel(i) + " salvato: " + n);
+  savePolyState();
+  renderPolyLcd();
+  renderPolyPrograms();
+  toast("Programma " + polyProgramLabel(i) + " salvato: " + n);
 }
-$("#ySave").onclick = () => yStore(polyState.cur);
+$("#ySave").onclick = () => storePolyProgram(polyState.cur);
 // spostare e copiare programmi (trascinando): vedi vPD in fondo
-const yEff = (i) => ({ n: yName(i), p: Object.assign({}, yProgParams(i)) });
+const polyProgramSnapshot = (i) => ({ n: polyProgramName(i), p: Object.assign({}, polyProgramParams(i)) });
 window.yProgOps = {
-  name: (i) => yName(i),
-  bankName: (k) => YBANKS[k],
+  name: (i) => polyProgramName(i),
+  bankName: (k) => POLY_BANK_NAMES[k],
   swap(i, j) {
-    const a = yEff(i),
-      b = yEff(j);
+    const a = polyProgramSnapshot(i),
+      b = polyProgramSnapshot(j);
     polyState.user[i] = b;
     polyState.user[j] = a;
     if (polyState.cur === i) polyState.cur = j;
     else if (polyState.cur === j) polyState.cur = i;
-    ySave();
-    yLcd();
-    yProgR();
+    savePolyState();
+    renderPolyLcd();
+    renderPolyPrograms();
   },
   copy(i, j) {
-    polyState.user[j] = yEff(i);
-    ySave();
-    yLcd();
-    yProgR();
+    polyState.user[j] = polyProgramSnapshot(i);
+    savePolyState();
+    renderPolyLcd();
+    renderPolyPrograms();
   },
   bank(k) {
-    yBank = k;
-    yProgR();
+    polyBank = k;
+    renderPolyPrograms();
   },
   copyBank(a, b) {
-    for (let k = 0; k < 8; k++) polyState.user[b * 8 + k] = yEff(a * 8 + k);
-    ySave();
-    yLcd();
-    yProgR();
+    for (let k = 0; k < 8; k++) polyState.user[b * 8 + k] = polyProgramSnapshot(a * 8 + k);
+    savePolyState();
+    renderPolyLcd();
+    renderPolyPrograms();
   },
 };
 $("#ySaveTo").onclick = () => {
-  ySaveTo = !ySaveTo;
-  $("#ySaveTo").classList.toggle("on", ySaveTo);
-  yProgR();
-  if (ySaveTo) toast("Tocca il programma dove salvare", 3000);
+  polySaveToMode = !polySaveToMode;
+  $("#ySaveTo").classList.toggle("on", polySaveToMode);
+  renderPolyPrograms();
+  if (polySaveToMode) toast("Tocca il programma dove salvare", 3000);
 };
 $("#yFactory").onclick = () => {
   if (Date.now() - yFacArm > 2500) {
@@ -10287,22 +10360,22 @@ $("#yFactory").onclick = () => {
   yFacArm = 0;
   $("#yFactory").textContent = "FABBRICA";
   delete polyState.user[polyState.cur];
-  yLoad(polyState.cur);
+  loadPolyProgram(polyState.cur);
   toast("Ripristinato il suono di fabbrica");
 };
-$("#yPrev").onclick = () => yLoad(polyState.cur - 1);
-$("#yNext").onclick = () => yLoad(polyState.cur + 1);
+$("#yPrev").onclick = () => loadPolyProgram(polyState.cur - 1);
+$("#yNext").onclick = () => loadPolyProgram(polyState.cur + 1);
 
 // --- tastiera, ruote, hold ---
-const ykbd = $("#ykbd"),
+const polyKeyboardEl = $("#ykbd"),
   yDown = new Set(),
   yPtrs = new Map();
-let yKeys = {},
+let polyKeyElements = {},
   yOct = 0;
-const yBase = () => (visibleKeyCount() > 25 ? 36 : 48) + yOct * 12;
-function yBuild() {
-  ykbd.innerHTML = "";
-  yKeys = {};
+const polyLowestKeyNote = () => (visibleKeyCount() > 25 ? 36 : 48) + yOct * 12;
+function buildPolyKeyboard() {
+  polyKeyboardEl.innerHTML = "";
+  polyKeyElements = {};
   const blk = [1, 3, 6, 8, 10],
     whites = [],
     NK = visibleKeyCount();
@@ -10312,9 +10385,9 @@ function yBuild() {
     const d = document.createElement("div");
     d.className = "w";
     d.dataset.i = i;
-    if (i % 12 === 0) d.textContent = "C" + (Math.floor((yBase() + i) / 12) - 1);
-    ykbd.appendChild(d);
-    yKeys[i] = d;
+    if (i % 12 === 0) d.textContent = "C" + (Math.floor((polyLowestKeyNote() + i) / 12) - 1);
+    polyKeyboardEl.appendChild(d);
+    polyKeyElements[i] = d;
   });
   for (let i = 0; i < NK; i++)
     if (blk.includes(i % 12)) {
@@ -10324,111 +10397,111 @@ function yBuild() {
       d.dataset.i = i;
       d.style.left = (wi + 1) * W - W * 0.31 + "%";
       d.style.width = W * 0.62 + "%";
-      ykbd.appendChild(d);
-      yKeys[i] = d;
+      polyKeyboardEl.appendChild(d);
+      polyKeyElements[i] = d;
     }
-  yDown.forEach((n) => yMark(n, true));
+  yDown.forEach((n) => markPolyKey(n, true));
 }
-function yMark(n, on) {
-  const k = yKeys[n - yBase()];
+function markPolyKey(n, on) {
+  const k = polyKeyElements[n - polyLowestKeyNote()];
   if (k) k.classList.toggle("down", on);
 }
-function yKey(n, on, vel = 0.8) {
-  if (!ynode) {
+function polyKey(n, on, vel = 0.8) {
+  if (!polyNode) {
     if (on) polyInit();
     return;
   }
   if (on) {
     if (yDown.has(n)) return;
     yDown.add(n);
-    yMark(n, true);
-    ynode.port.postMessage({ t: "on", n, v: vel });
+    markPolyKey(n, true);
+    polyNode.port.postMessage({ t: "on", n, v: vel });
   } else {
     if (!yDown.has(n)) return;
     yDown.delete(n);
-    yMark(n, false);
-    ynode.port.postMessage({ t: "off", n });
+    markPolyKey(n, false);
+    polyNode.port.postMessage({ t: "off", n });
   }
 }
-function yTrack(e) {
+function trackPolyPointer(e) {
   const t = document.elementFromPoint(e.clientX, e.clientY),
     k = t && t.closest && t.closest(".w,.b");
-  const n = k && ykbd.contains(k) ? yBase() + +k.dataset.i : null,
+  const n = k && polyKeyboardEl.contains(k) ? polyLowestKeyNote() + +k.dataset.i : null,
     prev = yPtrs.get(e.pointerId);
   if (prev === n) return;
-  if (prev != null) yKey(prev, false);
-  if (n != null) yKey(n, true);
+  if (prev != null) polyKey(prev, false);
+  if (n != null) polyKey(n, true);
   yPtrs.set(e.pointerId, n);
 }
-ykbd.addEventListener("pointerdown", (e) => {
+polyKeyboardEl.addEventListener("pointerdown", (e) => {
   e.preventDefault();
   initAudio();
   try {
-    ykbd.setPointerCapture(e.pointerId);
+    polyKeyboardEl.setPointerCapture(e.pointerId);
   } catch (_) {}
   yPtrs.set(e.pointerId, null);
-  yTrack(e);
+  trackPolyPointer(e);
 });
-ykbd.addEventListener("pointermove", (e) => {
-  if (yPtrs.has(e.pointerId)) yTrack(e);
+polyKeyboardEl.addEventListener("pointermove", (e) => {
+  if (yPtrs.has(e.pointerId)) trackPolyPointer(e);
 });
-const yUp = (e) => {
+const onPolyPointerUp = (e) => {
   const p = yPtrs.get(e.pointerId);
-  if (p != null) yKey(p, false);
+  if (p != null) polyKey(p, false);
   yPtrs.delete(e.pointerId);
 };
-ykbd.addEventListener("pointerup", yUp);
-ykbd.addEventListener("pointercancel", yUp);
-yBuild();
+polyKeyboardEl.addEventListener("pointerup", onPolyPointerUp);
+polyKeyboardEl.addEventListener("pointercancel", onPolyPointerUp);
+buildPolyKeyboard();
 let lastNK = visibleKeyCount();
 addEventListener("resize", () => {
   const n = visibleKeyCount();
   if (n !== lastNK) {
     lastNK = n;
     buildKbd();
-    yBuild();
+    buildPolyKeyboard();
   }
 });
-const yOctR = () => {
+const renderPolyOctave = () => {
   $("#yOctV").textContent = (yOct > 0 ? "+" : "") + yOct;
-  yBuild();
+  buildPolyKeyboard();
 };
 $("#yOctDn").onclick = () => {
   if (yOct > -2) {
     yOct--;
-    yOctR();
+    renderPolyOctave();
   }
 };
 $("#yOctUp").onclick = () => {
   if (yOct < 2) {
     yOct++;
-    yOctR();
+    renderPolyOctave();
   }
 };
-let yHoldOn = false;
-function yHoldSet(on) {
-  yHoldOn = on;
+let polyHoldOn = false;
+function setPolyHold(on) {
+  polyHoldOn = on;
   $("#yHold").classList.toggle("on", on);
-  if (ynode) ynode.port.postMessage({ t: "hold", v: on });
+  if (polyNode) polyNode.port.postMessage({ t: "hold", v: on });
 }
 $("#yHold").onclick = () => {
   initAudio();
-  yHoldSet(!yHoldOn);
+  setPolyHold(!polyHoldOn);
 };
 $("#yStop").onclick = () => {
-  if (ynode) ynode.port.postMessage({ t: "panic" });
+  if (polyNode) polyNode.port.postMessage({ t: "panic" });
   yDown.clear();
   document.querySelectorAll("#ykbd .down").forEach((k) => k.classList.remove("down"));
-  yHoldSet(false);
+  setPolyHold(false);
 };
-const yWP = wheel($("#yPitchW"), true, (v) => {
-  if (ynode) ynode.port.postMessage({ t: "bend", v });
+const polyPitchWheel = wheel($("#yPitchW"), true, (v) => {
+  if (polyNode) polyNode.port.postMessage({ t: "bend", v });
 });
-const yWM = wheel($("#yModW"), false, (v) => {
-  if (ynode) ynode.port.postMessage({ t: "pmw", v: Math.max(0, v) });
+const polyModWheel = wheel($("#yModW"), false, (v) => {
+  if (polyNode) polyNode.port.postMessage({ t: "pmw", v: Math.max(0, v) });
 });
-regWheel("pvoice:Ruota pitch:0", "Ruota pitch", $("#yPitchW"), yWP);
-regWheel("pvoice:Ruota mod:0", "Ruota mod", $("#yModW"), yWM);
+regWheel("pvoice:Ruota pitch:0", "Ruota pitch", $("#yPitchW"), polyPitchWheel);
+regWheel("pvoice:Ruota mod:0", "Ruota mod", $("#yModW"), polyModWheel);
 
 // --- MIDI per il polifonico ---
 const DEF_POLY = {
@@ -10456,14 +10529,14 @@ delete DEF_POLY[48];
 DEF_SYN[7] = "mix:Volume:0";
 DEF_PAD[7] = "pvolK:Volume:0";
 DEF_POLY[7] = "pvoice:Volume:0";
-function doAct(id) {
+function runProgramAction(id) {
   const d = id === "act:prev" ? -1 : 1;
-  if (screen === 3) {
-    bLoad(bassState.cur + d);
+  if (currentScreen === 3) {
+    loadBassPreset(bassState.cur + d);
     return;
   }
-  if (screen === 2) yLoad(polyState.cur + d);
-  else if (screen === 1) setProg((drumPrograms.cur + d + 10) % 10);
+  if (currentScreen === 2) loadPolyProgram(polyState.cur + d);
+  else if (currentScreen === 1) setProg((drumPrograms.cur + d + 10) % 10);
 }
 document.addEventListener(
   "click",
@@ -10483,8 +10556,8 @@ document.addEventListener(
   },
   true,
 );
-yLcd();
-yProgR();
+renderPolyLcd();
+renderPolyPrograms();
 // =============== DISPLAY Novation SL MkII (protocollo Automap, template Ableton) ===============
 const SL_HDR = [0xf0, 0x00, 0x20, 0x29, 0x03, 0x03, 0x12, 0x00, 0x04, 0x00];
 let slOn = false,
@@ -10589,7 +10662,7 @@ const SLMAP = {
   },
 };
 function slLines() {
-  const m = SLMAP[screen],
+  const m = SLMAP[currentScreen],
     now = Date.now(),
     ov = (line, arr) =>
       arr.map((s, i) => {
@@ -10723,7 +10796,7 @@ document.querySelectorAll(".slb").forEach(
     }),
 );
 function slEnc(i, v) {
-  const e = SLMAP[screen].enc[i];
+  const e = SLMAP[currentScreen].enc[i];
   if (!e) return;
   const k = knobRegistry[e[0]];
   if (!k) return;
@@ -10751,7 +10824,10 @@ const sl3Id = (cc) => {
   let m = mapGet(16, cc) || mapGet(1, cc);
   if (m === "mix:Master:0") m = null;
   if (m === "none") return null;
-  return m || (screen === 3 ? DEF_BASS : screen === 2 ? DEF_POLY : screen ? DEF_PAD : DEF_SYN)[cc];
+  return (
+    m ||
+    (currentScreen === 3 ? DEF_BASS : currentScreen === 2 ? DEF_POLY : currentScreen ? DEF_PAD : DEF_SYN)[cc]
+  );
 };
 const sl3Lab = (cc, arr, i) => {
   const own = mapGet(16, cc);
@@ -10784,7 +10860,7 @@ function sl3Send(b) {
   });
 }
 function sl3Col(i) {
-  const m = SLMAP[screen],
+  const m = SLMAP[currentScreen],
     kid = sl3Id(21 + i),
     fid = sl3Id(41 + i);
   return [
@@ -10827,22 +10903,24 @@ function sl3Note(a, b2) {
   sl3Send([...S3, 0x04, ...l(a), ...l(b2), 0xf7]);
 }
 function bankStep(d) {
-  if (screen === 3) {
-    bLoad(bassState.cur + d);
+  if (currentScreen === 3) {
+    loadBassPreset(bassState.cur + d);
     return;
   }
-  if (screen === 2) yLoad(((Math.floor(polyState.cur / 8) + d + 5) % 5) * 8 + (polyState.cur % 8));
-  else if (screen === 1) setProg((drumPrograms.cur + d + 10) % 10);
+  if (currentScreen === 2)
+    loadPolyProgram(((Math.floor(polyState.cur / 8) + d + 5) % 5) * 8 + (polyState.cur % 8));
+  else if (currentScreen === 1) setProg((drumPrograms.cur + d + 10) % 10);
 }
 function sl3ProgNote() {
-  if (screen === 2) sl3Note("BANCO " + yLabel(polyState.cur), yName(polyState.cur));
-  else if (screen === 1)
+  if (currentScreen === 2)
+    sl3Note("BANCO " + polyProgramLabel(polyState.cur), polyProgramName(polyState.cur));
+  else if (currentScreen === 1)
     sl3Note("PROGRAMMA " + (drumPrograms.cur + 1), drumPrograms.progs[drumPrograms.cur].name);
 }
 function sl3Start() {
   sl3Send([...S3, 0x01, 0x01, 0xf7]);
   sl3Write();
-  sl3Note("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][screen]);
+  sl3Note("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][currentScreen]);
 }
 const SL3_STEP = 0.005,
   sl3T = {}; // passo per scatto delle manopole relative della SL (era .01: un giro veloce faceva tutta la corsa)
@@ -10886,7 +10964,7 @@ function sl3Msg(d) {
       return;
     }
     if (v > 0 && (a === 51 || a === 52 || a === 81 || a === 82 || a === 102 || a === 103)) {
-      doAct(a === 51 || a === 81 || a === 102 ? "act:prev" : "act:next");
+      runProgramAction(a === 51 || a === 81 || a === 102 ? "act:prev" : "act:next");
       sl3ProgNote();
       return;
     }
@@ -10899,7 +10977,7 @@ function sl3Msg(d) {
     if (lid) {
       if (lid.startsWith("act:")) {
         if (v > 0) {
-          doAct(lid);
+          runProgramAction(lid);
           sl3ProgNote();
         }
       } else knobCC(lid, v);
@@ -10910,16 +10988,16 @@ function sl3Msg(d) {
     const pi = a >= 96 && a <= 103 ? a - 96 : a >= 112 && a <= 119 ? a - 112 : -1;
     if (pi < 0) return;
     if (ty === 0x90 && v > 0) {
-      if (screen !== 1) return;
+      if (currentScreen !== 1) return;
       initAudio();
-      psel = pi;
-      padTrig(pi, 0.25 + (0.75 * v) / 127);
+      selectedPad = pi;
+      triggerPad(pi, 0.25 + (0.75 * v) / 127);
       renderPad();
     } else padRelease(pi);
   }
 }
 // =============== SYNTH BASSO (Volante-B) ===============
-const BDEF = {
+const BASS_DEFAULTS = {
   w1: "sawtooth",
   w2: "square",
   o2: -12,
@@ -10937,7 +11015,7 @@ const BDEF = {
   glide: 0.04,
   vol: 0.8,
 };
-const BPRE = [
+const BASS_PRESETS = [
   [
     "MOOG ROTONDO",
     { mix2: 0.6, cut: 220, res: 5, env: 2.2, dec: 0.4, fs: 0.2, s: 0.8, drive: 0.2, glide: 0.03 },
@@ -11224,23 +11302,23 @@ try {
   const s = JSON.parse(localStorage.getItem("v3bass") || "null");
   if (s && typeof s.cur === "number") bassState = s;
 } catch (_) {}
-let BP = Object.assign({}, BDEF, BPRE[bassState.cur][1], bassState.edit || {}),
+let bassParams = Object.assign({}, BASS_DEFAULTS, BASS_PRESETS[bassState.cur][1], bassState.edit || {}),
   bEdited = !!bassState.edit;
-let bSaveT;
-const bSave = () => {
-  clearTimeout(bSaveT);
-  bSaveT = setTimeout(() => {
+let saveBassStateTimer;
+const saveBassState = () => {
+  clearTimeout(saveBassStateTimer);
+  saveBassStateTimer = setTimeout(() => {
     try {
       localStorage.setItem("v3bass", JSON.stringify(bassState));
     } catch (_) {}
   }, 300);
 };
-let bE = null,
-  bMW = 0,
+let bassEngine = null,
+  bassModWheelAmount = 0,
   bLastDrive = -1;
-const bDown = [];
+const bassNotesDown = [];
 function bassInit() {
-  if (bE) return;
+  if (bassEngine) return;
   initAudio();
   const t = audioCtx.currentTime;
   const o1 = audioCtx.createOscillator(),
@@ -11271,153 +11349,157 @@ function bassInit() {
   bend.connect(o1.detune);
   bend.connect(o2.detune);
   [o1, o2, bend].forEach((n) => n.start(t));
-  bE = { o1, o2, g1, g2, pre, sh, f1, f2, vca, out, bend, note: 36 };
+  bassEngine = { o1, o2, g1, g2, pre, sh, f1, f2, vca, out, bend, note: 36 };
   o1.frequency.value = o2.frequency.value = midiNoteToHz(36);
   bassApply();
 }
-function bFilt(n) {
-  return clamp(BP.cut * Math.pow(midiNoteToHz(n) / 65.4, 0.5) * Math.pow(2, bMW * 2.5), 25, 16000);
+function bassFilterHz(n) {
+  return clamp(
+    bassParams.cut * Math.pow(midiNoteToHz(n) / 65.4, 0.5) * Math.pow(2, bassModWheelAmount * 2.5),
+    25,
+    16000,
+  );
 }
 function bassApply() {
-  if (!bE) return;
+  if (!bassEngine) return;
   const t = audioCtx.currentTime;
-  setWave(bE.o1, BP.w1);
-  setWave(bE.o2, BP.w2);
-  bE.o2.detune.setTargetAtTime(BP.o2 * 100 + BP.det, t, 0.01);
-  bE.g1.gain.setTargetAtTime(0.6, t, 0.01);
-  bE.g2.gain.setTargetAtTime(BP.mix2 * 0.6, t, 0.01);
-  if (BP.drive !== bLastDrive) {
-    bLastDrive = BP.drive;
-    const k = 1 + BP.drive * 10,
+  setWave(bassEngine.o1, bassParams.w1);
+  setWave(bassEngine.o2, bassParams.w2);
+  bassEngine.o2.detune.setTargetAtTime(bassParams.o2 * 100 + bassParams.det, t, 0.01);
+  bassEngine.g1.gain.setTargetAtTime(0.6, t, 0.01);
+  bassEngine.g2.gain.setTargetAtTime(bassParams.mix2 * 0.6, t, 0.01);
+  if (bassParams.drive !== bLastDrive) {
+    bLastDrive = bassParams.drive;
+    const k = 1 + bassParams.drive * 10,
       c = new Float32Array(1024);
     for (let i = 0; i < 1024; i++) {
       const x = i / 511.5 - 1;
       c[i] = Math.tanh(k * x) / Math.tanh(k);
     }
-    bE.sh.curve = c;
+    bassEngine.sh.curve = c;
   }
-  bE.pre.gain.setTargetAtTime(0.45 / (1 + BP.drive * 0.5), t, 0.01);
-  const ff = bFilt(bE.note);
-  bE.f1.frequency.setTargetAtTime(ff, t, 0.01);
-  bE.f2.frequency.setTargetAtTime(ff, t, 0.01);
-  bE.f1.Q.setTargetAtTime(BP.res * 0.3, t, 0.01);
-  bE.f2.Q.setTargetAtTime(BP.res, t, 0.01);
-  bE.out.gain.setTargetAtTime(BP.vol / (1 + BP.res * 0.05), t, 0.02);
+  bassEngine.pre.gain.setTargetAtTime(0.45 / (1 + bassParams.drive * 0.5), t, 0.01);
+  const ff = bassFilterHz(bassEngine.note);
+  bassEngine.f1.frequency.setTargetAtTime(ff, t, 0.01);
+  bassEngine.f2.frequency.setTargetAtTime(ff, t, 0.01);
+  bassEngine.f1.Q.setTargetAtTime(bassParams.res * 0.3, t, 0.01);
+  bassEngine.f2.Q.setTargetAtTime(bassParams.res, t, 0.01);
+  bassEngine.out.gain.setTargetAtTime(bassParams.vol / (1 + bassParams.res * 0.05), t, 0.02);
 }
 function bassNote(n, vel, legato) {
   const t = audioCtx.currentTime,
     f = midiNoteToHz(n),
-    gl = legato && BP.glide > 0.005;
-  bE.note = n;
-  [bE.o1.frequency, bE.o2.frequency].forEach((p) => {
+    gl = legato && bassParams.glide > 0.005;
+  bassEngine.note = n;
+  [bassEngine.o1.frequency, bassEngine.o2.frequency].forEach((p) => {
     if (gl) {
       holdParamAt(p, t);
-      p.setTargetAtTime(f, t, BP.glide / 3);
+      p.setTargetAtTime(f, t, bassParams.glide / 3);
     } else {
       p.cancelScheduledValues(t);
       p.setValueAtTime(f, t);
     }
   });
-  const ff = bFilt(n);
-  [bE.f1, bE.f2].forEach((fl) => {
+  const ff = bassFilterHz(n);
+  [bassEngine.f1, bassEngine.f2].forEach((fl) => {
     holdParamAt(fl.frequency, t);
-    fl.frequency.setTargetAtTime(ff, t, gl ? BP.glide / 3 : 0.002);
+    fl.frequency.setTargetAtTime(ff, t, gl ? bassParams.glide / 3 : 0.002);
   });
   if (legato) return;
   const pk = 0.55 + 0.45 * vel,
-    g = bE.vca.gain;
+    g = bassEngine.vca.gain;
   holdParamAt(g, t);
-  g.linearRampToValueAtTime(pk, t + Math.max(0.002, BP.a));
-  g.setTargetAtTime(BP.s * pk, t + BP.a, BP.dec / 3 + 0.001);
-  const fp = BP.env * 1200 * (0.7 + 0.3 * vel);
-  [bE.f1.detune, bE.f2.detune].forEach((d) => {
+  g.linearRampToValueAtTime(pk, t + Math.max(0.002, bassParams.a));
+  g.setTargetAtTime(bassParams.s * pk, t + bassParams.a, bassParams.dec / 3 + 0.001);
+  const fp = bassParams.env * 1200 * (0.7 + 0.3 * vel);
+  [bassEngine.f1.detune, bassEngine.f2.detune].forEach((d) => {
     holdParamAt(d, t);
     d.linearRampToValueAtTime(fp, t + 0.004);
-    d.setTargetAtTime(fp * BP.fs, t + 0.004, BP.dec / 3 + 0.001);
+    d.setTargetAtTime(fp * bassParams.fs, t + 0.004, bassParams.dec / 3 + 0.001);
   });
 }
 function bassRelease() {
   const t = audioCtx.currentTime;
-  holdParamAt(bE.vca.gain, t);
-  bE.vca.gain.setTargetAtTime(0, t, BP.r / 3 + 0.001);
-  [bE.f1.detune, bE.f2.detune].forEach((d) => {
+  holdParamAt(bassEngine.vca.gain, t);
+  bassEngine.vca.gain.setTargetAtTime(0, t, bassParams.r / 3 + 0.001);
+  [bassEngine.f1.detune, bassEngine.f2.detune].forEach((d) => {
     holdParamAt(d, t);
-    d.setTargetAtTime(0, t, BP.r / 3 + 0.001);
+    d.setTargetAtTime(0, t, bassParams.r / 3 + 0.001);
   });
 }
-function bKey(n, on, vel = 0.8) {
+function bassKey(n, on, vel = 0.8) {
   initAudio();
   bassInit();
   if (on) {
-    if (bDown.includes(n)) return;
-    const leg = bDown.length > 0;
-    bDown.push(n);
-    bMark(n, true);
+    if (bassNotesDown.includes(n)) return;
+    const leg = bassNotesDown.length > 0;
+    bassNotesDown.push(n);
+    markBassKey(n, true);
     bassNote(n, vel, leg);
   } else {
-    const i = bDown.indexOf(n);
+    const i = bassNotesDown.indexOf(n);
     if (i < 0) return;
-    bDown.splice(i, 1);
-    bMark(n, false);
-    if (bDown.length) bassNote(bDown[bDown.length - 1], vel, true);
+    bassNotesDown.splice(i, 1);
+    markBassKey(n, false);
+    if (bassNotesDown.length) bassNote(bassNotesDown[bassNotesDown.length - 1], vel, true);
     else bassRelease();
   }
 }
-function bassMW(v) {
-  bMW = v;
+function setBassModWheel(v) {
+  bassModWheelAmount = v;
   bassApply();
 }
-function bChanged() {
+function onBassParamsChanged() {
   bassApply();
   bEdited = true;
-  bassState.edit = Object.assign({}, BP);
-  bSave();
-  bLcd();
+  bassState.edit = Object.assign({}, bassParams);
+  saveBassState();
+  renderBassLcd();
 }
-function bLoad(i) {
+function loadBassPreset(i) {
   bassState.cur = ((i % 20) + 20) % 20;
-  BP = Object.assign({}, BDEF, BPRE[bassState.cur][1]);
+  bassParams = Object.assign({}, BASS_DEFAULTS, BASS_PRESETS[bassState.cur][1]);
   bEdited = false;
   delete bassState.edit;
-  bSave();
+  saveBassState();
   renders.forEach((f) => f());
   bassApply();
-  bLcd();
-  bPresR();
+  renderBassLcd();
+  renderBassPresets();
 }
-function bLcd() {
+function renderBassLcd() {
   $("#blA").textContent = String(bassState.cur + 1).padStart(2, "0");
-  $("#blB").textContent = BPRE[bassState.cur][0];
+  $("#blB").textContent = BASS_PRESETS[bassState.cur][0];
   $("#blC").textContent = bEdited ? "MOD" : "";
 }
 // controlli
-const BK = (label, key, o) =>
+const addBassKnob = (label, key, o) =>
   knob(
     $("#bknobs"),
     Object.assign(
       {
         label,
-        get: () => BP[key],
+        get: () => bassParams[key],
         set: (v) => {
-          BP[key] = v;
+          bassParams[key] = v;
         },
-        def: BDEF[key],
-        after: bChanged,
+        def: BASS_DEFAULTS[key],
+        after: onBassParamsChanged,
       },
       o,
     ),
   );
-BK("Taglio", "cut", { min: 40, max: 4000, exp: 1, fmt: formatHz });
-BK("Risonanza", "res", { min: 0, max: 20, fmt: (v) => v.toFixed(1) });
-BK("Inviluppo", "env", { min: 0, max: 5, fmt: (v) => v.toFixed(1) + "ott" });
-BK("Decad.", "dec", { min: 0.03, max: 2, pow: 2, fmt: formatTime });
-BK("Glide", "glide", { min: 0, max: 0.5, pow: 2, fmt: formatTime });
-BK("Drive", "drive", { min: 0, max: 1, fmt: formatPercent });
-BK("Volume", "vol", { min: 0, max: 1, fmt: formatPercent });
-function bPresR() {
+addBassKnob("Taglio", "cut", { min: 40, max: 4000, exp: 1, fmt: formatHz });
+addBassKnob("Risonanza", "res", { min: 0, max: 20, fmt: (v) => v.toFixed(1) });
+addBassKnob("Inviluppo", "env", { min: 0, max: 5, fmt: (v) => v.toFixed(1) + "ott" });
+addBassKnob("Decad.", "dec", { min: 0.03, max: 2, pow: 2, fmt: formatTime });
+addBassKnob("Glide", "glide", { min: 0, max: 0.5, pow: 2, fmt: formatTime });
+addBassKnob("Drive", "drive", { min: 0, max: 1, fmt: formatPercent });
+addBassKnob("Volume", "vol", { min: 0, max: 1, fmt: formatPercent });
+function renderBassPresets() {
   const g = $("#bpresets");
   g.innerHTML = "";
-  BPRE.forEach(([n], i) => {
+  BASS_PRESETS.forEach(([n], i) => {
     const b = document.createElement("button");
     b.className = "bp" + (i === bassState.cur ? " on" : "");
     b.innerHTML = "<i>" + String(i + 1).padStart(2, "0") + "</i>";
@@ -11425,42 +11507,43 @@ function bPresR() {
     b.title = n;
     b.onclick = () => {
       initAudio();
-      bLoad(i);
+      loadBassPreset(i);
     };
     g.appendChild(b);
   });
 }
-bPresR();
-bLcd();
-$("#bPrev").onclick = () => bLoad(bassState.cur - 1);
-$("#bNext").onclick = () => bLoad(bassState.cur + 1);
+renderBassPresets();
+renderBassLcd();
+$("#bPrev").onclick = () => loadBassPreset(bassState.cur - 1);
+$("#bNext").onclick = () => loadBassPreset(bassState.cur + 1);
 $("#bStop").onclick = () => {
-  bDown.slice().forEach((n) => bMark(n, false));
-  bDown.length = 0;
-  if (bE) bassRelease();
+  bassNotesDown.slice().forEach((n) => markBassKey(n, false));
+  bassNotesDown.length = 0;
+  if (bassEngine) bassRelease();
 };
 // tastiera: 3 ottave in orizzontale sul telefono, 4 sul computer
-const bkbd = $("#bkbd"),
+const bassKeyboardEl = $("#bkbd"),
   bPtrs = new Map();
-let bKeys = {},
+let bassKeyElements = {},
   bOct = 0;
-const bNK = () => (innerWidth >= 1200 ? 49 : matchMedia("(orientation:landscape)").matches ? 37 : 25);
-const bBase = () => 24 + bOct * 12;
-function bBuild() {
-  bkbd.innerHTML = "";
-  bKeys = {};
+const bassVisibleKeyCount = () =>
+  innerWidth >= 1200 ? 49 : matchMedia("(orientation:landscape)").matches ? 37 : 25;
+const bassLowestKeyNote = () => 24 + bOct * 12;
+function buildBassKeyboard() {
+  bassKeyboardEl.innerHTML = "";
+  bassKeyElements = {};
   const blk = [1, 3, 6, 8, 10],
     wh = [],
-    NK = bNK();
+    NK = bassVisibleKeyCount();
   for (let i = 0; i < NK; i++) if (!blk.includes(i % 12)) wh.push(i);
   const W = 100 / wh.length;
   wh.forEach((i) => {
     const d = document.createElement("div");
     d.className = "w";
     d.dataset.i = i;
-    if (i % 12 === 0) d.textContent = "C" + (Math.floor((bBase() + i) / 12) - 1);
-    bkbd.appendChild(d);
-    bKeys[i] = d;
+    if (i % 12 === 0) d.textContent = "C" + (Math.floor((bassLowestKeyNote() + i) / 12) - 1);
+    bassKeyboardEl.appendChild(d);
+    bassKeyElements[i] = d;
   });
   for (let i = 0; i < NK; i++)
     if (blk.includes(i % 12)) {
@@ -11470,73 +11553,73 @@ function bBuild() {
       d.dataset.i = i;
       d.style.left = (wi + 1) * W - W * 0.31 + "%";
       d.style.width = W * 0.62 + "%";
-      bkbd.appendChild(d);
-      bKeys[i] = d;
+      bassKeyboardEl.appendChild(d);
+      bassKeyElements[i] = d;
     }
-  bDown.forEach((n) => bMark(n, true));
+  bassNotesDown.forEach((n) => markBassKey(n, true));
 }
-function bMark(n, on) {
-  const k = bKeys[n - bBase()];
+function markBassKey(n, on) {
+  const k = bassKeyElements[n - bassLowestKeyNote()];
   if (k) k.classList.toggle("down", on);
 }
-function bTrack(e) {
+function trackBassPointer(e) {
   const t = document.elementFromPoint(e.clientX, e.clientY),
     k = t && t.closest && t.closest(".w,.b"),
-    n = k && bkbd.contains(k) ? bBase() + +k.dataset.i : null,
+    n = k && bassKeyboardEl.contains(k) ? bassLowestKeyNote() + +k.dataset.i : null,
     prev = bPtrs.get(e.pointerId);
   if (prev === n) return;
-  if (prev != null) bKey(prev, false);
-  if (n != null) bKey(n, true);
+  if (prev != null) bassKey(prev, false);
+  if (n != null) bassKey(n, true);
   bPtrs.set(e.pointerId, n);
 }
-bkbd.addEventListener("pointerdown", (e) => {
+bassKeyboardEl.addEventListener("pointerdown", (e) => {
   e.preventDefault();
   initAudio();
   try {
-    bkbd.setPointerCapture(e.pointerId);
+    bassKeyboardEl.setPointerCapture(e.pointerId);
   } catch (_) {}
   bPtrs.set(e.pointerId, null);
-  bTrack(e);
+  trackBassPointer(e);
 });
-bkbd.addEventListener("pointermove", (e) => {
-  if (bPtrs.has(e.pointerId)) bTrack(e);
+bassKeyboardEl.addEventListener("pointermove", (e) => {
+  if (bPtrs.has(e.pointerId)) trackBassPointer(e);
 });
-const bUp = (e) => {
+const onBassPointerUp = (e) => {
   const p = bPtrs.get(e.pointerId);
-  if (p != null) bKey(p, false);
+  if (p != null) bassKey(p, false);
   bPtrs.delete(e.pointerId);
 };
-bkbd.addEventListener("pointerup", bUp);
-bkbd.addEventListener("pointercancel", bUp);
-bBuild();
-let bLastNK = bNK();
+bassKeyboardEl.addEventListener("pointerup", onBassPointerUp);
+bassKeyboardEl.addEventListener("pointercancel", onBassPointerUp);
+buildBassKeyboard();
+let bLastNK = bassVisibleKeyCount();
 addEventListener("resize", () => {
-  const n = bNK();
+  const n = bassVisibleKeyCount();
   if (n !== bLastNK) {
     bLastNK = n;
-    bBuild();
+    buildBassKeyboard();
   }
 });
-const bOctR = () => {
+const renderBassOctave = () => {
   $("#bOctV").textContent = (bOct > 0 ? "+" : "") + bOct;
-  bBuild();
+  buildBassKeyboard();
 };
 $("#bOctDn").onclick = () => {
   if (bOct > -1) {
     bOct--;
-    bOctR();
+    renderBassOctave();
   }
 };
 $("#bOctUp").onclick = () => {
   if (bOct < 2) {
     bOct++;
-    bOctR();
+    renderBassOctave();
   }
 };
-const bWP = wheel($("#bPitchW"), true, (v) => {
-  if (bE) bE.bend.offset.setTargetAtTime(v * 200, audioCtx.currentTime, 0.008);
+const bassPitchWheel = wheel($("#bPitchW"), true, (v) => {
+  if (bassEngine) bassEngine.bend.offset.setTargetAtTime(v * 200, audioCtx.currentTime, 0.008);
 });
-regWheel("bknobs:Ruota pitch:0", "Ruota pitch", $("#bPitchW"), bWP);
+regWheel("bknobs:Ruota pitch:0", "Ruota pitch", $("#bPitchW"), bassPitchWheel);
 // MIDI di base per il basso
 const DEF_BASS = {
   21: "bknobs:Taglio:0",
@@ -11574,7 +11657,7 @@ const b64dec = (b) => {
 async function idbAll() {
   const out = {};
   try {
-    const d = await db();
+    const d = await openSampleDb();
     await new Promise((res, rej) => {
       const tx = d.transaction("s"),
         rq = tx.objectStore("s").openCursor();
@@ -11656,7 +11739,7 @@ bkIn.onchange = async () => {
     }
     keep.forEach((k) => localStorage.removeItem(k));
     for (const k in j.ls) localStorage.setItem(k, j.ls[k]);
-    const d = await db();
+    const d = await openSampleDb();
     await new Promise((res, rej) => {
       const tx = d.transaction("s", "readwrite"),
         st = tx.objectStore("s");
@@ -11946,7 +12029,7 @@ $("#start").onclick = () => {
   liveRow(document.querySelector("#polyScreen .ytabs"), 2, DEF_POLY, "ylive");
   setInterval(() => {
     if (!isD() || document.hidden) return;
-    (LR[screen] || []).forEach((r) => r());
+    (LR[currentScreen] || []).forEach((r) => r());
   }, 120);
   // banchi del Poli 8 sulla vista Mac
   const yb = document.createElement("button");
@@ -11957,7 +12040,7 @@ $("#start").onclick = () => {
   const showProg = (on) => {
     polyEl.classList.toggle("showprog", on);
     yb.classList.toggle("on", on);
-    if (on) yProgR();
+    if (on) renderPolyPrograms();
     fitAll();
   };
   yb.onclick = () => showProg(!polyEl.classList.contains("showprog"));
@@ -12040,7 +12123,7 @@ $("#start").onclick = () => {
     const dot = $("#fdot"),
       cap = $("#fcap");
     if (!dot) return;
-    const n = bDown.length ? bDown[bDown.length - 1] : null;
+    const n = bassNotesDown.length ? bassNotesDown[bassNotesDown.length - 1] : null;
     if (n == null) {
       dot.style.display = "none";
       cap.textContent = "";
@@ -12063,8 +12146,8 @@ $("#start").onclick = () => {
     cap.textContent =
       "STAI SUONANDO: " + itN(n) + " · corda " + best.l + (best.f ? ", tasto " + best.f : ", a vuoto");
   }
-  const bk0 = bKey;
-  bKey = function (n, on, vel) {
+  const bk0 = bassKey;
+  bassKey = function (n, on, vel) {
     bk0(n, on, vel);
     fretR();
   };
@@ -12290,7 +12373,7 @@ $("#start").onclick = () => {
   const ST = () => (60 / GR[sel].bpm / 4) * 1000;
   function off() {
     if (cur != null) {
-      bKey(cur, false);
+      bassKey(cur, false);
       cur = null;
     }
   }
@@ -12307,7 +12390,7 @@ $("#start").onclick = () => {
         off();
         const n = ev[1] + bOct * 12;
         cur = n;
-        bKey(n, true, ev[3]);
+        bassKey(n, true, ev[3]);
         const len = ev[4] ? st * 0.3 : ev[2] * st * (ev[2] > 1 ? 0.88 : 0.55);
         setTimeout(() => {
           if (cur === n) off();
@@ -13125,9 +13208,9 @@ $("#start").onclick = () => {
   window.vProgName0 = () =>
     bank + 1 + "·" + ((MB.cur % 8) + 1) + "  " + (MB.slots[MB.cur].n || "").toUpperCase();
   // ◀ ▶ del programma (tastiera MIDI) anche sul mono
-  const da = doAct;
-  doAct = function (id) {
-    if (screen === 0) {
+  const da = runProgramAction;
+  runProgramAction = function (id) {
+    if (currentScreen === 0) {
       mLoad(MB.cur + (id === "act:prev" ? -1 : 1));
       return;
     }
@@ -13292,11 +13375,15 @@ $("#start").onclick = () => {
 
   // ---------- motore e controlli ----------
   // accordatura fine anche sull'oscillatore A
-  PDEF.aFine = 0;
-  if (PP.aFine == null) PP.aFine = 0;
-  YK("#poA", "Fine", "aFine", { min: -50, max: 50, fmt: (v) => (v > 0 ? "+" : "") + Math.round(v) + " ct" });
+  POLY_DEFAULTS.aFine = 0;
+  if (polyParams.aFine == null) polyParams.aFine = 0;
+  addPolyKnob("#poA", "Fine", "aFine", {
+    min: -50,
+    max: 50,
+    fmt: (v) => (v > 0 ? "+" : "") + Math.round(v) + " ct",
+  });
   // triangolo anche sull'oscillatore A (come sul Pro-800)
-  ytog("#poA", "TRI", "aTri");
+  addPolyToggle("#poA", "TRI", "aTri");
   {
     const g = $("#poA .ytg"),
       bs = [...g.children],
@@ -13358,24 +13445,24 @@ $("#start").onclick = () => {
     keyBtns = [];
   function clickProg(k) {
     initAudio();
-    const i = yBank * 8 + k;
-    if (ySaveTo) {
-      ySaveTo = false;
+    const i = polyBank * 8 + k;
+    if (polySaveToMode) {
+      polySaveToMode = false;
       $("#ySaveTo").classList.remove("on");
-      yStore(i);
+      storePolyProgram(i);
       return;
     }
-    yLoad(i);
+    loadPolyProgram(i);
   }
-  YBANKS.forEach((n, k) => {
+  POLY_BANK_NAMES.forEach((n, k) => {
     const b = document.createElement("button");
     b.className = "btn";
     b.textContent = k + 1;
     b.title = n + " · trascina su un altro banco per copiarlo";
     b.setAttribute("aria-label", n);
     b.onclick = () => {
-      yBank = k;
-      yProgR();
+      polyBank = k;
+      renderPolyPrograms();
     };
     row5.querySelector(".yp5bk").appendChild(b);
   });
@@ -13394,35 +13481,36 @@ $("#start").onclick = () => {
     keyBtns.push(c);
   }
   blk8.querySelector("#y8bDn").onclick = () => {
-    yBank = (yBank + 4) % 5;
-    yProgR();
+    polyBank = (polyBank + 4) % 5;
+    renderPolyPrograms();
   };
   blk8.querySelector("#y8bUp").onclick = () => {
-    yBank = (yBank + 1) % 5;
-    yProgR();
+    polyBank = (polyBank + 1) % 5;
+    renderPolyPrograms();
   };
   function progR() {
-    row5.querySelectorAll(".yp5bk .btn").forEach((b, k) => b.classList.toggle("on", k === yBank));
-    row5.querySelector("#yP5bn").textContent = "PROGRAMMA · " + YBANKS[yBank];
+    row5.querySelectorAll(".yp5bk .btn").forEach((b, k) => b.classList.toggle("on", k === polyBank));
+    row5.querySelector("#yP5bn").textContent = "PROGRAMMA · " + POLY_BANK_NAMES[polyBank];
     progBtns.forEach((b, k) => {
-      const i = yBank * 8 + k;
+      const i = polyBank * 8 + k;
       b.dataset.pk = "poly";
       b.dataset.pi = i;
       b.classList.toggle("on", i === polyState.cur);
-      b.querySelector("span").textContent = yName(i);
+      b.querySelector("span").textContent = polyProgramName(i);
     });
     keyBtns.forEach((b, k) => {
       b.dataset.pk = "poly";
-      b.dataset.pi = yBank * 8 + k;
-      b.classList.toggle("on", yBank * 8 + k === polyState.cur);
+      b.dataset.pi = polyBank * 8 + k;
+      b.classList.toggle("on", polyBank * 8 + k === polyState.cur);
     });
     const cb = Math.floor(polyState.cur / 8),
       cp = polyState.cur % 8;
-    blk8.querySelector("#y8seg").textContent = yBank === cb ? L5[cb] + "-" + (cp + 1) : L5[yBank] + "-·";
-    blk8.querySelector("#y8nm").textContent = yName(polyState.cur) + " · " + YBANKS[cb];
+    blk8.querySelector("#y8seg").textContent =
+      polyBank === cb ? L5[cb] + "-" + (cp + 1) : L5[polyBank] + "-·";
+    blk8.querySelector("#y8nm").textContent = polyProgramName(polyState.cur) + " · " + POLY_BANK_NAMES[cb];
   }
-  const ypr = yProgR;
-  yProgR = function () {
+  const ypr = renderPolyPrograms;
+  renderPolyPrograms = function () {
     ypr();
     progR();
   };
@@ -13628,13 +13716,13 @@ $("#start").onclick = () => {
   };
   // fa elaborare il messaggio come se fosse visibile lo strumento assegnato
   function withScreen(t, fn) {
-    if (t == null || t === screen) return fn();
-    const s0 = screen;
-    screen = t;
+    if (t == null || t === currentScreen) return fn();
+    const s0 = currentScreen;
+    currentScreen = t;
     try {
       fn();
     } finally {
-      if (screen === t) screen = s0;
+      if (currentScreen === t) currentScreen = s0;
     }
   }
 
@@ -13763,7 +13851,7 @@ $("#start").onclick = () => {
   const R8x = (f) => Array.from({ length: 8 }, (_, i) => f(i));
   function forProf(p) {
     const t = target(p);
-    const s = t != null ? t : screen === 1 ? null : screen;
+    const s = t != null ? t : currentScreen === 1 ? null : currentScreen;
     return { t, s };
   }
   function mapR() {
@@ -13960,15 +14048,15 @@ $("#start").onclick = () => {
   // cambio schermata: l'altro strumento non resta attivo (note tenute, HOLD)
   const oSetScreen = setScreen;
   setScreen = function () {
-    const s0 = screen;
+    const s0 = currentScreen;
     const r = oSetScreen.apply(this, arguments);
     try {
-      if (screen !== s0) {
+      if (currentScreen !== s0) {
         if (s0 === 2) {
-          [...yDown].forEach((n) => yKey(n, false));
-          if (yHoldOn) yHoldSet(false);
+          [...yDown].forEach((n) => polyKey(n, false));
+          if (polyHoldOn) setPolyHold(false);
         } else if (s0 === 3) {
-          [...bDown].forEach((n) => bKey(n, false));
+          [...bassNotesDown].forEach((n) => bassKey(n, false));
         } else if (s0 === 0) {
           [...heldNotes].forEach((n) => keyOff(n));
         }
@@ -14543,7 +14631,7 @@ $("#start").onclick = () => {
     const k = ch + ":" + cc;
     if (midiMap["G|" + k]) return midiMap["G|" + k];
     if (midiMap[s + "|" + k]) return midiMap[s + "|" + k];
-    for (const o of [screen, 0, 1, 2, 3]) if (midiMap[o + "|" + k]) return midiMap[o + "|" + k];
+    for (const o of [currentScreen, 0, 1, 2, 3]) if (midiMap[o + "|" + k]) return midiMap[o + "|" + k];
     return null;
   };
   const prev = onMidi;
@@ -14588,9 +14676,9 @@ $("#start").onclick = () => {
         midiAct();
         if (ty === 0x90 && b > 0) {
           initAudio();
-          psel = pi;
-          padTrig(pi, 0.25 + (0.75 * b) / 127);
-          if (screen === 1) renderPad();
+          selectedPad = pi;
+          triggerPad(pi, 0.25 + (0.75 * b) / 127);
+          if (currentScreen === 1) renderPad();
         } else padRelease(pi);
         return;
       }
@@ -14603,18 +14691,18 @@ $("#start").onclick = () => {
     ) {
       const pf = prof(src),
         t = targetOf(pf),
-        s = t == null ? screen : t,
+        s = t == null ? currentScreen : t,
         id = (pf && midiMap["K" + pf + "|" + ch + ":" + a]) || learned(s, ch, a);
       if (id && (knobRegistry[id] || id.startsWith("act:"))) {
         midiAct();
         if (id.startsWith("act:")) {
           if (b > 0) {
-            const s0 = screen;
-            screen = s;
+            const s0 = currentScreen;
+            currentScreen = s;
             try {
-              doAct(id);
+              runProgramAction(id);
             } finally {
-              screen = s0;
+              currentScreen = s0;
             }
           }
         } else knobCC(id, b);
@@ -14632,7 +14720,7 @@ $("#start").onclick = () => {
     saveMidiMap();
     if (s === 1) {
       drumPrograms.padMidi = Array(8).fill(null);
-      savePD();
+      saveDrumPrograms();
       renderPad();
     }
     ccBadges();
@@ -14662,7 +14750,7 @@ $("#start").onclick = () => {
       setTimeout(() => {
         if (learnMode)
           toast(
-            "LEARN " + NOMI[screen] + ": tocca una manopola, poi muovi un controllo della tastiera",
+            "LEARN " + NOMI[currentScreen] + ": tocca una manopola, poi muovi un controllo della tastiera",
             4000,
           );
       }, 0),
@@ -14907,7 +14995,7 @@ $("#start").onclick = () => {
     const p = PN(),
       n = p.slots.slice(0, p.n).filter(Boolean).length;
     $l("#lvA").textContent = p.name;
-    $l("#lvB").textContent = n + "/" + p.n + " · TASTI → " + STR[screen];
+    $l("#lvB").textContent = n + "/" + p.n + " · TASTI → " + STR[currentScreen];
     $l("#lvCount").textContent = n + " / " + p.n + " CONTROLLI";
   }
 
@@ -15709,7 +15797,7 @@ $("#start").onclick = () => {
           if (m && m.ch === ch && m.note === note) drumPrograms.padMidi[x] = null;
         });
         drumPrograms.padMidi[j] = { ch, note };
-        savePD();
+        saveDrumPrograms();
         renderPad();
         onSet && onSet(ch, note);
         toast(title + " → DRUMPAD " + (j + 1) + " ✓", 2500);
@@ -15905,7 +15993,7 @@ $("#start").onclick = () => {
                 const j = drumPrograms.padMidi.findIndex((x) => x && x.ch === kn.ch && x.note === kn.note);
                 if (j >= 0) {
                   drumPrograms.padMidi[j] = null;
-                  savePD();
+                  saveDrumPrograms();
                 }
               }
               delete K3.ctl["p" + i];
@@ -16027,7 +16115,7 @@ $("#start").onclick = () => {
     if (ddFor === "poly") {
       dd.innerHTML =
         '<div class="pdbk">' +
-        YBANKS.map(
+        POLY_BANK_NAMES.map(
           (n, k) =>
             '<button data-b="' +
             k +
@@ -16048,15 +16136,15 @@ $("#start").onclick = () => {
             '" data-i="' +
             i +
             '" role="option"><b>' +
-            yLabel(i) +
+            polyProgramLabel(i) +
             "</b>" +
-            yName(i) +
+            polyProgramName(i) +
             "</button>"
           );
         }).join("") +
         '<button class="pdall">TUTTI I PROGRAMMI ›</button>';
     } else if (ddFor === "bass") {
-      dd.innerHTML = BPRE.map(
+      dd.innerHTML = BASS_PRESETS.map(
         ([n], i) =>
           '<button class="pdit' +
           (i === bassState.cur ? " on" : "") +
@@ -16134,12 +16222,12 @@ $("#start").onclick = () => {
     }
     const i = +b.dataset.i;
     if (ddFor === "poly") {
-      yLoad(i);
+      loadPolyProgram(i);
       try {
-        yLcd();
-        yProgR();
+        renderPolyLcd();
+        renderPolyPrograms();
       } catch (_) {}
-    } else if (ddFor === "bass") bLoad(i);
+    } else if (ddFor === "bass") loadBassPreset(i);
     else setProg(i);
     ddClose();
   });
@@ -16510,9 +16598,9 @@ $("#start").onclick = () => {
   document.addEventListener(
     "pointerdown",
     (e) => {
-      if (!learnMode && !comp[screen]) return;
+      if (!learnMode && !comp[currentScreen]) return;
       const w = e.target.closest && e.target.closest(".wheel");
-      if (w && w.dataset.kid && SECS[screen]) dragStart(screen, e);
+      if (w && w.dataset.kid && SECS[currentScreen]) dragStart(currentScreen, e);
     },
     true,
   );
@@ -16598,7 +16686,7 @@ $("#start").onclick = () => {
   }, 300);
   // la vecchia fila non riceve più aggiornamenti: aggiorna i nuovi posti
   setInterval(() => {
-    const S = SECS[screen];
+    const S = SECS[currentScreen];
     if (S && !document.hidden) S.renders.forEach((r) => r());
   }, 150);
   // ricostruisce quando cambia il programma (nomi dei pad) o una mappatura dalla schermata ?
@@ -17313,7 +17401,8 @@ $("#start").onclick = () => {
   // dove finisce un controllo: prima il collegamento della tastiera, poi quello globale, poi quello dello strumento visibile
   function dove(p, ch, cc) {
     const k = ch + ":" + cc;
-    const id = (p && midiMap["K" + p + "|" + k]) || midiMap["G|" + k] || midiMap[screen + "|" + k] || null;
+    const id =
+      (p && midiMap["K" + p + "|" + k]) || midiMap["G|" + k] || midiMap[currentScreen + "|" + k] || null;
     if (!id) {
       const m = p === "MPK" && window.vKbd && vKbd.mpk && vKbd.mpk();
       const j = m && m.knobs ? m.knobs.findIndex((x) => x && x.ch === ch && x.cc === cc) : -1;
@@ -17417,8 +17506,8 @@ $("#start").onclick = () => {
     } catch (_) {}
     return r;
   };
-  const oSavePD = savePD;
-  savePD = function () {
+  const oSavePD = saveDrumPrograms;
+  saveDrumPrograms = function () {
     const r = oSavePD.apply(this, arguments);
     try {
       const n = JSON.stringify(drumPrograms.padMidi),
@@ -17774,7 +17863,7 @@ $("#start").onclick = () => {
   let buf = null;
   (function fr() {
     requestAnimationFrame(fr);
-    if (typeof screen === "undefined" || screen !== 2 || document.hidden) return;
+    if (typeof currentScreen === "undefined" || currentScreen !== 2 || document.hidden) return;
     let an = null;
     try {
       an = analyser;
@@ -18115,7 +18204,7 @@ $("#start").onclick = () => {
               sel.forEach((g) => g.keys.forEach((k) => (k.indexOf("idb:") === 0 ? ib : ls).push(k)));
               ls.forEach((k) => localStorage.setItem(k, clean[k]));
               if (ib.length) {
-                const d = await db();
+                const d = await openSampleDb();
                 await new Promise((res, rej) => {
                   const tx = d.transaction("s", "readwrite"),
                     st = tx.objectStore("s");

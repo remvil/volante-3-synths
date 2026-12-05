@@ -24,7 +24,7 @@ const b64dec = (b) => {
 async function idbAll() {
   const out = {};
   try {
-    const d = await db();
+    const d = await openSampleDb();
     await new Promise((res, rej) => {
       const tx = d.transaction("s"),
         rq = tx.objectStore("s").openCursor();
@@ -106,7 +106,7 @@ bkIn.onchange = async () => {
     }
     keep.forEach((k) => localStorage.removeItem(k));
     for (const k in j.ls) localStorage.setItem(k, j.ls[k]);
-    const d = await db();
+    const d = await openSampleDb();
     await new Promise((res, rej) => {
       const tx = d.transaction("s", "readwrite"),
         st = tx.objectStore("s");
