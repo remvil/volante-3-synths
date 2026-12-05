@@ -3,6 +3,8 @@
 ## Non ancora rilasciato
 - **Spostare e copiare programmi trascinando** (Synth e Poli 8): trascina un programma su un altro per scambiarli, con Alt (Opt sul Mac) premuto per copiarlo; passando un attimo su un tasto banco durante il trascinamento si cambia banco, così lo puoi lasciare in un altro banco. Trascina un tasto banco su un altro per copiare tutto il banco (con conferma). Vale con il mouse.
 
+- **MPK Mini: LEARN diretto sulla fila live**: non serve più il giro guidato «MAPPA TUTTA LA MPK». Con LEARN tocca un controllo del pannello e muovi una manopola della MPK: si assegna al primo posto libero della fila (oppure clicca prima il posto libero che vuoi e muovi la manopola).
+
 ## V2.8.0 — 04/12/2026
 SHORTCUT LIVE come la Novation SL 49 MkIII, mappatura di tutti i bottoni e backup scegliendo cosa.
 - **Fila live a forma di tastiera**: segue la tastiera scelta in **SUONA DA** (**49SL**, MPK, VOX, ALTRA); le schede MPK / SL49 / TAST2 e l'etichetta TEMPLATE non servono più. La SL si chiama ora **49SL**.
