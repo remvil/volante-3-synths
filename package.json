@@ -7,9 +7,15 @@
   "main": "main.js",
   "private": true,
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check",
+    "prestart": "node scripts/build.mjs",
     "start": "electron .",
+    "predist": "node scripts/build.mjs",
     "dist": "electron-builder --mac dmg",
-    "dist:zip": "electron-builder --mac zip"
+    "predist:zip": "node scripts/build.mjs",
+    "dist:zip": "electron-builder --mac zip",
+    "test": "python3 tests/smoke.py"
   },
   "devDependencies": {
     "electron": "^45.5.0",
@@ -18,15 +24,28 @@
   "build": {
     "appId": "it.volante.synth",
     "productName": "Volante 3",
-    "files": ["main.js", "app/**/*", "package.json"],
-    "directories": { "output": "dist", "buildResources": "build" },
+    "files": [
+      "main.js",
+      "app/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
     "mac": {
       "category": "public.app-category.music",
       "icon": "build/icon.png",
-      "target": ["dmg"],
+      "target": [
+        "dmg"
+      ],
       "identity": null,
-      "extendInfo": { "NSMicrophoneUsageDescription": "Volante non usa il microfono." }
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Volante non usa il microfono."
+      }
     },
-    "dmg": { "title": "Volante 3 ${version}" }
+    "dmg": {
+      "title": "Volante 3 ${version}"
+    }
   }
 }

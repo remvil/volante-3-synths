@@ -1,0 +1,213 @@
+// =============== POLIFONICO (stile Prophet-5) ===============
+const PDEF={aFreq:0,aSaw:1,aPulse:0,aPw:.5,aSync:0,bFreq:0,bFine:6,bSaw:1,bTri:0,bPulse:0,bPw:.5,bLo:0,bKbd:1,mA:.8,mB:.6,mN:0,
+ cut:1500,res:.1,fEnv:.4,kbd:.5,fa:.01,fd:.6,fs:.4,fr:.4,aa:.005,ad:.5,as:.8,ar:.4,
+ pmEnv:0,pmB:0,pmFA:0,pmPW:0,pmFl:0,lRate:5,lSaw:0,lTri:1,lSq:0,lNoise:0,lAmt:0,lFA:1,lFB:1,lPWA:0,lPWB:0,lFl:0,
+ glide:0,uni:0,uDet:.4,vel:.3,vol:.75,echo:0,bendR:2};
+const YPROG=[
+ // Banco 1 — ottoni e soli
+ ['OTTONI 5',{bFine:7,mA:.8,mB:.7,cut:380,res:.12,fEnv:.55,fa:.07,fd:.5,fs:.55,fr:.3,aa:.04,ad:.3,as:.9,ar:.3,vel:.4}],
+ ['FANFARA',{bFreq:12,bFine:4,mA:.8,mB:.5,cut:650,res:.15,fEnv:.6,fa:.02,fd:.4,fs:.6,fr:.25,aa:.02,ad:.2,as:.9,ar:.25,vel:.5}],
+ ['SYNC URLANTE',{aSync:1,mA:.9,mB:0,pmEnv:.55,pmFA:1,cut:3200,res:.2,fEnv:.3,fa:.005,fd:.9,fs:.3,fr:.3,as:1,ar:.25,uni:1,uDet:.3,glide:.04}],
+ ['SYNC DI NOTTE',{aSync:1,aFreq:7,mA:.9,mB:0,cut:2600,res:.15,fEnv:.2,lRate:.25,lAmt:.35,lFB:0,as:1,ar:.6,echo:.25}],
+ ['SOLISTA',{aSaw:0,aPulse:1,aPw:.35,bFreq:12,mA:.8,mB:.35,cut:1800,res:.35,fEnv:.35,fs:.5,glide:.12,uni:1,uDet:.15,lRate:5.5,lAmt:.04,echo:.2}],
+ ['CORNO',{bSaw:0,bTri:1,bFreq:-12,mA:.7,mB:.6,cut:550,res:.05,fEnv:.4,fa:.12,fd:.6,fs:.6,aa:.1,as:.9,ar:.5}],
+ ['UNISONO PESANTE',{bFreq:-12,bFine:3,mA:.9,mB:.8,cut:900,res:.3,fEnv:.5,fd:.4,fs:.4,uni:1,uDet:.6,ar:.25}],
+ ['TROMBA SORDA',{aSaw:0,aPulse:1,aPw:.18,mA:.9,mB:.3,cut:850,res:.4,fEnv:.5,fa:.03,fd:.3,fs:.45,aa:.03,ar:.2,vel:.5}],
+ // Banco 2 — archi e tappeti
+ ['ARCHI DI NOTTE',{bFine:9,mA:.7,mB:.7,cut:2400,res:0,fEnv:.1,fa:.6,fd:1,fs:.8,fr:1.2,aa:.6,ad:1,as:.85,ar:1.4,lRate:4.5,lAmt:.02}],
+ ['ARCHI PWM',{aSaw:0,aPulse:1,aPw:.4,bSaw:0,bPulse:1,bPw:.6,bFine:-8,mA:.7,mB:.7,cut:3000,fEnv:.05,aa:.5,as:.9,ar:1.2,lRate:.6,lAmt:.35,lFA:0,lFB:0,lPWA:1,lPWB:1}],
+ ['COLTRE',{bSaw:0,bTri:1,bFreq:12,cut:480,res:.25,fEnv:.25,fa:2,fd:3,fs:.5,fr:3,aa:1.5,ad:2,as:.9,ar:3}],
+ ['NEBBIA SUL PORTO',{mN:.18,bFine:5,cut:800,res:.2,fEnv:.1,aa:2,as:.9,ar:4,lRate:.2,lAmt:.3,lFA:0,lFB:0,lFl:1,echo:.25}],
+ ['CORO',{aSaw:0,aPulse:1,aPw:.5,bFreq:12,bFine:5,cut:1300,res:.45,fEnv:.15,aa:.8,as:.9,ar:2,lRate:5,lAmt:.03}],
+ ['VETRI',{bFreq:7,pmB:.3,pmFA:1,cut:4000,res:.1,fEnv:.1,aa:.3,as:.8,ar:2,echo:.2}],
+ ['ALBA SUL MARE',{bFreq:12,bFine:6,cut:1800,res:.05,fEnv:.2,fa:1,fd:2,fs:.6,aa:1,as:.9,ar:2.5,echo:.3}],
+ ['TENSIONE',{bFreq:1,bFine:-10,cut:600,res:.5,fEnv:.15,aa:3,as:1,ar:3,lRate:.15,lAmt:.4,lFA:0,lFB:0,lFl:1}],
+ // Banco 3 — tastiere e campane
+ ['CLAVINET',{aSaw:0,aPulse:1,aPw:.15,mB:0,cut:1100,res:.3,fEnv:.6,kbd:1,fa:.001,fd:.25,fs:0,aa:.001,ad:.4,as:0,ar:.2,vel:.7}],
+ ['PIANO ELETTRICO',{aSaw:0,aPulse:1,aPw:.5,mA:.35,bSaw:0,bTri:1,bFreq:12,mB:.85,pmB:.15,pmFA:1,cut:2200,fEnv:.3,fd:.8,fs:.2,aa:.002,ad:1.6,as:.25,ar:.5,vel:.6}],
+ ['ORGANO',{aSaw:0,aPulse:1,bSaw:0,bPulse:1,bFreq:12,bFine:0,mA:.7,mB:.5,cut:6000,res:0,fEnv:0,aa:.005,as:1,ar:.08,lRate:6.5,lAmt:.05}],
+ ['ARPA',{bFreq:12,mA:.7,mB:.4,cut:800,res:.1,fEnv:.7,kbd:1,fa:.001,fd:.6,fs:0,aa:.001,ad:1.5,as:0,ar:1.2,echo:.15}],
+ ['CAMPANE',{aSaw:0,aPulse:1,bFreq:19,mA:1,mB:0,pmB:.55,pmFA:1,cut:7000,res:0,fEnv:0,kbd:1,aa:.001,ad:2.5,as:0,ar:2.5,echo:.2}],
+ ['CAMPANE STONATE',{aSaw:0,aPulse:1,bFreq:17,bFine:30,mA:1,mB:0,pmB:.6,pmEnv:.15,pmFA:1,cut:6000,kbd:1,aa:.001,ad:3,as:0,ar:3,echo:.25}],
+ ['CARILLON',{aSaw:0,aPulse:1,aFreq:12,bFreq:31,mA:1,mB:0,pmB:.45,pmFA:1,cut:8000,kbd:1,aa:.001,ad:1.2,as:0,ar:1.5,echo:.3}],
+ ['MARIMBA',{mA:0,bSaw:0,bTri:1,mB:.95,pmEnv:.3,pmFA:1,cut:1600,fEnv:.4,kbd:1,fa:.001,fd:.15,fs:0,aa:.001,ad:.5,as:0,ar:.4}],
+ // Banco 4 — bassi
+ ['BASSO POLIFONICO',{aFreq:-12,bSaw:0,bPulse:1,bPw:.3,bFreq:-12,cut:300,res:.35,fEnv:.55,fa:.002,fd:.3,fs:.1,aa:.002,as:.9,ar:.12,uni:1,uDet:.15}],
+ ['BASSO SYNC',{aSync:1,aFreq:-12,bFreq:-12,mA:.9,mB:.2,pmEnv:.35,pmFA:1,cut:1200,res:.15,fEnv:.4,fd:.3,fs:.2,as:.9,ar:.12,uni:1,uDet:.1}],
+ ['BASSO GOMMA',{aSaw:0,aPulse:1,aPw:.4,aFreq:-12,mB:0,cut:250,res:.6,fEnv:.6,fa:.001,fd:.2,fs:0,as:.85,ar:.1,glide:.08,uni:1,uDet:.05}],
+ ['BASSO PROFONDO',{aFreq:-12,mA:.4,bSaw:0,bTri:1,bFreq:-24,mB:.9,cut:420,res:.1,fEnv:.2,as:1,ar:.15}],
+ ['BASSO FUNK',{aFreq:-12,bFreq:-12,bFine:5,cut:500,res:.45,fEnv:.65,fa:.001,fd:.15,fs:0,ad:.3,as:.7,ar:.1,vel:.6,uni:1,uDet:.08}],
+ ['SOTTOSUOLO',{aFreq:-24,bFreq:-24,bFine:10,cut:200,res:.5,fEnv:.1,aa:1,as:1,ar:2,lRate:.12,lAmt:.4,lFA:0,lFB:0,lFl:1}],
+ ['BASSO SEQUENZA',{aFreq:-12,mB:.3,cut:420,res:.4,fEnv:.7,fa:.001,fd:.12,fs:0,aa:.001,ad:.2,as:0,ar:.1,uni:1,uDet:.1}],
+ ['OTTAVE',{aFreq:-12,bFine:3,mA:.8,mB:.7,cut:1200,res:.2,fEnv:.3,uni:1,uDet:.08,ar:.2}],
+ // Banco 5 — effetti
+ ['SIRENA',{bFreq:7,cut:3000,res:.1,fEnv:0,aa:.05,as:1,ar:.6,lRate:.5,lAmt:.6,echo:.2}],
+ ['ALLARME',{aSaw:0,aPulse:1,bSaw:0,bPulse:1,bFreq:12,cut:4000,fEnv:0,as:1,ar:.2,lTri:0,lSq:1,lRate:3,lAmt:.35}],
+ ['ELICOTTERO',{mA:0,mB:0,mN:1,cut:500,res:.3,fEnv:0,aa:.4,as:1,ar:1.2,lTri:0,lSq:1,lRate:11,lAmt:.8,lFA:0,lFB:0,lFl:1}],
+ ['RADAR',{aSaw:0,aPulse:1,aFreq:12,bFreq:19,mA:1,mB:0,pmB:.4,pmFA:1,cut:5000,fEnv:0,aa:.001,ad:.3,as:0,ar:1.5,echo:.55}],
+ ['COLPO SECCO',{aFreq:-24,mA:.3,mB:0,mN:1,cut:1800,res:.2,fEnv:.7,fa:.001,fd:.15,fs:0,aa:.001,ad:.35,as:0,ar:.3,echo:.3}],
+ ['SCAVO',{aFreq:-24,mA:.4,mB:0,mN:.8,cut:300,res:.5,fEnv:.2,as:1,ar:.5,lTri:0,lSq:1,lRate:3.5,lAmt:.7,lFA:0,lFB:0,lFl:1}],
+ ['MOTORE',{aFreq:-24,mA:.9,mB:0,bLo:1,bFreq:24,bKbd:0,pmB:.35,pmFA:1,cut:420,res:.4,fEnv:0,as:1,ar:.6}],
+ ['SONDA',{aSaw:0,aPulse:1,bLo:1,bFreq:12,pmB:.6,pmFA:1,pmFl:1,mB:0,cut:1500,res:.4,fEnv:0,glide:.4,as:1,ar:1,echo:.45}]
+];
+let YS={cur:0,user:{}};
+try{const s=JSON.parse(localStorage.getItem('v3poly')||'null');if(s&&typeof s.cur==='number')YS=Object.assign({cur:0,user:{}},s);}catch(_){}
+let ySaveT;const ySave=()=>{clearTimeout(ySaveT);ySaveT=setTimeout(()=>{try{localStorage.setItem('v3poly',JSON.stringify(YS));}catch(_){}},300);};
+const yProgParams=i=>Object.assign({},PDEF,YPROG[i][1],YS.user[i]?YS.user[i].p:{});
+const yName=i=>YS.user[i]?YS.user[i].n:YPROG[i][0];
+const yLabel=i=>(Math.floor(i/8)+1)+'·'+(i%8+1);
+let PP=YS.edit?Object.assign({},PDEF,YS.edit):yProgParams(YS.cur),yEdited=!!YS.edit;
+let ynode=null,yOut=null,yEcho=null;
+
+async function polyInit(){
+ if(ynode||polyInit.busy)return;polyInit.busy=true;initAudio();
+ try{
+  if(!ac.audioWorklet)throw new Error('no worklet');
+  const src=document.getElementById('polyWorkletSrc').textContent;
+  const tries=[()=>URL.createObjectURL(new Blob([src],{type:'application/javascript'})),()=>'data:application/javascript;base64,'+btoa(unescape(encodeURIComponent(src))),()=>'poly-worklet.js'];
+  let ok=false,err;for(const t of tries){try{await ac.audioWorklet.addModule(t());ok=true;break;}catch(e){err=e;}}
+  if(!ok)throw err;
+  ynode=new AudioWorkletNode(ac,'volante-poly',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});
+  yOut=ac.createGain();yEcho=ac.createGain();ynode.connect(yOut);yOut.connect(comp);yOut.connect(yEcho);yEcho.connect(delay);
+  yParams();
+ }catch(e){console.warn(e);toast('Il polifonico non può partire in questo browser',4500);}
+ polyInit.busy=false;
+}
+function yParams(){if(!ynode)return;ynode.port.postMessage({t:'p',p:Object.assign({},PP)});const t=ac.currentTime;yOut.gain.setTargetAtTime(PP.vol,t,.02);yEcho.gain.setTargetAtTime(PP.echo,t,.02);}
+function yChanged(){yParams();yEdited=true;YS.edit=Object.assign({},PP);ySave();yLcd();}
+function yLoad(i){
+ YS.cur=((i%40)+40)%40;yBank=Math.floor(YS.cur/8);PP=yProgParams(YS.cur);yEdited=false;delete YS.edit;ySave();
+ if(ynode)ynode.port.postMessage({t:'panic'});yDown.clear();document.querySelectorAll('#ykbd .down').forEach(k=>k.classList.remove('down'));
+ renders.forEach(f=>f());yParams();yLcd();yProgR();
+}
+function yLcd(){$('#ylA').textContent=yLabel(YS.cur);$('#ylB').textContent=yName(YS.cur);$('#ylC').textContent=[yEdited?'MOD':'',PP.uni?'UNI':''].filter(Boolean).join(' · ');}
+
+// --- controlli ---
+const YK=(par,label,key,o)=>knob($(par),Object.assign({label,get:()=>PP[key],set:v=>{PP[key]=v;},def:PDEF[key],after:yChanged},o));
+function ytog(par,label,key){const b=document.createElement('button');b.className='btn ytog';b.textContent=label;const host=$(par);let g=host.querySelector('.ytg');if(!g){g=document.createElement('div');g.className='ytg';host.appendChild(g);}g.appendChild(b);
+ const r=()=>b.classList.toggle('on',!!PP[key]);b.onclick=()=>{initAudio();PP[key]=PP[key]?0:1;r();yChanged();};renders.push(r);r();}
+const semi=v=>(v>0?'+':'')+v+' st';
+YK('#poA','Freq','aFreq',{min:-24,max:36,step:1,fmt:semi});
+YK('#poA','PW','aPw',{min:.03,max:.97,fmt:pct});
+ytog('#poA','SAW','aSaw');ytog('#poA','IMPULSO','aPulse');ytog('#poA','SYNC','aSync');
+YK('#poB','Freq','bFreq',{min:-24,max:36,step:1,fmt:semi});
+YK('#poB','Fine','bFine',{min:-50,max:50,fmt:v=>(v>0?'+':'')+Math.round(v)+' ct'});
+YK('#poB','PW','bPw',{min:.03,max:.97,fmt:pct});
+ytog('#poB','SAW','bSaw');ytog('#poB','TRI','bTri');ytog('#poB','IMPULSO','bPulse');ytog('#poB','LO FREQ','bLo');ytog('#poB','KBD','bKbd');
+YK('#pmix','Osc A','mA',{min:0,max:1,fmt:pct});
+YK('#pmix','Osc B','mB',{min:0,max:1,fmt:pct});
+YK('#pmix','Rumore','mN',{min:0,max:1,fmt:pct});
+YK('#pvcf','Taglio','cut',{min:30,max:16000,exp:1,fmt:fmtHz});
+YK('#pvcf','Risonanza','res',{min:0,max:1,fmt:pct});
+YK('#pvcf','Inviluppo','fEnv',{min:0,max:1,fmt:pct});
+const yKbdSeg=document.createElement('div');yKbdSeg.style.display='flex';yKbdSeg.style.flexDirection='column';yKbdSeg.style.alignItems='center';yKbdSeg.style.gap='4px';$('#pvcf').appendChild(yKbdSeg);
+seg(yKbdSeg,[[0,'OFF'],[.5,'½'],[1,'1']],()=>PP.kbd,v=>{PP.kbd=+v;yChanged();});
+{const l=document.createElement('span');l.className='kl';l.textContent='TASTIERA';yKbdSeg.appendChild(l);}
+[['fa','Attacco'],['fd','Decad.'],['fs','Sostegno'],['fr','Rilascio']].forEach(([k,l])=>YK('#pfe',l,k,k==='fs'?{min:0,max:1,fmt:pct}:{min:.001,max:10,pow:3,fmt:fmtT}));
+[['aa','Attacco'],['ad','Decad.'],['as','Sostegno'],['ar','Rilascio']].forEach(([k,l])=>YK('#pae',l,k,k==='as'?{min:0,max:1,fmt:pct}:{min:.001,max:10,pow:3,fmt:fmtT}));
+YK('#ppm','Inv. filtro','pmEnv',{min:0,max:1,fmt:pct});
+YK('#ppm','Osc B','pmB',{min:0,max:1,fmt:pct});
+ytog('#ppm','→ FREQ A','pmFA');ytog('#ppm','→ PW A','pmPW');ytog('#ppm','→ FILTRO','pmFl');
+YK('#plfo','Velocità','lRate',{min:.05,max:30,exp:1,fmt:v=>v.toFixed(v<1?2:1)+'Hz'});
+YK('#plfo','Quantità','lAmt',{min:0,max:1,fmt:pct});
+YK('#plfo','Rumore','lNoise',{min:0,max:1,fmt:pct});
+ytog('#plfo','SAW','lSaw');ytog('#plfo','TRI','lTri');ytog('#plfo','QUADRA','lSq');
+ytog('#plfo','→ FREQ A','lFA');ytog('#plfo','→ FREQ B','lFB');ytog('#plfo','→ PW A','lPWA');ytog('#plfo','→ PW B','lPWB');ytog('#plfo','→ FILTRO','lFl');
+YK('#pvoice','Glide','glide',{min:0,max:2,pow:3,fmt:fmtT});
+YK('#pvoice','Detune','uDet',{min:0,max:1,fmt:pct});
+YK('#pvoice','Velocity','vel',{min:0,max:1,fmt:pct});
+YK('#pvoice','Bend','bendR',{min:1,max:12,step:1,fmt:v=>'±'+v+' st'});
+YK('#pvoice','Eco','echo',{min:0,max:1,fmt:pct});
+YK('#pvoice','Volume','vol',{min:0,max:1,fmt:pct});
+{const r=()=>$('#yUni').classList.toggle('on',!!PP.uni);$('#yUni').onclick=()=>{initAudio();PP.uni=PP.uni?0:1;if(ynode)ynode.port.postMessage({t:'panic'});r();yChanged();};renders.push(r);r();}
+
+// --- schede ---
+const YTABS=[['osc','OSC'],['vcf','FILTRO'],['env','INVIL.'],['mod','MOD'],['voice','VOCE'],['prog','PROG.']];
+let yTab='osc';
+YTABS.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.dataset.y=k;b.onclick=()=>yTabSet(k);$('#ytabs').appendChild(b);});
+function yTabSet(k){yTab=k;document.querySelectorAll('.ysec').forEach(s=>s.classList.toggle('show',s.dataset.y===k));document.querySelectorAll('#ytabs button').forEach(b=>b.classList.toggle('on',b.dataset.y===k));if(k==='prog')yProgR();}
+yTabSet('osc');
+$('#ylcd').onclick=()=>{if(matchMedia('(min-width:860px) and (min-height:600px)').matches){document.querySelector('.ysec[data-y=prog]').scrollIntoView({behavior:'smooth'});return;}yTabSet(yTab==='prog'?'osc':'prog');};
+
+// --- programmi ---
+let ySaveTo=false,yFacArm=0;
+const YBANKS=['OTTONI','ARCHI','TASTIERE','BASSI','EFFETTI'];let yBank=Math.floor(YS.cur/8);
+function yProgR(){
+ const bk=$('#ybanks');bk.innerHTML='';
+ YBANKS.forEach((n,k)=>{const b=document.createElement('button');b.title='Trascina su un altro banco per copiarlo';b.textContent=(k+1)+' '+n;b.classList.toggle('on',k===yBank);b.onclick=()=>{yBank=k;yProgR();};bk.appendChild(b);});
+ const g=$('#yprogs');g.innerHTML='';g.classList.toggle('saveto',ySaveTo);
+ for(let i=yBank*8;i<yBank*8+8;i++){const b=document.createElement('button');b.className='yp'+(i===YS.cur?' on':'')+(YS.user[i]?' user':'');
+  b.dataset.pk='poly';b.dataset.pi=i;b.title='Trascina su un altro programma per scambiarli · Alt per copiare';b.innerHTML='<i>'+yLabel(i)+'</i>';b.appendChild(document.createTextNode(yName(i)));
+  b.onclick=()=>{initAudio();if(ySaveTo){ySaveTo=false;$('#ySaveTo').classList.remove('on');yStore(i);return;}yLoad(i);};g.appendChild(b);}
+ const nm=$('#yName');if(document.activeElement!==nm&&!ySaveTo)nm.value=yName(YS.cur);
+}
+function yStore(i){const n=($('#yName').value.trim()||yName(YS.cur)).toUpperCase().slice(0,14);YS.user[i]={n,p:Object.assign({},PP)};YS.cur=i;yEdited=false;delete YS.edit;ySave();yLcd();yProgR();toast('Programma '+yLabel(i)+' salvato: '+n);}
+$('#ySave').onclick=()=>yStore(YS.cur);
+// spostare e copiare programmi (trascinando): vedi vPD in fondo
+const yEff=i=>({n:yName(i),p:Object.assign({},yProgParams(i))});
+window.yProgOps={
+ name:i=>yName(i),bankName:k=>YBANKS[k],
+ swap(i,j){const a=yEff(i),b=yEff(j);YS.user[i]=b;YS.user[j]=a;if(YS.cur===i)YS.cur=j;else if(YS.cur===j)YS.cur=i;ySave();yLcd();yProgR();},
+ copy(i,j){YS.user[j]=yEff(i);ySave();yLcd();yProgR();},
+ bank(k){yBank=k;yProgR();},
+ copyBank(a,b){for(let k=0;k<8;k++)YS.user[b*8+k]=yEff(a*8+k);ySave();yLcd();yProgR();}
+};
+$('#ySaveTo').onclick=()=>{ySaveTo=!ySaveTo;$('#ySaveTo').classList.toggle('on',ySaveTo);yProgR();if(ySaveTo)toast('Tocca il programma dove salvare',3000);};
+$('#yFactory').onclick=()=>{
+ if(Date.now()-yFacArm>2500){yFacArm=Date.now();$('#yFactory').textContent='CONFERMA?';setTimeout(()=>$('#yFactory').textContent='FABBRICA',2500);return;}
+ yFacArm=0;$('#yFactory').textContent='FABBRICA';delete YS.user[YS.cur];yLoad(YS.cur);toast('Ripristinato il suono di fabbrica');};
+$('#yPrev').onclick=()=>yLoad(YS.cur-1);
+$('#yNext').onclick=()=>yLoad(YS.cur+1);
+
+// --- tastiera, ruote, hold ---
+const ykbd=$('#ykbd'),yDown=new Set(),yPtrs=new Map();let yKeys={},yOct=0;
+const yBase=()=>(nKeys()>25?36:48)+yOct*12;
+function yBuild(){
+ ykbd.innerHTML='';yKeys={};const blk=[1,3,6,8,10],whites=[],NK=nKeys();
+ for(let i=0;i<NK;i++)if(!blk.includes(i%12))whites.push(i);
+ const W=100/whites.length;
+ whites.forEach(i=>{const d=document.createElement('div');d.className='w';d.dataset.i=i;if(i%12===0)d.textContent='C'+(Math.floor((yBase()+i)/12)-1);ykbd.appendChild(d);yKeys[i]=d;});
+ for(let i=0;i<NK;i++)if(blk.includes(i%12)){const wi=whites.indexOf(i-1),d=document.createElement('div');d.className='b';d.dataset.i=i;
+  d.style.left=((wi+1)*W-W*.31)+'%';d.style.width=(W*.62)+'%';ykbd.appendChild(d);yKeys[i]=d;}
+ yDown.forEach(n=>yMark(n,true));
+}
+function yMark(n,on){const k=yKeys[n-yBase()];if(k)k.classList.toggle('down',on);}
+function yKey(n,on,vel=.8){
+ if(!ynode){if(on)polyInit();return;}
+ if(on){if(yDown.has(n))return;yDown.add(n);yMark(n,true);ynode.port.postMessage({t:'on',n,v:vel});}
+ else{if(!yDown.has(n))return;yDown.delete(n);yMark(n,false);ynode.port.postMessage({t:'off',n});}
+}
+function yTrack(e){
+ const t=document.elementFromPoint(e.clientX,e.clientY),k=t&&t.closest&&t.closest('.w,.b');
+ const n=k&&ykbd.contains(k)?yBase()+ +k.dataset.i:null,prev=yPtrs.get(e.pointerId);
+ if(prev===n)return;if(prev!=null)yKey(prev,false);if(n!=null)yKey(n,true);yPtrs.set(e.pointerId,n);
+}
+ykbd.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();try{ykbd.setPointerCapture(e.pointerId);}catch(_){}yPtrs.set(e.pointerId,null);yTrack(e);});
+ykbd.addEventListener('pointermove',e=>{if(yPtrs.has(e.pointerId))yTrack(e);});
+const yUp=e=>{const p=yPtrs.get(e.pointerId);if(p!=null)yKey(p,false);yPtrs.delete(e.pointerId);};
+ykbd.addEventListener('pointerup',yUp);ykbd.addEventListener('pointercancel',yUp);
+yBuild();
+let lastNK=nKeys();addEventListener('resize',()=>{const n=nKeys();if(n!==lastNK){lastNK=n;buildKbd();yBuild();}});
+const yOctR=()=>{$('#yOctV').textContent=(yOct>0?'+':'')+yOct;yBuild();};
+$('#yOctDn').onclick=()=>{if(yOct>-2){yOct--;yOctR();}};
+$('#yOctUp').onclick=()=>{if(yOct<2){yOct++;yOctR();}};
+let yHoldOn=false;
+function yHoldSet(on){yHoldOn=on;$('#yHold').classList.toggle('on',on);if(ynode)ynode.port.postMessage({t:'hold',v:on});}
+$('#yHold').onclick=()=>{initAudio();yHoldSet(!yHoldOn);};
+$('#yStop').onclick=()=>{if(ynode)ynode.port.postMessage({t:'panic'});yDown.clear();document.querySelectorAll('#ykbd .down').forEach(k=>k.classList.remove('down'));yHoldSet(false);};
+const yWP=wheel($('#yPitchW'),true,v=>{if(ynode)ynode.port.postMessage({t:'bend',v});});
+const yWM=wheel($('#yModW'),false,v=>{if(ynode)ynode.port.postMessage({t:'pmw',v:Math.max(0,v)});});
+regWheel('pvoice:Ruota pitch:0','Ruota pitch',$('#yPitchW'),yWP);regWheel('pvoice:Ruota mod:0','Ruota mod',$('#yModW'),yWM);
+
+// --- MIDI per il polifonico ---
+const DEF_POLY={21:'pvcf:Taglio:0',22:'pvcf:Risonanza:0',23:'pvcf:Inviluppo:0',24:'ppm:Inv. filtro:0',25:'poB:Freq:0',26:'poA:PW:0',27:'plfo:Velocità:0',28:'pvoice:Glide:0',
+ 41:'pae:Attacco:0',42:'pae:Decad.:0',43:'pae:Sostegno:0',44:'pae:Rilascio:0',45:'pfe:Attacco:0',46:'pfe:Decad.:0',47:'pfe:Sostegno:0',48:'pfe:Rilascio:0',7:'pvoice:Volume:0',
+ };
+delete DEF_SYN[48];delete DEF_PAD[48];delete DEF_POLY[48];DEF_SYN[7]='mix:Volume:0';DEF_PAD[7]='pvolK:Volume:0';DEF_POLY[7]='pvoice:Volume:0';
+function doAct(id){const d=id==='act:prev'?-1:1;if(screen===3){bLoad(BS.cur+d);return;}if(screen===2)yLoad(YS.cur+d);else if(screen===1)setProg((PD.cur+d+10)%10);}
+document.addEventListener('click',e=>{
+ if(!learnMode)return;const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;
+ e.preventDefault();e.stopPropagation();learnArm=b.dataset.act;markArmed();armTO();
+ toast('Ora premi il pulsante della tastiera per '+(learnArm==='act:prev'?'programma ◀':'programma ▶'),3500);
+},true);
+yLcd();yProgR();
