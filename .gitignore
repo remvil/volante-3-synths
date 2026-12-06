@@ -1,3 +1,7 @@
 node_modules/
 dist/
 .DS_Store
+docs/refactor/strumenti/dipendenze.json
+__pycache__/
+*.pyc
+src/moduli/effects/*/*/prototype/index.html
