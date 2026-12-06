@@ -71,6 +71,14 @@ def main() -> int:
         pg.evaluate("() => setScreen(2)")
         pg.wait_for_timeout(300)
         check("cambiando strumento il display mostra POLIFONICO", any("POLIFONICO" in t for t in sent_texts(pg)))
+        check("lo schermo centrale mostra POLI 8 e il banco", any("POLI 8" in t and "BANCO 1-" in t for t in sent_texts(pg)))
+        n1 = len(sent_texts(pg))
+        pg.evaluate("() => loadPolyProgram(9)")
+        pg.wait_for_timeout(300)
+        nuovi = sent_texts(pg)[n1:]
+        nome = pg.evaluate("() => toSlAscii(polyProgramName(9)).toUpperCase().slice(0, 4)")
+        check("cambiando programma lo schermo centrale si aggiorna (BANCO 2-2 e il nome)",
+              any("BANCO 2-2" in t and nome in t for t in nuovi), nome)
         check("nessun errore JavaScript (SL collegata)", not errors, "; ".join(errors))
         br.close()
 

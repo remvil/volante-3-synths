@@ -10983,9 +10983,47 @@ function writeSlMk3Column(i) {
     10,
   ];
 }
+// Schermo centrale (il quinto display, colonna 8 del protocollo SL MkIII): quattro testi da 9
+// caratteri. A sinistra lo strumento e il banco, a destra il nome del programma su due righe.
+function slMk3CenterTexts() {
+  let l1 = ["SYNTH", "DRUMPAD", "POLI 8", "BASSO"][currentScreen] || "",
+    l2 = "",
+    name = "";
+  if (currentScreen === 2) {
+    l2 = "BANCO " + (Math.floor(polyState.cur / 8) + 1) + "-" + ((polyState.cur % 8) + 1);
+    name = polyProgramName(polyState.cur);
+  } else if (currentScreen === 1) {
+    l2 = "PROG " + (drumPrograms.cur + 1);
+    name = drumPrograms.progs[drumPrograms.cur].name || "";
+  } else if (currentScreen === 3) {
+    l2 = "PRESET " + String(bassState.cur + 1).padStart(2, "0");
+    name = BASS_PRESETS[bassState.cur][0];
+  }
+  name = toSlAscii(name).toUpperCase().trim();
+  // il nome va a capo sulla seconda riga, possibilmente tra due parole
+  let r1 = name.slice(0, 9),
+    r2 = name.slice(9, 18);
+  if (name.length > 9) {
+    const cut = name.lastIndexOf(" ", 9);
+    if (cut > 0) {
+      r1 = name.slice(0, cut);
+      r2 = name.slice(cut + 1, cut + 10);
+    }
+  }
+  return [l1, l2, r1, r2];
+}
+function writeSlMk3Center() {
+  const t = slMk3CenterTexts();
+  return [
+    ...slMk3TextMsg(8, 0, t[0]),
+    ...slMk3TextMsg(8, 1, t[1]),
+    ...slMk3TextMsg(8, 2, t[2]),
+    ...slMk3TextMsg(8, 3, t[3]),
+  ];
+}
 function writeSlMk3Display() {
   if (!slMk3Active || !slMk3Outputs().length) return;
-  let b = [];
+  let b = writeSlMk3Center();
   for (let i = 0; i < 8; i++) b = b.concat(writeSlMk3Column(i));
   sendToSlMk3([...SL_MK3_SYSEX_HEADER, 0x02, ...b, 0xf7]);
 }
