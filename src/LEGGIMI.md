@@ -24,6 +24,7 @@ Electron e Chrome aprono l'app come file locale (`file://`). Da lì il browser n
 | `js/core/` | Il blocco principale, diviso per sezione. Questi file finiscono tutti nello stesso `<script>`, uno dopo l'altro, nell'ordine dei numeri |
 | `js/estensioni/` | Le aggiunte delle versioni successive. Ognuna è un `<script>` a parte, quasi sempre chiuso in una funzione `(function () { ... })()` |
 | `moduli/` | Il codice già diviso in moduli JavaScript (`import` / `export`), per funzionalità. Per ora ci sono la manopola (`componenti/manopola.js`) e gli effetti nuovi (`effects/`). Vedi «Moduli» qui sotto |
+| `i18n/` | I testi dell'interfaccia, un file per lingua (`it.js`, `en.js`) con le stesse chiavi. Il traduttore è in `js/estensioni/06-lingua.js`. Vedi `i18n/README.md` |
 
 ### Il blocco principale (`js/core/`)
 

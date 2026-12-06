@@ -21,6 +21,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { noiseBuf } from "../../common/noise.js";
+import { t } from "../../../../i18n/index.js";
 
 /** Weight of the slow LFO and of the fast LFO for each mode: [slow, fast]. */
 export const MODES = Object.freeze({ I: [1, 0], II: [0, 1], "I+II": [1, 1] });
@@ -47,9 +48,10 @@ export function sweep(depth, mode) {
   const m = MODES[mode] || MODES[DEFAULTS.mode];
   return { slow: depth * SLOW_S * m[0], fast: depth * FAST_S * m[1] };
 }
-/** Short description of a mode (UI text, kept in Italian). */
+/** Short description of a mode, in the chosen language. */
 export function describeMode(mode) {
-  return { I: "lento: coro largo", II: "veloce: tremolio", "I+II": "lento e veloce insieme" }[mode] || "";
+  const key = { I: "modeSlow", II: "modeFast", "I+II": "modeBoth" }[mode];
+  return key ? t("effects.ensemble." + key) : "";
 }
 
 /** Sine oscillator that starts already shifted by `deg` degrees (same frequency → stays shifted). */

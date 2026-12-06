@@ -26,6 +26,7 @@
 
 import { curve, slope } from "../../common/saturation.js";
 import { noiseBuf } from "../../common/noise.js";
+import { t } from "../../../../i18n/index.js";
 
 /** Initial values: also what a program gets when it has no saved drum. */
 export const DEFAULTS = Object.freeze({
@@ -61,10 +62,10 @@ export function repeatsText(repeat) {
   return Math.max(1, Math.min(99, Math.ceil(Math.log(0.03) / Math.log(Math.max(g, 0.001))))) + "×";
 }
 
-/** Short description of the heads that are on, for example "T1+3" (UI text, kept in Italian). */
+/** Short description of the heads that are on, for example "T1+3", in the chosen language. */
 export function describeHeads(p) {
   const on = [1, 2, 3, 4].filter((i) => p["h" + i]);
-  return on.length ? "T" + on.join("+") : "nessuna testina";
+  return on.length ? "T" + on.join("+") : t("effects.drumEcho.noHeads");
 }
 
 const driveK = (p) => 0.8 + p.drive * 5;

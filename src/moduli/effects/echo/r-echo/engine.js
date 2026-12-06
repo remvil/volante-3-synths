@@ -20,6 +20,7 @@
 
 import { curve, slope } from "../../common/saturation.js";
 import { noiseBuf } from "../../common/noise.js";
+import { t } from "../../../../i18n/index.js";
 
 /** Active heads per mode: [T1, T2, T3, spring]. The order of modes 5–11 is a guess. */
 export const MODES = [
@@ -59,10 +60,10 @@ export function repeatsText(repeat) {
   return Math.max(1, Math.min(99, Math.ceil(Math.log(0.03) / Math.log(Math.max(g, 0.001))))) + "×";
 }
 
-/** Short description of a mode, for example "T1+2+3 + spring" (UI text, kept in Italian). */
+/** Short description of a mode, for example "T1+2+3 + spring", in the chosen language. */
 export function describeMode(m) {
   const a = MODES[m], h = [1, 2, 3].filter((i) => a[i - 1]);
-  return (h.length ? "T" + h.join("+") : "") + (a[3] ? (h.length ? " + molla" : "solo molla") : "");
+  return (h.length ? "T" + h.join("+") : "") + (a[3] ? (h.length ? " + " + t("effects.rEcho.spring") : t("effects.rEcho.springOnly")) : "");
 }
 
 const driveK = (p) => 0.8 + p.drive * 5;

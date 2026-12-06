@@ -8,5 +8,6 @@
 // ------------------------------------------------------------------------------------------------
 
 import { knob } from "./componenti/manopola.js";
+import * as i18n from "../i18n/index.js";
 
-Object.assign(globalThis, { knob });
+Object.assign(globalThis, { knob, i18n });
