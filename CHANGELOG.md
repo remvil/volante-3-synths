@@ -1,5 +1,19 @@
 # Novità di Volante 3
 
+## V2.8.1 — 06/12/2026
+Correzioni per la SL MkIII e la MPK Mini, BACKUP sempre a portata di mano, codice riordinato.
+- **SL MkIII: display aggiornati al cambio di programma.** In InControl, cambiando programma sul Poli 8 o sul Basso i display mostrano subito i valori dei controlli del programma nuovo.
+- **SL MkIII: il quinto display (schermo centrale) è usato.** A sinistra lo strumento e il banco (POLI 8 / BANCO 2-3, DRUMPAD / PROG 4, BASSO / PRESET 07), a destra il nome del programma su due righe.
+- **BACKUP in ogni schermata.** Accanto a SYNTH · PAD · POLI 8 · BASSO c'è il pulsante **BACKUP**: apre ESPORTA / IMPORTA con la scelta di cosa salvare, come nella schermata d'avvio. Anche ⬇ ESPORTA e ⬆ IMPORTA BACKUP nel pannello Ritmo del Synth usano la stessa scelta.
+- **Pagina ? semplificata.** Il mapping si fa con LEARN dalla schermata principale: tolto MAPPA TUTTA LA MPK e nascosti i disegni di MPK e SL 49. Resta la scheda TASTIERA 3. La pagina sarà rivista più avanti (manuale e guida).
+- **MPK Mini: le manopole 7 e 8 funzionano.** Sulla MPK Mini 3 mandano CC 76 e 77, che sulla 49SL sono i tasti di cambio strumento: girarle faceva saltare l'app sul Synth o sul Pad e il LEARN le rifiutava («I pulsanti SYNTH / PAD / POLY sono fissi»). Ora sulla MPK sono manopole normali e si collegano come le altre; sulla 49SL quei tasti cambiano strumento come prima, anche se lo stesso numero è collegato sulla MPK.
+- **MPK Mini: niente parametri nascosti sulla fila.** Con la fila a forma di MPK (Synth e Poli 8) una manopola con il posto «libera» muoveva comunque il parametro di fabbrica della fila della 49SL (Taglio, Enfasi, Inviluppo…). Ora un posto libero non muove niente finché non lo colleghi con LEARN.
+- Test automatico delle associazioni della MPK (`tests/mpk.py`, dentro `npm test`).
+- **Display della SL MkIII automatico.** Il pulsante **DISPLAY SL** non c'è più: se una SL MkIII è collegata, il display si accende da solo dopo **ACCENDI** (anche se la colleghi dopo). Basta premere **InControl** sulla tastiera; Volante riscrive i display ogni pochi secondi, così compaiono poco dopo aver premuto InControl.
+- **Tolto il supporto alla SL MkII** (display Automap, encoder e pad della MkII): Volante supporta la SL MkIII. Il codice della SL è ora in un solo file.
+- Test automatico del display della SL MkIII (`tests/sl.py`, dentro `npm test`).
+- **Codice riordinato** (per chi ci lavora): sorgenti divisi in `src/` e `app/index.html` generato con `npm run build` (`npm run build:min` per le app); testi dell'interfaccia in `src/i18n/` (`it.js`, `en.js`), un file per lingua con le stesse chiavi; effetti nuovi (R-ECHO, eco a tamburo, Ensemble) già pronti in `src/moduli/effects/` ma non ancora collegati; build per Windows (`npm run dist:win`). Test automatici con tastiere simulate: `npm test`.
+
 ## V2.8.0 — 04/12/2026
 SHORTCUT LIVE come la Novation SL 49 MkIII, mappatura di tutti i bottoni e backup scegliendo cosa.
 - **Spostare e copiare programmi trascinando** (Synth e Poli 8): trascina un programma su un altro per scambiarli, con Alt (Opt sul Mac) premuto per copiarlo; passando un attimo su un tasto banco durante il trascinamento si cambia banco, così lo puoi lasciare in un altro banco. Trascina un tasto banco su un altro per copiare tutto il banco (con conferma). Vale con il mouse.
