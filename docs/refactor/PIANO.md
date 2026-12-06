@@ -2,9 +2,8 @@
 
 ## Regole del branch
 
-- Questo branch è una versione a parte. **Non si unisce né a `test` né a `main` almeno fino al 19/12/2026**: prima va provato a lungo, per vedere quanto è stabile e quanto pesa.
-- `main` resta la versione per i concerti.
-- Il branch parte da `main` alla V2.8.0 del 05/12/2026 (commit `a4ee472`). Le novità che arrivano su `main` dopo quella data vanno riportate nei file di `src/` (vedi «Riallineare con main»).
+- **Aggiornamento del 06/12/2026:** provato da remvil sulla 49SL e portato su `main` come **V2.8.1** (anticipato rispetto al 19/12). Da qui il codice si modifica sempre in `src/` e `app/index.html` si genera con `npm run build`.
+- Prima del merge: il branch partiva da `main` alla V2.8.0 del 05/12/2026 (commit `a4ee472`); le novità arrivate su `main` dopo quella data sono state riportate nei file di `src/`.
 - Un passo per commit. Ogni passo deve superare `npm test` prima del commit.
 
 ## Stato

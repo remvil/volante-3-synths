@@ -1,4 +1,4 @@
-# Guida al codice di Volante 3 (V2.8.0)
+# Guida al codice di Volante 3 (V2.8.1)
 
 Questa cartella contiene il codice sorgente di Volante 3, diviso in file leggibili. L'app vera e propria resta un unico file, `app/index.html`, che si ricrea con:
 

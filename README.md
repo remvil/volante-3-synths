@@ -1,7 +1,5 @@
 # Volante 3
 
-> **Branch `feature/refactor-codice`: versione sperimentale.** Qui il codice è diviso in file leggibili dentro `src/` e `app/index.html` si genera con `npm run build`. Da non unire a `test` o `main` prima del 19/12/2026. Guida: [src/LEGGIMI.md](src/LEGGIMI.md) · Piano e verifiche: [docs/refactor/PIANO.md](docs/refactor/PIANO.md).
-
 Synth per il live in stile anni '70: quattro strumenti in una sola app, tutti suonabili da tastiere MIDI.
 
 - **Volante-3**: synth monofonico a 3 oscillatori, con banchi di suoni e fila di controlli live
