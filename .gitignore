@@ -5,3 +5,5 @@ docs/refactor/strumenti/dipendenze.json
 __pycache__/
 *.pyc
 prototipi/r-echo/index.html
+prototipi/ensemble/index.html
+prototipi/tamburo/index.html
