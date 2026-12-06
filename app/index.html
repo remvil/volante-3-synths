@@ -10245,6 +10245,7 @@ function loadPolyProgram(i) {
   sendPolyParams();
   renderPolyLcd();
   renderPolyPrograms();
+  refreshSlDisplay(true);
 }
 function renderPolyLcd() {
   $("#ylA").textContent = polyProgramLabel(polyState.cur);
@@ -11579,6 +11580,7 @@ function loadBassPreset(i) {
   bassApply();
   renderBassLcd();
   renderBassPresets();
+  refreshSlDisplay(true);
 }
 function renderBassLcd() {
   $("#blA").textContent = String(bassState.cur + 1).padStart(2, "0");

@@ -932,6 +932,7 @@ function loadPolyProgram(i) {
   sendPolyParams();
   renderPolyLcd();
   renderPolyPrograms();
+  refreshSlDisplay(true);
 }
 function renderPolyLcd() {
   $("#ylA").textContent = polyProgramLabel(polyState.cur);

@@ -484,6 +484,7 @@ function loadBassPreset(i) {
   bassApply();
   renderBassLcd();
   renderBassPresets();
+  refreshSlDisplay(true);
 }
 function renderBassLcd() {
   $("#blA").textContent = String(bassState.cur + 1).padStart(2, "0");
