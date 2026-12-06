@@ -1,32 +1,90 @@
 {
   "name": "volante-3-synths",
   "productName": "Volante 3",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "description": "Volante 3: synth mono, drumpad, Poli 8 e basso per i live della band",
   "author": "remvil",
   "main": "main.js",
   "private": true,
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:min": "node scripts/build.mjs --min",
+    "check": "node scripts/build.mjs --check",
+    "prestart": "node scripts/build.mjs",
     "start": "electron .",
+    "predist": "node scripts/build.mjs --min",
     "dist": "electron-builder --mac dmg",
-    "dist:zip": "electron-builder --mac zip"
+    "postdist": "node scripts/build.mjs",
+    "predist:mac": "node scripts/build.mjs --min",
+    "dist:mac": "electron-builder --mac dmg",
+    "postdist:mac": "node scripts/build.mjs",
+    "predist:zip": "node scripts/build.mjs --min",
+    "dist:zip": "electron-builder --mac zip",
+    "postdist:zip": "node scripts/build.mjs",
+    "predist:win": "node scripts/build.mjs --min",
+    "dist:win": "electron-builder --win zip --x64",
+    "postdist:win": "node scripts/build.mjs",
+    "predist:win:installer": "node scripts/build.mjs --min",
+    "dist:win:installer": "electron-builder --win nsis --x64",
+    "postdist:win:installer": "node scripts/build.mjs",
+    "test": "python3 tests/smoke.py && python3 tests/mpk.py && python3 tests/sl.py && python3 tests/i18n.py",
+    "test:min": "node scripts/build.mjs --min && python3 tests/smoke.py && python3 tests/mpk.py && python3 tests/sl.py && python3 tests/i18n.py; node scripts/build.mjs",
+    "format": "prettier --write \"src/js/**/*.js\" \"src/moduli/**/*.js\" src/audio/poli8-worklet.js src/css/stile.css",
+    "prototype:r-echo": "node scripts/build-prototype.mjs r-echo",
+    "test:r-echo": "npm run -s prototype:r-echo && python3 src/moduli/effects/echo/r-echo/test.py",
+    "prototype:drum-echo": "node scripts/build-prototype.mjs drum-echo",
+    "test:drum-echo": "npm run -s prototype:drum-echo && python3 src/moduli/effects/echo/drum-echo/test.py",
+    "prototype:ensemble": "node scripts/build-prototype.mjs ensemble",
+    "test:ensemble": "npm run -s prototype:ensemble && python3 src/moduli/effects/modulation/ensemble/test.py",
+    "test:effects": "npm run -s test:r-echo && npm run -s test:ensemble && npm run -s test:drum-echo"
   },
   "devDependencies": {
     "electron": "^45.5.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.12",
+    "eslint-scope": "^8.4.0",
+    "espree": "^10.4.0",
+    "prettier": "^3.10.2"
   },
   "build": {
     "appId": "it.volante.synth",
     "productName": "Volante 3",
-    "files": ["main.js", "app/**/*", "package.json"],
-    "directories": { "output": "dist", "buildResources": "build" },
+    "files": [
+      "main.js",
+      "app/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
     "mac": {
       "category": "public.app-category.music",
       "icon": "build/icon.png",
-      "target": ["dmg"],
+      "target": [
+        "dmg"
+      ],
       "identity": null,
-      "extendInfo": { "NSMicrophoneUsageDescription": "Volante non usa il microfono." }
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Volante non usa il microfono."
+      }
     },
-    "dmg": { "title": "Volante 3 ${version}" }
+    "dmg": {
+      "title": "Volante 3 ${version}"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "zip"
+      ],
+      "artifactName": "Volante-3-${version}-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Volante 3",
+      "artifactName": "Volante-3-${version}-Windows-setup.${ext}"
+    }
   }
 }

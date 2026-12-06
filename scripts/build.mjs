@@ -1,0 +1,86 @@
+// Build di Volante 3: unisce i file di src/ in un'unica pagina app/index.html.
+//
+// L'app deve restare un solo file perché Electron e Chrome la aprono come file
+// locale (file://), e da lì il browser non permette di caricare altri script o
+// file con import o fetch. Per questo il codice si scrive diviso in src/ e
+// questo script lo rimette insieme.
+//
+// Segnaposto riconosciuti in src/index.html:
+//   <!-- @css percorso -->            inserisce il contenuto di un file CSS
+//   <!-- @raw percorso1 percorso2 --> inserisce uno o più file, uno di seguito all'altro
+//   <!-- @module percorso -->         riunisce un modulo e tutto quello che importa
+//                                     (import / export) in un solo script, con esbuild
+//
+// Uso:
+//   npm run build            scrive app/index.html leggibile (con commenti e spazi): per lavorare e cercare errori
+//   npm run build:min        scrive app/index.html compatto (senza commenti e spazi): per l'app da distribuire
+//   npm run check            controlla che app/index.html leggibile sia aggiornato, senza scriverlo
+//
+// Nella versione compatta esbuild toglie commenti e spazi e accorcia i nomi
+// delle variabili locali. Non tocca i nomi globali: gli script della pagina si
+// chiamano tra loro per nome, e accorciarli romperebbe l'app.
+
+import { readFileSync, writeFileSync } from "node:fs";
+import { buildSync, transformSync } from "esbuild";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const SRC = join(ROOT, "src");
+const OUT = join(ROOT, "app", "index.html");
+
+const read = (rel) => readFileSync(join(SRC, rel), "utf8");
+
+function minify(code, loader) {
+  return transformSync(code, {
+    loader,
+    minifyWhitespace: true,
+    minifySyntax: true,
+    minifyIdentifiers: true,
+    target: "chrome120",
+    charset: "utf8",
+    legalComments: "none",
+  }).code;
+}
+
+function bundle(entry, min) {
+  const out = buildSync({
+    entryPoints: [join(SRC, entry)],
+    bundle: true,
+    format: "iife",
+    write: false,
+    target: "chrome120",
+    charset: "utf8",
+    legalComments: "none",
+    minify: min,
+  });
+  return "\n" + out.outputFiles[0].text;
+}
+
+export function build({ min = false } = {}) {
+  const template = read("index.html");
+  return template.replace(/<!-- @(css|raw|module) ([^>]+?) -->/g, (_, kind, paths) => {
+    if (kind === "module") return bundle(paths.trim(), min);
+    const files = paths.trim().split(/\s+/);
+    const code = files.map(read).join("");
+    if (!min) return code;
+    if (files.every((f) => f.endsWith(".js"))) return minify(code, "js");
+    if (files.every((f) => f.endsWith(".css")) && !files.includes("css/caratteri.css")) return minify(code, "css");
+    return code; // campioni (JSON) e caratteri incorporati restano come sono
+  });
+}
+
+const min = process.argv.includes("--min");
+const html = build({ min });
+if (process.argv.includes("--check")) {
+  const current = readFileSync(OUT, "utf8");
+  if (current !== html) {
+    console.error("app/index.html non è aggiornato: esegui npm run build");
+    process.exit(1);
+  }
+  console.log("app/index.html è aggiornato");
+} else {
+  writeFileSync(OUT, html);
+  const kb = (Buffer.byteLength(html) / 1024).toFixed(0);
+  console.log(`app/index.html scritto, versione ${min ? "compatta" : "leggibile"} (${kb} KB)`);
+}
