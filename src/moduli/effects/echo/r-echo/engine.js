@@ -1,27 +1,27 @@
 // ------------------------------------------------------------------------------------------------
-// R-ECHO: eco a nastro a tre testine con riverbero a molla. Solo il motore audio, senza grafica.
+// R-ECHO: three-head tape echo with a spring reverb. Audio engine only, no graphics.
 //
-// Come si collega in Volante (ancora da fare, vedi src/moduli/effetti/r-echo/NOTE.md):
-//   const eco = createREcho(ac);                  una sola eco condivisa
-//   strumento.mandata.connect(eco.input);         ogni strumento ha la sua manopola ECO
-//   eco.output.connect(ingressoMaster);           il ritorno entra prima di compressore e limiter
+// How it plugs into Volante (not wired yet, see src/moduli/effects/echo/r-echo/NOTES.md):
+//   const echo = createREcho(ac);                 one shared echo
+//   instrument.send.connect(echo.input);          each instrument has its own ECHO knob
+//   echo.output.connect(masterInput);             the return enters before compressor and limiter
 //
-// Parametri: tutti tra 0 e 1, salvo `mode` (1–12), `ratio` ("reg" | "old") e `bypass`.
-// I valori sono quelli che si salvano nel programma (banco): eco.toJSON() / eco.setAll(obj).
+// Parameters: all between 0 and 1, except `mode` (1–12), `ratio` ("reg" | "old") and `bypass`.
+// The values are the ones saved in the program (bank): echo.toJSON() / echo.setAll(obj).
 //
-// Il percorso del segnale:
-//   ingresso → livello → drive (saturazione del preamplificatore) → punto di registrazione
-//   → tre testine (DelayNode a T, 2T, 3T oppure distanze «d'epoca»)
-//   → giro delle ripetizioni: passa-alto, passa-basso, saturazione → di nuovo alla registrazione
-//   → uscita eco: usura (passa-basso e cali), bassi/acuti, livello, ampiezza stereo
-//   → molla (ConvolverNode con risposta sintetica) → livello d'uscita
-// Wow, flutter e deriva casuale muovono il tempo di ogni testina in proporzione al suo ritardo.
+// Signal path:
+//   input → level → drive (preamp saturation) → record point
+//   → three heads (DelayNode at T, 2T, 3T, or "vintage" spacing)
+//   → repeat loop: high-pass, low-pass, saturation → back to the record point
+//   → echo output: wear (low-pass and dropouts), bass/treble, level, stereo width
+//   → spring (ConvolverNode with a synthetic impulse response) → output level
+// Wow, flutter and random drift move the delay time of each head in proportion to its delay.
 // ------------------------------------------------------------------------------------------------
 
-import { curve, slope } from "../comuni/saturazione.js";
-import { noiseBuf } from "../comuni/rumore.js";
+import { curve, slope } from "../../common/saturation.js";
+import { noiseBuf } from "../../common/noise.js";
 
-/** Testine attive per modo: [T1, T2, T3, molla]. L'ordine dei modi 5–11 è un'ipotesi. */
+/** Active heads per mode: [T1, T2, T3, spring]. The order of modes 5–11 is a guess. */
 export const MODES = [
   null,
   [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 1, 1, 0],
@@ -30,10 +30,10 @@ export const MODES = [
   [0, 0, 0, 1],
 ];
 
-/** Distanza delle testine dalla registrazione, in multipli della testina 1. «old» è un'ipotesi. */
+/** Head spacing from the record head, in multiples of head 1. "old" is a guess. */
 export const RATIOS = { reg: [1, 2, 3], old: [1, 1.86, 2.74] };
 
-/** Valori iniziali: sono anche quelli di un programma che non ha salvato l'eco. */
+/** Initial values: also what a program gets when it has no saved echo. */
 export const DEFAULTS = Object.freeze({
   mode: 4, ratio: "reg", bypass: false,
   inLvl: 0.5, outLvl: 0.8, drive: 0.3, sat: 0.4, width: 0.5,
@@ -41,25 +41,25 @@ export const DEFAULTS = Object.freeze({
   bass: 0.5, treble: 0.5, wow: 0.3, wear: 0.25, hiss: 0.15,
 });
 
-const T_MAX = 0.35, T_MIN = 0.05; // tempo della testina 1, da nastro lento a nastro veloce
+const T_MAX = 0.35, T_MIN = 0.05; // head 1 time, from slow tape to fast tape
 
-/** Tempo della testina 1 in secondi per una posizione di VELOCITÀ (0 lento, 1 veloce). */
+/** Head 1 time in seconds for a SPEED position (0 slow, 1 fast). */
 export const headTime = (rate) => T_MAX * Math.pow(T_MIN / T_MAX, rate);
-/** Posizione di VELOCITÀ che dà un certo tempo della testina 1 (per il TAP). */
+/** SPEED position that gives a given head 1 time (used by TAP). */
 export const rateFor = (sec) => Math.log(Math.min(T_MAX, Math.max(T_MIN, sec)) / T_MAX) / Math.log(T_MIN / T_MAX);
 
-/** Guadagno di un giro di ripetizioni: dolce fino a metà, oltre l'85% si autoalimenta. */
+/** Gain of one repeat loop: gentle up to half, above 85% it feeds itself. */
 export const loopGain = (repeat) =>
   repeat < 0.85 ? 0.92 * Math.pow(repeat / 0.85, 1.6) : 0.92 + ((repeat - 0.85) / 0.15) * 0.23;
 
-/** Ripetizioni che si sentono (fino a −30 dB), come testo: "1×" … "∞". */
+/** Audible repeats (down to −30 dB), as text: "1×" … "∞". */
 export function repeatsText(repeat) {
   const g = loopGain(repeat);
   if (g >= 0.92) return "∞";
   return Math.max(1, Math.min(99, Math.ceil(Math.log(0.03) / Math.log(Math.max(g, 0.001))))) + "×";
 }
 
-/** Descrizione breve di un modo, per esempio "T1+2+3 + molla". */
+/** Short description of a mode, for example "T1+2+3 + spring" (UI text, kept in Italian). */
 export function describeMode(m) {
   const a = MODES[m], h = [1, 2, 3].filter((i) => a[i - 1]);
   return (h.length ? "T" + h.join("+") : "") + (a[3] ? (h.length ? " + molla" : "solo molla") : "");
@@ -68,7 +68,7 @@ export function describeMode(m) {
 const driveK = (p) => 0.8 + p.drive * 5;
 const satK = (p) => 1 + p.sat * 4;
 
-/** Risposta della molla: «boing» che scendono di frequenza ogni ~32 ms, più una coda metallica. */
+/** Spring impulse response: "boings" that drop in pitch every ~32 ms, plus a metallic tail. */
 function springIR(ac) {
   const sr = ac.sampleRate, len = Math.floor(sr * 2.6), b = ac.createBuffer(2, len, sr);
   for (let ch = 0; ch < 2; ch++) {
@@ -91,10 +91,10 @@ function springIR(ac) {
 }
 
 /**
- * Crea un R-ECHO nel contesto audio `ac`.
+ * Creates an R-ECHO in the audio context `ac`.
  * @param {BaseAudioContext} ac
- * @param {object} [initial] parametri iniziali (quelli mancanti prendono DEFAULTS)
- * @returns l'eco: { input, output, analyser, params, set, setAll, toJSON, tap, headTimes, dispose }
+ * @param {object} [initial] initial parameters (missing ones take DEFAULTS)
+ * @returns the echo: { input, output, analyser, params, set, setAll, toJSON, tap, headTimes, dispose }
  */
 export function createREcho(ac, initial) {
   const p = { ...DEFAULTS, ...(initial || {}) };
@@ -102,41 +102,41 @@ export function createREcho(ac, initial) {
   const f = (type, fr, q) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = fr; if (q != null) x.Q.value = q; return x; };
   const timers = [], sources = [];
 
-  // ingresso e drive del preamplificatore
+  // input and preamp drive
   const input = g(), inLvl = g(), pre = ac.createWaveShaper(), preOut = g();
   pre.oversample = "2x";
   input.connect(inLvl); inLvl.connect(pre); pre.connect(preOut);
   const analyser = ac.createAnalyser(); analyser.fftSize = 1024; preOut.connect(analyser);
 
-  // nastro: punto di registrazione e tre testine, sparse nello stereo
+  // tape: record point and three heads, spread across the stereo field
   const rec = g(); preOut.connect(rec);
   const d = [0, 1, 2].map(() => ac.createDelay(4)), h = [0, 1, 2].map(() => g());
   const pan = [0, 1, 2].map(() => ac.createStereoPanner());
   const heads = g(), st = g();
   d.forEach((x, i) => { rec.connect(x); x.connect(h[i]); h[i].connect(heads); h[i].connect(pan[i]); pan[i].connect(st); });
 
-  // giro delle ripetizioni
+  // repeat loop
   const fbHP = f("highpass", 110, 0.5), fbLP = f("lowpass", 5000, 0.4), fbSat = ac.createWaveShaper(), fb = g();
   heads.connect(fbHP); fbHP.connect(fbLP); fbLP.connect(fbSat); fbSat.connect(fb); fb.connect(rec);
 
-  // uscita dell'eco
+  // echo output
   const wearLP = f("lowpass", 9000, 0.3), drop = g(), lo = f("lowshelf", 220), hi = f("highshelf", 3200), ev = g();
   st.connect(wearLP); wearLP.connect(drop); drop.connect(lo); lo.connect(hi); hi.connect(ev);
   const sp = ac.createChannelSplitter(2), mg = ac.createChannelMerger(2), haas = ac.createDelay(0.05);
   ev.connect(sp); sp.connect(mg, 0, 0); sp.connect(haas, 1); haas.connect(mg, 0, 1);
   const output = g(); mg.connect(output);
 
-  // fruscio
+  // hiss
   const nz = ac.createBufferSource(); nz.buffer = noiseBuf(ac, 3); nz.loop = true;
   const hiss = g(), hhp = f("highpass", 2500); nz.connect(hhp); hhp.connect(hiss); hiss.connect(drop);
   sources.push(nz);
 
-  // molla: riceve il diretto e le ripetizioni
+  // spring: receives the direct signal and the repeats
   const sIn = g(); sIn.gain.value = 0.6; preOut.connect(sIn); heads.connect(sIn);
   const conv = ac.createConvolver(); conv.buffer = springIR(ac);
   const sv = g(); sIn.connect(conv); conv.connect(sv); sv.connect(output);
 
-  // wow, flutter e deriva
+  // wow, flutter and drift
   const wowO = ac.createOscillator(); wowO.frequency.value = 0.7;
   const flO = ac.createOscillator(); flO.frequency.value = 6.8;
   const dr = ac.createBufferSource(); dr.buffer = noiseBuf(ac, 4); dr.loop = true;
@@ -150,7 +150,7 @@ export function createREcho(ac, initial) {
   sources.push(wowO, flO, dr);
   sources.forEach((s) => s.start());
 
-  // cali di livello del nastro consumato (solo nel contesto in tempo reale)
+  // dropouts from worn tape (real-time context only)
   if (typeof setInterval === "function" && !(typeof OfflineAudioContext !== "undefined" && ac instanceof OfflineAudioContext))
     timers.push(setInterval(() => {
       if (Math.random() > p.wear * 0.25) return;
@@ -162,14 +162,14 @@ export function createREcho(ac, initial) {
   let lastDrive = null, lastSat = null;
   function apply(first) {
     const t = ac.currentTime, T = headTime(p.rate), r = RATIOS[p.ratio] || RATIOS.reg, m = MODES[p.mode];
-    const tc = first ? 0 : 0.3; // 0,3 s di inerzia: cambiando velocità l'intonazione scivola
-    // la prima volta i valori vanno messi subito, poi si muovono con un po' di morbidezza
+    const tc = first ? 0 : 0.3; // 0.3 s of inertia: when the speed changes, the pitch glides
+    // the first time values are set immediately, later they move with a little smoothing
     const to = (param, v, k) => (first ? param.setValueAtTime(v, t) : param.setTargetAtTime(v, t, k));
     const nh = m[0] + m[1] + m[2], norm = nh ? 1 / Math.sqrt(nh) : 0;
     if (lastDrive !== p.drive) { lastDrive = p.drive; pre.curve = curve(driveK(p)); }
     if (lastSat !== p.sat) { lastSat = p.sat; fbSat.curve = curve(satK(p)); }
     to(preOut.gain, 1 / Math.sqrt(slope(driveK(p))), 0.02);
-    to(inLvl.gain, p.bypass ? 0 : p.inLvl * 2.4, 0.02); // in bypass non entra niente, le code continuano
+    to(inLvl.gain, p.bypass ? 0 : p.inLvl * 2.4, 0.02); // in bypass nothing enters, the tails keep ringing
     d.forEach((x, i) => {
       const dt = T * r[i];
       if (tc) x.delayTime.setTargetAtTime(dt, t, tc); else x.delayTime.setValueAtTime(dt, t);
@@ -204,17 +204,17 @@ export function createREcho(ac, initial) {
   let taps = [];
   return {
     input, output, analyser,
-    /** Parametri attuali (sola lettura: per cambiarli usare set / setAll). */
+    /** Current parameters (read-only: use set / setAll to change them). */
     get params() { return { ...p }; },
-    /** Cambia un parametro. */
+    /** Changes one parameter. */
     set(k, v) { if (!(k in DEFAULTS)) return; p[k] = clean(k, v); apply(); },
-    /** Carica i parametri di un programma; quelli mancanti tornano ai valori iniziali. */
+    /** Loads a program's parameters; missing ones go back to their initial values. */
     setAll(obj) { for (const k in DEFAULTS) p[k] = clean(k, obj && k in obj ? obj[k] : DEFAULTS[k]); apply(); },
-    /** Parametri da salvare nel programma. */
+    /** Parameters to save in the program. */
     toJSON() { return { ...p }; },
-    /** Tempi delle tre testine in secondi, con le distanze scelte. */
+    /** Head times in seconds for the chosen spacing. */
     headTimes() { const T = headTime(p.rate); return (RATIOS[p.ratio] || RATIOS.reg).map((k) => T * k); },
-    /** Un colpo di TAP: dal secondo colpo regola VELOCITÀ. Restituisce il tempo della testina 1 o null. */
+    /** One TAP hit: from the second hit on, sets SPEED. Returns the head 1 time, or null. */
     tap(now = performance.now() / 1000) {
       taps = taps.filter((x) => now - x < 2); taps.push(now);
       if (taps.length < 2) return null;
@@ -224,7 +224,7 @@ export function createREcho(ac, initial) {
       p.rate = rateFor(dt); apply();
       return dt;
     },
-    /** Ferma tutto e stacca i nodi. */
+    /** Stops everything and detaches the nodes. */
     dispose() {
       timers.forEach(clearInterval);
       sources.forEach((s) => { try { s.stop(); } catch (e) {} });

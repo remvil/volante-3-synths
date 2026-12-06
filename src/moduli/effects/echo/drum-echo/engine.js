@@ -1,84 +1,83 @@
 // ------------------------------------------------------------------------------------------------
-// TAMBURO: eco a tamburo magnetico, come quelli italiani degli anni '60. Solo il motore audio,
-// senza grafica.
+// DRUM ECHO (TAMBURO): magnetic-drum echo, like the Italian drum units of the 1960s. Audio engine
+// only, no graphics.
 //
-// Un tamburo che gira con una testina di registrazione e quattro testine di lettura alla stessa
-// distanza una dall'altra: le ripetizioni arrivano a T, 2T, 3T, 4T. Rispetto al nastro il suono è
-// più scuro e morbido: niente wow del nastro, solo una leggera oscillazione del motore, pochissimo
-// fruscio. Lo SWELL rimanda al tamburo la somma di tutte e quattro le testine: le ripetizioni si
-// sommano una sull'altra e la coda «sboccia», cresce prima di spegnersi.
+// A drum spins past one record head and four playback heads at equal distances from each other:
+// the repeats arrive at T, 2T, 3T, 4T. Compared with tape the sound is darker and softer: no tape
+// wow, only a slight motor wobble, very little hiss. The SWELL feeds the sum of all four heads back
+// into the drum: the repeats stack on top of each other and the tail "blooms", growing before it dies.
 //
-// Come si collega in Volante (ancora da fare, vedi src/moduli/effetti/tamburo/NOTE.md), come R-ECHO:
-//   const tamburo = createTamburo(ac);            un solo tamburo condiviso
-//   strumento.mandata.connect(tamburo.input);     ogni strumento ha la sua manopola di mandata
-//   tamburo.output.connect(ingressoMaster);       il ritorno entra prima di compressore e limiter
+// How it plugs into Volante (not wired yet, see src/moduli/effects/echo/drum-echo/NOTES.md), like R-ECHO:
+//   const drum = createTamburo(ac);               one shared drum
+//   instrument.send.connect(drum.input);          each instrument has its own send knob
+//   drum.output.connect(masterInput);             the return enters before compressor and limiter
 //
-// Parametri: tutti tra 0 e 1, salvo le testine `h1`…`h4` (accese / spente).
-// I valori sono quelli che si salvano nel programma (banco): tamburo.toJSON() / tamburo.setAll(obj).
+// Parameters: all between 0 and 1, except the heads `h1`…`h4` (on / off).
+// The values are the ones saved in the program (bank): drum.toJSON() / drum.setAll(obj).
 //
-// Il percorso del segnale:
-//   ingresso → drive (saturazione del preamplificatore) → testina di registrazione
-//   → quattro testine di lettura (DelayNode a T, 2T, 3T, 4T)
-//   → RIPETIZIONI: le testine accese → passa-alto, passa-basso (TONO), saturazione → registrazione
-//   → SWELL: tutte e quattro le testine → due passa-basso → stessa saturazione → registrazione
-//   → uscita: passa-basso (TONO), calore sui bassi, livello, ampiezza stereo
-// L'oscillazione del motore muove insieme il tempo di tutte le testine, in proporzione al ritardo.
+// Signal path:
+//   input → drive (preamp saturation) → record head
+//   → four playback heads (DelayNode at T, 2T, 3T, 4T)
+//   → REPEATS: the heads that are on → high-pass, low-pass (TONE), saturation → record head
+//   → SWELL: all four heads → two low-passes → same saturation → record head
+//   → output: low-pass (TONE), bass warmth, level, stereo width
+// The motor wobble moves the time of all the heads together, in proportion to their delay.
 // ------------------------------------------------------------------------------------------------
 
-import { curve, slope } from "../comuni/saturazione.js";
-import { noiseBuf } from "../comuni/rumore.js";
+import { curve, slope } from "../../common/saturation.js";
+import { noiseBuf } from "../../common/noise.js";
 
-/** Valori iniziali: sono anche quelli di un programma che non ha salvato il tamburo. */
+/** Initial values: also what a program gets when it has no saved drum. */
 export const DEFAULTS = Object.freeze({
   h1: true, h2: false, h3: true, h4: false,
   speed: 0.5, repeat: 0.4, swell: 0, level: 0.7,
   drive: 0.3, tone: 0.4, wobble: 0.3, width: 0.5,
 });
 
-/** Chiavi delle quattro testine di lettura. */
+/** Keys of the four playback heads. */
 export const HEADS = ["h1", "h2", "h3", "h4"];
 
-const T_MAX = 0.3, T_MIN = 0.075; // tempo della testina 1, da tamburo lento a tamburo veloce
+const T_MAX = 0.3, T_MIN = 0.075; // head 1 time, from a slow drum to a fast drum
 
-/** Tempo della testina 1 in secondi per una posizione di VELOCITÀ (0 lento, 1 veloce). */
+/** Head 1 time in seconds for a SPEED position (0 slow, 1 fast). */
 export const headTime = (speed) => T_MAX * Math.pow(T_MIN / T_MAX, speed);
-/** Posizione di VELOCITÀ che dà un certo tempo della testina 1 (per il TAP). */
+/** SPEED position that gives a given head 1 time (used by TAP). */
 export const speedFor = (sec) => Math.log(Math.min(T_MAX, Math.max(T_MIN, sec)) / T_MAX) / Math.log(T_MIN / T_MAX);
 
-/** Guadagno di un giro di ripetizioni: dolce fino a metà, oltre l'85% si autoalimenta. */
+/** Gain of one repeat loop: gentle up to half, above 85% it feeds itself. */
 export const loopGain = (repeat) =>
   repeat < 0.85 ? 0.92 * Math.pow(repeat / 0.85, 1.6) : 0.92 + ((repeat - 0.85) / 0.15) * 0.23;
 
 /**
- * Guadagno del giro dello SWELL: riempie lo spazio che le RIPETIZIONI lasciano sotto 0,97,
- * così con lo SWELL al massimo la coda cresce ma non parte da sola (lo fanno solo le RIPETIZIONI).
+ * Gain of the SWELL loop: it fills the space that the REPEATS leave below 0.97, so with SWELL at
+ * maximum the tail grows but does not start on its own (only the REPEATS can do that).
  */
 export const swellGain = (swell, repeat) => swell * 0.9 * Math.max(0, 0.97 - loopGain(repeat));
 
-/** Ripetizioni che si sentono (fino a −30 dB), come testo: "1×" … "∞". */
+/** Audible repeats (down to −30 dB), as text: "1×" … "∞". */
 export function repeatsText(repeat) {
   const g = loopGain(repeat);
   if (g >= 0.92) return "∞";
   return Math.max(1, Math.min(99, Math.ceil(Math.log(0.03) / Math.log(Math.max(g, 0.001))))) + "×";
 }
 
-/** Descrizione breve delle testine accese, per esempio "T1+3". */
+/** Short description of the heads that are on, for example "T1+3" (UI text, kept in Italian). */
 export function describeHeads(p) {
   const on = [1, 2, 3, 4].filter((i) => p["h" + i]);
   return on.length ? "T" + on.join("+") : "nessuna testina";
 }
 
 const driveK = (p) => 0.8 + p.drive * 5;
-const SAT_K = 1.6; // saturazione fissa del giro: il tamburo satura poco e in modo morbido
+const SAT_K = 1.6; // fixed saturation of the loop: the drum saturates little and softly
 
-/** Frequenza del passa-basso per una posizione di TONO (0 scuro, 1 chiaro). */
+/** Low-pass frequency for a TONE position (0 dark, 1 bright). */
 const toneHz = (tone, lo, hi) => lo * Math.pow(hi / lo, tone);
 
 /**
- * Crea un TAMBURO nel contesto audio `ac`.
+ * Creates a DRUM ECHO (TAMBURO) in the audio context `ac`.
  * @param {BaseAudioContext} ac
- * @param {object} [initial] parametri iniziali (quelli mancanti prendono DEFAULTS)
- * @returns il tamburo: { input, output, analyser, params, set, setAll, toJSON, headTimes, tap, dispose }
+ * @param {object} [initial] initial parameters (missing ones take DEFAULTS)
+ * @returns the drum: { input, output, analyser, params, set, setAll, toJSON, headTimes, tap, dispose }
  */
 export function createTamburo(ac, initial) {
   const clean = (k, v) => (HEADS.includes(k) ? !!v : Math.min(1, Math.max(0, +v || 0)));
@@ -88,13 +87,13 @@ export function createTamburo(ac, initial) {
   const f = (type, fr, q) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = fr; if (q != null) x.Q.value = q; return x; };
   const sources = [];
 
-  // ingresso e drive del preamplificatore
+  // input and preamp drive
   const input = g(), pre = ac.createWaveShaper(), preOut = g();
   pre.oversample = "2x";
   input.connect(pre); pre.connect(preOut);
   const analyser = ac.createAnalyser(); analyser.fftSize = 1024; preOut.connect(analyser);
 
-  // tamburo: testina di registrazione e quattro testine di lettura, sparse nello stereo
+  // drum: record head and four playback heads, spread across the stereo field
   const rec = g(); preOut.connect(rec);
   const d = [0, 1, 2, 3].map(() => ac.createDelay(2)), h = [0, 1, 2, 3].map(() => g());
   const pan = [0, 1, 2, 3].map(() => ac.createStereoPanner());
@@ -104,18 +103,18 @@ export function createTamburo(ac, initial) {
     h[i].connect(heads); h[i].connect(pan[i]); pan[i].connect(st);
   });
 
-  // giro delle ripetizioni (solo le testine accese) e giro dello swell (tutte le testine)
+  // repeat loop (only the heads that are on) and swell loop (all the heads)
   const loop = g(), sat = ac.createWaveShaper(); sat.curve = curve(SAT_K);
   const fbHP = f("highpass", 90, 0.5), fbLP = f("lowpass", 3000, 0.5), fb = g();
   heads.connect(fbHP); fbHP.connect(fbLP); fbLP.connect(fb); fb.connect(loop);
-  // lo swell rimanda la somma delle quattro testine: ogni ripetizione si somma alle precedenti e la
-  // coda cresce piano (l'attacco lento) prima di spegnersi. Due passa-basso dolci la arrotondano,
-  // così il colpo rientra più morbido e la coda sboccia invece di battere.
+  // the swell feeds back the sum of the four heads: each repeat adds to the previous ones and the
+  // tail grows slowly (the slow attack) before it dies. Two gentle low-passes round it off, so the
+  // hit comes back softer and the tail blooms instead of banging.
   const swLP = f("lowpass", 1800, 0.5), swLP2 = f("lowpass", 2600, 0.5), sw = g();
   all.connect(swLP); swLP.connect(swLP2); swLP2.connect(sw); sw.connect(loop);
   loop.connect(sat); sat.connect(rec);
 
-  // uscita del tamburo: più scura del nastro, un po' di calore sui bassi
+  // drum output: darker than tape, a little bass warmth
   const outLP = f("lowpass", 5000, 0.4), warm = f("lowshelf", 250), ev = g();
   warm.gain.value = 2;
   st.connect(outLP); outLP.connect(warm); warm.connect(ev);
@@ -123,12 +122,12 @@ export function createTamburo(ac, initial) {
   ev.connect(sp); sp.connect(mg, 0, 0); sp.connect(haas, 1); haas.connect(mg, 0, 1);
   const output = g(); mg.connect(output);
 
-  // pochissimo fruscio, scuro
+  // very little hiss, dark
   const nz = ac.createBufferSource(); nz.buffer = noiseBuf(ac, 3); nz.loop = true;
   const hiss = g(), hbp = f("bandpass", 3000, 0.5); nz.connect(hbp); hbp.connect(hiss); hiss.connect(outLP);
   sources.push(nz);
 
-  // oscillazione del motore: un'onda lenta più una deriva casuale, uguale per tutte le testine
+  // motor wobble: a slow wave plus random drift, the same for all the heads
   const motO = ac.createOscillator(); motO.frequency.value = 0.9;
   const dr = ac.createBufferSource(); dr.buffer = noiseBuf(ac, 4); dr.loop = true;
   const drLP = f("lowpass", 0.8, 0.5); dr.connect(drLP);
@@ -141,8 +140,8 @@ export function createTamburo(ac, initial) {
   function apply() {
     const first = !started; started = true;
     const t = ac.currentTime, T = headTime(p.speed);
-    const tc = first ? 0 : 0.25; // 0,25 s di inerzia del motore: cambiando velocità l'intonazione scivola
-    // la prima volta i valori vanno messi subito, poi si muovono con un po' di morbidezza
+    const tc = first ? 0 : 0.25; // 0.25 s of motor inertia: when the speed changes, the pitch glides
+    // the first time values are set immediately, later they move with a little smoothing
     const to = (param, v, k) => (first ? param.setValueAtTime(v, t) : param.setTargetAtTime(v, t, k));
     const on = HEADS.map((k) => (p[k] ? 1 : 0)), nh = on[0] + on[1] + on[2] + on[3], norm = nh ? 1 / Math.sqrt(nh) : 0;
     if (lastDrive !== p.drive) { lastDrive = p.drive; pre.curve = curve(driveK(p)); }
@@ -156,8 +155,8 @@ export function createTamburo(ac, initial) {
       to(md[i].gain, dt * 0.012 * p.wobble, 0.05);
     });
     to(haas.delayTime, p.width * 0.012, 0.05);
-    // i guadagni tengono conto della pendenza della saturazione e del numero di testine accese:
-    // un giro intero vale loopGain(repeat) qualunque sia la combinazione
+    // the gains account for the slope of the saturation and the number of heads on:
+    // one full loop is worth loopGain(repeat) whatever the combination
     const ks = slope(SAT_K);
     to(fb.gain, nh ? loopGain(p.repeat) / (ks * Math.sqrt(nh)) : 0, 0.03);
     to(sw.gain, nh ? swellGain(p.swell, p.repeat) / (ks * 4) : 0, 0.08);
@@ -174,17 +173,17 @@ export function createTamburo(ac, initial) {
   let taps = [];
   return {
     input, output, analyser,
-    /** Parametri attuali (sola lettura: per cambiarli usare set / setAll). */
+    /** Current parameters (read-only: use set / setAll to change them). */
     get params() { return { ...p }; },
-    /** Cambia un parametro. */
+    /** Changes one parameter. */
     set(k, v) { if (!(k in DEFAULTS)) return; p[k] = clean(k, v); apply(); },
-    /** Carica i parametri di un programma; quelli mancanti tornano ai valori iniziali. */
+    /** Loads a program's parameters; missing ones go back to their initial values. */
     setAll(obj) { for (const k in DEFAULTS) p[k] = clean(k, obj && k in obj ? obj[k] : DEFAULTS[k]); apply(); },
-    /** Parametri da salvare nel programma. */
+    /** Parameters to save in the program. */
     toJSON() { return { ...p }; },
-    /** Tempi delle quattro testine in secondi: T, 2T, 3T, 4T. */
+    /** Head times in seconds for the four heads: T, 2T, 3T, 4T. */
     headTimes() { const T = headTime(p.speed); return [1, 2, 3, 4].map((k) => T * k); },
-    /** Un colpo di TAP: dal secondo colpo regola VELOCITÀ. Restituisce il tempo della testina 1 o null. */
+    /** One TAP hit: from the second hit on, sets SPEED. Returns the head 1 time, or null. */
     tap(now = performance.now() / 1000) {
       taps = taps.filter((x) => now - x < 2); taps.push(now);
       if (taps.length < 2) return null;
@@ -194,7 +193,7 @@ export function createTamburo(ac, initial) {
       p.speed = speedFor(dt); apply();
       return dt;
     },
-    /** Ferma tutto e stacca i nodi. */
+    /** Stops everything and detaches the nodes. */
     dispose() {
       sources.forEach((s) => { try { s.stop(); } catch (e) {} });
       input.disconnect(); output.disconnect();

@@ -8,10 +8,10 @@ Un'eco come quelle a tamburo magnetico italiane degli anni '60: un tamburo che g
 
 | File | Cosa fa |
 |---|---|
-| `motore.js` | Il motore audio, senza grafica. `createTamburo(ac, parametri)` restituisce `input`, `output`, `analyser` (per il VU), `params`, `set`, `setAll`, `toJSON`, `headTimes`, `tap`, `dispose`. |
-| `prototipo/pagina.html` | Il prototipo: cruscotto TAMBURO e lo stesso synth di prova di R-ECHO. |
-| `scripts/prototipo-effetto.mjs` | `npm run prototipo:tamburo` crea `prototipo/index.html`, una sola pagina con dentro il motore (non va nel repository). |
-| `prova.py` | `npm run test:tamburo`: tempi delle quattro testine, nessun suono prima della testina, calo delle ripetizioni (25%, 50%, 95%), SWELL che fa crescere e allungare la coda e poi la lascia spegnere, salvataggio dei parametri. |
+| `engine.js` | Il motore audio, senza grafica. `createTamburo(ac, parametri)` restituisce `input`, `output`, `analyser` (per il VU), `params`, `set`, `setAll`, `toJSON`, `headTimes`, `tap`, `dispose`. |
+| `prototype/page.html` | Il prototipo: cruscotto TAMBURO e lo stesso synth di prova di R-ECHO. |
+| `scripts/build-prototype.mjs` | `npm run prototype:tamburo` crea `prototype/index.html`, una sola pagina con dentro il motore (non va nel repository). |
+| `test.py` | `npm run test:drum-echo`: tempi delle quattro testine, nessun suono prima della testina, calo delle ripetizioni (25%, 50%, 95%), SWELL che fa crescere e allungare la coda e poi la lascia spegnere, salvataggio dei parametri. |
 
 ## Parametri
 
@@ -31,7 +31,7 @@ Tutti tra 0 e 1, salvo le testine.
 
 ## Come si collega in Volante
 
-Stesso schema di R-ECHO (vedi `src/moduli/effetti/r-echo/NOTE.md`):
+Stesso schema di R-ECHO (vedi `src/moduli/effects/echo/r-echo/NOTES.md`):
 
 - un solo tamburo condiviso, creato dopo l'avvio dell'audio; il ritorno entra nel master prima di compressore e limiter;
 - ogni strumento ha una manopola di mandata collegata a `tamburo.input`;

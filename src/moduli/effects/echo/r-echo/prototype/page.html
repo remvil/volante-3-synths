@@ -139,17 +139,17 @@ body{background:var(--bg);color:var(--cream);font:16px/1.5 Barlow,system-ui,sans
 
 <div class="start" id="start"><button class="b on" id="go">ACCENDI R-ECHO</button></div>
 
-<script><!-- @motore --></script>
+<script><!-- @engine --></script>
 <script>
 {
 const $=s=>document.querySelector(s);
-// il motore audio è il modulo src/moduli/effetti/r-echo/motore.js di Volante, incluso qui dal build
+// the audio engine is the module src/moduli/effects/echo/r-echo/engine.js, bundled here at build time
 const {MODES,RATIOS,DEFAULTS,headTime,loopGain,repeatsText,describeMode,createREcho}=REcho;
 const S={...DEFAULTS,
   wave:'sawtooth',cut:.55,rel:.35,send:.6,vol:.7,oct:4};
 let ac=null,eco=null,syn={};
 
-// ---------- manopole ----------
+// ---------- knobs ----------
 function knob(host,key,label,fmt,onset){
   const d=document.createElement('div');d.className='ctl';
   d.innerHTML='<div class="kn" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100"><div class="tk"></div></div><label></label><output></output>';
@@ -169,9 +169,9 @@ const pct=v=>Math.round(v*100)+'%';
 const headT=()=>headTime(S.rate);
 const ms=t=>Math.round(t*1000)+' ms';
 
-// ---------- disegno del nastro ----------
-// le testine stanno a una distanza dalla testina di registrazione (R) proporzionale al loro ritardo:
-// cambiando 1·2·3 / D'EPOCA scivolano nella posizione vera; i segni tratteggiati restano sull'1·2·3
+// ---------- tape drawing ----------
+// the heads sit at a distance from the record head (R) proportional to their delay:
+// switching 1·2·3 / VINTAGE slides them to the true position; the dashed marks stay on 1·2·3
 const tape=$('#tape'),RX=116,SPAN=120;
 (function tapeBase(){
   const head=(id,lab,col)=>`<g id="${id}" class="hd"><rect x="-11" y="100" width="22" height="26" rx="3" fill="${col}" stroke="#0008"/><rect x="-8" y="96" width="16" height="6" fill="#8b8f96"/><circle class="gl" cx="0" cy="113" r="17" fill="#f2b33d" opacity="0"/><text class="lb" x="0" y="146" text-anchor="middle" font-family="Oswald" font-size="14">${lab}</text><text class="ms" x="0" y="163" text-anchor="middle" font-family="Barlow" font-size="12"></text></g>`;
@@ -200,8 +200,8 @@ function drawTape(){
 let dash=0,lastF=0;
 function spin(t){const dt=Math.min(.05,(t-lastF)/1000);lastF=t;const tp=document.getElementById('tp');if(tp){dash-=dt*16/headT();tp.setAttribute('stroke-dashoffset',dash.toFixed(1));}vuDraw();requestAnimationFrame(spin);}
 
-// ---------- VU a lancetta ----------
-// 0 VU = −14 dBFS efficaci; la lancetta sale in ~300 ms come un VU vero
+// ---------- needle VU meter ----------
+// 0 VU = −14 dBFS RMS; the needle rises in ~300 ms, like a real VU meter
 const vuN=$('#vuN'),VT=[[-20,0],[-10,.22],[-7,.33],[-5,.42],[-3,.54],[-2,.6],[-1,.67],[0,.75],[1,.82],[2,.9],[3,1]],
   VA=d=>{d=Math.max(-20,Math.min(3,d));let i=1;while(i<VT.length-1&&d>VT[i][0])i++;const [a0,p0]=VT[i-1],[a1,p1]=VT[i];return -46+92*(p0+(p1-p0)*(d-a0)/(a1-a0));}; // scala VU vera, dB → angolo
 (function vuBase(){const P=(ang,r)=>{const t=ang*Math.PI/180;return [100+r*Math.sin(t),118-r*Math.cos(t)];};
@@ -220,7 +220,7 @@ function vuDraw(){let target=-30;
   vuLev+=(target-vuLev)*.12;const a=vuLev<-20?-46-(-20-vuLev)*.4:vuLev>3?46+Math.min(6,(vuLev-3)*2):VA(vuLev);
   ndl.setAttribute('transform',`rotate(${a.toFixed(2)} 100 118)`);}
 
-// ---------- modo ----------
+// ---------- mode ----------
 const DESC=describeMode;
 const dial=$('#dial'),dk=$('#dialKn');
 for(let i=1;i<=12;i++){const b=document.createElement('button');b.className='n';b.textContent=i;b.dataset.m=i;const a=(-150+(i-1)*(300/11))*Math.PI/180;/*raggio 50*/
@@ -233,7 +233,7 @@ let my0,mv0;dk.addEventListener('pointerdown',e=>{dk.setPointerCapture(e.pointer
 dk.addEventListener('pointermove',e=>{if(dk.hasPointerCapture(e.pointerId)){const m=Math.round(mv0+(my0-e.clientY)/18);if(m!==S.mode)setMode(m);}});
 dk.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){setMode(S.mode+1);e.preventDefault();}if(e.key==='ArrowDown'||e.key==='ArrowLeft'){setMode(S.mode-1);e.preventDefault();}});
 
-// ---------- controlli ----------
+// ---------- controls ----------
 const kL=$('#kLev'),kM=$('#kMain'),kS=$('#kSyn'),sR=$('#sRow');
 const db=v=>v<=0?'-∞ dB':((v>=.5?'+':'')+(20*Math.log10(v*2)).toFixed(1)+' dB');
 knob(kL,'inLvl','INGRESSO',db,applyEcho);
@@ -243,7 +243,7 @@ const kRep=knob(kM,'repeat','RIPETIZIONI',v=>repeatsText(v),()=>{kFb.draw();appl
 const kFb={draw(){const o=$('#fbOut');if(o)o.textContent="feedback "+pct(loopGain(S.repeat)/1.15);}};
 knob(kM,'echo','ECO LEVEL',pct,applyEcho);
 knob(kM,'spring','RIVERBERO',pct,applyEcho);
-// feedback in percentuale, mostrato sotto le ripetizioni
+// feedback as a percentage, shown under the repeats
 kM.children[1].querySelector('output').insertAdjacentHTML('afterend','<output id="fbOut" style="color:#a8c08c"></output>');kFb.draw();
 function slider(key,label,fmt,onset){const d=document.createElement('div');d.className='sl';const id='s_'+key;
   d.innerHTML=`<label for="${id}">${label}</label><output></output><input type="range" id="${id}" min="0" max="1000">`;sR.appendChild(d);
@@ -284,7 +284,7 @@ function build(){
 function applyEcho(){if(eco)eco.setAll(echoParams());}
 function applySynth(){if(!ac)return;const t=ac.currentTime;syn.send.gain.setTargetAtTime(S.send,t,.02);syn.dry.gain.setTargetAtTime(S.vol,t,.02);}
 
-// ---------- synth di prova ----------
+// ---------- test synth ----------
 const voices={};
 function noteOn(n,vel=.8,at){
   if(!ac)return;const t=at||ac.currentTime;noteOff(n,t);
@@ -297,7 +297,7 @@ function noteOn(n,vel=.8,at){
 function noteOff(n,at){const v=voices[n];if(!v)return;delete voices[n];const t=at||ac.currentTime,r=.03+S.rel*1.5;
   v.eg.gain.cancelScheduledValues(t);v.eg.gain.setTargetAtTime(0,t,r/4);v.o.stop(t+r*2+.1);v.o2.stop(t+r*2+.1);keyMark(n,false);}
 
-// tastiera a schermo e del computer
+// on-screen and computer keyboard
 const kbd=$('#kbd'),WH=[0,2,4,5,7,9,11],KEYS='awsedftgyhujk';
 function base(){return 12*(S.oct+1);}
 function kbBuild(){let h='',wi=0;const keys=[];for(let o=0;o<2;o++)for(let s=0;s<12;s++){const n=base()+o*12+s,bk=!WH.includes(s);keys.push({n,bk,wi});if(!bk)wi++;}
@@ -313,7 +313,7 @@ addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.target.close
   if(i>=0&&!held[k]){held[k]=base()+i;noteOn(held[k]);}});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(held[k]!=null){noteOff(held[k]);delete held[k];}});
 
-// riff dimostrativo, da library music: La minore, 104 bpm
+// demo riff, library-music style: A minor, 104 bpm
 const RIFF=[57,0,64,57,60,0,62,64, 55,0,62,55,59,0,57,0, 53,0,60,53,57,0,60,64, 52,0,59,64,62,0,0,0];
 let riffOn=false,rStep=0,rNext=0;
 $('#riff').onclick=e=>{if(!ac)return;riffOn=!riffOn;e.currentTarget.classList.toggle('on',riffOn);e.currentTarget.setAttribute('aria-pressed',riffOn);rStep=0;rNext=ac.currentTime+.05;};

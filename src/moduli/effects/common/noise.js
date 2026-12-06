@@ -1,8 +1,8 @@
 // ------------------------------------------------------------------------------------------------
-// Rumore bianco: fruscio del nastro, deriva casuale della velocità, fruscio dei circuiti.
+// White noise: tape hiss, random speed drift, circuit hiss.
 // ------------------------------------------------------------------------------------------------
 
-/** Buffer mono di `sec` secondi di rumore bianco (da riprodurre in loop). */
+/** Mono buffer of `sec` seconds of white noise (to be played in a loop). */
 export function noiseBuf(ac, sec) {
   const b = ac.createBuffer(1, ac.sampleRate * sec, ac.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;

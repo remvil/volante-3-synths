@@ -7,12 +7,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE strumento da palco, serio e caldo
+/* VOICE: a serious, warm stage instrument
    IDEA il pannello di un coro da string machine anni '70: metallo scuro, riquadri verdi, finestra sulle linee
    PICTURE la finestra con il rotore dei tre LFO a 120° e le tre linee di ritardo che ondeggiano
    COLOUR metallo #1d1f22, verde pannello #335b1e, crema #e9e4d4, ambra linee #f2b33d
    TYPE Oswald per le scritte del pannello + Barlow per il testo
-   LAYOUT pannello ENSEMBLE a tutta larghezza in alto, synth di prova sotto; su telefono tutto in colonna */
+   LAYOUT: ENSEMBLE panel full width on top, test synth below; on a phone everything stacks in a column */
 :root{color-scheme:dark;--bg:#141517;--metal:#1d1f22;--metal2:#26292d;--edge:#3a3e44;--green:#335b1e;--green2:#27461a;--cream:#e9e4d4;--dim:#a9a28f;--amber:#f2b33d;--red:#d8442e}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -126,17 +126,17 @@ body{background:var(--bg);color:var(--cream);font:16px/1.5 Barlow,system-ui,sans
 
 <div class="start" id="start"><button class="b on" id="go">ACCENDI ENSEMBLE</button></div>
 
-<script><!-- @motore --></script>
+<script><!-- @engine --></script>
 <script>
 {
 const $=s=>document.querySelector(s);
-// il motore audio è il modulo src/moduli/effetti/ensemble/motore.js di Volante, incluso qui dal build
+// the audio engine is the module src/moduli/effects/modulation/ensemble/engine.js, bundled here at build time
 const {MODES,PHASES,DEFAULTS,lfoHz,toneHz,sweep,describeMode,createEnsemble}=Ensemble;
 const S={...DEFAULTS,
   wave:'sawtooth',cut:.6,att:.35,rel:.45,send:.7,vol:.6,oct:4};
 let ac=null,ens=null,syn={};
 
-// ---------- manopole ----------
+// ---------- knobs ----------
 function knob(host,key,label,fmt,onset){
   const d=document.createElement('div');d.className='ctl';
   d.innerHTML='<div class="kn" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100"><div class="tk"></div></div><label></label><output></output>';
@@ -156,9 +156,9 @@ const pct=v=>Math.round(v*100)+'%';
 const ms=t=>Math.round(t*1000)+' ms';
 const hzT=x=>x.toFixed(x<1?2:1).replace('.',',')+' Hz';
 
-// ---------- finestra: rotore dei LFO e tre linee di ritardo ----------
-// a sinistra i tre punti girano sfasati di 120° (LFO lento) e tremano col LFO veloce;
-// a destra il ritardo di ogni linea negli ultimi secondi, fra 5 e 15 ms
+// ---------- window: LFO rotor and three delay lines ----------
+// on the left the three dots turn 120° apart (slow LFO) and shake with the fast LFO;
+// on the right the delay of each line over the last seconds, between 5 and 15 ms
 const svg=$('#lines'),CX=74,CY=75,R=50,X0=170,X1=548,LANE=[32,75,118],N=190,HIST=[[],[],[]];
 const PAN=['SX','C','DX'];
 (function linesBase(){
@@ -182,14 +182,14 @@ function frame(t){
   if(!HIST[0].length)for(let j=N;j>0;j--)[0,1,2].forEach(i=>{const ph=PHASES[i]*Math.PI/180; // storia iniziale, ~60 fotogrammi al secondo
     HIST[i].push(.010+sw.slow*Math.sin(-2*Math.PI*hz.slow*j/60+ph)+sw.fast*Math.sin(-2*Math.PI*hz.fast*j/60+ph));});
   phS+=2*Math.PI*hz.slow*dt;phF+=2*Math.PI*hz.fast*dt;
-  // luce delle linee: segue il livello dell'uscita, così si vede quando l'effetto lavora
+  // line light: follows the output level, so you can see when the effect is working
   let target=0;if(ens){ens.analyser.getFloatTimeDomainData(meter);let s=0;for(const x of meter)s+=x*x;target=Math.min(1,Math.sqrt(s/meter.length)*6);}
   lvl+=(target-lvl)*.15;const op=(.45+.55*lvl).toFixed(2);
   [0,1,2].forEach(i=>{
     const ph=PHASES[i]*Math.PI/180,s=Math.sin(phS+ph),f=Math.sin(phF+ph);
     const v=.010+sw.slow*s+sw.fast*f;               // ritardo della linea in secondi
     HIST[i].push(v);if(HIST[i].length>N)HIST[i].shift();
-    // rotore: angolo dal LFO lento, raggio che trema col veloce
+    // rotor: angle from the slow LFO, radius shaking with the fast one
     const a=phS+ph,r=R-7+(sw.fast/.00035)*4*f*(MODES[S.mode][1]?1:0),x=CX+r*Math.cos(a-Math.PI/2),y=CY+r*Math.sin(a-Math.PI/2);
     const d=document.getElementById('dt'+i);d.setAttribute('cx',x.toFixed(1));d.setAttribute('cy',y.toFixed(1));
     const n=document.getElementById('dn'+i);n.setAttribute('x',x.toFixed(1));n.setAttribute('y',(y+4).toFixed(1));
@@ -202,7 +202,7 @@ function frame(t){
   requestAnimationFrame(frame);
 }
 
-// ---------- modo ----------
+// ---------- mode ----------
 function setMode(m){S.mode=m in MODES?m:DEFAULTS.mode;
   document.querySelectorAll('[data-m]').forEach(b=>{const on=b.dataset.m===S.mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
   $('#mdesc').textContent=describeMode(S.mode);
@@ -211,7 +211,7 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset
 function hzDraw(){const hz=lfoHz(S.rate),m=MODES[S.mode];
   $('#hzInfo').textContent='LFO lento '+hzT(hz.slow)+(m[0]?'':' (spento)')+' · veloce '+hzT(hz.fast)+(m[1]?'':' (spento)');}
 
-// ---------- controlli ----------
+// ---------- controls ----------
 const kM=$('#kMain'),kS=$('#kSyn'),sR=$('#sRow');
 const db=v=>v<=0?'-∞ dB':((v>=.8?'+':'')+(20*Math.log10(v*1.25)).toFixed(1)+' dB');
 knob(kM,'depth','PROFONDITÀ',v=>pct(v)+' · ±'+(v*4).toFixed(1).replace('.',',')+' ms',applyEns);
@@ -249,8 +249,8 @@ function build(){
 function applyEns(){if(ens)ens.setAll(ensParams());}
 function applySynth(){if(!ac)return;const t=ac.currentTime;syn.send.gain.setTargetAtTime(S.send,t,.02);syn.dry.gain.setTargetAtTime(S.vol,t,.02);}
 
-// ---------- synth di prova ----------
-// due seghe appena scordate e attacco lento: un «archi» sintetico da far allargare all'ensemble
+// ---------- test synth ----------
+// two slightly detuned saw waves and a slow attack: a synthetic 'strings' for the ensemble to widen
 const voices={};
 function noteOn(n,vel=.8,at){
   if(!ac)return;const t=at||ac.currentTime;noteOff(n,t);
@@ -263,7 +263,7 @@ function noteOn(n,vel=.8,at){
 function noteOff(n,at){const v=voices[n];if(!v)return;delete voices[n];const t=at||ac.currentTime,r=.03+S.rel*1.5;
   v.eg.gain.cancelScheduledValues(t);v.eg.gain.setTargetAtTime(0,t,r/4);v.o.stop(t+r*2+.1);v.o2.stop(t+r*2+.1);keyMark(n,false);}
 
-// tastiera a schermo e del computer
+// on-screen and computer keyboard
 const kbd=$('#kbd'),WH=[0,2,4,5,7,9,11],KEYS='awsedftgyhujk';
 function base(){return 12*(S.oct+1);}
 function kbBuild(){let h='',wi=0;const keys=[];for(let o=0;o<2;o++)for(let s=0;s<12;s++){const n=base()+o*12+s,bk=!WH.includes(s);keys.push({n,bk,wi});if(!bk)wi++;}
@@ -279,8 +279,8 @@ addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.target.close
   if(i>=0&&!held[k]){held[k]=base()+i;noteOn(held[k]);}});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(held[k]!=null){noteOff(held[k]);delete held[k];}});
 
-// riff dimostrativo, da library music: La minore, 104 bpm (lo stesso di R-ECHO)
-// con l'attacco lento le note durano un po' di più e si legano, come una sezione d'archi
+// demo riff, library-music style: A minor, 104 bpm (same as R-ECHO)
+// with the slow attack the notes last a little longer and blend, like a string section
 const RIFF=[57,0,64,57,60,0,62,64, 55,0,62,55,59,0,57,0, 53,0,60,53,57,0,60,64, 52,0,59,64,62,0,0,0];
 let riffOn=false,rStep=0,rNext=0;
 $('#riff').onclick=e=>{if(!ac)return;riffOn=!riffOn;e.currentTarget.classList.toggle('on',riffOn);e.currentTarget.setAttribute('aria-pressed',riffOn);rStep=0;rNext=ac.currentTime+.05;};

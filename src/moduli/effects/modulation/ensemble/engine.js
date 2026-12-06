@@ -1,58 +1,58 @@
 // ------------------------------------------------------------------------------------------------
-// ENSEMBLE: coro triplo da string machine anni '70. Solo il motore audio, senza grafica.
+// ENSEMBLE: triple chorus in the style of 1970s string machines. Audio engine only, no graphics.
 //
-// Come si collega in Volante (ancora da fare, vedi src/moduli/effetti/ensemble/NOTE.md):
-//   const ens = createEnsemble(ac);               uno per ogni strumento che lo usa (es. gli archi)
-//   voce.connect(ens.input);                      in serie, dopo la voce dello strumento
-//   ens.output → mix con il dritto → mandate ECO 1 / ECO 2 e master
-// L'uscita è solo effetto: in serie va mescolata al dritto (o lo sostituisce, da decidere a orecchio).
+// How it plugs into Volante (not wired yet, see src/moduli/effects/modulation/ensemble/NOTES.md):
+//   const ens = createEnsemble(ac);               one per instrument that uses it (e.g. strings)
+//   voice.connect(ens.input);                     in series, after the instrument's voice
+//   ens.output → mix with the dry signal → ECHO 1 / ECHO 2 sends and master
+// The output is effect only: in series it has to be mixed with the dry signal (or replace it, to be decided by ear).
 //
-// Parametri: tutti tra 0 e 1, salvo `mode` ("I" | "II" | "I+II").
-// I valori sono quelli che si salvano nel programma (banco): ens.toJSON() / ens.setAll(obj).
+// Parameters: all between 0 and 1, except `mode` ("I" | "II" | "I+II").
+// The values are the ones saved in the program (bank): ens.toJSON() / ens.setAll(obj).
 //
-// Il percorso del segnale:
-//   ingresso (mono) → passa-basso d'ingresso (come i filtri attorno ai chip a secchiello)
-//   → tre linee di ritardo da ~10 ms, ognuna spostata nello stereo (sinistra, centro, destra)
-//   → somma → passa-alto leggero, passa-basso TONO → livello d'uscita
-// Ogni linea ha il suo tempo mosso da due LFO: uno lento (~0,6 Hz, il coro largo) e uno veloce
-// (~6 Hz, il tremolio). Le tre linee sono sfasate di 120°: quando una sale, le altre scendono,
-// e il suono resta pieno senza «ondeggiare» tutto insieme.
-// Il fruscio entra prima del TONO, così si scurisce come il resto.
+// Signal path:
+//   input (mono) → input low-pass (like the filters around the bucket-brigade chips)
+//   → three delay lines of about 10 ms, each panned in the stereo field (left, centre, right)
+//   → sum → light high-pass, TONE low-pass → output level
+// Each line has its delay time moved by two LFOs: a slow one (~0.6 Hz, the wide chorus) and a fast
+// one (~6 Hz, the tremolo). The three lines are phase-shifted by 120°: when one rises, the others
+// fall, and the sound stays full without the whole thing wobbling together.
+// Hiss enters before TONE, so it darkens like the rest.
 // ------------------------------------------------------------------------------------------------
 
-import { noiseBuf } from "../comuni/rumore.js";
+import { noiseBuf } from "../../common/noise.js";
 
-/** Peso del LFO lento e del LFO veloce per ogni modo: [lento, veloce]. */
+/** Weight of the slow LFO and of the fast LFO for each mode: [slow, fast]. */
 export const MODES = Object.freeze({ I: [1, 0], II: [0, 1], "I+II": [1, 1] });
 
-/** Valori iniziali: sono anche quelli di un programma che non ha salvato l'ensemble. */
+/** Initial values: also what a program gets when it has no saved ensemble. */
 export const DEFAULTS = Object.freeze({
   mode: "I+II",
   depth: 0.6, rate: 0.5, width: 0.7, tone: 0.45, noise: 0.1, level: 0.8,
 });
 
-const BASE = 0.010;        // ritardo centrale di ogni linea, in secondi
+const BASE = 0.010;        // centre delay of each line, in seconds
 const SLOW_HZ = 0.62, FAST_HZ = 6.0;
-const SLOW_S = 0.004, FAST_S = 0.00035; // escursione massima del ritardo (a profondità piena)
-export const PHASES = [0, 120, 240];   // sfasamento delle tre linee, in gradi
+const SLOW_S = 0.004, FAST_S = 0.00035; // maximum delay excursion (at full depth)
+export const PHASES = [0, 120, 240];   // phase offset of the three lines, in degrees
 
-/** Fattore di VELOCITÀ: 0 → 0,6×, 0,5 → 1×, 1 → 1,7×. */
+/** SPEED factor: 0 → 0.6×, 0.5 → 1×, 1 → 1.7×. */
 const rateK = (rate) => Math.pow(2, (rate - 0.5) * 1.5);
-/** Frequenze dei due LFO in Hz per una posizione di VELOCITÀ. */
+/** Frequencies of the two LFOs in Hz for a SPEED position. */
 export const lfoHz = (rate) => ({ slow: SLOW_HZ * rateK(rate), fast: FAST_HZ * rateK(rate) });
-/** Frequenza del TONO in Hz: 0 scuro (2 kHz), 1 aperto (14 kHz). */
+/** TONE frequency in Hz: 0 dark (2 kHz), 1 open (14 kHz). */
 export const toneHz = (tone) => 2000 * Math.pow(7, tone);
-/** Escursione del ritardo in secondi per LFO lento e veloce, con profondità e modo. */
+/** Delay excursion in seconds for the slow and fast LFOs, given depth and mode. */
 export function sweep(depth, mode) {
   const m = MODES[mode] || MODES[DEFAULTS.mode];
   return { slow: depth * SLOW_S * m[0], fast: depth * FAST_S * m[1] };
 }
-/** Descrizione breve di un modo. */
+/** Short description of a mode (UI text, kept in Italian). */
 export function describeMode(mode) {
   return { I: "lento: coro largo", II: "veloce: tremolio", "I+II": "lento e veloce insieme" }[mode] || "";
 }
 
-/** Oscillatore sinusoidale che parte già sfasato di `deg` gradi (stessa frequenza → resta sfasato). */
+/** Sine oscillator that starts already shifted by `deg` degrees (same frequency → stays shifted). */
 function phasedSine(ac, deg) {
   const r = (deg * Math.PI) / 180;
   const o = ac.createOscillator();
@@ -62,10 +62,10 @@ function phasedSine(ac, deg) {
 }
 
 /**
- * Crea un ENSEMBLE nel contesto audio `ac`.
+ * Creates an ENSEMBLE in the audio context `ac`.
  * @param {BaseAudioContext} ac
- * @param {object} [initial] parametri iniziali (quelli mancanti prendono DEFAULTS)
- * @returns l'ensemble: { input, output, analyser, params, set, setAll, toJSON, lfoHz, dispose }
+ * @param {object} [initial] initial parameters (missing ones take DEFAULTS)
+ * @returns the ensemble: { input, output, analyser, params, set, setAll, toJSON, lfoHz, dispose }
  */
 export function createEnsemble(ac, initial) {
   const p = { ...DEFAULTS };
@@ -73,30 +73,30 @@ export function createEnsemble(ac, initial) {
   const f = (type, fr, q) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = fr; if (q != null) x.Q.value = q; return x; };
   const sources = [];
 
-  // ingresso: tutto in mono, così con AMPIEZZA a zero sinistra e destra sono uguali
+  // input: all mono, so with WIDTH at zero left and right are identical
   const input = g();
   input.channelCount = 1; input.channelCountMode = "explicit"; input.channelInterpretation = "speakers";
   const preLP = f("lowpass", 9000, 0.5);
   input.connect(preLP);
 
-  // tre linee di ritardo, sparse nello stereo
+  // three delay lines, spread across the stereo field
   const d = [0, 1, 2].map(() => ac.createDelay(0.03));
   const pan = [0, 1, 2].map(() => ac.createStereoPanner());
-  const sum = g(); sum.gain.value = 0.5; // le tre linee non sono in fase: 1/3 suonava troppo basso
+  const sum = g(); sum.gain.value = 0.5; // the three lines are not in phase: 1/3 sounded too quiet
   d.forEach((x, i) => { preLP.connect(x); x.connect(pan[i]); pan[i].connect(sum); });
 
-  // uscita: passa-alto leggero (niente rimbombo), TONO, livello
+  // output: light high-pass (no boominess), TONE, level
   const hp = f("highpass", 90, 0.5), tone = f("lowpass", 6000, 0.6), output = g();
   sum.connect(hp); hp.connect(tone); tone.connect(output);
   const analyser = ac.createAnalyser(); analyser.fftSize = 1024; output.connect(analyser);
 
-  // fruscio dei chip: mono, al centro, prima del TONO
+  // chip hiss: mono, centred, before TONE
   const nz = ac.createBufferSource(); nz.buffer = noiseBuf(ac, 3); nz.loop = true;
   const nhp = f("highpass", 1800), hiss = g();
   nz.connect(nhp); nhp.connect(hiss); hiss.connect(hp);
   sources.push(nz);
 
-  // LFO lento e veloce, sfasati di 120° tra le linee
+  // slow and fast LFOs, shifted by 120° between the lines
   const slow = PHASES.map((ph) => phasedSine(ac, ph)), fast = PHASES.map((ph) => phasedSine(ac, ph));
   const ms = [0, 1, 2].map(() => g()), mf = [0, 1, 2].map(() => g());
   d.forEach((x, i) => {
@@ -107,11 +107,11 @@ export function createEnsemble(ac, initial) {
 
   function apply(first) {
     const t = ac.currentTime, hz = lfoHz(p.rate), sw = sweep(p.depth, p.mode);
-    // la prima volta i valori vanno messi subito, poi si muovono con un po' di morbidezza
+    // the first time values are set immediately, later they move with a little smoothing
     const to = (param, v, k) => (first ? param.setValueAtTime(v, t) : param.setTargetAtTime(v, t, k));
     d.forEach((x, i) => {
       x.delayTime.setValueAtTime(BASE, t);
-      // stessa automazione per i tre LFO di ogni velocità: lo sfasamento di 120° non si perde
+      // same automation for the three LFOs of each speed: the 120° shift is not lost
       to(slow[i].frequency, hz.slow, 0.1);
       to(fast[i].frequency, hz.fast, 0.1);
       to(ms[i].gain, sw.slow, 0.05);
@@ -137,17 +137,17 @@ export function createEnsemble(ac, initial) {
 
   return {
     input, output, analyser,
-    /** Parametri attuali (sola lettura: per cambiarli usare set / setAll). */
+    /** Current parameters (read-only: use set / setAll to change them). */
     get params() { return { ...p }; },
-    /** Cambia un parametro. */
+    /** Changes one parameter. */
     set(k, v) { if (!(k in DEFAULTS)) return; p[k] = clean(k, v); apply(); },
-    /** Carica i parametri di un programma; quelli mancanti tornano ai valori iniziali. */
+    /** Loads a program's parameters; missing ones go back to their initial values. */
     setAll(obj) { for (const k in DEFAULTS) p[k] = clean(k, obj && k in obj ? obj[k] : DEFAULTS[k]); apply(); },
-    /** Parametri da salvare nel programma. */
+    /** Parameters to save in the program. */
     toJSON() { return { ...p }; },
-    /** Frequenze attuali dei due LFO in Hz: { slow, fast }. */
+    /** Current LFO frequencies in Hz: { slow, fast }. */
     lfoHz() { return lfoHz(p.rate); },
-    /** Ferma tutto e stacca i nodi. */
+    /** Stops everything and detaches the nodes. */
     dispose() {
       sources.forEach((s) => { try { s.stop(); } catch (e) {} });
       input.disconnect(); output.disconnect();

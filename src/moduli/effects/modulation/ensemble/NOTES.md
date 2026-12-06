@@ -6,10 +6,10 @@ Il coro triplo delle string machine anni '70: prende un suono d'archi sintetico 
 
 | File | Cosa fa |
 |---|---|
-| `motore.js` | Il motore audio, senza grafica. `createEnsemble(ac, parametri)` restituisce `input`, `output`, `analyser` (sull'uscita), `params`, `set`, `setAll`, `toJSON`, `lfoHz`, `dispose`. |
-| `prototipo/pagina.html` | Il prototipo: cruscotto ENSEMBLE e il synth di prova di R-ECHO, con l'attacco lento. |
-| `scripts/prototipo-effetto.mjs` | `npm run prototipo:ensemble` crea `prototipo/index.html`, una sola pagina con dentro il motore (non va nel repository). |
-| `prova.py` | `npm run test:ensemble`: manda un La a 440 Hz e controlla uscita, solo effetto, stereo, periodo dei modi I e II, VELOCITÀ, TONO, FRUSCIO, LIVELLO a zero dal primo campione, salvataggio. |
+| `engine.js` | Il motore audio, senza grafica. `createEnsemble(ac, parametri)` restituisce `input`, `output`, `analyser` (sull'uscita), `params`, `set`, `setAll`, `toJSON`, `lfoHz`, `dispose`. |
+| `prototype/page.html` | Il prototipo: cruscotto ENSEMBLE e il synth di prova di R-ECHO, con l'attacco lento. |
+| `scripts/build-prototype.mjs` | `npm run prototype:ensemble` crea `prototype/index.html`, una sola pagina con dentro il motore (non va nel repository). |
+| `test.py` | `npm run test:ensemble`: manda un La a 440 Hz e controlla uscita, solo effetto, stereo, periodo dei modi I e II, VELOCITÀ, TONO, FRUSCIO, LIVELLO a zero dal primo campione, salvataggio. |
 
 ## Come funziona
 

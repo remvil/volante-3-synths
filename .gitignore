@@ -4,4 +4,4 @@ dist/
 docs/refactor/strumenti/dipendenze.json
 __pycache__/
 *.pyc
-src/moduli/effetti/*/prototipo/index.html
+src/moduli/effects/*/*/prototype/index.html
