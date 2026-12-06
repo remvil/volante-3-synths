@@ -29,7 +29,9 @@
     "postdist:win:installer": "node scripts/build.mjs",
     "test": "python3 tests/smoke.py && python3 tests/mpk.py && python3 tests/sl.py",
     "test:min": "node scripts/build.mjs --min && python3 tests/smoke.py && python3 tests/mpk.py && python3 tests/sl.py; node scripts/build.mjs",
-    "format": "prettier --write \"src/js/**/*.js\" \"src/moduli/**/*.js\" src/audio/poli8-worklet.js src/css/stile.css"
+    "format": "prettier --write \"src/js/**/*.js\" \"src/moduli/**/*.js\" src/audio/poli8-worklet.js src/css/stile.css",
+    "prototipo:r-echo": "node prototipi/r-echo/costruisci.mjs",
+    "test:r-echo": "npm run -s prototipo:r-echo && python3 tests/r-echo.py"
   },
   "devDependencies": {
     "electron": "^45.5.0",
