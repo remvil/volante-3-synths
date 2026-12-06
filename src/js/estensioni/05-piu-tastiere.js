@@ -211,7 +211,7 @@
     "</span></div>";
   const R8 = (a) => Array.from({ length: 8 }, (_, i) => a(i)).join("");
   ov.innerHTML =
-    '<div class="km"><div class="kmh"><b>? · MAPPA DELLE TASTIERE</b><span id="kmMsg">cosa fanno adesso manopole, pad e tasti · clicca una manopola o un pad della MPK per rimapparlo</span><button class="btn" id="kmAll">MAPPA TUTTA LA MPK</button><button class="btn" id="kmClose">CHIUDI</button></div>' +
+    '<div class="km km-hide-layouts"><div class="kmh"><b>? · MAPPA DELLE TASTIERE</b><span id="kmMsg">per assegnare un controllo usa LEARN dalla schermata principale</span><button class="btn" id="kmClose">CHIUDI</button></div>' +
     '<section class="kms" id="kmMPK"><div class="kmt"><b>MPK MINI</b><span class="kmc"></span><span class="kma"></span></div><div class="kmb"><div class="km-j">JOYSTICK<br>pitch / mod</div><div class="kmpads">' +
     R8((i) => pd("mpk", i)) +
     '</div><div class="kmknobs">' +
@@ -288,9 +288,8 @@
       ? wiz.step < 8
         ? "Gira la manopola " + (wiz.step + 1) + " della MPK"
         : "Batti il pad " + (wiz.step - 7) + " della MPK"
-      : "cosa fanno adesso manopole, pad e tasti · clicca una manopola o un pad della MPK per rimapparlo";
+      : "per assegnare un controllo usa LEARN dalla schermata principale";
     $("#kmMsg").classList.toggle("learn", !!wiz);
-    $("#kmAll").textContent = wiz && !wiz.one ? "SALTA I PAD" : "MAPPA TUTTA LA MPK";
   }
   let mapT = null;
   async function mapOpen() {
@@ -422,12 +421,14 @@
     mapR();
     toast("MPK mappata: manopole → fila live, pad → drumpad", 3500);
   }
-  $("#kmAll").onclick = () => {
-    if (wiz && !wiz.one) {
-      wiz.step = 16;
-      wizEnd();
-    } else wizStart();
-  };
+  // il pulsante MAPPA TUTTA LA MPK è stato tolto (V2.8, la mappatura si fa con LEARN): la procedura resta qui
+  if ($("#kmAll"))
+    $("#kmAll").onclick = () => {
+      if (wiz && !wiz.one) {
+        wiz.step = 16;
+        wizEnd();
+      } else wizStart();
+    };
   $("#kmClose").onclick = mapClose;
   addEventListener("keydown", (e) => {
     if (e.key === "Escape" && ov.classList.contains("show")) mapClose();

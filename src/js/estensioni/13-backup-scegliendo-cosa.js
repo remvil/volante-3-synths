@@ -223,6 +223,44 @@
     };
     return b;
   };
+  // dopo l'accensione: pulsante BACKUP accanto a SYNTH · PAD · POLI 8 · BASSO in ogni schermata.
+  // Apre una piccola finestra con ESPORTA e IMPORTA (le stesse della schermata iniziale).
+  const bkCss = document.createElement("style");
+  bkCss.textContent =
+    ".bkHead{margin-left:8px;align-self:center;font-size:11px;padding:4px 9px;letter-spacing:.08em}" +
+    "#bkMenu{position:fixed;inset:0;z-index:99998;background:#0009;display:flex;align-items:center;justify-content:center;font-family:Oswald,sans-serif}" +
+    "#bkMenu .bk{background:#1b1612;border:1px solid #6a5a48;border-radius:10px;padding:18px 22px;color:#efe8d8;box-shadow:0 10px 40px #000;text-align:center}" +
+    "#bkMenu h3{margin:0 0 12px;letter-spacing:.12em;font-size:15px;color:#ffb35a}" +
+    "#bkMenu .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}";
+  document.head.appendChild(bkCss);
+  function backupMenu() {
+    if (document.getElementById("bkMenu")) return;
+    const ov = document.createElement("div");
+    ov.id = "bkMenu";
+    ov.innerHTML = '<div class="bk"><h3>BACKUP</h3><div class="row"></div></div>';
+    const row = ov.querySelector(".row"),
+      close = () => ov.remove();
+    row.appendChild(mk("⬇ ESPORTA", () => (close(), exportar())));
+    row.appendChild(mk("⬆ IMPORTA", () => (close(), importar())));
+    row.appendChild(mk("CHIUDI", close));
+    ov.onclick = (e) => {
+      if (e.target === ov) close();
+    };
+    document.body.appendChild(ov);
+  }
+  ["#toSynth", "#yToSynth", "#bToSynth", "header .navseg"].forEach((sel) => {
+    const el = document.querySelector(sel),
+      seg = el && (el.classList.contains("seg") ? el : el.closest(".seg"));
+    if (!seg || (seg.nextElementSibling && seg.nextElementSibling.classList.contains("bkHead"))) return;
+    const b = mk("BACKUP", backupMenu);
+    b.classList.add("bkHead");
+    seg.insertAdjacentElement("afterend", b);
+  });
+  // i vecchi pulsanti nel pannello Ritmo del Synth usano anch'essi la scelta di cosa salvare
+  const oldExp = document.getElementById("bkExp"),
+    oldImp = document.getElementById("bkImp");
+  if (oldExp) oldExp.onclick = exportar;
+  if (oldImp) oldImp.onclick = importar;
   // pulsanti nel pannello ? e nella schermata iniziale
   let n = 0;
   const t = setInterval(() => {

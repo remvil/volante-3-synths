@@ -4715,3 +4715,11 @@ body.learn .tgk {
 .kml .c {
   color: #7fd3ff;
 }
+
+/* pagina ?: i disegni di MPK e SL 49 e la legenda sono nascosti (non rimossi) finché la pagina
+   non viene rivista; togliere la classe km-hide-layouts per farli ricomparire */
+.km.km-hide-layouts #kmMPK,
+.km.km-hide-layouts #kmSL,
+.km.km-hide-layouts .kml {
+  display: none;
+}

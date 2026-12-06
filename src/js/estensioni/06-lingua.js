@@ -60,6 +60,8 @@
     "CANCELLA": "CLEAR",
     "PATTERN BASE": "BASIC PATTERN",
     "⬇ ESPORTA BACKUP": "⬇ EXPORT BACKUP",
+    "⬇ ESPORTA": "⬇ EXPORT",
+    "⬆ IMPORTA": "⬆ IMPORT",
     "⬆ IMPORTA BACKUP": "⬆ IMPORT BACKUP",
     "Ottave": "Octaves",
     "tieni premuti più tasti · HOLD = latch": "hold several keys · HOLD = latch",
@@ -192,6 +194,8 @@
     "MAPPA TUTTA LA MPK": "MAP THE WHOLE MPK",
     "CHIUDI": "CLOSE",
     "JOYSTICK": "JOYSTICK",
+    "per assegnare un controllo usa LEARN dalla schermata principale":
+      "to assign a control, use LEARN from the main screen",
     "cosa fanno adesso manopole, pad e tasti · clicca una manopola o un pad della MPK per rimapparlo":
       "what knobs, pads and buttons do now · click an MPK knob or pad to remap it",
     "non mappata": "not mapped",

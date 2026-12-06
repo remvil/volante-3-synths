@@ -4730,6 +4730,14 @@ body.learn .tgk {
 .kml .c {
   color: #7fd3ff;
 }
+
+/* pagina ?: i disegni di MPK e SL 49 e la legenda sono nascosti (non rimossi) finché la pagina
+   non viene rivista; togliere la classe km-hide-layouts per farli ricomparire */
+.km.km-hide-layouts #kmMPK,
+.km.km-hide-layouts #kmSL,
+.km.km-hide-layouts .kml {
+  display: none;
+}
 </style>
 </head>
 <body>
@@ -14078,7 +14086,7 @@ $("#start").onclick = () => {
     "</span></div>";
   const R8 = (a) => Array.from({ length: 8 }, (_, i) => a(i)).join("");
   ov.innerHTML =
-    '<div class="km"><div class="kmh"><b>? · MAPPA DELLE TASTIERE</b><span id="kmMsg">cosa fanno adesso manopole, pad e tasti · clicca una manopola o un pad della MPK per rimapparlo</span><button class="btn" id="kmAll">MAPPA TUTTA LA MPK</button><button class="btn" id="kmClose">CHIUDI</button></div>' +
+    '<div class="km km-hide-layouts"><div class="kmh"><b>? · MAPPA DELLE TASTIERE</b><span id="kmMsg">per assegnare un controllo usa LEARN dalla schermata principale</span><button class="btn" id="kmClose">CHIUDI</button></div>' +
     '<section class="kms" id="kmMPK"><div class="kmt"><b>MPK MINI</b><span class="kmc"></span><span class="kma"></span></div><div class="kmb"><div class="km-j">JOYSTICK<br>pitch / mod</div><div class="kmpads">' +
     R8((i) => pd("mpk", i)) +
     '</div><div class="kmknobs">' +
@@ -14155,9 +14163,8 @@ $("#start").onclick = () => {
       ? wiz.step < 8
         ? "Gira la manopola " + (wiz.step + 1) + " della MPK"
         : "Batti il pad " + (wiz.step - 7) + " della MPK"
-      : "cosa fanno adesso manopole, pad e tasti · clicca una manopola o un pad della MPK per rimapparlo";
+      : "per assegnare un controllo usa LEARN dalla schermata principale";
     $("#kmMsg").classList.toggle("learn", !!wiz);
-    $("#kmAll").textContent = wiz && !wiz.one ? "SALTA I PAD" : "MAPPA TUTTA LA MPK";
   }
   let mapT = null;
   async function mapOpen() {
@@ -14289,12 +14296,14 @@ $("#start").onclick = () => {
     mapR();
     toast("MPK mappata: manopole → fila live, pad → drumpad", 3500);
   }
-  $("#kmAll").onclick = () => {
-    if (wiz && !wiz.one) {
-      wiz.step = 16;
-      wizEnd();
-    } else wizStart();
-  };
+  // il pulsante MAPPA TUTTA LA MPK è stato tolto (V2.8, la mappatura si fa con LEARN): la procedura resta qui
+  if ($("#kmAll"))
+    $("#kmAll").onclick = () => {
+      if (wiz && !wiz.one) {
+        wiz.step = 16;
+        wizEnd();
+      } else wizStart();
+    };
   $("#kmClose").onclick = mapClose;
   addEventListener("keydown", (e) => {
     if (e.key === "Escape" && ov.classList.contains("show")) mapClose();
@@ -14413,6 +14422,8 @@ $("#start").onclick = () => {
     "CANCELLA": "CLEAR",
     "PATTERN BASE": "BASIC PATTERN",
     "⬇ ESPORTA BACKUP": "⬇ EXPORT BACKUP",
+    "⬇ ESPORTA": "⬇ EXPORT",
+    "⬆ IMPORTA": "⬆ IMPORT",
     "⬆ IMPORTA BACKUP": "⬆ IMPORT BACKUP",
     "Ottave": "Octaves",
     "tieni premuti più tasti · HOLD = latch": "hold several keys · HOLD = latch",
@@ -14545,6 +14556,8 @@ $("#start").onclick = () => {
     "MAPPA TUTTA LA MPK": "MAP THE WHOLE MPK",
     "CHIUDI": "CLOSE",
     "JOYSTICK": "JOYSTICK",
+    "per assegnare un controllo usa LEARN dalla schermata principale":
+      "to assign a control, use LEARN from the main screen",
     "cosa fanno adesso manopole, pad e tasti · clicca una manopola o un pad della MPK per rimapparlo":
       "what knobs, pads and buttons do now · click an MPK knob or pad to remap it",
     "non mappata": "not mapped",
@@ -17102,7 +17115,7 @@ $("#start").onclick = () => {
     const BAD = (e) =>
       e.closest(NO) ||
       e.matches(
-        ".midib,.recb,.kbhelp,.lvnav,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove",
+        ".midib,.recb,.bkHead,.kbhelp,.lvnav,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove",
       ) ||
       (e.closest("#ptop,#ytop") && !e.dataset.act) ||
       e.closest("#ytabs,#modeSeg") ||
@@ -18614,6 +18627,44 @@ $("#start").onclick = () => {
     };
     return b;
   };
+  // dopo l'accensione: pulsante BACKUP accanto a SYNTH · PAD · POLI 8 · BASSO in ogni schermata.
+  // Apre una piccola finestra con ESPORTA e IMPORTA (le stesse della schermata iniziale).
+  const bkCss = document.createElement("style");
+  bkCss.textContent =
+    ".bkHead{margin-left:8px;align-self:center;font-size:11px;padding:4px 9px;letter-spacing:.08em}" +
+    "#bkMenu{position:fixed;inset:0;z-index:99998;background:#0009;display:flex;align-items:center;justify-content:center;font-family:Oswald,sans-serif}" +
+    "#bkMenu .bk{background:#1b1612;border:1px solid #6a5a48;border-radius:10px;padding:18px 22px;color:#efe8d8;box-shadow:0 10px 40px #000;text-align:center}" +
+    "#bkMenu h3{margin:0 0 12px;letter-spacing:.12em;font-size:15px;color:#ffb35a}" +
+    "#bkMenu .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}";
+  document.head.appendChild(bkCss);
+  function backupMenu() {
+    if (document.getElementById("bkMenu")) return;
+    const ov = document.createElement("div");
+    ov.id = "bkMenu";
+    ov.innerHTML = '<div class="bk"><h3>BACKUP</h3><div class="row"></div></div>';
+    const row = ov.querySelector(".row"),
+      close = () => ov.remove();
+    row.appendChild(mk("⬇ ESPORTA", () => (close(), exportar())));
+    row.appendChild(mk("⬆ IMPORTA", () => (close(), importar())));
+    row.appendChild(mk("CHIUDI", close));
+    ov.onclick = (e) => {
+      if (e.target === ov) close();
+    };
+    document.body.appendChild(ov);
+  }
+  ["#toSynth", "#yToSynth", "#bToSynth", "header .navseg"].forEach((sel) => {
+    const el = document.querySelector(sel),
+      seg = el && (el.classList.contains("seg") ? el : el.closest(".seg"));
+    if (!seg || (seg.nextElementSibling && seg.nextElementSibling.classList.contains("bkHead"))) return;
+    const b = mk("BACKUP", backupMenu);
+    b.classList.add("bkHead");
+    seg.insertAdjacentElement("afterend", b);
+  });
+  // i vecchi pulsanti nel pannello Ritmo del Synth usano anch'essi la scelta di cosa salvare
+  const oldExp = document.getElementById("bkExp"),
+    oldImp = document.getElementById("bkImp");
+  if (oldExp) oldExp.onclick = exportar;
+  if (oldImp) oldImp.onclick = importar;
   // pulsanti nel pannello ? e nella schermata iniziale
   let n = 0;
   const t = setInterval(() => {
