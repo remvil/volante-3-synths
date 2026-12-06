@@ -1,0 +1,116 @@
+"""Test of the effects inside Volante (R-ECHO, drum echo, ENSEMBLE), with simulated keyboards.
+
+Checks the FX button and window, that the sends and the ensemble go into the instrument's program,
+that a program without them resets them, that the shared echo settings are saved, and that the
+echoes are really heard after a note.
+
+Usage (from the repository folder):
+    python tests/fx.py
+"""
+import pathlib
+import sys
+
+from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import smoke  # noqa: E402
+
+PAGE = (pathlib.Path(__file__).resolve().parent.parent / "app" / "index.html").as_uri()
+RESULTS = []
+
+# plays a synth note with the given sends and returns the average level of the tail after the note
+TAIL = """async (cfg) => {
+  synthParams = volanteFx.withStrip(synthParams, 'send1', cfg.s1);
+  synthParams = volanteFx.withStrip(synthParams, 'send2', cfg.s2);
+  synthParams.dMix = 0; applyGlobals();
+  fxRack.rEcho.setAll(Object.assign({}, vFx.shared().rEcho, {mode: 1, repeat: .5, rate: .3, spring: 0, bypass: false}));
+  await new Promise(r => setTimeout(r, 300));
+  keyOn(60); await new Promise(r => setTimeout(r, 120)); keyOff(60);
+  const buf = new Float32Array(analyser.fftSize); let tail = 0, n = 0;
+  await new Promise(r => setTimeout(r, 700));
+  const t0 = performance.now();
+  while (performance.now() - t0 < 600) {
+    analyser.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x;
+    tail += Math.sqrt(s / buf.length); n++; await new Promise(r => setTimeout(r, 20));
+  }
+  return tail / n;
+}"""
+
+
+def check(name, ok, detail=""):
+    RESULTS.append(bool(ok))
+    print(("OK: " if ok else "NO: ") + name + (f" ({detail})" if detail and not ok else ""))
+
+
+def main() -> int:
+    with sync_playwright() as p:
+        br = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        ctx = br.new_context()
+        ctx.add_init_script(smoke.FAKE_MIDI_JS)
+        pg = ctx.new_page()
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.goto(PAGE)
+        pg.wait_for_timeout(600)
+        pg.click("#start button")
+        pg.wait_for_timeout(1500)
+
+        check("FX button in the four screens", pg.evaluate("() => document.querySelectorAll('.fxHead').length") == 4)
+        check("effects rack created with the audio", pg.evaluate("() => !!fxRack && !!fxRack.rEcho && !!fxRack.drum"))
+        pg.evaluate("() => vFx.open()")
+        pg.wait_for_timeout(200)
+        check("EFFETTI window opens on the Synth strip", pg.evaluate(
+            "() => document.getElementById('fxWin').classList.contains('show') && getComputedStyle(document.getElementById('fxSynth')).display !== 'none'"))
+        check("effect knobs registered for MIDI Learn", pg.evaluate(
+            "() => ['fxSynthS:ECO 1:0','fxPolyE:PROFONDITÀ:0','fxREcho:RIPETIZIONI:0','fxDrum:SWELL:0'].every(k => knobRegistry[k])"))
+
+        # Synth: send saved in the params (and so in the program)
+        r = pg.evaluate("""() => { const k = knobRegistry['fxSynthS:ECO 1:0']; k.o.set(0.7); k.o.after && k.o.after();
+          return synthParams.fx.send1; }""")
+        check("ECO 1 of the Synth goes into its params", r == 0.7, str(r))
+
+        # Poli 8: ensemble on, then another program resets it
+        pg.evaluate("() => setScreen(2)")
+        pg.wait_for_timeout(1200)
+        check("on Poli 8 the window shows the Poli 8 strip", pg.evaluate(
+            "() => getComputedStyle(document.getElementById('fxPoly')).display !== 'none' && getComputedStyle(document.getElementById('fxSynth')).display === 'none'"))
+        r = pg.evaluate("""() => { [...document.querySelectorAll('#fxPoly .fxbtns button')].find(b => b.textContent === 'II').click();
+          return polyParams.fx; }""")
+        check("mode II turns the ensemble on, in mode II", r and r["ens"] and r["ensP"]["mode"] == "II", str(r))
+        r = pg.evaluate("""async () => {
+          const i = polyState.cur, copy = Object.assign({}, polyParams);
+          polyState.user[i] = { n: 'PROVA FX', p: copy };
+          loadPolyProgram(i + 1); await new Promise(r => setTimeout(r, 150));
+          const other = polyParams.fx || null;
+          loadPolyProgram(i); await new Promise(r => setTimeout(r, 150));
+          return { other, back: polyParams.fx, wet: fxRack.strip('poly').ensemble.params.mode };
+        }""")
+        check("a program without effects has sends at zero and ensemble off", r["other"] is None, str(r["other"]))
+        check("going back to the saved program brings the ensemble back", r["back"] and r["back"]["ens"] and r["wet"] == "II", str(r))
+
+        # shared R-ECHO settings: engine and v3fx
+        r = pg.evaluate("""async () => { const k = knobRegistry['fxREcho:RIPETIZIONI:0']; k.o.set(0.6); k.o.after && k.o.after();
+          await new Promise(r => setTimeout(r, 500));
+          return { engine: fxRack.rEcho.params.repeat, saved: JSON.parse(localStorage.getItem('v3fx')).rEcho.repeat }; }""")
+        check("R-ECHO setting reaches the engine and is saved", r["engine"] == 0.6 and r["saved"] == 0.6, str(r))
+        check("effects in the backup choice", pg.evaluate(
+            "() => document.documentElement.innerHTML.includes('Effetti · R-ECHO e TAMBURO')"))
+
+        # the echoes are heard
+        pg.evaluate("() => setScreen(0)")
+        pg.wait_for_timeout(600)
+        a = pg.evaluate(TAIL, {"s1": 0, "s2": 0})
+        b = pg.evaluate(TAIL, {"s1": 1, "s2": 0})
+        c = pg.evaluate(TAIL, {"s1": 0, "s2": 1})
+        check("ECO 1: R-ECHO tail after the note", b > a * 1.8, f"without {a:.4f}, with {b:.4f}")
+        check("ECO 2: drum echo tail after the note", c > a * 1.8, f"without {a:.4f}, with {c:.4f}")
+        check("no JavaScript errors", not errors, "; ".join(errors))
+        br.close()
+
+    ok = all(RESULTS)
+    print(f"{'TUTTO OK' if ok else 'CI SONO PROBLEMI'}: {sum(RESULTS)} controlli su {len(RESULTS)} passati")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

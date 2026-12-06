@@ -35,3 +35,7 @@ Ramo `feature/r-echo`, nato da `feature/refactor-codice`. Come il refactor, non 
 - Ordine dei modi da 5 a 11 (`MODES`).
 - Distanze «d'epoca» tra le testine (`RATIOS.old`).
 - Suono della molla: per ora è una risposta sintetica, non una molla registrata.
+
+## Stato (6 dic 2026)
+
+Collegato in Volante sul ramo `v2.9.0-effetti`: vedi `src/moduli/effects/README.md` e `rack.js`. Diverso da quanto previsto qui sopra: le impostazioni di R-ECHO e TAMBURO sono condivise e si salvano a parte (`v3fx`), non nel programma; nel programma di ogni strumento ci sono le mandate e l'ensemble. Il cruscotto grafico dei prototipi non è ancora portato: per ora la finestra EFFETTI usa le manopole di Volante.

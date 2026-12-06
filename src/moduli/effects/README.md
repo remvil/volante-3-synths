@@ -7,6 +7,7 @@ labels on the prototype pages are still in Italian, as they are in the app.
 ```
 effects/
 ├── README.md               this file
+├── rack.js                 how the effects plug into Volante (strips, sends, shared echoes)
 ├── common/                 shared pieces: soft saturation, white noise
 ├── echo/                   delay effects
 │   ├── r-echo/             R-ECHO: three-head tape echo with a spring reverb
@@ -23,12 +24,15 @@ effects/
 Future categories: `eq/` for the equaliser, `reverb/` if the spring is split out of R-ECHO,
 `dynamics/` for the compressor and limiter, and more modulation effects (flanger, phaser) in `modulation/`.
 
-## How the effects connect
+## How the effects connect (in Volante since the v2.9.0-effetti branch)
 
-- **R-ECHO and drum echo** are shared, in parallel. Each instrument has two sends, ECHO 1 and ECHO 2. Their returns enter the master before the compressor and the limiter.
-- **Ensemble** is in series on the instrument: it sits after the voice and before the echo sends.
-- Each engine saves and loads its own state through `toJSON()` and `setAll(obj)`, so it lives in the program (bank).
-- BYPASS turns an effect off without cutting its tails.
+`rack.js` builds the rack; `src/js/core/02-audio.js` creates it with the audio (`fxRack`) and the
+FX window is `src/js/estensioni/15-effetti.js`.
+
+- **R-ECHO and drum echo** are shared, in parallel. Each instrument (Synth, Poli 8, Basso) has two sends, ECHO 1 and ECHO 2. Their returns enter the master before the compressor and the limiter.
+- **Ensemble** is in series on the instrument: it sits after the voice and before the echo sends. While it is on, the dry sound drops to 60%.
+- **Saving.** Sends and ensemble belong to the instrument's program (`params.fx`); a program without them has the sends at zero and the ensemble off. The R-ECHO and drum settings are shared and saved on their own (`v3fx`, also in the backup).
+- BYPASS (R-ECHO) stops the input without cutting the tails. The drumpad keeps its own effects; the old BASE echo is unchanged.
 
 ## Working on an effect
 

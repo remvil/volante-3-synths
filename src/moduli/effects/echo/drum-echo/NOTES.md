@@ -46,3 +46,7 @@ Stesso schema di R-ECHO (vedi `src/moduli/effects/echo/r-echo/NOTES.md`):
 - L'«attacco lento» dello swell viene dal sommarsi delle ripetizioni sulle quattro testine. Un vero inviluppo (lo swell che si apre piano mentre si suona) si può aggiungere, ma rende il comportamento dipendente dal volume d'ingresso.
 - Chrome a volte ritarda di 128 campioni (2,7 ms) uno dei percorsi del giro di feedback quando ci sono più testine: a orecchio non si sente, ma la prova usa un colpo a 750 Hz per non esserne disturbata. Lo stesso vale probabilmente per R-ECHO.
 - Manca un BYPASS come in R-ECHO: va aggiunto se il pannello di Volante lo vuole su ogni effetto.
+
+## Stato (6 dic 2026)
+
+Collegato in Volante sul ramo `v2.9.0-effetti`: vedi `src/moduli/effects/README.md` e `rack.js`. Diverso da quanto previsto qui sopra: le impostazioni di R-ECHO e TAMBURO sono condivise e si salvano a parte (`v3fx`), non nel programma; nel programma di ogni strumento ci sono le mandate e l'ensemble. Il cruscotto grafico dei prototipi non è ancora portato: per ora la finestra EFFETTI usa le manopole di Volante.

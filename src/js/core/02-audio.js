@@ -61,6 +61,16 @@ function holdParamAt(p, t) {
   }
 }
 
+// Effetti nuovi (src/moduli/effects/rack.js): R-ECHO e Tamburo condivisi, e per ogni strumento una
+// striscia con l'ensemble in serie e le due mandate. Le impostazioni condivise sono in v3fx.
+let fxRack = null;
+function fxSharedSettings() {
+  try {
+    return JSON.parse(localStorage.getItem("v3fx") || "null") || {};
+  } catch (_) {
+    return {};
+  }
+}
 function initAudio() {
   if (audioCtx) {
     if (audioCtx.state !== "running") audioCtx.resume();
@@ -111,7 +121,8 @@ function initAudio() {
   limiter.release.value = 0.12;
   masterVolumeGain = audioCtx.createGain();
   masterVolumeGain.gain.value = masterVolume;
-  master.connect(comp);
+  fxRack = volanteFx.createFxRack(audioCtx, comp, fxSharedSettings());
+  master.connect(fxRack.strip("synth").input);
   comp.connect(makeupGain);
   makeupGain.connect(masterVolumeGain);
   masterVolumeGain.connect(limiter);
@@ -168,6 +179,7 @@ function applyGlobals() {
   lfoToPitch.gain.setTargetAtTime(synthParams.lfoPitch + synthModWheelAmount * 60, t, 0.02);
   lfoToFilter.gain.setTargetAtTime(synthParams.lfoFilt + synthModWheelAmount * 2400, t, 0.02);
   voices.forEach((v) => v.update());
+  if (fxRack) fxRack.strip("synth").apply(synthParams);
 }
 function setWave(osc, w) {
   if (osc._w === w) return;

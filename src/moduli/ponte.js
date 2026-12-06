@@ -9,5 +9,30 @@
 
 import { knob } from "./componenti/manopola.js";
 import * as i18n from "../i18n/index.js";
+import * as rack from "./effects/rack.js";
+import {
+  MODES as R_ECHO_MODES,
+  headTime as rEchoHeadTime,
+  repeatsText as rEchoRepeats,
+  describeMode as rEchoMode,
+} from "./effects/echo/r-echo/engine.js";
+import {
+  headTime as drumHeadTime,
+  repeatsText as drumRepeats,
+  describeHeads as drumHeads,
+} from "./effects/echo/drum-echo/engine.js";
+import { MODES as ENSEMBLE_MODES } from "./effects/modulation/ensemble/engine.js";
 
-Object.assign(globalThis, { knob, i18n });
+// effects: the rack (createFxRack, stripSettings, withStrip, defaults) and the helpers used by the panel
+const volanteFx = Object.assign({}, rack, {
+  R_ECHO_MODES,
+  rEchoHeadTime,
+  rEchoRepeats,
+  rEchoMode,
+  drumHeadTime,
+  drumRepeats,
+  drumHeads,
+  ENSEMBLE_MODES,
+});
+
+Object.assign(globalThis, { knob, i18n, volanteFx });

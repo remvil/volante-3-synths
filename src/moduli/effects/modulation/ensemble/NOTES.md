@@ -38,3 +38,7 @@ In serie sullo strumento, non a mandata: il coro fa parte del suono stesso degli
 - Serve un BYPASS sul pannello come in R-ECHO, o basta la mandata a zero?
 - Con il master in mono (alcuni locali) va controllato come suona la somma delle tre linee.
 - Il cruscotto va portato in `src/moduli/componenti/` con la manopola di Volante, come quello di R-ECHO.
+
+## Stato (6 dic 2026)
+
+Collegato in Volante sul ramo `v2.9.0-effetti`: vedi `src/moduli/effects/README.md` e `rack.js`. Diverso da quanto previsto qui sopra: le impostazioni di R-ECHO e TAMBURO sono condivise e si salvano a parte (`v3fx`), non nel programma; nel programma di ogni strumento ci sono le mandate e l'ensemble. Il cruscotto grafico dei prototipi non è ancora portato: per ora la finestra EFFETTI usa le manopole di Volante.

@@ -894,7 +894,7 @@ async function polyInit() {
     polyOutput = audioCtx.createGain();
     polyEcho = audioCtx.createGain();
     polyNode.connect(polyOutput);
-    polyOutput.connect(comp);
+    polyOutput.connect(fxRack ? fxRack.strip("poly").input : comp);
     polyOutput.connect(polyEcho);
     polyEcho.connect(delay);
     sendPolyParams();
@@ -910,6 +910,7 @@ function sendPolyParams() {
   const t = audioCtx.currentTime;
   polyOutput.gain.setTargetAtTime(polyParams.vol, t, 0.02);
   polyEcho.gain.setTargetAtTime(polyParams.echo, t, 0.02);
+  if (fxRack) fxRack.strip("poly").apply(polyParams);
 }
 function onPolyParamsChanged() {
   sendPolyParams();

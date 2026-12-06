@@ -362,7 +362,7 @@ function bassInit() {
   f1.connect(f2);
   f2.connect(vca);
   vca.connect(out);
-  out.connect(comp);
+  out.connect(fxRack ? fxRack.strip("bass").input : comp);
   bend.offset.value = 0;
   bend.connect(o1.detune);
   bend.connect(o2.detune);
@@ -380,6 +380,7 @@ function bassFilterHz(n) {
 }
 function bassApply() {
   if (!bassEngine) return;
+  if (fxRack) fxRack.strip("bass").apply(bassParams);
   const t = audioCtx.currentTime;
   setWave(bassEngine.o1, bassParams.w1);
   setWave(bassEngine.o2, bassParams.w2);

@@ -14,6 +14,7 @@
     ["poly", "Poli 8 · programmi e banchi", ["v3poly", "v3polyView"]],
     ["pads", "Drumpad · pad e programmi", ["v3pads"]],
     ["bass", "Basso", ["v3bass"]],
+    ["fx", "Effetti · R-ECHO e TAMBURO", ["v3fx"]],
     ["live", "LIVE · pannelli e posti", ["v3live", "v3lock", "v3lvShow"]],
     [
       "midi",

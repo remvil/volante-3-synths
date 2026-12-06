@@ -1,5 +1,13 @@
 # Novità di Volante 3
 
+## Non ancora rilasciato (ramo v2.9.0-effetti)
+- **Effetti nuovi: R-ECHO, TAMBURO ed ENSEMBLE.** Pulsante **FX** accanto a BACKUP in ogni schermata: apre la finestra EFFETTI.
+  - **STRUMENTO** (Synth, Poli 8 o Basso, quello sullo schermo): **ECO 1** manda allo R-ECHO, **ECO 2** al TAMBURO; **ENSEMBLE** acceso o spento, modi I, II, I+II, profondità, velocità, ampiezza, tono, livello, fruscio. Si salvano nel programma dello strumento: un programma che non li ha parte con le mandate a zero e l'ensemble spento.
+  - **R-ECHO**: eco a nastro a tre testine con molla, 12 modi, velocità, ripetizioni, eco, riverbero, ingresso, uscita, distanze 1·2·3 o d'epoca, BYPASS, TAP, e il suono del nastro (drive, saturazione, wow e flutter, ampiezza, EQ, usura, fruscio).
+  - **TAMBURO**: eco a tamburo magnetico a quattro testine (T1–T4), velocità, ripetizioni, SWELL, livello, drive, tono, motore, ampiezza, TAP.
+  - R-ECHO e TAMBURO sono condivisi da tutti gli strumenti: le loro impostazioni si salvano da sole e sono nel BACKUP (voce «Effetti»). Tutte le manopole si collegano con LEARN. Il drumpad mantiene i suoi effetti e l'eco BASE resta com'era.
+- Test automatico degli effetti nell'app (`tests/fx.py`, dentro `npm test`).
+
 ## V2.8.1 — 06/12/2026
 Correzioni per la SL MkIII e la MPK Mini, BACKUP sempre a portata di mano, codice riordinato.
 - **SL MkIII: display aggiornati al cambio di programma.** In InControl, cambiando programma sul Poli 8 o sul Basso i display mostrano subito i valori dei controlli del programma nuovo.
