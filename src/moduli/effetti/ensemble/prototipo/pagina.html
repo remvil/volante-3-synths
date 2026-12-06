@@ -126,11 +126,11 @@ body{background:var(--bg);color:var(--cream);font:16px/1.5 Barlow,system-ui,sans
 
 <div class="start" id="start"><button class="b on" id="go">ACCENDI ENSEMBLE</button></div>
 
-<script><!-- @ensemble --></script>
+<script><!-- @motore --></script>
 <script>
 {
 const $=s=>document.querySelector(s);
-// il motore audio è il modulo src/moduli/audio/ensemble.js di Volante, incluso qui dal build
+// il motore audio è il modulo src/moduli/effetti/ensemble/motore.js di Volante, incluso qui dal build
 const {MODES,PHASES,DEFAULTS,lfoHz,toneHz,sweep,describeMode,createEnsemble}=Ensemble;
 const S={...DEFAULTS,
   wave:'sawtooth',cut:.6,att:.35,rel:.45,send:.7,vol:.6,oct:4};

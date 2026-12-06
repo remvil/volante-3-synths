@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TAMBURO prototipo</title>
+<title>R-ECHO prototipo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE strumento da palco, serio e caldo, fratello di R-ECHO
-   IDEA il pannello di un eco a tamburo magnetico anni '60: metallo scuro, riquadri verdi, finestra sul tamburo
-   PICTURE il tamburo visto dall'alto che gira, con la testina di registrazione e le quattro di lettura
+/* VOICE strumento da palco, serio e caldo
+   IDEA il pannello di un eco a nastro anni '70: metallo scuro, riquadri verdi, finestra sul nastro
+   PICTURE la finestra del nastro con le testine che si accendono secondo il modo, e il VU
    COLOUR metallo #1d1f22, verde pannello #335b1e, crema #e9e4d4, ambra testine #f2b33d, rosso #d8442e
    TYPE Oswald per le scritte del pannello + Barlow per il testo
-   LAYOUT pannello TAMBURO a tutta larghezza in alto, synth di prova sotto; su telefono tutto in colonna */
+   LAYOUT pannello R-ECHO a tutta larghezza in alto, synth di prova sotto; su telefono tutto in colonna */
 :root{color-scheme:dark;--bg:#141517;--metal:#1d1f22;--metal2:#26292d;--edge:#3a3e44;--green:#335b1e;--green2:#27461a;--cream:#e9e4d4;--dim:#a9a28f;--amber:#f2b33d;--red:#d8442e}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -28,79 +28,83 @@ body{background:var(--bg);color:var(--cream);font:16px/1.5 Barlow,system-ui,sans
 .top p{margin:0;color:var(--dim);max-width:62ch}
 </style>
 <header class="top">
-  <h1>TAMBURO · prototipo</h1>
-  <p>Eco a tamburo magnetico con quattro testine e swell, collegato a un synth di prova. Suona con la tastiera del computer (A–K, Z e X per l'ottava) oppure premi RIFF.</p>
+  <h1>R-ECHO · prototipo</h1>
+  <p>Eco a nastro a tre testine con molla, collegato a un synth di prova. Suona con la tastiera del computer (A–K, Z e X per l'ottava) oppure premi RIFF.</p>
 </header>
 
 <style>
 .wrap{max-width:1240px;margin:0 auto;padding:10px max(4vw,16px) 28px}
 .panel{background:linear-gradient(180deg,var(--metal2),var(--metal));border:1px solid var(--edge);border-radius:10px;padding:14px;box-shadow:inset 0 1px 0 #ffffff14}
 .brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 8px}.brand b{white-space:nowrap}
-.brand b{font:600 24px/1 Oswald,sans-serif;letter-spacing:.08em}
+.brand b{font:600 24px/1 Oswald,'Arial Narrow',sans-serif;letter-spacing:.08em}
 .brand span{color:var(--dim);font-size:14px}
-.tam .row1{display:grid;grid-template-columns:minmax(0,1.3fr) 200px minmax(0,1fr);gap:12px;align-items:stretch}
-@media(max-width:980px){.tam .row1{grid-template-columns:minmax(0,1fr) 200px}.tam .main{grid-column:1/-1}}
-@media(max-width:620px){.tam .row1{grid-template-columns:minmax(0,1fr)}}
+.echo .row1{display:grid;grid-template-columns:minmax(0,1.15fr) auto minmax(0,1.25fr);gap:12px;align-items:stretch}
+@media(max-width:980px){.echo .row1{grid-template-columns:minmax(0,1fr) auto}.echo .main{grid-column:1/-1}}
+@media(max-width:620px){.echo .row1{grid-template-columns:minmax(0,1fr)}.mid{width:auto}}
 .win{background:#0d0e10;border:1px solid #000;border-radius:8px;box-shadow:inset 0 2px 10px #000c;padding:4px}
 .win svg{display:block;width:100%;height:auto}
-.win .hd{cursor:pointer}
-.mid{display:flex;flex-direction:column;gap:10px}
+.hd{transition:transform .5s cubic-bezier(.3,.7,.3,1)}
+.mid{display:flex;flex-direction:column;gap:10px;width:200px}
 .vum{background:#0d0e10;border:1px solid #000;border-radius:8px;padding:5px;box-shadow:inset 0 2px 10px #000c}
 .vum svg{display:block;width:100%;height:auto;border-radius:5px}
+.mid .mode{flex:1}
 .box{background:var(--green);border:1px solid #1d3511;border-radius:8px;padding:10px;box-shadow:inset 0 1px 0 #ffffff1c}
-.box h2{font:500 12px Oswald,sans-serif;letter-spacing:.12em;margin:0 0 6px;color:#dfe8cf}
-.hbox{flex:1;display:flex;flex-direction:column;justify-content:center}
-.hbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.hbtns .b{padding:0;font-size:16px}
-.hdesc{font-size:13px;color:#dfe8cf;text-align:center;margin:6px 0 0;line-height:1.3}
-.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:10px 6px}
+.box h2{font:500 12px Oswald,'Arial Narrow',sans-serif;letter-spacing:.12em;margin:0 0 6px;color:#dfe8cf}
+.levels{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:10px 6px}
 .ctl{display:flex;flex-direction:column;align-items:center;gap:2px;touch-action:none;user-select:none}
 .kn{width:50px;height:50px;border-radius:50%;position:relative;cursor:ns-resize;background:radial-gradient(circle at 40% 32%,#4a4e55,#1b1c1f 70%);box-shadow:0 3px 6px #0008,inset 0 1px 0 #ffffff30;outline:none}
 .kn:focus-visible{box-shadow:0 0 0 3px var(--amber)}
 .kn::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:14px;margin-left:-1.5px;background:var(--cream);border-radius:2px;transform-origin:50% 20px;transform:rotate(var(--a,0deg))}
 .tk{position:absolute;inset:-6px;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent 82%,#000 84%);mask:radial-gradient(closest-side,transparent 82%,#000 84%);background:conic-gradient(from -135deg,#ffffff40 0 var(--p,0%),transparent 0 75%,transparent 75%)}
-.ctl label{font:500 12px Oswald,sans-serif;letter-spacing:.06em;color:#eef3e4;text-align:center}
+.ctl label{font:500 12px Oswald,'Arial Narrow',sans-serif;letter-spacing:.06em;color:#eef3e4;text-align:center}
 .ctl output{font-size:12px;color:#cfe0bd;font-variant-numeric:tabular-nums;white-space:nowrap}
-.main{display:flex;flex-direction:column}
-.main .knobs{flex:1;align-content:center}
-.btns{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}
-.b{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #0006;background:#2c3035;color:var(--cream);font:500 14px Oswald,sans-serif;letter-spacing:.08em;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff1a}
+.levels .ctl{flex-direction:row;gap:8px;justify-content:center}.levels .ctl .kn{width:40px;height:40px}.levels .ctl .kn::after{height:11px;transform-origin:50% 15px}
+.levels .ctl div+label{display:flex;flex-direction:column;align-items:flex-start}
+.mode{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dial{width:100px;height:100px;position:relative;touch-action:none;user-select:none}
+.dial .kn{position:absolute;left:24px;top:24px;width:52px;height:52px}
+.dial .n{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;font-size:11px!important;border:0;background:none;color:#dfe8cf;font:500 12px Oswald,'Arial Narrow',sans-serif;cursor:pointer;border-radius:50%}
+.dial .n.on{background:var(--cream);color:var(--green2)}
+.mdesc{font-size:13px;text-align:center;line-height:1.3;cursor:help}
+.mdesc b{font:500 15px Oswald,'Arial Narrow',sans-serif;letter-spacing:.04em;display:block}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.b{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #0006;background:#2c3035;color:var(--cream);font:500 14px Oswald,'Arial Narrow',sans-serif;letter-spacing:.08em;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff1a}
 .b:hover{background:#363a40}.b:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
-.b.on{background:var(--amber);color:#1b1407}
+.b.on{background:var(--amber);color:#1b1407}.b.red.on{background:var(--red);color:#fff}
 .seg{display:inline-flex;border-radius:6px;overflow:hidden;border:1px solid #0006}
 .seg .b{border:0;border-radius:0;box-shadow:none}
 .note{font-size:13px;color:var(--dim);margin:6px 0 0}
-.btns .note{margin:0;color:#cfe0bd}
-.sliders{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 18px;padding:8px 12px;background:#17191b;border:1px solid var(--edge);border-radius:8px}
+.sliders{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:4px 14px;padding:8px 12px;background:#17191b;border:1px solid var(--edge);border-radius:8px}
 .sl{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px}
-.sl label{font:500 12px Oswald,sans-serif;letter-spacing:.08em;color:var(--dim)}
+.sl label{font:500 12px Oswald,'Arial Narrow',sans-serif;letter-spacing:.08em;color:var(--dim)}
 .sl output{font-size:12px;color:var(--cream);font-variant-numeric:tabular-nums}
 .sl input{grid-column:1/-1;width:100%;height:24px;margin:0;accent-color:var(--amber);cursor:ew-resize}
-/* su telefono VU e testine stanno affiancati, così il VU non prende tutta la larghezza */
-@media(max-width:620px){.mid{flex-direction:row;align-items:center}.mid>*{flex:1 1 0}.hbtns{grid-template-columns:repeat(2,1fr)}}
 </style>
 <main class="wrap">
-<section class="panel tam" aria-label="TAMBURO">
+<section class="panel echo" aria-label="R-ECHO">
   <div class="row1">
     <div>
-      <div class="brand"><b>TAMBURO</b><span>eco a tamburo magnetico · quattro testine · swell</span></div>
-      <div class="win"><svg id="drum" viewBox="0 0 440 180" role="img" aria-label="Il tamburo visto dall'alto: si accendono le testine attive"></svg></div>
+      <div class="brand"><b>R-ECHO</b><span>eco a nastro · tre testine · molla</span></div>
+      <div class="win"><svg id="tape" viewBox="0 0 560 204" role="img" aria-label="Nastro e testine: si accendono le testine attive"></svg></div>
+      <div class="box levels" id="kLev"></div>
     </div>
     <div class="mid">
-      <div class="vum"><svg id="vuN" viewBox="0 0 200 112" role="img" aria-label="VU meter dell'ingresso"></svg></div>
-      <div class="box hbox">
-        <h2>TESTINE</h2>
-        <div class="hbtns" id="hBtns" role="group" aria-label="Testine di lettura accese"></div>
-        <p class="hdesc" id="hdesc"></p>
-      </div>
+    <div class="vum"><svg id="vuN" viewBox="0 0 200 112" role="img" aria-label="VU meter dell'ingresso"></svg></div>
+    <div class="box mode">
+      <div class="dial" id="dial"><div class="kn" id="dialKn" tabindex="0" role="slider" aria-label="Modo" aria-valuemin="1" aria-valuemax="12"></div></div>
+      <div class="mdesc" id="mdesc"></div>
+    </div>
     </div>
     <div class="box main">
-      <h2>VELOCITÀ, RIPETIZIONI E SWELL</h2>
+      <h2>TEMPO, RIPETIZIONI E LIVELLI</h2>
       <div class="knobs" id="kMain"></div>
       <div class="btns">
         <button class="b" id="tap">TAP</button>
-        <p class="note" id="tapInfo">batti due volte il tempo della testina 1</p>
+        <button class="b red" id="byp" aria-pressed="false">BYPASS</button>
+        <span class="seg" role="group" aria-label="Distanza tra le testine"><button class="b on" data-r="reg">1·2·3</button><button class="b" data-r="old">D'EPOCA</button></span>
       </div>
+      <p class="note" id="tapInfo">TAP: batti due volte il tempo della testina 1.</p>
     </div>
   </div>
   <div class="sliders" id="sRow" aria-label="Regolazioni fini"></div>
@@ -116,7 +120,7 @@ body{background:var(--bg);color:var(--cream);font:16px/1.5 Barlow,system-ui,sans
 .kbd .w.d{background:linear-gradient(#e7cf9c,#d6b46c)}
 .kbd .k{position:absolute;top:0;height:62%;background:linear-gradient(#2b2b2b,#111);border-radius:0 0 4px 4px;z-index:1;cursor:pointer}
 .kbd .k.d{background:linear-gradient(#5a4a26,#2b2312)}
-.kbd span{position:absolute;bottom:6px;font:500 12px Oswald,sans-serif;color:#6a6458}
+.kbd span{position:absolute;bottom:6px;font:500 12px Oswald,'Arial Narrow',sans-serif;color:#6a6458}
 .start{position:fixed;inset:0;background:#0b0c0dcc;display:grid;place-items:center;z-index:9}
 .start .b{min-height:56px;font-size:20px;padding:0 28px}
 </style>
@@ -130,20 +134,20 @@ body{background:var(--bg);color:var(--cream);font:16px/1.5 Barlow,system-ui,sans
     <div class="box"><div class="knobs" id="kSyn"></div></div>
     <div class="kbd" id="kbd" aria-label="Tastiera"></div>
   </div>
-  <p class="note">Prototipo per Volante 3: il suono non è ancora quello definitivo. La rotazione del tamburo è disegnata sei volte più lenta di quella vera, per vederla.</p>
+  <p class="note">Prototipo per Volante 3: il suono non è ancora quello definitivo. Distanza tra le testine «d'epoca» e ordine dei modi 5–11 sono ipotesi da verificare.</p>
 </section>
 
-<div class="start" id="start"><button class="b on" id="go">ACCENDI TAMBURO</button></div>
+<div class="start" id="start"><button class="b on" id="go">ACCENDI R-ECHO</button></div>
 
-<script><!-- @tamburo --></script>
+<script><!-- @motore --></script>
 <script>
 {
 const $=s=>document.querySelector(s);
-// il motore audio è il modulo src/moduli/audio/tamburo.js di Volante, incluso qui dal build
-const {DEFAULTS,HEADS,headTime,loopGain,repeatsText,describeHeads,createTamburo}=Tamburo;
+// il motore audio è il modulo src/moduli/effetti/r-echo/motore.js di Volante, incluso qui dal build
+const {MODES,RATIOS,DEFAULTS,headTime,loopGain,repeatsText,describeMode,createREcho}=REcho;
 const S={...DEFAULTS,
   wave:'sawtooth',cut:.55,rel:.35,send:.6,vol:.7,oct:4};
-let ac=null,tam=null,syn={};
+let ac=null,eco=null,syn={};
 
 // ---------- manopole ----------
 function knob(host,key,label,fmt,onset){
@@ -162,52 +166,39 @@ function knob(host,key,label,fmt,onset){
   draw();return {set,draw};
 }
 const pct=v=>Math.round(v*100)+'%';
-const headT=()=>headTime(S.speed);
+const headT=()=>headTime(S.rate);
 const ms=t=>Math.round(t*1000)+' ms';
 
-// ---------- disegno del tamburo ----------
-// visto dall'alto: la registrazione (R) e le quattro testine stanno a 72° una dall'altra, quindi
-// il tamburo fa un giro ogni 5T e passa sotto la testina k dopo kT. A destra i tempi delle testine,
-// con una barra lunga quanto il ritardo.
-const drum=$('#drum'),CX=100,CY=90,RH=66;
-const hAng=k=>(-90+72*k)*Math.PI/180;
-(function drumBase(){
-  let h='<defs><radialGradient id="dm" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#6b6f76"/><stop offset="1" stop-color="#2a2d31"/></radialGradient></defs>';
-  h+=`<circle cx="${CX}" cy="${CY}" r="58" fill="#2d2416" stroke="#5b4a2c" stroke-width="2"/>`;          // fascia magnetica
-  h+=`<g id="rot"><circle cx="${CX}" cy="${CY}" r="58" fill="none" stroke="#a88a52" stroke-width="2" stroke-dasharray="3 9"/>`;
-  h+=`<circle cx="${CX}" cy="${CY}" r="44" fill="url(#dm)" stroke="#1b1c1f" stroke-width="2"/>`;
-  for(let i=0;i<6;i++){const a=i*Math.PI/3;h+=`<line x1="${(CX+Math.cos(a)*14).toFixed(1)}" y1="${(CY+Math.sin(a)*14).toFixed(1)}" x2="${(CX+Math.cos(a)*38).toFixed(1)}" y2="${(CY+Math.sin(a)*38).toFixed(1)}" stroke="#1d1f22" stroke-width="3" stroke-linecap="round"/>`;}
-  h+=`<circle cx="${CX+30}" cy="${CY}" r="3" fill="#e9e4d4"/></g>`;                                      // segno per vedere il giro
-  h+=`<circle cx="${CX}" cy="${CY}" r="11" fill="#1b1c1f" stroke="#555a61" stroke-width="2"/><circle cx="${CX}" cy="${CY}" r="3" fill="#8b8f96"/>`;
-  for(let k=0;k<5;k++){const a=hAng(k),x=CX+Math.cos(a)*RH,y=CY+Math.sin(a)*RH,lx=CX+Math.cos(a)*84,ly=CY+Math.sin(a)*84,deg=(-90+72*k)+90;
-    h+=`<g id="hd${k}" ${k?`class="hd" data-h="${k}"`:''}><circle class="gl" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="14" fill="#f2b33d" opacity="0"/>`;
-    h+=`<rect x="${(x-7).toFixed(1)}" y="${(y-9).toFixed(1)}" width="14" height="18" rx="2" fill="${k?'#3a3e44':'#d8442e'}" stroke="#0008" transform="rotate(${deg} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
-    h+=`<text class="lb" x="${lx.toFixed(1)}" y="${(ly+5).toFixed(1)}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="14" fill="#e9e4d4">${k?k:'R'}</text></g>`;}
-  // tempi delle testine
-  h+='<text x="222" y="24" font-family="Oswald,sans-serif" font-size="12" letter-spacing="2" fill="#a9a28f">TESTINA · RITARDO</text>';
-  for(let k=1;k<=4;k++){const y=24+k*26;
-    h+=`<g id="tr${k}" class="hd" data-h="${k}"><text class="lb" x="222" y="${y+5}" font-family="Oswald,sans-serif" font-size="14">T${k}</text><text class="ms" x="298" y="${y+5}" text-anchor="end" font-family="Barlow,sans-serif" font-size="13"></text>`;
-    h+=`<rect x="308" y="${y-3}" width="116" height="6" rx="3" fill="#1b1c1f"/><rect class="bar" x="308" y="${y-3}" width="${116*k/4}" height="6" rx="3"/></g>`;}
-  h+='<line x1="222" y1="146" x2="424" y2="146" stroke="#3a3e44"/>';
-  h+='<text id="giro" x="222" y="166" font-family="Barlow,sans-serif" font-size="13" fill="#cfc6ad"></text>';
-  drum.innerHTML=h;
+// ---------- disegno del nastro ----------
+// le testine stanno a una distanza dalla testina di registrazione (R) proporzionale al loro ritardo:
+// cambiando 1·2·3 / D'EPOCA scivolano nella posizione vera; i segni tratteggiati restano sull'1·2·3
+const tape=$('#tape'),RX=116,SPAN=120;
+(function tapeBase(){
+  const head=(id,lab,col)=>`<g id="${id}" class="hd"><rect x="-11" y="100" width="22" height="26" rx="3" fill="${col}" stroke="#0008"/><rect x="-8" y="96" width="16" height="6" fill="#8b8f96"/><circle class="gl" cx="0" cy="113" r="17" fill="#f2b33d" opacity="0"/><text class="lb" x="0" y="146" text-anchor="middle" font-family="Oswald" font-size="14">${lab}</text><text class="ms" x="0" y="163" text-anchor="middle" font-family="Barlow" font-size="12"></text></g>`;
+  let h='<defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5b4a2c"/><stop offset="1" stop-color="#2d2416"/></linearGradient></defs>';
+  h+='<rect x="18" y="38" width="524" height="74" rx="37" fill="none" stroke="url(#g)" stroke-width="10"/>';
+  h+='<rect id="tp" x="18" y="38" width="524" height="74" rx="37" fill="none" stroke="#a88a52" stroke-width="2" stroke-dasharray="3 9"/>';
+  h+='<circle cx="58" cy="75" r="20" fill="#2a2d31" stroke="#555a61" stroke-width="2"/><circle cx="502" cy="75" r="14" fill="#2a2d31" stroke="#555a61" stroke-width="2"/>';
+  for(let k=1;k<=3;k++)h+=`<rect x="${RX+SPAN*k-12}" y="99" width="24" height="28" rx="3" fill="none" stroke="#6c7076" stroke-dasharray="3 3"/>`;
+  h+=`<path d="M${RX} 132 H${RX+SPAN*3}" stroke="#3a3e44"/>`;
+  h+=`<g transform="translate(84 0)"><rect x="-11" y="100" width="22" height="26" rx="3" fill="#6c7076" stroke="#0008"/><text x="0" y="146" text-anchor="middle" font-family="Oswald" font-size="14" fill="#e9e4d4">C</text></g>`;
+  h+=`<g transform="translate(${RX} 0)"><rect x="-11" y="100" width="22" height="26" rx="3" fill="#d8442e" stroke="#0008"/><text x="0" y="146" text-anchor="middle" font-family="Oswald" font-size="14" fill="#e9e4d4">R</text></g>`;
+  h+=head('h1','T1','#3a3e44')+head('h2','T2','#3a3e44')+head('h3','T3','#3a3e44');
+  let coil='';for(let i=0;i<18;i++)coil+=`${i?'L':'M'}${170+i*12} ${i%2?190:180}`;
+  h+=`<text id="spT" x="96" y="191" font-family="Oswald" font-size="14">MOLLA</text><path id="spC" d="${coil}" fill="none" stroke-width="2"/>`;
+  tape.innerHTML=h;
 })();
-function drawDrum(){
-  const T=headT();
-  for(let k=1;k<=4;k++){const on=S['h'+k],g=document.getElementById('hd'+k),r=document.getElementById('tr'+k);
-    g.querySelector('rect').setAttribute('fill',on?'#f2b33d':'#3a3e44');g.querySelector('.gl').setAttribute('opacity',on?.22:0);
+function drawTape(){
+  const r=RATIOS[S.ratio],m=MODES[S.mode],T=headT();
+  [0,1,2].forEach(i=>{const g=document.getElementById('h'+(i+1)),on=m[i];
+    g.style.transform=`translateX(${RX+SPAN*r[i]}px)`;
+    g.querySelector('rect').setAttribute('fill',on?'#f2b33d':'#3a3e44');g.querySelector('.gl').setAttribute('opacity',on?.2:0);
     g.querySelector('.lb').setAttribute('fill',on?'#e9e4d4':'#7d7869');
-    r.querySelector('.lb').setAttribute('fill',on?'#e9e4d4':'#7d7869');
-    const t=r.querySelector('.ms');t.textContent=ms(T*k);t.setAttribute('fill',on?'#cfc6ad':'#5f5b50');
-    r.querySelector('.bar').setAttribute('fill',on?'#f2b33d':'#3a3e44');}
-  $('#giro').textContent='un giro del tamburo: '+ms(T*5);
+    const t=g.querySelector('.ms');t.textContent=ms(T*r[i]);t.setAttribute('fill',on?'#cfc6ad':'#5f5b50');});
+  const sp=m[3];document.getElementById('spT').setAttribute('fill',sp?'#e9e4d4':'#7d7869');document.getElementById('spC').setAttribute('stroke',sp?'#f2b33d':'#3a3e44');
 }
-drum.addEventListener('click',e=>{const g=e.target.closest('[data-h]');if(g)toggleHead(+g.dataset.h);});
-let ang=0,lastF=0;
-function spin(t){const dt=Math.min(.05,(t-lastF)/1000);lastF=t;
-  ang=(ang+dt*72/headT()/6)%360;                                   // 72° ogni T, disegnato sei volte più lento
-  const r=document.getElementById('rot');if(r)r.setAttribute('transform',`rotate(${ang.toFixed(2)} ${CX} ${CY})`);
-  vuDraw();requestAnimationFrame(spin);}
+let dash=0,lastF=0;
+function spin(t){const dt=Math.min(.05,(t-lastF)/1000);lastF=t;const tp=document.getElementById('tp');if(tp){dash-=dt*16/headT();tp.setAttribute('stroke-dashoffset',dash.toFixed(1));}vuDraw();requestAnimationFrame(spin);}
 
 // ---------- VU a lancetta ----------
 // 0 VU = −14 dBFS efficaci; la lancetta sale in ~300 ms come un VU vero
@@ -219,62 +210,78 @@ const vuN=$('#vuN'),VT=[[-20,0],[-10,.22],[-7,.33],[-5,.42],[-3,.54],[-2,.6],[-1
   h+=arc(-20,0,'#2a2620',1.5)+arc(0,3,'#c0392b',5);
   [-20,-10,-7,-5,-3,-2,-1,0,1,2,3].forEach(d=>{const [x0,y0]=P(VA(d),88),[x1,y1]=P(VA(d),d%5===0||d===-7||d===3?77:82),[tx,ty]=P(VA(d),68);
     h+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${d>0?'#c0392b':'#2a2620'}" stroke-width="1.4"/>`;
-    if([-20,-10,-5,-3,0,3].includes(d))h+=`<text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="10" fill="${d>0?'#c0392b':'#2a2620'}">${d>0?'+'+d:d}</text>`;});
-  h+='<text x="100" y="94" text-anchor="middle" font-family="Oswald,sans-serif" font-size="13" fill="#2a2620" letter-spacing="3">VU</text>';
+    if([-20,-10,-5,-3,0,3].includes(d))h+=`<text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" text-anchor="middle" font-family="Oswald" font-size="10" fill="${d>0?'#c0392b':'#2a2620'}">${d>0?'+'+d:d}</text>`;});
+  h+='<text x="100" y="94" text-anchor="middle" font-family="Oswald" font-size="13" fill="#2a2620" letter-spacing="3">VU</text>';
   h+='<line id="ndl" x1="100" y1="118" x2="100" y2="22" stroke="#1b1a17" stroke-width="1.6"/><rect x="0" y="100" width="200" height="12" fill="#2b2e33"/><circle cx="100" cy="112" r="7" fill="#1b1a17"/>';
   vuN.innerHTML=h;})();
 const ndl=vuN.querySelector('#ndl');let vuBuf=null,vuLev=-30;
 function vuDraw(){let target=-30;
-  if(tam){tam.analyser.getFloatTimeDomainData(vuBuf);let s=0;for(const x of vuBuf)s+=x*x;target=20*Math.log10(Math.sqrt(s/vuBuf.length)+1e-6)+14;}
+  if(eco){eco.analyser.getFloatTimeDomainData(vuBuf);let s=0;for(const x of vuBuf)s+=x*x;target=20*Math.log10(Math.sqrt(s/vuBuf.length)+1e-6)+14;}
   vuLev+=(target-vuLev)*.12;const a=vuLev<-20?-46-(-20-vuLev)*.4:vuLev>3?46+Math.min(6,(vuLev-3)*2):VA(vuLev);
   ndl.setAttribute('transform',`rotate(${a.toFixed(2)} 100 118)`);}
 
-// ---------- testine ----------
-const hB=$('#hBtns');
-for(let k=1;k<=4;k++){const b=document.createElement('button');b.className='b';b.textContent=k;b.dataset.h=k;b.setAttribute('aria-label','Testina '+k);b.onclick=()=>toggleHead(k);hB.appendChild(b);}
-function drawHeads(){hB.querySelectorAll('[data-h]').forEach(b=>{const on=S['h'+b.dataset.h];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
-  $('#hdesc').textContent=describeHeads(S);drawDrum();}
-function toggleHead(k){S['h'+k]=!S['h'+k];drawHeads();applyTam();}
+// ---------- modo ----------
+const DESC=describeMode;
+const dial=$('#dial'),dk=$('#dialKn');
+for(let i=1;i<=12;i++){const b=document.createElement('button');b.className='n';b.textContent=i;b.dataset.m=i;const a=(-150+(i-1)*(300/11))*Math.PI/180;/*raggio 50*/
+  b.style.transform=`translate(${Math.sin(a)*40}px,${-Math.cos(a)*40}px)`;b.setAttribute('aria-label','Modo '+i);b.onclick=()=>setMode(i);dial.appendChild(b);}
+function setMode(m){S.mode=Math.min(12,Math.max(1,m));dk.style.setProperty('--a',(-150+(S.mode-1)*(300/11))+'deg');dk.setAttribute('aria-valuenow',S.mode);
+  dial.querySelectorAll('.n').forEach(b=>b.classList.toggle('on',+b.dataset.m===S.mode));
+  const md=$('#mdesc');md.innerHTML='<b>MODO '+S.mode+'</b>';md.title='Modo '+S.mode+': '+DESC(S.mode);md.setAttribute('aria-label',md.title);
+  drawTape();applyEcho();}
+let my0,mv0;dk.addEventListener('pointerdown',e=>{dk.setPointerCapture(e.pointerId);my0=e.clientY;mv0=S.mode;});
+dk.addEventListener('pointermove',e=>{if(dk.hasPointerCapture(e.pointerId)){const m=Math.round(mv0+(my0-e.clientY)/18);if(m!==S.mode)setMode(m);}});
+dk.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){setMode(S.mode+1);e.preventDefault();}if(e.key==='ArrowDown'||e.key==='ArrowLeft'){setMode(S.mode-1);e.preventDefault();}});
 
 // ---------- controlli ----------
-const kM=$('#kMain'),kS=$('#kSyn'),sR=$('#sRow');
-const kSpd=knob(kM,'speed','VELOCITÀ',v=>pct(v)+' · '+ms(headT()),()=>{drawDrum();applyTam();});
-knob(kM,'repeat','RIPETIZIONI',v=>repeatsText(v),()=>{kFb.draw();applyTam();});
+const kL=$('#kLev'),kM=$('#kMain'),kS=$('#kSyn'),sR=$('#sRow');
+const db=v=>v<=0?'-∞ dB':((v>=.5?'+':'')+(20*Math.log10(v*2)).toFixed(1)+' dB');
+knob(kL,'inLvl','INGRESSO',db,applyEcho);
+knob(kL,'outLvl','USCITA',v=>db(v*.625),applyEcho);
+const kRate=knob(kM,'rate','VELOCITÀ',v=>pct(v)+' · '+ms(headT()),()=>{drawTape();applyEcho();});
+const kRep=knob(kM,'repeat','RIPETIZIONI',v=>repeatsText(v),()=>{kFb.draw();applyEcho();});
 const kFb={draw(){const o=$('#fbOut');if(o)o.textContent="feedback "+pct(loopGain(S.repeat)/1.15);}};
-knob(kM,'swell','SWELL',v=>v<.02?'spento':pct(v),applyTam);
-knob(kM,'level','LIVELLO',pct,applyTam);
+knob(kM,'echo','ECO LEVEL',pct,applyEcho);
+knob(kM,'spring','RIVERBERO',pct,applyEcho);
 // feedback in percentuale, mostrato sotto le ripetizioni
 kM.children[1].querySelector('output').insertAdjacentHTML('afterend','<output id="fbOut" style="color:#a8c08c"></output>');kFb.draw();
 function slider(key,label,fmt,onset){const d=document.createElement('div');d.className='sl';const id='s_'+key;
   d.innerHTML=`<label for="${id}">${label}</label><output></output><input type="range" id="${id}" min="0" max="1000">`;sR.appendChild(d);
   const i=d.querySelector('input'),o=d.querySelector('output'),def=S[key],draw=()=>{o.textContent=fmt(S[key]);i.value=Math.round(S[key]*1000);};
   i.oninput=()=>{S[key]=i.value/1000;draw();onset();};i.ondblclick=()=>{S[key]=def;draw();onset();};draw();}
-slider('drive','DRIVE',pct,applyTam);
-slider('tone','TONO',v=>v<.3?'scuro':v<.7?'medio':'chiaro',applyTam);
-slider('wobble','OSCILLAZIONE MOTORE',v=>v<.02?'ferma':pct(v),applyTam);
-slider('width','AMPIEZZA',v=>v<.05?'mono':pct(v),applyTam);
-knob(kS,'send','MANDATA TAMBURO',pct,applySynth);
+const eq=v=>(v>=.5?'+':'')+Math.round((v-.5)*24)+' dB';
+slider('drive','DRIVE',pct,applyEcho);
+slider('wow','WOW E FLUTTER',pct,applyEcho);
+slider('width','AMPIEZZA ECO',v=>v<.05?'mono':pct(v),applyEcho);
+slider('sat','SATURAZIONE',pct,applyEcho);
+slider('bass','BASSI',eq,applyEcho);
+slider('treble','ACUTI',eq,applyEcho);
+slider('wear','USURA NASTRO',v=>v<.2?'nuovo':v<.6?'usato':'consumato',applyEcho);
+slider('hiss','FRUSCIO',pct,applyEcho);
+knob(kS,'send','MANDATA ECO',pct,applySynth);
 knob(kS,'cut','TAGLIO',v=>Math.round(cutHz(v))+' Hz',applySynth);
 knob(kS,'rel','RILASCIO',v=>ms(.03+v*1.5),applySynth);
 knob(kS,'vol','VOLUME',pct,applySynth);
 function cutHz(v){return 120*Math.pow(70,v);}
 
+$('#byp').onclick=e=>{S.bypass=!S.bypass;e.currentTarget.classList.toggle('on',S.bypass);e.currentTarget.setAttribute('aria-pressed',S.bypass);applyEcho();};
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{S.ratio=b.dataset.r;document.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===b));drawTape();applyEcho();});
 document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{S.wave=b.dataset.w;document.querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('on',x===b));});
-$('#tap').onclick=()=>{if(!tam)return;const d=tam.tap();if(d){S.speed=tam.params.speed;kSpd.draw();drawDrum();$('#tapInfo').textContent='testina 1 a '+ms(d);}};
+$('#tap').onclick=()=>{if(!eco)return;const d=eco.tap();if(d){S.rate=eco.params.rate;kRate.draw();drawTape();$('#tapInfo').textContent='TAP: testina 1 a '+ms(d)+'.';}};
 
 // ---------- audio ----------
-const tamParams=()=>{const o={};for(const k in DEFAULTS)o[k]=S[k];return o;};
+const echoParams=()=>{const o={};for(const k in DEFAULTS)o[k]=S[k];return o;};
 function build(){
   ac=new (window.AudioContext||window.webkitAudioContext)();
   const g=()=>ac.createGain();
   const lim=ac.createDynamicsCompressor();lim.threshold.value=-3;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.15;
   const master=g();master.gain.value=.8;master.connect(lim);lim.connect(ac.destination);
-  tam=createTamburo(ac,tamParams());vuBuf=new Float32Array(tam.analyser.fftSize);
-  tam.output.connect(master);                                   // il ritorno entra prima del limiter, come in Volante
-  syn.bus=g();syn.dry=g();syn.send=g();syn.bus.connect(syn.dry);syn.dry.connect(master);syn.bus.connect(syn.send);syn.send.connect(tam.input);
+  eco=createREcho(ac,echoParams());vuBuf=new Float32Array(eco.analyser.fftSize);
+  eco.output.connect(master);                                   // il ritorno entra prima del limiter, come in Volante
+  syn.bus=g();syn.dry=g();syn.send=g();syn.bus.connect(syn.dry);syn.dry.connect(master);syn.bus.connect(syn.send);syn.send.connect(eco.input);
   applySynth();
 }
-function applyTam(){if(tam)tam.setAll(tamParams());}
+function applyEcho(){if(eco)eco.setAll(echoParams());}
 function applySynth(){if(!ac)return;const t=ac.currentTime;syn.send.gain.setTargetAtTime(S.send,t,.02);syn.dry.gain.setTargetAtTime(S.vol,t,.02);}
 
 // ---------- synth di prova ----------
@@ -315,7 +322,7 @@ setInterval(()=>{if(!riffOn||!ac)return;const st=60/104/2;while(rNext<ac.current
   rStep++;rNext+=st;}},25);
 
 $('#go').onclick=()=>{build();$('#start').remove();};
-kbBuild();drawHeads();requestAnimationFrame(spin);
+kbBuild();setMode(S.mode);requestAnimationFrame(spin);
 }
 </script>
 </body>

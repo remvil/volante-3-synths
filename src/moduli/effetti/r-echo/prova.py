@@ -1,4 +1,4 @@
-"""Prova del motore R-ECHO (src/moduli/audio/r-echo.js) con un OfflineAudioContext.
+"""Prova del motore R-ECHO (src/moduli/effetti/r-echo/motore.js) con un OfflineAudioContext.
 
 Manda un impulso nell'eco e misura dove arrivano le ripetizioni e quanto calano.
 Prima: npm run prototipo:r-echo (la prova usa la pagina costruita).
@@ -6,7 +6,7 @@ Prima: npm run prototipo:r-echo (la prova usa la pagina costruita).
 import pathlib, sys
 from playwright.sync_api import sync_playwright
 
-PAGINA = pathlib.Path(__file__).resolve().parent.parent / "prototipi/r-echo/index.html"
+PAGINA = pathlib.Path(__file__).resolve().parent / "prototipo/index.html"
 JS = r"""async (cfg) => {
   const sr = 48000, ac = new OfflineAudioContext(2, sr * 3, sr);
   const eco = REcho.createREcho(ac, {wow:0, wear:0, hiss:0, spring:0, width:0, drive:0, bass:.5, treble:.5, ...cfg});

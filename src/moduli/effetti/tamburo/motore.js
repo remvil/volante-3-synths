@@ -8,7 +8,7 @@
 // fruscio. Lo SWELL rimanda al tamburo la somma di tutte e quattro le testine: le ripetizioni si
 // sommano una sull'altra e la coda «sboccia», cresce prima di spegnersi.
 //
-// Come si collega in Volante (ancora da fare, vedi docs/tamburo/NOTE.md), come R-ECHO:
+// Come si collega in Volante (ancora da fare, vedi src/moduli/effetti/tamburo/NOTE.md), come R-ECHO:
 //   const tamburo = createTamburo(ac);            un solo tamburo condiviso
 //   strumento.mandata.connect(tamburo.input);     ogni strumento ha la sua manopola di mandata
 //   tamburo.output.connect(ingressoMaster);       il ritorno entra prima di compressore e limiter
@@ -24,6 +24,9 @@
 //   → uscita: passa-basso (TONO), calore sui bassi, livello, ampiezza stereo
 // L'oscillazione del motore muove insieme il tempo di tutte le testine, in proporzione al ritardo.
 // ------------------------------------------------------------------------------------------------
+
+import { curve, slope } from "../comuni/saturazione.js";
+import { noiseBuf } from "../comuni/rumore.js";
 
 /** Valori iniziali: sono anche quelli di un programma che non ha salvato il tamburo. */
 export const DEFAULTS = Object.freeze({
@@ -65,23 +68,11 @@ export function describeHeads(p) {
   return on.length ? "T" + on.join("+") : "nessuna testina";
 }
 
-const curve = (k) => {
-  const c = new Float32Array(2048);
-  for (let i = 0; i < 2048; i++) { const x = i / 1023.5 - 1; c[i] = Math.tanh(k * x) / Math.tanh(k); }
-  return c;
-};
-const slope = (k) => k / Math.tanh(k); // guadagno della saturazione a basso livello
 const driveK = (p) => 0.8 + p.drive * 5;
 const SAT_K = 1.6; // saturazione fissa del giro: il tamburo satura poco e in modo morbido
 
 /** Frequenza del passa-basso per una posizione di TONO (0 scuro, 1 chiaro). */
 const toneHz = (tone, lo, hi) => lo * Math.pow(hi / lo, tone);
-
-function noiseBuf(ac, sec) {
-  const b = ac.createBuffer(1, ac.sampleRate * sec, ac.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return b;
-}
 
 /**
  * Crea un TAMBURO nel contesto audio `ac`.

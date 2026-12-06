@@ -1,4 +1,4 @@
-"""Prova del motore ENSEMBLE (src/moduli/audio/ensemble.js) con un OfflineAudioContext.
+"""Prova del motore ENSEMBLE (src/moduli/effetti/ensemble/motore.js) con un OfflineAudioContext.
 
 Manda un La a 440 Hz fisso nell'ensemble e guarda come viene mosso: la fase e l'ampiezza del La
 in uscita (demodulato) devono ripetersi con il periodo del LFO lento o di quello veloce.
@@ -7,7 +7,7 @@ Prima: npm run prototipo:ensemble (la prova usa la pagina costruita).
 import pathlib, sys
 from playwright.sync_api import sync_playwright
 
-PAGINA = pathlib.Path(__file__).resolve().parent.parent / "prototipi/ensemble/index.html"
+PAGINA = pathlib.Path(__file__).resolve().parent / "prototipo/index.html"
 JS = r"""async (cfg) => {
   const sr = 48000, dur = cfg.dur || 4, ac = new OfflineAudioContext(2, sr * dur, sr);
   const {dur: _d, freq = 440, amp = .5, ...par} = cfg;

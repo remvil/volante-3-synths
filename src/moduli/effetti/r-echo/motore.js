@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------------------------------------
 // R-ECHO: eco a nastro a tre testine con riverbero a molla. Solo il motore audio, senza grafica.
 //
-// Come si collega in Volante (ancora da fare, vedi docs/r-echo/INTEGRAZIONE.md):
+// Come si collega in Volante (ancora da fare, vedi src/moduli/effetti/r-echo/NOTE.md):
 //   const eco = createREcho(ac);                  una sola eco condivisa
 //   strumento.mandata.connect(eco.input);         ogni strumento ha la sua manopola ECO
 //   eco.output.connect(ingressoMaster);           il ritorno entra prima di compressore e limiter
@@ -17,6 +17,9 @@
 //   → molla (ConvolverNode con risposta sintetica) → livello d'uscita
 // Wow, flutter e deriva casuale muovono il tempo di ogni testina in proporzione al suo ritardo.
 // ------------------------------------------------------------------------------------------------
+
+import { curve, slope } from "../comuni/saturazione.js";
+import { noiseBuf } from "../comuni/rumore.js";
 
 /** Testine attive per modo: [T1, T2, T3, molla]. L'ordine dei modi 5–11 è un'ipotesi. */
 export const MODES = [
@@ -62,20 +65,8 @@ export function describeMode(m) {
   return (h.length ? "T" + h.join("+") : "") + (a[3] ? (h.length ? " + molla" : "solo molla") : "");
 }
 
-const curve = (k) => {
-  const c = new Float32Array(2048);
-  for (let i = 0; i < 2048; i++) { const x = i / 1023.5 - 1; c[i] = Math.tanh(k * x) / Math.tanh(k); }
-  return c;
-};
-const slope = (k) => k / Math.tanh(k); // guadagno della saturazione a basso livello
 const driveK = (p) => 0.8 + p.drive * 5;
 const satK = (p) => 1 + p.sat * 4;
-
-function noiseBuf(ac, sec) {
-  const b = ac.createBuffer(1, ac.sampleRate * sec, ac.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return b;
-}
 
 /** Risposta della molla: «boing» che scendono di frequenza ogni ~32 ms, più una coda metallica. */
 function springIR(ac) {

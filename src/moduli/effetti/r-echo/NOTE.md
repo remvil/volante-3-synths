@@ -6,10 +6,10 @@ Ramo `feature/r-echo`, nato da `feature/refactor-codice`. Come il refactor, non 
 
 | File | Cosa fa |
 |---|---|
-| `src/moduli/audio/r-echo.js` | Il motore audio, senza grafica. `createREcho(ac, parametri)` restituisce `input`, `output`, `analyser` (per il VU), `set`, `setAll`, `toJSON`, `tap`, `headTimes`. |
-| `prototipi/r-echo/pagina.html` | Il prototipo: cruscotto R-ECHO e un synth di prova. Usa solo il modulo. |
-| `prototipi/r-echo/costruisci.mjs` | `npm run prototipo:r-echo` crea `prototipi/r-echo/index.html`, una sola pagina con dentro il modulo. |
-| `tests/r-echo.py` | `npm run test:r-echo`: manda un colpo nell'eco e controlla tempi delle testine, calo delle ripetizioni (25%, 50%, 95%), solo molla nel modo 12, distanze d'epoca e salvataggio. |
+| `motore.js` | Il motore audio, senza grafica. `createREcho(ac, parametri)` restituisce `input`, `output`, `analyser` (per il VU), `set`, `setAll`, `toJSON`, `tap`, `headTimes`. |
+| `prototipo/pagina.html` | Il prototipo: cruscotto R-ECHO e un synth di prova. Usa solo il modulo. |
+| `scripts/prototipo-effetto.mjs` | `npm run prototipo:r-echo` crea `prototipo/index.html`, una sola pagina con dentro il motore (non va nel repository). |
+| `prova.py` | `npm run test:r-echo`: manda un colpo nell'eco e controlla tempi delle testine, calo delle ripetizioni (25%, 50%, 95%), solo molla nel modo 12, distanze d'epoca e salvataggio. |
 
 ## Decisioni prese
 

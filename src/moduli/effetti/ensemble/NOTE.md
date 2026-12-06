@@ -6,10 +6,10 @@ Il coro triplo delle string machine anni '70: prende un suono d'archi sintetico 
 
 | File | Cosa fa |
 |---|---|
-| `src/moduli/audio/ensemble.js` | Il motore audio, senza grafica. `createEnsemble(ac, parametri)` restituisce `input`, `output`, `analyser` (sull'uscita), `params`, `set`, `setAll`, `toJSON`, `lfoHz`, `dispose`. |
-| `prototipi/ensemble/pagina.html` | Il prototipo: cruscotto ENSEMBLE e il synth di prova di R-ECHO, con l'attacco lento. |
-| `prototipi/ensemble/costruisci.mjs` | `npm run prototipo:ensemble` crea `prototipi/ensemble/index.html` (non va nel repository). |
-| `tests/ensemble.py` | `npm run test:ensemble`: manda un La a 440 Hz e controlla uscita, solo effetto, stereo, periodo dei modi I e II, VELOCITÀ, TONO, FRUSCIO, LIVELLO a zero dal primo campione, salvataggio. |
+| `motore.js` | Il motore audio, senza grafica. `createEnsemble(ac, parametri)` restituisce `input`, `output`, `analyser` (sull'uscita), `params`, `set`, `setAll`, `toJSON`, `lfoHz`, `dispose`. |
+| `prototipo/pagina.html` | Il prototipo: cruscotto ENSEMBLE e il synth di prova di R-ECHO, con l'attacco lento. |
+| `scripts/prototipo-effetto.mjs` | `npm run prototipo:ensemble` crea `prototipo/index.html`, una sola pagina con dentro il motore (non va nel repository). |
+| `prova.py` | `npm run test:ensemble`: manda un La a 440 Hz e controlla uscita, solo effetto, stereo, periodo dei modi I e II, VELOCITÀ, TONO, FRUSCIO, LIVELLO a zero dal primo campione, salvataggio. |
 
 ## Come funziona
 
@@ -29,7 +29,7 @@ Tre linee di ritardo da 10 ms (fra circa 5 e 15 ms), messe a sinistra, al centro
 
 ## Come si collega in Volante
 
-Come R-ECHO (vedi `docs/r-echo/INTEGRAZIONE.md`): un solo ensemble condiviso, creato dopo l'avvio dell'audio; ogni strumento ha una manopola ENSEMBLE, cioè la sua mandata verso `ens.input`; `ens.output` entra nel master prima di compressore e limiter. Nel programma: `ensSend` per la mandata e `ensemble` (cioè `ens.toJSON()`). Al cambio di programma: `ens.setAll(prog.ensemble)`; se manca tornano i `DEFAULTS` e la mandata va a zero. Le manopole vanno registrate in `knobRegistry` per il MIDI Learn.
+In serie sullo strumento, non a mandata: il coro fa parte del suono stesso degli archi. Ogni strumento che lo usa ha il suo ensemble (`createEnsemble` per strumento), messo dopo la voce e prima delle mandate ECO 1 ed ECO 2, così gli eco ricevono già il suono col coro. Il motore esce solo con l'effetto: in serie va affiancato al suono dritto con un mix (o il coro sostituisce il dritto, come sulle string machine: da decidere a orecchio). BYPASS = suono pulito. Nel programma: `ensemble` (cioè `ens.toJSON()`) e acceso/spento. Al cambio di programma: `ens.setAll(prog.ensemble)`; se manca tornano i `DEFAULTS` e l'effetto è spento. Le manopole vanno registrate in `knobRegistry` per il MIDI Learn.
 
 ## Domande aperte
 

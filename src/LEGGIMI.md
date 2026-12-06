@@ -23,7 +23,7 @@ Electron e Chrome aprono l'app come file locale (`file://`). Da lì il browser n
 | `audio/poli8-worklet.js` | Il motore del Poli 8 e il registratore. Gira nel thread audio, con nomi suoi |
 | `js/core/` | Il blocco principale, diviso per sezione. Questi file finiscono tutti nello stesso `<script>`, uno dopo l'altro, nell'ordine dei numeri |
 | `js/estensioni/` | Le aggiunte delle versioni successive. Ognuna è un `<script>` a parte, quasi sempre chiuso in una funzione `(function () { ... })()` |
-| `moduli/` | Il codice già diviso in moduli JavaScript (`import` / `export`), per funzionalità. Per ora c'è la manopola (`componenti/manopola.js`). Vedi «Moduli» qui sotto |
+| `moduli/` | Il codice già diviso in moduli JavaScript (`import` / `export`), per funzionalità. Per ora ci sono la manopola (`componenti/manopola.js`) e gli effetti nuovi (`effetti/`). Vedi «Moduli» qui sotto |
 
 ### Il blocco principale (`js/core/`)
 
@@ -55,6 +55,7 @@ moduli/
 ├── componenti/     manopola, selettore, ruota, fader, tastiera a schermo
 ├── strumenti/      synth, poli8, basso, drumpad
 ├── audio/          catena audio, voci
+├── effetti/        effetti ed EQ, una cartella per effetto (R-ECHO, Tamburo, Ensemble): vedi effetti/LEGGIMI.md
 ├── midi/           ingresso, learn, display delle tastiere
 ├── dati/           salvataggio e backup
 └── interfaccia/    schermate, pagina LIVE, lingua

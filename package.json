@@ -30,12 +30,13 @@
     "test": "python3 tests/smoke.py && python3 tests/mpk.py && python3 tests/sl.py",
     "test:min": "node scripts/build.mjs --min && python3 tests/smoke.py && python3 tests/mpk.py && python3 tests/sl.py; node scripts/build.mjs",
     "format": "prettier --write \"src/js/**/*.js\" \"src/moduli/**/*.js\" src/audio/poli8-worklet.js src/css/stile.css",
-    "prototipo:r-echo": "node prototipi/r-echo/costruisci.mjs",
-    "test:r-echo": "npm run -s prototipo:r-echo && python3 tests/r-echo.py",
-    "prototipo:ensemble": "node prototipi/ensemble/costruisci.mjs",
-    "test:ensemble": "npm run -s prototipo:ensemble && python3 tests/ensemble.py",
-    "prototipo:tamburo": "node prototipi/tamburo/costruisci.mjs",
-    "test:tamburo": "npm run -s prototipo:tamburo && python3 tests/tamburo.py"
+    "prototipo:r-echo": "node scripts/prototipo-effetto.mjs r-echo",
+    "test:r-echo": "npm run -s prototipo:r-echo && python3 src/moduli/effetti/r-echo/prova.py",
+    "prototipo:ensemble": "node scripts/prototipo-effetto.mjs ensemble",
+    "test:ensemble": "npm run -s prototipo:ensemble && python3 src/moduli/effetti/ensemble/prova.py",
+    "prototipo:tamburo": "node scripts/prototipo-effetto.mjs tamburo",
+    "test:tamburo": "npm run -s prototipo:tamburo && python3 src/moduli/effetti/tamburo/prova.py",
+    "test:effetti": "npm run -s test:r-echo && npm run -s test:ensemble && npm run -s test:tamburo"
   },
   "devDependencies": {
     "electron": "^45.5.0",

@@ -1,11 +1,11 @@
 // ------------------------------------------------------------------------------------------------
 // ENSEMBLE: coro triplo da string machine anni '70. Solo il motore audio, senza grafica.
 //
-// Come si collega in Volante (ancora da fare, vedi docs/ensemble/NOTE.md):
-//   const ens = createEnsemble(ac);               un solo ensemble condiviso
-//   strumento.mandataEns.connect(ens.input);      ogni strumento ha la sua manopola ENSEMBLE
-//   ens.output.connect(ingressoMaster);           il ritorno entra prima di compressore e limiter
-// L'uscita è solo effetto: il diretto resta sullo strumento, quanto ne entra lo decide la mandata.
+// Come si collega in Volante (ancora da fare, vedi src/moduli/effetti/ensemble/NOTE.md):
+//   const ens = createEnsemble(ac);               uno per ogni strumento che lo usa (es. gli archi)
+//   voce.connect(ens.input);                      in serie, dopo la voce dello strumento
+//   ens.output → mix con il dritto → mandate ECO 1 / ECO 2 e master
+// L'uscita è solo effetto: in serie va mescolata al dritto (o lo sostituisce, da decidere a orecchio).
 //
 // Parametri: tutti tra 0 e 1, salvo `mode` ("I" | "II" | "I+II").
 // I valori sono quelli che si salvano nel programma (banco): ens.toJSON() / ens.setAll(obj).
@@ -19,6 +19,8 @@
 // e il suono resta pieno senza «ondeggiare» tutto insieme.
 // Il fruscio entra prima del TONO, così si scurisce come il resto.
 // ------------------------------------------------------------------------------------------------
+
+import { noiseBuf } from "../comuni/rumore.js";
 
 /** Peso del LFO lento e del LFO veloce per ogni modo: [lento, veloce]. */
 export const MODES = Object.freeze({ I: [1, 0], II: [0, 1], "I+II": [1, 1] });
@@ -48,12 +50,6 @@ export function sweep(depth, mode) {
 /** Descrizione breve di un modo. */
 export function describeMode(mode) {
   return { I: "lento: coro largo", II: "veloce: tremolio", "I+II": "lento e veloce insieme" }[mode] || "";
-}
-
-function noiseBuf(ac, sec) {
-  const b = ac.createBuffer(1, ac.sampleRate * sec, ac.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return b;
 }
 
 /** Oscillatore sinusoidale che parte già sfasato di `deg` gradi (stessa frequenza → resta sfasato). */

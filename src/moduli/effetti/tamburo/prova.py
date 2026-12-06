@@ -1,4 +1,4 @@
-"""Prova del motore TAMBURO (src/moduli/audio/tamburo.js) con un OfflineAudioContext.
+"""Prova del motore TAMBURO (src/moduli/effetti/tamburo/motore.js) con un OfflineAudioContext.
 
 Manda un colpo nel tamburo e misura dove arrivano le ripetizioni, quanto calano e quanto lo SWELL
 le fa crescere. Prima: npm run prototipo:tamburo (la prova usa la pagina costruita).
@@ -6,7 +6,7 @@ le fa crescere. Prima: npm run prototipo:tamburo (la prova usa la pagina costrui
 import pathlib, sys
 from playwright.sync_api import sync_playwright
 
-PAGINA = pathlib.Path(__file__).resolve().parent.parent / "prototipi/tamburo/index.html"
+PAGINA = pathlib.Path(__file__).resolve().parent / "prototipo/index.html"
 SPENTE = {"h1": False, "h2": False, "h3": False, "h4": False}
 JS = r"""async (cfg) => {
   const sr = 48000, ac = new OfflineAudioContext(2, sr * 3, sr);
