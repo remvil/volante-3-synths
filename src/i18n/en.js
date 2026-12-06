@@ -306,7 +306,6 @@ export default {
       "LEARN: tap a knob on screen, then move a control. Every keyboard control is shown here",
     "msg.midiOnButNo": "MIDI on, but no keyboard found",
     "msg.midiNoKeyboardConnected": "MIDI: no keyboard connected",
-    "msg.slMkiiDisplaysOn": "SL MkII displays on",
     "msg.slMkiiiPressThe": "SL MkIII: press the InControl button on the keyboard",
     "msg.noIncontrolPortFound": "No InControl port found: connect the SL MkIII with the USB cable",
 

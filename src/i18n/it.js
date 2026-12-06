@@ -306,7 +306,6 @@ export default {
       "LEARN: tocca una manopola sullo schermo, poi muovi un controllo. Ogni controllo della tastiera viene mostrato qui",
     "msg.midiOnButNo": "MIDI attivo, ma nessuna tastiera trovata",
     "msg.midiNoKeyboardConnected": "MIDI: nessuna tastiera collegata",
-    "msg.slMkiiDisplaysOn": "Display SL MkII attivi",
     "msg.slMkiiiPressThe": "SL MkIII: premi il tasto InControl sulla tastiera",
     "msg.noIncontrolPortFound": "Non vedo la porta InControl: collega la SL MkIII col cavo USB",
 

@@ -58,7 +58,7 @@ function midiMapLookup(ch, cc) {
   const g = midiMap[ch + ":" + cc];
   return g && screenOfControl(g) === currentScreen && !g.startsWith("act:") ? g : null;
 }
-// mappa di base pensata per la Launchkey MK2 (manopole CC21–28, fader CC41–48, fader master CC7)
+// mappa di base generica per una tastiera qualunque (manopole CC21–28, fader CC41–48, fader master CC7)
 const DEFAULT_CC_SYNTH = {
   21: "filt:Taglio:0",
   22: "filt:Enfasi:0",
@@ -291,7 +291,8 @@ function dispatchMidi(ev) {
 }
 // true se il CC che si sta elaborando è proprio quello mosso sulla MPK. Sulla MPK i
 // numeri che sulla 49SL sono riservati (pad 51–58, cambio strumento 76–79, master 48)
-// sono manopole normali: per esempio le manopole 7 e 8 della MPK Mini 3 mandano CC 76 e 77.
+// sono manopole normali: per esempio le manopole 7 e 8 della MPK Mini MK2 mandano CC 76 e 77.
+// «mk mini» serve perché la MPK Mini MK2 si presenta al computer anche come «MK Mini MK2».
 function isRawMpkCC(cc) {
   if (!midiRaw || !midiRaw.d || (midiRaw.d[0] & 0xf0) !== 0xb0 || midiRaw.d[1] !== cc) return false;
   const src = midiRaw.src;
