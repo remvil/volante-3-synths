@@ -20,7 +20,7 @@ import { createTamburo, DEFAULTS as DRUM_DEFAULTS } from "./echo/drum-echo/engin
 import { createEnsemble, DEFAULTS as ENSEMBLE_DEFAULTS } from "./modulation/ensemble/engine.js";
 
 /** Strip settings of a program that has none. */
-export const STRIP_DEFAULTS = Object.freeze({ send1: 0, send2: 0, ens: false, ensP: ENSEMBLE_DEFAULTS });
+export const STRIP_DEFAULTS = Object.freeze({ on: false, send1: 0, send2: 0, ens: false, ensP: ENSEMBLE_DEFAULTS });
 
 /** Dry level while the ensemble is on: the chorus partly replaces the dry sound, as on string machines. */
 const DRY_WITH_ENSEMBLE = 0.6;
@@ -29,7 +29,13 @@ const DRY_WITH_ENSEMBLE = 0.6;
 export function stripSettings(params) {
   const f = (params && params.fx) || {};
   const n = (v) => (Number.isFinite(+v) ? Math.min(1, Math.max(0, +v)) : 0);
+  const send1 = n(f.send1),
+    send2 = n(f.send2),
+    ens = !!f.ens;
   return {
+    // BASE gate: off = no ensemble and no sends to the echoes (the values stay saved).
+    // Programs saved before the gate existed take it from what they had switched on.
+    on: f.on === undefined ? ens || send1 > 0 || send2 > 0 : !!f.on,
     send1: n(f.send1),
     send2: n(f.send2),
     ens: !!f.ens,
@@ -40,12 +46,14 @@ export function stripSettings(params) {
 /**
  * Returns `params` with one strip setting changed, without touching the old objects (programs keep
  * shallow copies of the params, so the fx object must never be changed in place).
- * key: "send1" | "send2" | "ens", or "ensP.<name>" for an ensemble parameter.
+ * key: "on" | "send1" | "send2" | "ens", or "ensP.<name>" for an ensemble parameter.
  */
 export function withStrip(params, key, value) {
   const f = stripSettings(params);
   if (key.startsWith("ensP.")) f.ensP = Object.assign({}, f.ensP, { [key.slice(5)]: value });
   else f[key] = value;
+  // switching an effect on opens the gate; BASE can then be switched off by hand
+  if ((key === "ens" && value) || ((key === "send1" || key === "send2") && value > 0)) f.on = true;
   return Object.assign({}, params, { fx: f });
 }
 
@@ -92,10 +100,11 @@ export function createFxRack(ac, destination, shared) {
     function apply(params) {
       const f = stripSettings(params),
         t = ac.currentTime;
-      send1.gain.setTargetAtTime(f.send1, t, 0.02);
-      send2.gain.setTargetAtTime(f.send2, t, 0.02);
-      wet.gain.setTargetAtTime(f.ens ? 1 : 0, t, 0.02);
-      dry.gain.setTargetAtTime(f.ens ? DRY_WITH_ENSEMBLE : 1, t, 0.02);
+      const ens = f.on && f.ens;
+      send1.gain.setTargetAtTime(f.on ? f.send1 : 0, t, 0.02);
+      send2.gain.setTargetAtTime(f.on ? f.send2 : 0, t, 0.02);
+      wet.gain.setTargetAtTime(ens ? 1 : 0, t, 0.02);
+      dry.gain.setTargetAtTime(ens ? DRY_WITH_ENSEMBLE : 1, t, 0.02);
       const k = JSON.stringify(f.ensP);
       if (k !== lastEns) {
         lastEns = k;

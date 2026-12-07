@@ -272,14 +272,14 @@
     ".fxmenu button:hover{background:#2c3035}" +
     ".fxmenu i{width:9px;height:9px;border-radius:50%;background:#3a3e44;box-shadow:inset 0 0 2px #000}" +
     ".fxmenu button.on i{background:#f2b33d;box-shadow:0 0 6px #f2b33d}" +
-    ".fxmenu hr{border:0;border-top:1px solid #2a2c30;margin:4px 0}";
+    ".fxmenu em{margin-left:auto;font-style:normal;padding:2px 6px;border-radius:4px;color:#a9a28f}.fxmenu em:hover{background:#3a3e44;color:#f2b33d}.fxmenu hr{border:0;border-top:1px solid #2a2c30;margin:4px 0}";
   document.head.appendChild(jackCss);
 
   const jacks = [];
   function updateJacks() {
     const s = INSTR[currentScreen] ? FX.stripSettings(INSTR[currentScreen].get()) : null;
-    const connected = !!s && (s.ens || s.send1 > 0 || s.send2 > 0);
-    const lit = [!!s && s.ens, !!s && s.send1 > 0, !!s && s.send2 > 0];
+    const connected = !!s && s.on;
+    const lit = [!!s && s.on, !!s && s.on && s.send1 > 0, !!s && s.on && s.send2 > 0];
     jacks.forEach((j) => {
       j.root.classList.toggle("on", connected);
       j.root.querySelector("button").title = connected
@@ -300,9 +300,22 @@
       const b = document.createElement("button");
       b.type = "button";
       b.setAttribute("role", "menuitem");
-      b.innerHTML = "<i></i><span>" + label + "</span>";
+      b.innerHTML = "<i></i><span>" + label + "</span>" + (t === "strip" ? '<em title="Apri il pannello">⚙</em>' : "");
       b.onclick = (e) => {
         e.stopPropagation();
+        if (t === "strip") {
+          // BASE: click is the gate of the instrument on screen: off = no ensemble and no sends (the gear opens its panel)
+          if (e.target.closest("em")) {
+            closeMenus();
+            return open("strip");
+          }
+          if (!INSTR[currentScreen]) return open("strip");
+          cur = currentScreen;
+          setStrip("on", !strip().on);
+          updateJacks();
+          if (win.classList.contains("show")) showStrip();
+          return;
+        }
         closeMenus();
         open(t);
       };
