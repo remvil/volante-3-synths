@@ -4,7 +4,7 @@
 // passi del sequencer, ruote pitch e filtro, tastiera a schermo e del computer, oscilloscopio.
 // Salva lo stato ogni 2 secondi. La manopola (knob) è nel modulo src/modules/components/knob.js.
 //
-// Definisce: $, renders, formatTime, formatHz, formatPercent, NOTE_NAMES, noteName, knobRegistry,
+// Definisce: $, renders, knobRegistry,
 //   ICONS, WNAME, seg, FOOT, addSynthKnob, applyMasterVolume, renderMasterFaders, setMasterVolume,
 //   envAfter, addClockKnob, drawEnv, tabs, curTab, setTab, renderPlayMode, renderPlayButton,
 //   renderBpm, setBpm, repeatTimer, onPressRepeat, tapTimes, renderMonoButton, renderOctave,
@@ -32,11 +32,7 @@
 // ------------------------------------------------------------------------------------------------
 const $ = (s) => document.querySelector(s);
 const renders = [];
-const formatTime = (v) => (v < 1 ? Math.round(v * 1000) + "ms" : v.toFixed(2) + "s");
-const formatHz = (v) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v) + "");
-const formatPercent = (v) => Math.round(v * 100) + "";
-const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-const noteName = (n) => NOTE_NAMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
+// formatTime, formatHz, formatPercent, NOTE_NAMES e noteName sono in src/modules/core/util.js
 
 const knobRegistry = {};
 // La manopola (knob) ora è un modulo: src/modules/components/knob.js

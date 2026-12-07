@@ -8,7 +8,7 @@
 // Definisce: masterVolume, synthModWheelAmount, setSynthModWheel, masterVolumeGain, limiter,
 //   makeupGain, audioCtx, master, bus, comp, delay, delayFeedback, delayWet, lfo, lfoToPitch,
 //   lfoToFilter, pitchBendSource, filterWheelSource, noiseBuf, pulseWave, sharkWave, analyser,
-//   satCurve, voices, midiNoteToHz, clamp, holdParamAt, initAudio, applyGlobals, setWave, Voice,
+//   satCurve, voices, holdParamAt, initAudio, applyGlobals, setWave, Voice,
 //   startVoice, releaseVoice, now.
 //
 // Usa da altri file:
@@ -50,8 +50,7 @@ let masterVolumeGain = null,
   analyser,
   satCurve;
 const voices = [];
-const midiNoteToHz = (n) => 440 * Math.pow(2, (n - 69) / 12);
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+// midiNoteToHz e clamp sono in src/modules/core/util.js
 function holdParamAt(p, t) {
   if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t);
   else {

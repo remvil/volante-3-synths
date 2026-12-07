@@ -5365,6 +5365,33 @@ registerProcessor("volante-rec", VolanteRec);
       __defProp(target, name, { get: all[name], enumerable: true });
   };
 
+  // src/modules/core/util.js
+  var util_exports = {};
+  __export(util_exports, {
+    NOTE_NAMES: () => NOTE_NAMES,
+    clamp: () => clamp,
+    clone: () => clone,
+    formatHz: () => formatHz,
+    formatPercent: () => formatPercent,
+    formatTime: () => formatTime,
+    merge: () => merge,
+    midiNoteToHz: () => midiNoteToHz,
+    noteName: () => noteName
+  });
+  var clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  var clone = (o) => JSON.parse(JSON.stringify(o));
+  var merge = (d, o) => {
+    const r = clone(d);
+    for (const k in o) r[k] = clone(o[k]);
+    return r;
+  };
+  var midiNoteToHz = (n) => 440 * Math.pow(2, (n - 69) / 12);
+  var NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  var noteName = (n) => NOTE_NAMES[(n % 12 + 12) % 12] + (Math.floor(n / 12) - 1);
+  var formatTime = (v) => v < 1 ? Math.round(v * 1e3) + "ms" : v.toFixed(2) + "s";
+  var formatHz = (v) => v >= 1e3 ? (v / 1e3).toFixed(1) + "k" : Math.round(v) + "";
+  var formatPercent = (v) => Math.round(v * 100) + "";
+
   // src/modules/components/knob.js
   function knob(parent, o) {
     const w = document.createElement("div");
@@ -7846,7 +7873,7 @@ registerProcessor("volante-rec", VolanteRec);
     mountDrumPanel,
     mountEnsemblePanel
   });
-  Object.assign(globalThis, { knob, i18n: i18n_exports, volanteFx });
+  Object.assign(globalThis, util_exports, { knob, i18n: i18n_exports, volanteFx });
 })();
 </script>
 <script>// =============== STATO ===============
@@ -7855,7 +7882,7 @@ registerProcessor("volante-rec", VolanteRec);
 // (seqSettings, steps) e i preset di fabbrica. All'avvio carica lo stato salvato nel browser con la
 // chiave "v3state".
 //
-// Definisce: STEP_RATES, SYNTH_DEFAULTS, SEQ_DEFAULTS, DEFAULT_STEPS, clone, merge, synthParams,
+// Definisce: STEP_RATES, SYNTH_DEFAULTS, SEQ_DEFAULTS, DEFAULT_STEPS, synthParams,
 //   seqSettings, steps, holdOn, octaveShift, playMode, tool, rec, sel, transpose, PRESETS.
 // ------------------------------------------------------------------------------------------------
 const STEP_RATES = [
@@ -7909,12 +7936,7 @@ const DEFAULT_STEPS = [
   [50, 1, 0, 1],
   [52, 1, 0, 0],
 ].map(([n, on, acc, sl]) => ({ n, on, acc, sl }));
-const clone = (o) => JSON.parse(JSON.stringify(o));
-const merge = (d, o) => {
-  const r = clone(d);
-  for (const k in o) r[k] = clone(o[k]);
-  return r;
-};
+// clone e merge sono in src/modules/core/util.js
 let synthParams = clone(SYNTH_DEFAULTS),
   seqSettings = clone(SEQ_DEFAULTS),
   steps = clone(DEFAULT_STEPS);
@@ -8148,7 +8170,7 @@ const PRESETS = {
 // Definisce: masterVolume, synthModWheelAmount, setSynthModWheel, masterVolumeGain, limiter,
 //   makeupGain, audioCtx, master, bus, comp, delay, delayFeedback, delayWet, lfo, lfoToPitch,
 //   lfoToFilter, pitchBendSource, filterWheelSource, noiseBuf, pulseWave, sharkWave, analyser,
-//   satCurve, voices, midiNoteToHz, clamp, holdParamAt, initAudio, applyGlobals, setWave, Voice,
+//   satCurve, voices, holdParamAt, initAudio, applyGlobals, setWave, Voice,
 //   startVoice, releaseVoice, now.
 //
 // Usa da altri file:
@@ -8190,8 +8212,7 @@ let masterVolumeGain = null,
   analyser,
   satCurve;
 const voices = [];
-const midiNoteToHz = (n) => 440 * Math.pow(2, (n - 69) / 12);
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+// midiNoteToHz e clamp sono in src/modules/core/util.js
 function holdParamAt(p, t) {
   if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t);
   else {
@@ -8684,7 +8705,7 @@ function arpList() {
 // passi del sequencer, ruote pitch e filtro, tastiera a schermo e del computer, oscilloscopio.
 // Salva lo stato ogni 2 secondi. La manopola (knob) è nel modulo src/modules/components/knob.js.
 //
-// Definisce: $, renders, formatTime, formatHz, formatPercent, NOTE_NAMES, noteName, knobRegistry,
+// Definisce: $, renders, knobRegistry,
 //   ICONS, WNAME, seg, FOOT, addSynthKnob, applyMasterVolume, renderMasterFaders, setMasterVolume,
 //   envAfter, addClockKnob, drawEnv, tabs, curTab, setTab, renderPlayMode, renderPlayButton,
 //   renderBpm, setBpm, repeatTimer, onPressRepeat, tapTimes, renderMonoButton, renderOctave,
@@ -8712,11 +8733,7 @@ function arpList() {
 // ------------------------------------------------------------------------------------------------
 const $ = (s) => document.querySelector(s);
 const renders = [];
-const formatTime = (v) => (v < 1 ? Math.round(v * 1000) + "ms" : v.toFixed(2) + "s");
-const formatHz = (v) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v) + "");
-const formatPercent = (v) => Math.round(v * 100) + "";
-const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-const noteName = (n) => NOTE_NAMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
+// formatTime, formatHz, formatPercent, NOTE_NAMES e noteName sono in src/modules/core/util.js
 
 const knobRegistry = {};
 // La manopola (knob) ora è un modulo: src/modules/components/knob.js

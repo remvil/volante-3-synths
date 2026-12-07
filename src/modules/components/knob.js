@@ -23,6 +23,8 @@
 // parti saranno moduli.
 // ------------------------------------------------------------------------------------------------
 
+import { clamp } from "../core/util.js";
+
 /**
  * Crea una manopola dentro `parent` e la registra in knobRegistry.
  * @param {HTMLElement} parent contenitore in cui aggiungerla

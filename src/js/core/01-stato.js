@@ -4,7 +4,7 @@
 // (seqSettings, steps) e i preset di fabbrica. All'avvio carica lo stato salvato nel browser con la
 // chiave "v3state".
 //
-// Definisce: STEP_RATES, SYNTH_DEFAULTS, SEQ_DEFAULTS, DEFAULT_STEPS, clone, merge, synthParams,
+// Definisce: STEP_RATES, SYNTH_DEFAULTS, SEQ_DEFAULTS, DEFAULT_STEPS, synthParams,
 //   seqSettings, steps, holdOn, octaveShift, playMode, tool, rec, sel, transpose, PRESETS.
 // ------------------------------------------------------------------------------------------------
 const STEP_RATES = [
@@ -58,12 +58,7 @@ const DEFAULT_STEPS = [
   [50, 1, 0, 1],
   [52, 1, 0, 0],
 ].map(([n, on, acc, sl]) => ({ n, on, acc, sl }));
-const clone = (o) => JSON.parse(JSON.stringify(o));
-const merge = (d, o) => {
-  const r = clone(d);
-  for (const k in o) r[k] = clone(o[k]);
-  return r;
-};
+// clone e merge sono in src/modules/core/util.js
 let synthParams = clone(SYNTH_DEFAULTS),
   seqSettings = clone(SEQ_DEFAULTS),
   steps = clone(DEFAULT_STEPS);
