@@ -7,7 +7,7 @@ import { initAudio, masterVolume } from "../audio/engine.js";
 import { knob } from "../components/knob.js";
 import { readJSON, writeJSON } from "../core/storage.js";
 import { clamp } from "../core/util.js";
-import { currentScreen } from "../instruments/drumpad/programs.js";
+
 import { renderMasterFaders, setMasterVolume } from "../instruments/synth/panel.js";
 import { midiCC, replaceMidiCC } from "../midi/cc.js";
 import { toggleMidi } from "../midi/input.js";
@@ -20,17 +20,9 @@ import {
   learnPending,
   physicalControlName,
 } from "../midi/learn.js";
-import {
-  learnArmedId,
-  learnMode,
-  midiMap,
-  replaceScreenOfControl,
-  saveMidiMap,
-  screenOfControl,
-  setLearnArmedId,
-} from "../midi/map.js";
+import { learnArmedId, learnMode, midiMap, saveMidiMap, setLearnArmedId } from "../midi/map.js";
 import { $, knobRegistry, renders } from "../ui/dom.js";
-import { setScreen } from "../ui/screens.js";
+import { currentScreen, setScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 
 export let vCat, vCatName, vCatScr, vLive;
@@ -656,9 +648,6 @@ export function init() {
     toast("Collegamenti MIDI azzerati: LIVE");
   };
 
-  // i posti LIVE si collegano per tutta l'app (chiave G), non per un solo strumento
-  const oldId = screenOfControl;
-  replaceScreenOfControl((id) => (String(id || "").startsWith("live:") ? "G" : oldId(id)));
   // un posto LIVE preso col learn sostituisce il collegamento precedente di quel posto
   const prevCC = midiCC;
   let liveAsk = false;

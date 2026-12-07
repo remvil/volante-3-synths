@@ -7,7 +7,7 @@ import { readJSON, writeJSON } from "../core/storage.js";
 import { renderPad } from "../instruments/drumpad/edit.js";
 import { curProg, drumPrograms, saveDrumPrograms } from "../instruments/drumpad/programs.js";
 import { vCat, vCatName, vLive } from "../live/live-page.js";
-import { onMidi, replaceOnMidi } from "./dispatch.js";
+import { addMidiLayer } from "./dispatch.js";
 import { midiInputs } from "./input.js";
 import { vKbd } from "./keyboards.js";
 import { flashMidiActivity, renderCcBadges } from "./learn-arm.js";
@@ -193,8 +193,7 @@ export function init() {
     toast(o.msg, 15000);
     refresh();
   }
-  const prev = onMidi;
-  replaceOnMidi(function (ev) {
+  addMidiLayer(function (ev, next) {
     const d = ev.data;
     if (wait && d && d.length && d[0] < 0xf0) {
       const src = ev.currentTarget || ev.target,
@@ -228,7 +227,7 @@ export function init() {
         }
       }
     }
-    return prev(ev);
+    return next(ev);
   });
   addEventListener("keydown", (e) => {
     if (e.key === "Escape") {

@@ -4,16 +4,7 @@
 
 import { padRelease, padStop, triggerPad } from "./audio.js";
 import { renderPad } from "./edit.js";
-import {
-  curProg,
-  drumPrograms,
-  lcdHold,
-  saveDrumPrograms,
-  selectedPad,
-  setLcdHold,
-  setSelectedPad,
-  view,
-} from "./programs.js";
+import { curProg, drumPrograms, saveDrumPrograms, setLcdHold, setSelectedPad, view } from "./programs.js";
 import { padBufferKey, padBuffers, sampleDbDelete, sampleDbGet, sampleDbPut } from "./samples.js";
 import { $ } from "../../ui/dom.js";
 

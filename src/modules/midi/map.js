@@ -4,7 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 
 import { readJSON, writeJSON } from "../core/storage.js";
-import { currentScreen } from "../instruments/drumpad/programs.js";
+
+import { currentScreen } from "../ui/screens.js";
 
 export let midiAccess = null,
   learnMode = false,
@@ -22,9 +23,17 @@ export let saveMidiMap = () => {
 export const PAD_KNOB_GROUPS = ["pvolK", "pknobs", "fxF", "fxR", "fxE"],
   POLY_KNOB_GROUPS = ["poA", "poB", "pmix", "pvcf", "pfe", "pae", "ppm", "plfo", "pvoice"];
 
+/**
+ * The screen a control belongs to, used as the prefix of its MIDI links: 0 Synth, 1 Pad, 2 Poli 8,
+ * 3 Bass, "G" for the slots of the LIVE page (linked for the whole app). Program actions ("act:")
+ * belong to the screen that is visible.
+ */
 export function screenOfControl(id) {
+  if (String(id || "").startsWith("live:")) return "G";
+  const p = (id || "").split(":")[0];
+  if (p === "mlive") return 0; // live row of the Synth (wide view)
+  if (p === "ylive") return 2; // live row of the Poli 8 (wide view)
   if (!id || id.startsWith("act:")) return currentScreen;
-  const p = id.split(":")[0];
   return p === "bknobs" ? 3 : PAD_KNOB_GROUPS.includes(p) ? 1 : POLY_KNOB_GROUPS.includes(p) ? 2 : 0;
 }
 
@@ -64,12 +73,7 @@ export function setMidiMap(value) {
   return (midiMap = value);
 }
 
-/** Replaces screenOfControl (an extension wraps it). */
-export function replaceScreenOfControl(fn) {
-  screenOfControl = fn;
-}
-
-/** Replaces saveMidiMap (an extension wraps it). */
+/** Replaces saveMidiMap: midi/midi-log.js wraps it to log the changed links. */
 export function replaceSaveMidiMap(fn) {
   saveMidiMap = fn;
 }

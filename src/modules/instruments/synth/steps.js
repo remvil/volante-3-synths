@@ -41,12 +41,12 @@ export function highlightStep(i) {
 
 export const MINOR = [0, 3, 5, 7, 10, 12, 15];
 
-/** Replaces renderPads (an extension wraps it). */
+/** Replaces renderPads: instruments/synth/banks.js wraps it to redraw the row of steps too. */
 export function replaceRenderPads(fn) {
   renderPads = fn;
 }
 
-/** Replaces highlightStep (an extension wraps it). */
+/** Replaces highlightStep: instruments/synth/banks.js wraps it to light the row of steps too. */
 export function replaceHighlightStep(fn) {
   highlightStep = fn;
 }

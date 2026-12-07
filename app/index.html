@@ -8183,349 +8183,6 @@ registerProcessor("volante-rec", VolanteRec);
     mountEnsemblePanel
   });
 
-  // src/modules/instruments/drumpad/programs.js
-  var PAD_COLORS = [
-    ["rosso", "#ff4a3a"],
-    ["arancio", "#ff8a2a"],
-    ["giallo", "#ffd24a"],
-    ["verde acqua", "#3ad6c8"],
-    ["blu", "#4a9cff"],
-    ["crema", "#ece0c2"]
-  ];
-  var DEMO_PADS = [
-    ["SPARO", "#ff4a3a", "one"],
-    ["SIRENA", "#4a9cff", "loop"],
-    ["FRENATA", "#ffd24a", "one"],
-    ["PORTIERA", "#ff8a2a", "one"],
-    ["RADIO", "#3ad6c8", "gate"],
-    ["PASSI", "#ece0c2", "one"],
-    ["VETRI", "#4a9cff", "one"],
-    ["MOTORE", "#ff8a2a", "loop"]
-  ];
-  var PAD_MODE_ICONS = { one: "1×", gate: "▮", loop: "⟳" };
-  var TRIVELLA_PAD = {
-    name: "TRIVELLA",
-    emb: "trivella",
-    demo: false,
-    file: "",
-    mode: "gate",
-    rel: 0.3,
-    vol: 0.9
-  };
-  var newPad = (i) => ({
-    name: "",
-    color: PAD_COLORS[[0, 4, 2, 1, 3, 5, 4, 1][i]][1],
-    vol: 0.8,
-    tune: 0,
-    att: 0,
-    rel: 0.15,
-    pan: 0,
-    mode: "one",
-    choke: 0,
-    rev: false,
-    file: "",
-    dur: 0,
-    demo: false
-  });
-  var newProg = (p) => ({
-    name: "PROG " + String(p + 1).padStart(2, "0"),
-    pads: [...Array(8)].map((_, i) => newPad(i))
-  });
-  function defaultDrumPrograms() {
-    const progs = [...Array(10)].map((_, p) => newProg(p));
-    progs[0].name = "POLIZIA";
-    DEMO_PADS.forEach(
-      ([n, c, m], i) => Object.assign(progs[0].pads[i], { name: n, color: c, mode: m, demo: true })
-    );
-    Object.assign(progs[0].pads[0], TRIVELLA_PAD);
-    return { cur: 0, vol: 0.85, progs };
-  }
-  var drumPrograms;
-  var PAD_FX_DEFAULTS = {
-    on: 1,
-    ftype: "lowpass",
-    fcut: 2e4,
-    fres: 1,
-    drive: 0,
-    rmix: 0.15,
-    rdec: 2.2,
-    rtone: 6e3,
-    rpre: 0.02,
-    emix: 0,
-    etime: 0.32,
-    efb: 0.35
-  };
-  var PAD_SCENE_DEFAULTS = {
-    "NATURALE": {
-      ftype: "lowpass",
-      fcut: 2e4,
-      fres: 1,
-      drive: 0,
-      rmix: 0.15,
-      rdec: 2.2,
-      rtone: 6e3,
-      rpre: 0.02,
-      emix: 0,
-      etime: 0.32,
-      efb: 0.35
-    },
-    "RADIO": {
-      ftype: "bandpass",
-      fcut: 1600,
-      fres: 1.4,
-      drive: 0.35,
-      rmix: 0.05,
-      rdec: 1,
-      rtone: 4e3,
-      rpre: 0.01,
-      emix: 0,
-      etime: 0.32,
-      efb: 0.3
-    },
-    "TELEFONO": {
-      ftype: "bandpass",
-      fcut: 1100,
-      fres: 2.6,
-      drive: 0.2,
-      rmix: 0,
-      rdec: 0.6,
-      rtone: 4e3,
-      rpre: 0,
-      emix: 0,
-      etime: 0.32,
-      efb: 0.3
-    },
-    "SOTTOSUOLO": {
-      ftype: "lowpass",
-      fcut: 700,
-      fres: 4,
-      drive: 0,
-      rmix: 0.55,
-      rdec: 5.5,
-      rtone: 2500,
-      rpre: 0.06,
-      emix: 0.3,
-      etime: 0.45,
-      efb: 0.55
-    },
-    "VETRINA": {
-      ftype: "lowpass",
-      fcut: 2e4,
-      fres: 0.7,
-      drive: 0,
-      rmix: 0.03,
-      rdec: 0.6,
-      rtone: 9e3,
-      rpre: 0,
-      emix: 0,
-      etime: 0.32,
-      efb: 0.3
-    }
-  };
-  var saveDrumProgramsTimer;
-  var saveDrumPrograms = () => {
-    clearTimeout(saveDrumProgramsTimer);
-    saveDrumProgramsTimer = setTimeout(() => {
-      try {
-        writeJSON("v3pads", drumPrograms);
-      } catch (_) {
-      }
-    }, 250);
-  };
-  var selectedPad = 0;
-  var view = "play";
-  var progSel = 0;
-  var renaming = false;
-  var currentScreen = 0;
-  var lcdHold = false;
-  var padBus = null;
-  var curProg = () => drumPrograms.progs[drumPrograms.cur];
-  var curPad = () => curProg().pads[selectedPad];
-  var hasSound = (p) => !!(p.demo || p.file || p.emb);
-  function setSelectedPad(value) {
-    return selectedPad = value;
-  }
-  function assignView(value) {
-    return view = value;
-  }
-  function setProgSel(value) {
-    return progSel = value;
-  }
-  function setRenaming(value) {
-    return renaming = value;
-  }
-  function setCurrentScreen(value) {
-    return currentScreen = value;
-  }
-  function setLcdHold(value) {
-    return lcdHold = value;
-  }
-  function setPadBus(value) {
-    return padBus = value;
-  }
-  function replaceSaveDrumPrograms(fn) {
-    saveDrumPrograms = fn;
-  }
-  function init2() {
-    drumPrograms = defaultDrumPrograms();
-    try {
-      const s = readJSON("v3pads", null);
-      if (s && s.progs && s.progs.length === 10) drumPrograms = s;
-    } catch (_) {
-    }
-    drumPrograms.fx = Object.assign({}, PAD_FX_DEFAULTS, drumPrograms.fx || {});
-    drumPrograms.scenes = Object.assign(clone(PAD_SCENE_DEFAULTS), drumPrograms.scenes || {});
-    if (!Array.isArray(drumPrograms.padMidi)) drumPrograms.padMidi = Array(8).fill(null);
-    {
-      const p0 = drumPrograms.progs[0].pads[0];
-      if (p0.demo && p0.name === "SPARO") Object.assign(p0, TRIVELLA_PAD);
-    }
-  }
-
-  // src/modules/midi/map.js
-  var midiAccess = null;
-  var learnMode = false;
-  var learnArmedId = null;
-  var padLearn = false;
-  var midiMap = {};
-  var saveMidiMap = () => {
-    try {
-      writeJSON("v3midi", midiMap);
-    } catch (_) {
-    }
-  };
-  var PAD_KNOB_GROUPS = ["pvolK", "pknobs", "fxF", "fxR", "fxE"];
-  var POLY_KNOB_GROUPS = ["poA", "poB", "pmix", "pvcf", "pfe", "pae", "ppm", "plfo", "pvoice"];
-  function screenOfControl(id) {
-    if (!id || id.startsWith("act:")) return currentScreen;
-    const p = id.split(":")[0];
-    return p === "bknobs" ? 3 : PAD_KNOB_GROUPS.includes(p) ? 1 : POLY_KNOB_GROUPS.includes(p) ? 2 : 0;
-  }
-  var isKnobCC = (c) => c >= 21 && c <= 28 || c >= 41 && c <= 48 || c === 7 || c === 1 || c === 64;
-  function midiMapLookup(ch, cc) {
-    const gm = midiMap["G|" + ch + ":" + cc];
-    if (gm) return gm;
-    const v = midiMap[currentScreen + "|" + ch + ":" + cc];
-    if (v) return v;
-    const g = midiMap[ch + ":" + cc];
-    return g && screenOfControl(g) === currentScreen && !g.startsWith("act:") ? g : null;
-  }
-  function setPadLearn(value) {
-    return padLearn = value;
-  }
-  function setMidiAccess(value) {
-    return midiAccess = value;
-  }
-  function setLearnMode(value) {
-    return learnMode = value;
-  }
-  function setLearnArmedId(value) {
-    return learnArmedId = value;
-  }
-  function setMidiMap(value) {
-    return midiMap = value;
-  }
-  function replaceScreenOfControl(fn) {
-    screenOfControl = fn;
-  }
-  function replaceSaveMidiMap(fn) {
-    saveMidiMap = fn;
-  }
-  function init3() {
-    try {
-      midiMap = readJSON("v3midi", {}) || {};
-    } catch (_) {
-    }
-    Object.keys(midiMap).forEach((k) => {
-      if (String(midiMap[k]).startsWith("act:")) delete midiMap[k];
-    });
-    saveMidiMap();
-  }
-
-  // src/modules/components/fader.js
-  function renderFader(el, value, max) {
-    const p = value / max * 100;
-    el.querySelector(".mfill").style.width = p + "%";
-    el.querySelector(".mthumb").style.left = p + "%";
-    el.querySelector(".mval").textContent = Math.round(value * 100);
-    el.setAttribute("aria-valuenow", Math.round(value * 100));
-  }
-  function fader(el, { max, def, step = 0.05, get, set, learn }) {
-    const track = el.querySelector(".mtrack");
-    const at = (e) => {
-      const r = track.getBoundingClientRect();
-      set((e.clientX - r.left) / r.width * max);
-    };
-    let lastTap = 0;
-    el.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      initAudio();
-      if (learnMode) {
-        if (learn) learn();
-        return;
-      }
-      el.setPointerCapture(e.pointerId);
-      el.classList.add("act");
-      const t2 = performance.now();
-      if (t2 - lastTap < 300) {
-        set(def);
-        lastTap = 0;
-        return;
-      }
-      lastTap = t2;
-      at(e);
-    });
-    el.addEventListener("pointermove", (e) => {
-      if (el.hasPointerCapture(e.pointerId)) {
-        e.stopPropagation();
-        at(e);
-      }
-    });
-    const end = () => el.classList.remove("act");
-    el.addEventListener("pointerup", end);
-    el.addEventListener("pointercancel", end);
-    el.addEventListener("keydown", (e) => {
-      const dir = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
-      if (!dir) return;
-      set(get() + dir * step);
-      e.preventDefault();
-      e.stopPropagation();
-    });
-  }
-
-  // src/modules/ui/dom.js
-  var $ = (s) => document.querySelector(s);
-  var renders = [];
-  var knobRegistry = {};
-
-  // src/modules/components/segmented.js
-  function seg(parent, items, get, set) {
-    const s = document.createElement("div");
-    s.className = "seg";
-    items.forEach((it) => {
-      const [val, label] = Array.isArray(it) ? it : [it, null];
-      const b = document.createElement("button");
-      b.dataset.v = val;
-      if (label != null) b.textContent = label;
-      else {
-        b.title = WNAME[val] || val;
-        b.innerHTML = '<svg viewBox="0 0 24 12"><path d="' + ICONS[val] + '"/></svg>';
-      }
-      b.onclick = () => {
-        initAudio();
-        set(val);
-        render();
-      };
-      s.appendChild(b);
-    });
-    const render = () => s.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v == String(get())));
-    parent.appendChild(s);
-    renders.push(render);
-    render();
-    return render;
-  }
-
   // src/modules/components/keyboard.js
   var BLACK = [1, 3, 6, 8, 10];
   function keyboard(el, { count, lowest, on, off, held }) {
@@ -9124,6 +8781,11 @@ registerProcessor("volante-rec", VolanteRec);
   }
   var now = () => audioCtx.currentTime;
 
+  // src/modules/ui/dom.js
+  var $ = (s) => document.querySelector(s);
+  var renders = [];
+  var knobRegistry = {};
+
   // src/modules/instruments/synth/wheels.js
   function regWheel(id, label, el, f) {
     el.dataset.kid = id;
@@ -9146,7 +8808,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   var pitchWheel;
   var filterWheel;
-  function init4() {
+  function init2() {
     pitchWheel = wheel($("#wPitch"), true, (v) => {
       if (audioCtx) pitchBendSource.offset.setTargetAtTime(v * synthParams.bendR * 100, now(), 8e-3);
     });
@@ -9212,7 +8874,7 @@ registerProcessor("volante-rec", VolanteRec);
     27: "bknobs:Volume:0",
     7: "bknobs:Volume:0"
   };
-  function init5() {
+  function init3() {
     addBassKnob("Taglio", "cut", { min: 40, max: 4e3, exp: 1, fmt: formatHz });
     addBassKnob("Risonanza", "res", { min: 0, max: 20, fmt: (v) => v.toFixed(1) });
     addBassKnob("Inviluppo", "env", { min: 0, max: 5, fmt: (v) => v.toFixed(1) + "ott" });
@@ -9262,6 +8924,201 @@ registerProcessor("volante-rec", VolanteRec);
       if (bassEngine) bassEngine.bend.offset.setTargetAtTime(v * 200, audioCtx.currentTime, 8e-3);
     });
     regWheel("bknobs:Ruota pitch:0", "Ruota pitch", $("#bPitchW"), bassPitchWheel);
+  }
+
+  // src/modules/instruments/drumpad/programs.js
+  var PAD_COLORS = [
+    ["rosso", "#ff4a3a"],
+    ["arancio", "#ff8a2a"],
+    ["giallo", "#ffd24a"],
+    ["verde acqua", "#3ad6c8"],
+    ["blu", "#4a9cff"],
+    ["crema", "#ece0c2"]
+  ];
+  var DEMO_PADS = [
+    ["SPARO", "#ff4a3a", "one"],
+    ["SIRENA", "#4a9cff", "loop"],
+    ["FRENATA", "#ffd24a", "one"],
+    ["PORTIERA", "#ff8a2a", "one"],
+    ["RADIO", "#3ad6c8", "gate"],
+    ["PASSI", "#ece0c2", "one"],
+    ["VETRI", "#4a9cff", "one"],
+    ["MOTORE", "#ff8a2a", "loop"]
+  ];
+  var PAD_MODE_ICONS = { one: "1×", gate: "▮", loop: "⟳" };
+  var TRIVELLA_PAD = {
+    name: "TRIVELLA",
+    emb: "trivella",
+    demo: false,
+    file: "",
+    mode: "gate",
+    rel: 0.3,
+    vol: 0.9
+  };
+  var newPad = (i) => ({
+    name: "",
+    color: PAD_COLORS[[0, 4, 2, 1, 3, 5, 4, 1][i]][1],
+    vol: 0.8,
+    tune: 0,
+    att: 0,
+    rel: 0.15,
+    pan: 0,
+    mode: "one",
+    choke: 0,
+    rev: false,
+    file: "",
+    dur: 0,
+    demo: false
+  });
+  var newProg = (p) => ({
+    name: "PROG " + String(p + 1).padStart(2, "0"),
+    pads: [...Array(8)].map((_, i) => newPad(i))
+  });
+  function defaultDrumPrograms() {
+    const progs = [...Array(10)].map((_, p) => newProg(p));
+    progs[0].name = "POLIZIA";
+    DEMO_PADS.forEach(
+      ([n, c, m], i) => Object.assign(progs[0].pads[i], { name: n, color: c, mode: m, demo: true })
+    );
+    Object.assign(progs[0].pads[0], TRIVELLA_PAD);
+    return { cur: 0, vol: 0.85, progs };
+  }
+  var drumPrograms;
+  var PAD_FX_DEFAULTS = {
+    on: 1,
+    ftype: "lowpass",
+    fcut: 2e4,
+    fres: 1,
+    drive: 0,
+    rmix: 0.15,
+    rdec: 2.2,
+    rtone: 6e3,
+    rpre: 0.02,
+    emix: 0,
+    etime: 0.32,
+    efb: 0.35
+  };
+  var PAD_SCENE_DEFAULTS = {
+    "NATURALE": {
+      ftype: "lowpass",
+      fcut: 2e4,
+      fres: 1,
+      drive: 0,
+      rmix: 0.15,
+      rdec: 2.2,
+      rtone: 6e3,
+      rpre: 0.02,
+      emix: 0,
+      etime: 0.32,
+      efb: 0.35
+    },
+    "RADIO": {
+      ftype: "bandpass",
+      fcut: 1600,
+      fres: 1.4,
+      drive: 0.35,
+      rmix: 0.05,
+      rdec: 1,
+      rtone: 4e3,
+      rpre: 0.01,
+      emix: 0,
+      etime: 0.32,
+      efb: 0.3
+    },
+    "TELEFONO": {
+      ftype: "bandpass",
+      fcut: 1100,
+      fres: 2.6,
+      drive: 0.2,
+      rmix: 0,
+      rdec: 0.6,
+      rtone: 4e3,
+      rpre: 0,
+      emix: 0,
+      etime: 0.32,
+      efb: 0.3
+    },
+    "SOTTOSUOLO": {
+      ftype: "lowpass",
+      fcut: 700,
+      fres: 4,
+      drive: 0,
+      rmix: 0.55,
+      rdec: 5.5,
+      rtone: 2500,
+      rpre: 0.06,
+      emix: 0.3,
+      etime: 0.45,
+      efb: 0.55
+    },
+    "VETRINA": {
+      ftype: "lowpass",
+      fcut: 2e4,
+      fres: 0.7,
+      drive: 0,
+      rmix: 0.03,
+      rdec: 0.6,
+      rtone: 9e3,
+      rpre: 0,
+      emix: 0,
+      etime: 0.32,
+      efb: 0.3
+    }
+  };
+  var saveDrumProgramsTimer;
+  var saveDrumPrograms = () => {
+    clearTimeout(saveDrumProgramsTimer);
+    saveDrumProgramsTimer = setTimeout(() => {
+      try {
+        writeJSON("v3pads", drumPrograms);
+      } catch (_) {
+      }
+    }, 250);
+  };
+  var selectedPad = 0;
+  var view = "play";
+  var progSel = 0;
+  var renaming = false;
+  var lcdHold = false;
+  var padBus = null;
+  var curProg = () => drumPrograms.progs[drumPrograms.cur];
+  var curPad = () => curProg().pads[selectedPad];
+  var hasSound = (p) => !!(p.demo || p.file || p.emb);
+  function setSelectedPad(value) {
+    return selectedPad = value;
+  }
+  function assignView(value) {
+    return view = value;
+  }
+  function setProgSel(value) {
+    return progSel = value;
+  }
+  function setRenaming(value) {
+    return renaming = value;
+  }
+  function setLcdHold(value) {
+    return lcdHold = value;
+  }
+  function setPadBus(value) {
+    return padBus = value;
+  }
+  function replaceSaveDrumPrograms(fn) {
+    saveDrumPrograms = fn;
+  }
+  function init4() {
+    drumPrograms = defaultDrumPrograms();
+    try {
+      const s = readJSON("v3pads", null);
+      if (s && s.progs && s.progs.length === 10) drumPrograms = s;
+    } catch (_) {
+    }
+    drumPrograms.fx = Object.assign({}, PAD_FX_DEFAULTS, drumPrograms.fx || {});
+    drumPrograms.scenes = Object.assign(clone(PAD_SCENE_DEFAULTS), drumPrograms.scenes || {});
+    if (!Array.isArray(drumPrograms.padMidi)) drumPrograms.padMidi = Array(8).fill(null);
+    {
+      const p0 = drumPrograms.progs[0].pads[0];
+      if (p0.demo && p0.name === "SPARO") Object.assign(p0, TRIVELLA_PAD);
+    }
   }
 
   // src/modules/instruments/poly8/defaults.js
@@ -10078,6 +9935,951 @@ registerProcessor("volante-rec", VolanteRec);
     ]
   ];
 
+  // src/modules/instruments/synth/steps.js
+  var pads = [];
+  function renderPads() {
+    pads.forEach((p, i) => {
+      const s = steps[i];
+      p.className = "pad" + (s.on ? "" : " off") + (i === sel && (rec || tool === "sel") ? " sel" : "") + (i >= seqSettings.len ? " out" : "") + (i === curStep ? " cur" : "");
+      p.innerHTML = '<i class="pl"></i><b>' + (s.on ? noteName(s.n) : "—") + "</b><em>" + (s.acc ? "●" : "") + (s.sl ? " ⌒" : "") + "</em>";
+    });
+  }
+  var curStep = -1;
+  function highlightStep(i) {
+    if (i === curStep) return;
+    curStep = i;
+    pads.forEach((p, k) => p.classList.toggle("cur", k === i));
+  }
+  var MINOR = [0, 3, 5, 7, 10, 12, 15];
+  function replaceRenderPads(fn) {
+    renderPads = fn;
+  }
+  function replaceHighlightStep(fn) {
+    highlightStep = fn;
+  }
+  function init5() {
+    for (let i = 0; i < 8; i++) {
+      const p = document.createElement("button");
+      p.className = "pad";
+      $("#pads").appendChild(p);
+      pads.push(p);
+      p.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        initAudio();
+        const s = steps[i];
+        if (tool === "sel") {
+          setSel(i);
+          if (!rec && !playing && s.on) {
+            startVoice(s.n + transpose, now(), { acc: s.acc });
+            releaseVoice(s.n + transpose, now() + 0.2);
+          }
+        } else if (tool === "on") s.on = s.on ? 0 : 1;
+        else if (tool === "acc") s.acc = s.acc ? 0 : 1;
+        else if (tool === "sl") s.sl = s.sl ? 0 : 1;
+        renderPads();
+      });
+    }
+    $("#rnd").onclick = () => {
+      const root = steps[0].n;
+      steps.forEach((s, i) => {
+        s.n = i === 0 ? root : root + MINOR[Math.floor(Math.random() * MINOR.length)] - (Math.random() < 0.25 ? 12 : 0);
+        s.on = i === 0 || Math.random() > 0.2 ? 1 : 0;
+        s.acc = Math.random() < 0.25 ? 1 : 0;
+        s.sl = Math.random() < 0.15 ? 1 : 0;
+      });
+      renderPads();
+    };
+    $("#clr").onclick = () => {
+      steps.forEach((s) => {
+        s.on = 0;
+        s.acc = 0;
+        s.sl = 0;
+      });
+      renderPads();
+    };
+    $("#def").onclick = () => {
+      setSteps(clone(DEFAULT_STEPS));
+      renderPads();
+    };
+  }
+
+  // src/modules/components/fader.js
+  function renderFader(el, value, max) {
+    const p = value / max * 100;
+    el.querySelector(".mfill").style.width = p + "%";
+    el.querySelector(".mthumb").style.left = p + "%";
+    el.querySelector(".mval").textContent = Math.round(value * 100);
+    el.setAttribute("aria-valuenow", Math.round(value * 100));
+  }
+  function fader(el, { max, def, step = 0.05, get, set, learn }) {
+    const track = el.querySelector(".mtrack");
+    const at = (e) => {
+      const r = track.getBoundingClientRect();
+      set((e.clientX - r.left) / r.width * max);
+    };
+    let lastTap = 0;
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      initAudio();
+      if (learnMode) {
+        if (learn) learn();
+        return;
+      }
+      el.setPointerCapture(e.pointerId);
+      el.classList.add("act");
+      const t2 = performance.now();
+      if (t2 - lastTap < 300) {
+        set(def);
+        lastTap = 0;
+        return;
+      }
+      lastTap = t2;
+      at(e);
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (el.hasPointerCapture(e.pointerId)) {
+        e.stopPropagation();
+        at(e);
+      }
+    });
+    const end = () => el.classList.remove("act");
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    el.addEventListener("keydown", (e) => {
+      const dir = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+      if (!dir) return;
+      set(get() + dir * step);
+      e.preventDefault();
+      e.stopPropagation();
+    });
+  }
+
+  // src/modules/ui/toast.js
+  var toastTimer;
+  function toast(t2, ms2 = 2400) {
+    const el = $("#toast");
+    el.textContent = t2;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), ms2);
+  }
+
+  // src/modules/midi/learn-arm.js
+  function armKnobForLearn(id) {
+    if (learnArmedId === id) {
+      Object.keys(midiMap).forEach((k) => {
+        if (midiMap[k] === id) delete midiMap[k];
+      });
+      saveMidiMap();
+      setLearnArmedId(null);
+      markArmedKnob();
+      renderCcBadges();
+      toast("Collegamento rimosso");
+      return;
+    }
+    setLearnArmedId(id);
+    markArmedKnob();
+    startLearnArmTimeout();
+    toast("Ora muovi una manopola o un fader della tastiera", 3500);
+  }
+  var learnArmTimer;
+  function startLearnArmTimeout() {
+    clearTimeout(learnArmTimer);
+    learnArmTimer = setTimeout(() => {
+      if (learnArmedId) {
+        setLearnArmedId(null);
+        markArmedKnob();
+        toast("Learn annullato: nessun controllo ricevuto", 2500);
+      }
+    }, 12e3);
+  }
+  function markMasterArmed() {
+    document.querySelectorAll(".mfad.armed").forEach((x) => x.classList.remove("armed"));
+    if (learnArmedId === "mix:Master:0")
+      document.querySelectorAll(".mfad").forEach((x) => x.classList.add("armed"));
+  }
+  function markArmedKnob() {
+    markMasterArmed();
+    document.querySelectorAll(".knob.armed").forEach((k) => k.classList.remove("armed"));
+    if (learnArmedId && knobRegistry[learnArmedId]) knobRegistry[learnArmedId].w.classList.add("armed");
+  }
+  function renderCcBadges() {
+    Object.values(knobRegistry).forEach((k) => k.w.removeAttribute("data-cc"));
+    Object.entries(midiMap).forEach(([k, id]) => {
+      if (knobRegistry[id]) knobRegistry[id].w.dataset.cc = "CC" + k.split(":")[1];
+    });
+  }
+  function applyCcToKnob(id, val) {
+    const k = knobRegistry[id];
+    if (!k) return;
+    if (id === "mix:Master:0") {
+      setMasterVolume(val / 127 * 1.2);
+      return;
+    }
+    k.o.set(k.fromN(val / 127));
+    k.render();
+    k.o.after && k.o.after();
+    k.w.classList.add("act");
+    clearTimeout(k.t);
+    k.t = setTimeout(() => k.w.classList.remove("act"), 250);
+  }
+  function showMidiMessage(src, d) {
+    const ty = d[0] & 240, ch = (d[0] & 15) + 1, T = { 128: "NOTA OFF", 144: "NOTA", 176: "CC", 192: "PROGRAM", 224: "PITCH", 208: "AFTERTOUCH" }[ty] || "0x" + ty.toString(16);
+    if (ty === 128 || ty === 144 && d[2] === 0) return;
+    toast(
+      (src && src.name || "?").replace(/novation\s*/i, "") + " · CH" + ch + " · " + T + " " + d[1] + (d.length > 2 ? " = " + d[2] : ""),
+      4e3
+    );
+  }
+  var midiActivityTimer;
+  function flashMidiActivity() {
+    document.querySelectorAll(".midib").forEach((b) => b.classList.add("act"));
+    clearTimeout(midiActivityTimer);
+    midiActivityTimer = setTimeout(
+      () => document.querySelectorAll(".midib").forEach((b) => b.classList.remove("act")),
+      90
+    );
+  }
+  function replaceArmKnobForLearn(fn) {
+    armKnobForLearn = fn;
+  }
+
+  // src/modules/instruments/synth/panel.js
+  var ICONS = {
+    sine: "M1 6 Q6.5 -4 12 6 T23 6",
+    triangle: "M1 6 L6.5 1 L17.5 11 L23 6",
+    shark: "M1 11 Q8 10 12 1 L12 11 Q19 10 23 1",
+    sawtooth: "M1 11 L12 1 V11 L23 1 V11",
+    square: "M1 11 V1 H12 V11 H23 V1",
+    pulse: "M1 11 V1 H4 V11 H12 V1 H15 V11 H23"
+  };
+  var WNAME = {
+    sine: "Sinusoide",
+    triangle: "Triangolo",
+    shark: "Sharktooth",
+    sawtooth: "Dente di sega",
+    square: "Quadra",
+    pulse: "Impulso stretto"
+  };
+  var FOOT = ["32′", "16′", "8′", "4′", "2′"];
+  var addSynthKnob = (id, label, key, o, isR = false) => knob2(
+    $(id),
+    Object.assign(
+      {
+        label,
+        get: () => (isR ? seqSettings : synthParams)[key],
+        set: (v) => {
+          (isR ? seqSettings : synthParams)[key] = v;
+        },
+        def: (isR ? SEQ_DEFAULTS : SYNTH_DEFAULTS)[key],
+        after: applyGlobals
+      },
+      o
+    )
+  );
+  function applyMasterVolume() {
+    if (masterVolumeGain) masterVolumeGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, 0.02);
+    try {
+      localStorage.setItem("v3mv", masterVolume);
+    } catch (_) {
+    }
+  }
+  function renderMasterFaders() {
+    document.querySelectorAll(".mfad").forEach((f) => renderFader(f, masterVolume, 1.2));
+  }
+  function setMasterVolume(v) {
+    assignMasterVolume(Math.round(clamp(v, 0, 1.2) * 100) / 100);
+    if (Math.abs(masterVolume - 1) < 0.03) assignMasterVolume(1);
+    applyMasterVolume();
+    renderMasterFaders();
+    const k = knobRegistry["mix:Master:0"];
+    if (k) k.render();
+  }
+  var envAfter = () => {
+    drawEnv("#envF", synthParams.fa, synthParams.fd, synthParams.fs, synthParams.fr);
+    drawEnv("#envA", synthParams.aa, synthParams.ad, synthParams.as, synthParams.ar);
+  };
+  var addClockKnob = (label, key, o) => addSynthKnob("#clk", label, key, Object.assign({ after: renderBpm }, o), true);
+  function drawEnv(sel2, a, d, s, r) {
+    const W = 240, H = 40, sq = Math.sqrt, u = (W - 4) / (sq(a) + sq(d) + sq(r) + 0.9);
+    let x = 2;
+    const pts = [[x, H - 2]];
+    x += sq(a) * u;
+    pts.push([x, 3]);
+    x += sq(d) * u;
+    const sy = H - 2 - s * (H - 5);
+    pts.push([x, sy]);
+    x += 0.9 * u;
+    pts.push([x, sy]);
+    x += sq(r) * u;
+    pts.push([x, H - 2]);
+    $(sel2 + " polyline").setAttribute("points", pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" "));
+  }
+  var tabs;
+  var curTab = "osc";
+  function setTab(p) {
+    curTab = p;
+    document.querySelectorAll(".mod").forEach((m) => m.classList.toggle("show", m.dataset.p === p));
+    tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.p === p));
+  }
+  function init6() {
+    synthParams.osc.forEach((_, i) => {
+      const row = document.createElement("div");
+      row.className = "oscrow";
+      $("#oscs").appendChild(row);
+      const b = document.createElement("button");
+      b.className = "rocker";
+      b.innerHTML = "<i></i>OSC " + (i + 1);
+      row.appendChild(b);
+      const r = () => {
+        b.classList.toggle("on", !!synthParams.osc[i].on);
+        row.classList.toggle("off", !synthParams.osc[i].on);
+      };
+      b.onclick = () => {
+        initAudio();
+        synthParams.osc[i].on = synthParams.osc[i].on ? 0 : 1;
+        r();
+        applyGlobals();
+      };
+      renders.push(r);
+      r();
+      seg(
+        row,
+        ["sine", "triangle", "shark", "sawtooth", "square", "pulse"],
+        () => synthParams.osc[i].wave,
+        (w) => {
+          synthParams.osc[i].wave = w;
+          applyGlobals();
+        }
+      );
+      knob2(row, {
+        label: "Piedi",
+        min: 0,
+        max: 4,
+        step: 1,
+        def: 2,
+        get: () => synthParams.osc[i].foot,
+        set: (v) => {
+          synthParams.osc[i].foot = v;
+        },
+        fmt: (v) => FOOT[v],
+        after: () => {
+          if (audioCtx) voices.forEach((v) => v.setNote(v.note, now(), 0));
+        }
+      });
+      knob2(row, {
+        label: "Intonaz.",
+        min: -12,
+        max: 12,
+        def: 0,
+        get: () => synthParams.osc[i].tune,
+        set: (v) => {
+          synthParams.osc[i].tune = Math.abs(v) < 0.04 ? 0 : v;
+        },
+        fmt: (v) => (v > 0 ? "+" : "") + v.toFixed(2),
+        after: applyGlobals
+      });
+      knob2(row, {
+        label: "Livello",
+        min: 0,
+        max: 1,
+        def: 0.6,
+        get: () => synthParams.osc[i].lvl,
+        set: (v) => synthParams.osc[i].lvl = v,
+        fmt: formatPercent,
+        after: applyGlobals
+      });
+    });
+    addSynthKnob("#mix", "Rumore", "noise", { min: 0, max: 1, fmt: formatPercent });
+    addSynthKnob("#mix", "Volume", "vol", { min: 0, max: 1, fmt: formatPercent });
+    knob2(Object.assign(document.createElement("div"), { id: "mix" }), {
+      label: "Master",
+      min: 0,
+      max: 1.2,
+      def: 1,
+      get: () => masterVolume,
+      set: (v) => {
+        assignMasterVolume(v);
+      },
+      fmt: formatPercent,
+      after: () => {
+        applyMasterVolume();
+        renderMasterFaders();
+      }
+    });
+    document.querySelectorAll(".mfad").forEach(
+      (f) => fader(f, {
+        max: 1.2,
+        def: 1,
+        get: () => masterVolume,
+        set: setMasterVolume,
+        learn: () => {
+          armKnobForLearn("mix:Master:0");
+          document.querySelectorAll(".mfad").forEach((x) => x.classList.add("armed"));
+        }
+      })
+    );
+    renderMasterFaders();
+    addSynthKnob("#filt", "Taglio", "cutoff", { min: 40, max: 16e3, exp: 1, fmt: formatHz });
+    addSynthKnob("#filt", "Enfasi", "res", { min: 0, max: 22, fmt: (v) => v.toFixed(1) });
+    addSynthKnob("#filt", "Drive", "drive", { min: 1, max: 8, pow: 1.6, fmt: (v) => v.toFixed(1) });
+    addSynthKnob("#filt", "Inviluppo", "famt", { min: 0, max: 5, fmt: (v) => v.toFixed(1) + "ott" });
+    addSynthKnob("#filt", "Tastiera", "kt", { min: 0, max: 1, fmt: formatPercent });
+    [
+      ["fa", "Attacco"],
+      ["fd", "Decad."],
+      ["fs", "Sostegno"],
+      ["fr", "Rilascio"]
+    ].forEach(
+      ([k, l]) => addSynthKnob(
+        "#fenv",
+        l,
+        k,
+        k === "fs" ? { min: 0, max: 1, fmt: formatPercent, after: envAfter } : { min: 1e-3, max: 5, pow: 3, fmt: formatTime, after: envAfter }
+      )
+    );
+    [
+      ["aa", "Attacco"],
+      ["ad", "Decad."],
+      ["as", "Sostegno"],
+      ["ar", "Rilascio"]
+    ].forEach(
+      ([k, l]) => addSynthKnob(
+        "#aenv",
+        l,
+        k,
+        k === "as" ? { min: 0, max: 1, fmt: formatPercent, after: envAfter } : { min: 1e-3, max: 6, pow: 3, fmt: formatTime, after: envAfter }
+      )
+    );
+    addSynthKnob("#lfo", "Velocità", "lfoRate", {
+      min: 0.05,
+      max: 25,
+      exp: 1,
+      fmt: (v) => v.toFixed(v < 1 ? 2 : 1) + "Hz"
+    });
+    addSynthKnob("#lfo", "→ Pitch", "lfoPitch", {
+      min: 0,
+      max: 1200,
+      pow: 2,
+      fmt: (v) => Math.round(v) + "ct"
+    });
+    addSynthKnob("#lfo", "→ Filtro", "lfoFilt", {
+      min: 0,
+      max: 4800,
+      pow: 2,
+      fmt: (v) => Math.round(v) + "ct"
+    });
+    seg(
+      $("#lfoWave"),
+      ["sine", "triangle", "sawtooth", "square"],
+      () => synthParams.lfoWave,
+      (w) => {
+        synthParams.lfoWave = w;
+        applyGlobals();
+      }
+    );
+    addSynthKnob("#perf", "Glide", "glide", { min: 0, max: 2, pow: 3, fmt: formatTime });
+    addSynthKnob("#perf", "Bend", "bendR", { min: 1, max: 24, step: 1, fmt: (v) => "±" + v + "st" });
+    [
+      ["R-ECHO", "send1"],
+      ["TAMBURO", "send2"]
+    ].forEach(
+      ([label, k]) => knob2($("#echo"), {
+        label,
+        min: 0,
+        max: 1,
+        def: 0,
+        get: () => volanteFx.stripSettings(synthParams)[k],
+        set: (v) => {
+          setSynthParams(volanteFx.withStrip(synthParams, k, v));
+        },
+        fmt: formatPercent,
+        after: applyGlobals
+      })
+    );
+    addClockKnob("Tempo", "bpm", { min: 40, max: 240, step: 1, fmt: (v) => v + " bpm" });
+    addClockKnob("Swing", "swing", { min: 0, max: 0.5, fmt: (v) => Math.round(50 + v * 50) + "%" });
+    addClockKnob("Gate", "gate", { min: 0.05, max: 1, fmt: formatPercent });
+    addClockKnob("Divisione", "rate", { min: 0, max: 5, step: 1, fmt: (v) => STEP_RATES[v][0] });
+    addClockKnob("Passi", "len", {
+      min: 1,
+      max: 8,
+      step: 1,
+      fmt: (v) => v + "",
+      after: () => {
+        if (sel >= seqSettings.len) setSel(0);
+        renderPads();
+      }
+    });
+    envAfter();
+    tabs = $("#tabs");
+    document.querySelectorAll(".mod[data-t]").forEach((m) => {
+      const b = document.createElement("button");
+      b.textContent = m.dataset.t.toUpperCase();
+      b.dataset.p = m.dataset.p;
+      b.onclick = () => setTab(m.dataset.p);
+      tabs.appendChild(b);
+    });
+    setTab("osc");
+    Object.keys(PRESETS).forEach((name) => {
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.textContent = name;
+      b.onclick = () => {
+        initAudio();
+        const wasPlaying = playing;
+        voices.slice().forEach((v) => v.stop());
+        setSynthParams(merge(SYNTH_DEFAULTS, PRESETS[name]));
+        document.querySelectorAll("#presets .btn").forEach((x) => x.classList.toggle("on", x === b));
+        renders.forEach((f) => f());
+        envAfter();
+        renderMonoButton();
+        applyGlobals();
+        if (wasPlaying) setSlidePrev(null);
+      };
+      $("#presets").appendChild(b);
+    });
+  }
+
+  // src/modules/components/segmented.js
+  function seg(parent, items, get, set) {
+    const s = document.createElement("div");
+    s.className = "seg";
+    items.forEach((it) => {
+      const [val, label] = Array.isArray(it) ? it : [it, null];
+      const b = document.createElement("button");
+      b.dataset.v = val;
+      if (label != null) b.textContent = label;
+      else {
+        b.title = WNAME[val] || val;
+        b.innerHTML = '<svg viewBox="0 0 24 12"><path d="' + ICONS[val] + '"/></svg>';
+      }
+      b.onclick = () => {
+        initAudio();
+        set(val);
+        render();
+      };
+      s.appendChild(b);
+    });
+    const render = () => s.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v == String(get())));
+    parent.appendChild(s);
+    renders.push(render);
+    render();
+    return render;
+  }
+
+  // src/modules/ui/dock.js
+  var dock;
+  var locked = true;
+  function updateBodyPadding() {
+    document.body.style.paddingBottom = locked ? dock.offsetHeight + 10 + "px" : "";
+  }
+  var renderDockLock = () => {
+    dock.classList.toggle("fixed", locked);
+    $("#lock").classList.toggle("on", locked);
+    updateBodyPadding();
+  };
+  function init7() {
+    dock = $("#dock");
+    try {
+      locked = localStorage.getItem("v3lock") !== "0";
+    } catch (_) {
+    }
+    $("#lock").onclick = () => {
+      locked = !locked;
+      try {
+        localStorage.setItem("v3lock", locked ? "1" : "0");
+      } catch (_) {
+      }
+      renderDockLock();
+    };
+    if (window.ResizeObserver) new ResizeObserver(updateBodyPadding).observe(dock);
+    addEventListener("resize", updateBodyPadding);
+  }
+
+  // src/modules/instruments/synth/transport.js
+  function renderPlayMode() {
+    $("#seqRow").classList.toggle("show", playMode === "seq");
+    $("#arpRow").classList.toggle("show", playMode === "arp");
+    $("#play").style.display = playMode === "seq" ? "" : "none";
+    updateBodyPadding();
+  }
+  var renderPlayButton = () => {
+    $("#play").textContent = playing ? "■" : "▶";
+    $("#play").classList.toggle("on", playing);
+  };
+  function renderBpm() {
+    $("#bpmV").textContent = seqSettings.bpm;
+  }
+  var setBpm = (v) => {
+    seqSettings.bpm = clamp(Math.round(v), 40, 240);
+    renderBpm();
+    renders.forEach((f) => f());
+  };
+  var repeatTimer;
+  var onPressRepeat = (el, fn) => {
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      fn();
+      let d = 380;
+      const go = () => {
+        fn();
+        d = Math.max(40, d * 0.8);
+        repeatTimer = setTimeout(go, d);
+      };
+      repeatTimer = setTimeout(go, d);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(
+      (ev) => el.addEventListener(ev, () => clearTimeout(repeatTimer))
+    );
+  };
+  var tapTimes = [];
+  var renderMonoButton = () => {
+    $("#mono").textContent = synthParams.mono ? "MONO" : "POLI";
+    $("#mono").classList.toggle("on", synthParams.mono);
+  };
+  var renderOctave = () => {
+    $("#octV").textContent = (octaveShift > 0 ? "+" : "") + octaveShift;
+    buildKbd();
+  };
+  var renderTranspose = () => {
+    $("#trV").textContent = "TR " + (transpose > 0 ? "+" : "") + transpose;
+    $("#trV").classList.toggle("on", transpose !== 0);
+  };
+  function init8() {
+    seg(
+      $("#modeSeg"),
+      [
+        ["keys", "TASTI"],
+        ["arp", "ARP"],
+        ["seq", "SEQ"]
+      ],
+      () => playMode,
+      (m) => {
+        if (m === playMode) return;
+        panic();
+        setPlayMode(m);
+        renderPlayMode();
+      }
+    );
+    $("#play").onclick = () => {
+      playing ? stopClock() : startClock();
+    };
+    onPressRepeat($("#bpmDn"), () => setBpm(seqSettings.bpm - 1));
+    onPressRepeat($("#bpmUp"), () => setBpm(seqSettings.bpm + 1));
+    $("#tap").onclick = () => {
+      const t2 = performance.now();
+      tapTimes = tapTimes.filter((x) => t2 - x < 2500);
+      tapTimes.push(t2);
+      if (tapTimes.length > 1) {
+        const iv = (tapTimes[tapTimes.length - 1] - tapTimes[0]) / (tapTimes.length - 1);
+        setBpm(6e4 / iv);
+      }
+    };
+    $("#mono").onclick = () => {
+      voices.slice().forEach((v) => v.stop());
+      synthParams.mono = !synthParams.mono;
+      renderMonoButton();
+    };
+    $("#hold").onclick = () => {
+      setHoldOn(!holdOn);
+      $("#hold").classList.toggle("on", holdOn);
+      if (!holdOn) releaseUnheld();
+    };
+    $("#panic").onclick = panic;
+    $("#octDn").onclick = () => {
+      if (octaveShift > -2) {
+        setOctaveShift(octaveShift - 1);
+        renderOctave();
+      }
+    };
+    $("#octUp").onclick = () => {
+      if (octaveShift < 2) {
+        setOctaveShift(octaveShift + 1);
+        renderOctave();
+      }
+    };
+    seg(
+      $("#arpSeg"),
+      [
+        ["up", "↑"],
+        ["down", "↓"],
+        ["ud", "↕"],
+        ["rnd", "?"],
+        ["ord", "1·2·3"]
+      ],
+      () => seqSettings.arpPat,
+      (v) => seqSettings.arpPat = v
+    );
+    seg(
+      $("#arpOctSeg"),
+      [
+        [1, "1"],
+        [2, "2"],
+        [3, "3"]
+      ],
+      () => seqSettings.arpOct,
+      (v) => seqSettings.arpOct = +v
+    );
+    seg(
+      $("#toolSeg"),
+      [
+        ["sel", "NOTA"],
+        ["on", "ON"],
+        ["acc", "ACC"],
+        ["sl", "SLIDE"]
+      ],
+      () => tool,
+      (v) => {
+        setTool(v);
+        renderPads();
+      }
+    );
+    $("#rec").onclick = () => {
+      setRec(!rec);
+      $("#rec").classList.toggle("on", rec);
+      renderPads();
+    };
+    $("#trV").onclick = () => {
+      setTranspose(0);
+      renderTranspose();
+    };
+  }
+
+  // src/modules/instruments/synth/sequencer.js
+  var playing = false;
+  var nextStepTime = 0;
+  var stepIndex = 0;
+  var arpPos = 0;
+  var slidePrev = null;
+  var stepUiQueue = [];
+  var timer;
+  function stepDuration() {
+    return 60 / seqSettings.bpm * STEP_RATES[seqSettings.rate][1];
+  }
+  function startClock() {
+    initAudio();
+    if (playing) return;
+    playing = true;
+    stepIndex = 0;
+    arpPos = 0;
+    slidePrev = null;
+    nextStepTime = now() + 0.06;
+    scheduleAhead();
+    renderPlayButton();
+  }
+  function stopClock() {
+    if (!playing) return;
+    playing = false;
+    clearTimeout(timer);
+    if (audioCtx) {
+      releaseVoice(null, now());
+    }
+    slidePrev = null;
+    stepUiQueue = [];
+    highlightStep(-1);
+    renderPlayButton();
+  }
+  function scheduleAhead() {
+    if (!playing) return;
+    while (nextStepTime < now() + 0.12) {
+      const d = stepDuration(), dur = d * (stepIndex % 2 === 0 ? 1 + seqSettings.swing : 1 - seqSettings.swing);
+      schedule(stepIndex, nextStepTime, dur);
+      nextStepTime += dur;
+      stepIndex++;
+    }
+    timer = setTimeout(scheduleAhead, 25);
+  }
+  function schedule(k, t2, dur) {
+    if (playMode === "seq") {
+      const i = k % seqSettings.len, s = steps[i];
+      stepUiQueue.push({ i, t: t2 });
+      if (s.on) {
+        const n = clamp(s.n + transpose, 12, 108), leg = slidePrev != null;
+        if (leg && !synthParams.mono) releaseVoice(slidePrev, t2);
+        startVoice(n, t2, { acc: s.acc, legato: leg && synthParams.mono, glide: Math.min(0.09, dur * 0.5) });
+        if (s.sl) slidePrev = n;
+        else {
+          releaseVoice(n, t2 + dur * seqSettings.gate);
+          slidePrev = null;
+        }
+      } else if (slidePrev != null) {
+        releaseVoice(slidePrev, t2);
+        slidePrev = null;
+      }
+    } else if (playMode === "arp") {
+      stepUiQueue.push({ i: -2, t: t2 });
+      const list = arpList();
+      if (!list.length) return;
+      const n = seqSettings.arpPat === "rnd" ? list[Math.floor(Math.random() * list.length)] : list[arpPos % list.length];
+      arpPos++;
+      startVoice(n, t2, { acc: arpPos % 4 === 1 });
+      releaseVoice(n, t2 + dur * seqSettings.gate);
+    }
+  }
+  function arpList() {
+    if (!arpNotes.length) return [];
+    const b = seqSettings.arpPat === "ord" ? arpNotes.slice() : arpNotes.slice().sort((a, c) => a - c);
+    let l = [];
+    for (let o = 0; o < seqSettings.arpOct; o++) l = l.concat(b.map((n) => n + 12 * o));
+    if (seqSettings.arpPat === "down") l.reverse();
+    if (seqSettings.arpPat === "ud" && l.length > 2) l = l.concat(l.slice(1, -1).reverse());
+    return l;
+  }
+  function setSlidePrev(value) {
+    return slidePrev = value;
+  }
+
+  // src/modules/instruments/synth/notes.js
+  var heldNotes = [];
+  var arpNotes = [];
+  function keyOn(n) {
+    initAudio();
+    if (heldNotes.includes(n)) return;
+    heldNotes.push(n);
+    markKey(n, true);
+    if (playMode === "keys") {
+      startVoice(n, now(), { legato: heldNotes.length > 1 });
+    } else if (playMode === "arp") {
+      if (holdOn && heldNotes.length === 1) arpNotes = [];
+      if (!arpNotes.includes(n)) arpNotes.push(n);
+      if (!playing) startClock();
+    } else {
+      if (rec) {
+        steps[sel].n = n;
+        steps[sel].on = 1;
+        startVoice(n, now());
+        releaseVoice(n, now() + 0.22);
+        setSel((sel + 1) % seqSettings.len);
+        renderPads();
+      } else if (playing) {
+        setTranspose(n - steps[0].n);
+        renderTranspose();
+      } else startVoice(n, now(), { legato: heldNotes.length > 1 });
+    }
+  }
+  function keyOff(n) {
+    const i = heldNotes.indexOf(n);
+    if (i < 0) return;
+    heldNotes.splice(i, 1);
+    markKey(n, false);
+    if (!audioCtx) return;
+    if (playMode === "arp") {
+      if (!holdOn) {
+        arpNotes = arpNotes.filter((x) => x !== n);
+        if (!arpNotes.length) stopClock();
+      }
+      return;
+    }
+    if (playMode === "seq" && (rec || playing)) return;
+    if (holdOn) return;
+    if (synthParams.mono) {
+      if (heldNotes.length) startVoice(heldNotes[heldNotes.length - 1], now(), { legato: true });
+      else releaseVoice(null, now());
+    } else releaseVoice(n, now());
+  }
+  function releaseUnheld() {
+    if (!audioCtx) return;
+    if (playMode === "arp") {
+      arpNotes = heldNotes.slice();
+      if (!arpNotes.length) stopClock();
+      return;
+    }
+    if (synthParams.mono) {
+      if (!heldNotes.length) releaseVoice(null, now());
+    } else voices.filter((v) => !heldNotes.includes(v.note)).forEach((v) => v.release(now()));
+  }
+  function panic() {
+    stopClock();
+    voices.slice().forEach((v) => v.stop());
+    heldNotes.length = 0;
+    arpNotes = [];
+    document.querySelectorAll(".down").forEach((k) => k.classList.remove("down"));
+  }
+
+  // src/modules/instruments/synth/keyboard.js
+  var keyboardEl;
+  var visibleKeyCount = () => innerWidth >= 1200 ? 49 : innerWidth >= 900 ? 37 : 25;
+  var lowestKeyNote = () => (visibleKeyCount() > 25 ? 36 : 48) + octaveShift * 12;
+  var synthKeyboard;
+  var buildKbd = () => synthKeyboard.build();
+  var markKey = (n, on) => synthKeyboard.mark(n, on);
+  var PC_KEYBOARD_LAYOUT = "awsedftgyhujkolp;'";
+  var pcKeysHeld = {};
+  function init9() {
+    keyboardEl = $("#kbd");
+    synthKeyboard = keyboard(keyboardEl, {
+      count: visibleKeyCount,
+      lowest: lowestKeyNote,
+      on: (n) => keyOn(n),
+      off: (n) => keyOff(n),
+      held: () => heldNotes
+    });
+    document.addEventListener("contextmenu", (e) => e.preventDefault());
+    buildKbd();
+    document.addEventListener("keydown", (e) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.target.tagName === "INPUT") return;
+      const k = e.key.toLowerCase(), i = PC_KEYBOARD_LAYOUT.indexOf(k);
+      if (i >= 0) {
+        if (pcKeysHeld[k]) return;
+        let n = null;
+        if (currentScreen === 3) {
+          n = bassLowestKeyNote() + 12 + i;
+          bassKey(n, true);
+        } else if (currentScreen === 2) {
+          n = polyLowestKeyNote() + 12 + i;
+          polyKey(n, true);
+        } else if (currentScreen === 0) {
+          n = lowestKeyNote() + 12 + i;
+          keyOn(n);
+        }
+        if (n != null) pcKeysHeld[k] = [currentScreen, n];
+      } else if (k === "z" || k === "x") {
+        const d = k === "z" ? "Dn" : "Up", id = currentScreen === 3 ? "#bOct" + d : currentScreen === 2 ? "#yOct" + d : currentScreen === 0 ? "#oct" + d : null;
+        if (id) {
+          $(id).click();
+          const v = currentScreen === 3 ? bOct : currentScreen === 2 ? yOct : octaveShift;
+          toast(
+            "Tastiera del computer: A = " + noteName(
+              (currentScreen === 3 ? bassLowestKeyNote() : currentScreen === 2 ? polyLowestKeyNote() : lowestKeyNote()) + 12
+            ) + " (ottava " + (v > 0 ? "+" : "") + v + ")",
+            1400
+          );
+        }
+      } else if (k === " " && playMode === "seq") {
+        e.preventDefault();
+        playing ? stopClock() : startClock();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      const f = { F1: 0, F2: 1, F3: 2, F4: 3 }[e.key];
+      if (f != null && !e.repeat) {
+        e.preventDefault();
+        setScreen(f);
+      }
+    });
+    document.addEventListener("keyup", (e) => {
+      const k = e.key.toLowerCase(), h = pcKeysHeld[k];
+      if (!h) return;
+      delete pcKeysHeld[k];
+      const [sc, n] = h;
+      if (sc === 3) bassKey(n, false);
+      else if (sc === 2) polyKey(n, false);
+      else keyOff(n);
+    });
+    addEventListener(
+      "blur",
+      () => Object.keys(pcKeysHeld).forEach((k) => {
+        const [sc, n] = pcKeysHeld[k];
+        delete pcKeysHeld[k];
+        if (sc === 3) bassKey(n, false);
+        else if (sc === 2) polyKey(n, false);
+        else keyOff(n);
+      })
+    );
+  }
+
   // src/modules/instruments/poly8/keyboard.js
   var yDown = /* @__PURE__ */ new Set();
   var polyKeyboardEl;
@@ -10116,7 +10918,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   var polyPitchWheel;
   var polyModWheel;
-  function init6() {
+  function init10() {
     polyKeyboardEl = $("#ykbd");
     polyKeyboard = keyboard(polyKeyboardEl, {
       count: visibleKeyCount,
@@ -10165,16 +10967,6 @@ registerProcessor("volante-rec", VolanteRec);
     });
     regWheel("pvoice:Ruota pitch:0", "Ruota pitch", $("#yPitchW"), polyPitchWheel);
     regWheel("pvoice:Ruota mod:0", "Ruota mod", $("#yModW"), polyModWheel);
-  }
-
-  // src/modules/ui/toast.js
-  var toastTimer;
-  function toast(t2, ms2 = 2400) {
-    const el = $("#toast");
-    el.textContent = t2;
-    el.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), ms2);
   }
 
   // src/modules/instruments/poly8/programs.js
@@ -10247,7 +11039,7 @@ registerProcessor("volante-rec", VolanteRec);
   function replaceRenderPolyPrograms(fn) {
     renderPolyPrograms = fn;
   }
-  function init7() {
+  function init11() {
     polyBank = Math.floor(polyState.cur / 8);
     $("#ySave").onclick = () => storePolyProgram(polyState.cur);
     yProgOps = {
@@ -10406,7 +11198,7 @@ registerProcessor("volante-rec", VolanteRec);
   function setYEdited(value) {
     return yEdited = value;
   }
-  function init8() {
+  function init12() {
     try {
       const s = readJSON("v3poly", null);
       if (s && typeof s.cur === "number") polyState = Object.assign({ cur: 0, user: {} }, s);
@@ -10487,7 +11279,7 @@ registerProcessor("volante-rec", VolanteRec);
   function replaceRunProgramAction(fn) {
     runProgramAction = fn;
   }
-  function init9() {
+  function init13() {
     delete DEFAULT_CC_SYNTH[48];
     delete DEFAULT_CC_PAD[48];
     delete DEFAULT_CC_POLY[48];
@@ -10605,7 +11397,7 @@ registerProcessor("volante-rec", VolanteRec);
   var __tgList;
   var __tgSupp;
   var vTg;
-  function init10() {
+  function init14() {
     let TG = {}, SLT = { b: [], p: [] }, WH = {}, slotArm = null, pend = null, pendT = 0;
     const setPend = (v) => {
       pend = v;
@@ -10960,10 +11752,9 @@ registerProcessor("volante-rec", VolanteRec);
       }
       return ak0(id);
     });
-    const prev = onMidi;
-    replaceOnMidi(function(ev) {
+    addMidiLayer(function(ev, next) {
       const d = ev.data;
-      if (!d || !d.length || d[0] >= 240) return prev(ev);
+      if (!d || !d.length || d[0] >= 240) return next(ev);
       const ty = d[0] & 240, ch = (d[0] & 15) + 1, a = d[1], b = d[2];
       const fromMpk = !!(vKbd && vKbd.prof && vKbd.prof(ev.currentTarget || ev.target) === "MPK");
       const wn = ty === 224 ? "pitch" : ty === 176 && a === 1 ? "mod" : null;
@@ -11083,7 +11874,7 @@ registerProcessor("volante-rec", VolanteRec);
           }
         }
       }
-      return prev(ev);
+      return next(ev);
     });
     function paint() {
       const L = list();
@@ -11207,333 +11998,11 @@ registerProcessor("volante-rec", VolanteRec);
     }, 150);
   }
 
-  // src/modules/instruments/drumpad/samples.js
-  var sampleDb = null;
-  function openSampleDb() {
-    return new Promise((res, rej) => {
-      if (sampleDb) return res(sampleDb);
-      if (!window.indexedDB) return rej("no-idb");
-      const r = indexedDB.open("volante3", 1);
-      r.onupgradeneeded = () => r.result.createObjectStore("s");
-      r.onsuccess = () => {
-        sampleDb = r.result;
-        res(sampleDb);
-      };
-      r.onerror = () => rej(r.error);
-    });
-  }
-  var sampleDbOp = (mode, fn) => openSampleDb().then(
-    (d) => new Promise((res, rej) => {
-      const tx = d.transaction("s", mode), rq = fn(tx.objectStore("s"));
-      tx.oncomplete = () => res(rq && rq.result);
-      tx.onerror = () => rej(tx.error);
-    })
-  ).catch((e) => {
-    console.warn(e);
-    return null;
-  });
-  var sampleDbPut = (k, v) => sampleDbOp("readwrite", (s) => s.put(v, k));
-  var sampleDbGet = (k) => sampleDbOp("readonly", (s) => s.get(k));
-  var sampleDbDelete = (k) => sampleDbOp("readwrite", (s) => s.delete(k));
-  var padBuffers = {};
-  var demoBufs = [];
-  var revCache = /* @__PURE__ */ new WeakMap();
-  var padBufferKey = (p, i) => p + "-" + i;
-  function getPadBuffer(pi, i, rev) {
-    const p = drumPrograms.progs[pi].pads[i], b = p.emb ? embeddedBuffers[p.emb] : p.demo ? demoBufs[p.demoIdx != null ? p.demoIdx : i] : padBuffers[padBufferKey(pi, i)];
-    if (!b || !rev) return b || null;
-    let r = revCache.get(b);
-    if (!r) {
-      r = audioCtx.createBuffer(b.numberOfChannels, b.length, b.sampleRate);
-      for (let c = 0; c < b.numberOfChannels; c++) {
-        const s = b.getChannelData(c), d = r.getChannelData(c);
-        for (let k = 0, n = s.length; k < n; k++) d[k] = s[n - 1 - k];
-      }
-      revCache.set(b, r);
-    }
-    return r;
-  }
-  var embeddedSamples = null;
-  var embeddedBuffers = {};
-  async function loadEmbeddedSample(k) {
-    if (embeddedBuffers[k] || !audioCtx) return;
-    try {
-      if (!embeddedSamples) embeddedSamples = JSON.parse(document.getElementById("embSamples").textContent);
-      const e = embeddedSamples[k];
-      if (!e) return;
-      const bin = atob(e.b64), u = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      embeddedBuffers[k] = await audioCtx.decodeAudioData(u.buffer);
-    } catch (err) {
-      console.warn(err);
-    }
-  }
-  async function loadProgramBuffers(pi) {
-    if (!audioCtx) return;
-    const pads2 = drumPrograms.progs[pi].pads;
-    for (const p of pads2) if (p.emb) await loadEmbeddedSample(p.emb);
-    for (let i = 0; i < 8; i++) {
-      const p = pads2[i], k = padBufferKey(pi, i);
-      if (!p.demo && p.file && !padBuffers[k]) {
-        const d = await sampleDbGet(k);
-        if (d) {
-          try {
-            padBuffers[k] = await audioCtx.decodeAudioData(d.slice(0));
-          } catch (e) {
-            console.warn(e);
-          }
-        }
-      }
-    }
-    renderPad();
-  }
-
-  // src/modules/instruments/drumpad/pads.js
-  var padEls = [];
-  var padEl;
-  var dragFrom = -1;
-  var dragSX = 0;
-  var dragSY = 0;
-  var dragOn = false;
-  var dragTo = -1;
-  async function swapPads(a, b) {
-    const pr = curProg(), pi = drumPrograms.cur;
-    if (pr.pads[a].demo && pr.pads[a].demoIdx == null) pr.pads[a].demoIdx = a;
-    if (pr.pads[b].demo && pr.pads[b].demoIdx == null) pr.pads[b].demoIdx = b;
-    padStop(a, 0.02);
-    padStop(b, 0.02);
-    [pr.pads[a], pr.pads[b]] = [pr.pads[b], pr.pads[a]];
-    const ka = padBufferKey(pi, a), kb = padBufferKey(pi, b), ba = padBuffers[ka], bb = padBuffers[kb];
-    if (bb) padBuffers[ka] = bb;
-    else delete padBuffers[ka];
-    if (ba) padBuffers[kb] = ba;
-    else delete padBuffers[kb];
-    setSelectedPad(b);
-    saveDrumPrograms();
-    renderPad();
-    lcdMsg("PAD " + (a + 1) + " ⇄ PAD " + (b + 1));
-    const da = await sampleDbGet(ka), dbb = await sampleDbGet(kb);
-    if (dbb) await sampleDbPut(ka, dbb);
-    else await sampleDbDelete(ka);
-    if (da) await sampleDbPut(kb, da);
-    else await sampleDbDelete(kb);
-  }
-  function flash(i) {
-    const b = padEls[i];
-    b.classList.add("hit");
-    clearTimeout(b._t);
-    b._t = setTimeout(() => b.classList.remove("hit"), 110);
-  }
-  function setOn(i, on) {
-    padEls[i].classList.toggle("on", on);
-  }
-  function lcdMsg(t2) {
-    setLcdHold(true);
-    $("#lcdC").textContent = t2;
-    clearTimeout(lcdMsg.t);
-    lcdMsg.t = setTimeout(() => {
-      setLcdHold(false);
-      renderPad();
-    }, 1800);
-  }
-  function init11() {
-    padEl = $("#padScreen");
-    for (let i = 0; i < 8; i++) {
-      const b = document.createElement("button");
-      b.className = "pp";
-      b.setAttribute("aria-label", "Pad " + (i + 1));
-      b.innerHTML = '<span class="ptp"><span class="pn">' + (i + 1) + '</span><span class="pled"></span><span class="pm"></span></span><span class="plab"></span>';
-      $("#pgrid").appendChild(b);
-      padEls.push(b);
-      b.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        setSelectedPad(i);
-        triggerPad(i);
-        renderPad();
-      });
-      const rel = () => padRelease(i);
-      b.addEventListener("pointerup", rel);
-      b.addEventListener("pointercancel", rel);
-    }
-    padEls.forEach(
-      (b, i) => b.addEventListener("pointerdown", (e) => {
-        if (view !== "edit") return;
-        dragFrom = i;
-        dragSX = e.clientX;
-        dragSY = e.clientY;
-        dragOn = false;
-        dragTo = -1;
-      })
-    );
-    document.addEventListener("pointermove", (e) => {
-      if (dragFrom < 0) return;
-      if (!dragOn && Math.hypot(e.clientX - dragSX, e.clientY - dragSY) > 12) {
-        dragOn = true;
-        padEls[dragFrom].classList.add("drag");
-        padStop(dragFrom, 0.05);
-      }
-      if (!dragOn) return;
-      const t2 = document.elementFromPoint(e.clientX, e.clientY), k = t2 && t2.closest && t2.closest(".pp"), to = k ? padEls.indexOf(k) : -1;
-      if (to !== dragTo) {
-        padEls.forEach((x) => x.classList.remove("drop"));
-        dragTo = to;
-        if (to >= 0 && to !== dragFrom) padEls[to].classList.add("drop");
-      }
-    });
-    document.addEventListener("pointerup", () => {
-      if (dragFrom < 0) return;
-      const a = dragFrom, b = dragTo, go = dragOn && b >= 0 && b !== a;
-      padEls.forEach((x) => x.classList.remove("drag", "drop"));
-      dragFrom = -1;
-      dragOn = false;
-      dragTo = -1;
-      if (go) swapPads(a, b);
-    });
-  }
-
-  // src/modules/ui/screens.js
-  var polyEl;
-  var SCREEN_OVERLAYS;
-  function placeScreenOverlay(dx, anim) {
-    const W = innerWidth;
-    SCREEN_OVERLAYS.forEach(([el, i]) => {
-      const x = (i - currentScreen) * W + dx;
-      el.style.transition = anim ? "transform .28s cubic-bezier(.2,.8,.2,1)" : "none";
-      el.style.transform = "translateX(" + x + "px)";
-      if (Math.abs(x) < W) el.style.visibility = "visible";
-    });
-  }
-  function setScreen(s) {
-    setCurrentScreen(clamp(s, 0, 3));
-    placeScreenOverlay(0, true);
-    document.documentElement.style.overflow = currentScreen ? "hidden" : "";
-    clearTimeout(setScreen.t);
-    setScreen.t = setTimeout(
-      () => SCREEN_OVERLAYS.forEach(([el, i]) => {
-        if (i !== currentScreen) el.style.visibility = "hidden";
-      }),
-      330
-    );
-    if (currentScreen) initAudio();
-    if (currentScreen === 1) renderPad();
-    if (currentScreen === 2) {
-      polyInit();
-      renderPolyLcd();
-    }
-    if (currentScreen === 3) {
-      bassInit();
-      renderBassLcd();
-    }
-    try {
-      refreshSlDisplay();
-      if (slMk3Active && slDisplayOn)
-        slMk3NoteLight("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][currentScreen]);
-    } catch (_) {
-    }
-  }
-  var swipeEat = false;
-  function swipeZone(el) {
-    let sx = 0, sy = 0, id = null, drag = false;
-    el.addEventListener("pointerdown", (e) => {
-      id = e.pointerId;
-      sx = e.clientX;
-      sy = e.clientY;
-      drag = false;
-    });
-    el.addEventListener("pointermove", (e) => {
-      if (e.pointerId !== id) return;
-      const dx = e.clientX - sx, dy = e.clientY - sy;
-      if (!drag && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-        drag = true;
-        try {
-          el.setPointerCapture(id);
-        } catch (_) {
-        }
-      }
-      if (drag) {
-        const W = innerWidth;
-        placeScreenOverlay(clamp(dx, currentScreen === 3 ? 0 : -W, currentScreen === 0 ? 0 : W), false);
-      }
-    });
-    const end = (e) => {
-      if (e.pointerId !== id) return;
-      id = null;
-      if (!drag) return;
-      drag = false;
-      const dx = e.clientX - sx;
-      setScreen(
-        dx < -60 && currentScreen < 3 ? currentScreen + 1 : dx > 60 && currentScreen > 0 ? currentScreen - 1 : currentScreen
-      );
-      swipeEat = true;
-      setTimeout(() => swipeEat = false, 60);
-    };
-    el.addEventListener("pointerup", end);
-    el.addEventListener("pointercancel", end);
-    el.addEventListener(
-      "click",
-      (e) => {
-        if (swipeEat) {
-          e.stopPropagation();
-          e.preventDefault();
-        }
-      },
-      true
-    );
-  }
-  function replaceSetScreen(fn) {
-    setScreen = fn;
-  }
-  function init12() {
-    polyEl = $("#polyScreen");
-    SCREEN_OVERLAYS = [
-      [padEl, 1],
-      [polyEl, 2],
-      [$("#bassScreen"), 3]
-    ];
-    [$("header"), $("#tabs"), $("#ptop"), $("#ytop"), $("#btop")].forEach(swipeZone);
-    $("#hToBass").onclick = () => setScreen(3);
-    $("#padToBass").onclick = () => setScreen(3);
-    $("#yToBass").onclick = () => setScreen(3);
-    $("#bToSynth").onclick = () => setScreen(0);
-    $("#bToPad").onclick = () => setScreen(1);
-    $("#bToPoly").onclick = () => setScreen(2);
-    $("#hToPad").onclick = () => setScreen(1);
-    $("#hToPoly").onclick = () => setScreen(2);
-    $("#toSynth").onclick = () => setScreen(0);
-    $("#padToPoly").onclick = () => setScreen(2);
-    $("#yToSynth").onclick = () => setScreen(0);
-    $("#yToPad").onclick = () => setScreen(1);
-    addEventListener("resize", () => placeScreenOverlay(0, false));
-    document.addEventListener("keydown", (e) => {
-      if (!currentScreen || e.repeat || e.target.tagName === "INPUT") return;
-      const n = +e.key;
-      if (n >= 1 && n <= 8) {
-        setSelectedPad(n - 1);
-        triggerPad(n - 1);
-        renderPad();
-      }
-    });
-    document.addEventListener("keyup", (e) => {
-      if (!currentScreen) return;
-      const n = +e.key;
-      if (n >= 1 && n <= 8) padRelease(n - 1);
-    });
-    renderPad();
-  }
-
   // src/modules/ui/wide-view.js
   var fitAll;
-  function init13() {
+  function init15() {
     const deskQ = () => innerWidth >= 1e3 && innerHeight >= 520 && !matchMedia("(pointer:coarse)").matches;
     const isD = () => document.body.classList.contains("desk");
-    const oldIdS = screenOfControl;
-    replaceScreenOfControl((id) => {
-      const p = (id || "").split(":")[0];
-      return p === "mlive" ? 0 : p === "ylive" ? 2 : old(id);
-    });
-    function old(id) {
-      return oldIdS(id);
-    }
     const LR = { 0: [], 2: [] };
     function liveRow(after, scr, DEF, idp) {
       const sec = document.createElement("section");
@@ -11669,11 +12138,7 @@ registerProcessor("volante-rec", VolanteRec);
     }
     addEventListener("resize", deskSet);
     deskSet();
-    const ss = setScreen;
-    replaceSetScreen(function(s) {
-      ss(s);
-      setTimeout(fitPanels, 40);
-    });
+    afterScreenChange(() => setTimeout(fitPanels, 40));
     setTimeout(fitPanels, 600);
     document.fonts && document.fonts.ready.then(fitPanels);
   }
@@ -11681,7 +12146,7 @@ registerProcessor("volante-rec", VolanteRec);
   // src/modules/ui/program-menu.js
   var vFila;
   var vFilaLabels;
-  function init14() {
+  function init16() {
     const dd = document.createElement("div");
     dd.className = "progdd";
     dd.setAttribute("role", "listbox");
@@ -12159,9 +12624,7 @@ registerProcessor("volante-rec", VolanteRec);
       const id = slotId(s, 21 + i);
       return id && knobRegistry[id] ? shortName(id) : "—";
     }) : null;
-    const ss = setScreen;
-    replaceSetScreen(function(s) {
-      ss(s);
+    afterScreenChange((s) => {
       if (SECS[s]) build(s);
     });
   }
@@ -12239,7 +12702,7 @@ registerProcessor("volante-rec", VolanteRec);
   function replaceMidiInit(fn) {
     midiInit = fn;
   }
-  function init15() {
+  function init17() {
     document.querySelectorAll(".midib").forEach((b) => b.onclick = toggleMidi);
   }
 
@@ -12248,7 +12711,7 @@ registerProcessor("volante-rec", VolanteRec);
   var vCatName;
   var vCatScr;
   var vLive;
-  function init16() {
+  function init18() {
     const STR = ["SYNTH", "PAD", "POLI 8", "BASSO"];
     const GRP = {
       oscs: "Oscillatori",
@@ -12776,8 +13239,6 @@ registerProcessor("volante-rec", VolanteRec);
       renderCcBadges();
       toast("Collegamenti MIDI azzerati: LIVE");
     };
-    const oldId = screenOfControl;
-    replaceScreenOfControl((id) => String(id || "").startsWith("live:") ? "G" : oldId(id));
     const prevCC = midiCC;
     let liveAsk = false;
     replaceMidiCC(function(ch, cc, v) {
@@ -12834,7 +13295,7 @@ registerProcessor("volante-rec", VolanteRec);
   var vKb3Port;
   var vKmClick;
   var vKmLab;
-  function init17() {
+  function init19() {
     const STR = ["SYNTH", "PAD", "POLI 8", "BASSO"];
     const MODELS = [
       { id: "gen", name: "Tastiera generica", keys: 49, k: 8, f: 0, p: 8, re: null },
@@ -12981,8 +13442,7 @@ registerProcessor("volante-rec", VolanteRec);
       toast(o.msg, 15e3);
       refresh();
     }
-    const prev = onMidi;
-    replaceOnMidi(function(ev) {
+    addMidiLayer(function(ev, next) {
       const d = ev.data;
       if (wait && d && d.length && d[0] < 240) {
         const src = ev.currentTarget || ev.target, ty = d[0] & 240, ch = (d[0] & 15) + 1, a = d[1], b = d[2];
@@ -13012,7 +13472,7 @@ registerProcessor("volante-rec", VolanteRec);
           }
         }
       }
-      return prev(ev);
+      return next(ev);
     });
     addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
@@ -13332,7 +13792,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/midi/midi-log.js
   var vMidiLog;
-  function init18() {
+  function init20() {
     const LOG = [], MAX = 500;
     let box = null;
     const ts = () => {
@@ -13519,8 +13979,7 @@ registerProcessor("volante-rec", VolanteRec);
       }
       return r;
     });
-    const prev = onMidi;
-    replaceOnMidi(function(ev) {
+    addMidiLayer(function(ev, next) {
       try {
         const d = ev && ev.data;
         if (d && d.length && d[0] < 240) {
@@ -13536,7 +13995,7 @@ registerProcessor("volante-rec", VolanteRec);
         }
       } catch (_) {
       }
-      return prev(ev);
+      return next(ev);
     });
     function draw() {
       if (!box) return;
@@ -13639,7 +14098,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/midi/keyboards.js
   var vKbd;
-  function init19() {
+  function init21() {
     const PROFS = ["SL", "MPK", "VOX", "ALTRA"];
     const prof = (src) => {
       const n = src && src.name || "";
@@ -13669,12 +14128,11 @@ registerProcessor("volante-rec", VolanteRec);
     const target = (p) => null;
     const connected = () => new Set(midiInputs().map(prof));
     let wiz = null, mpkHint = false, ov = null, wantK = null;
-    const prev = onMidi;
-    replaceOnMidi(function(ev) {
+    addMidiLayer(function(ev, next) {
       const d = ev.data;
       if (!d || !d.length) return;
       const src = ev.currentTarget || ev.target, p = prof(src);
-      if (d[0] >= 240) return prev(ev);
+      if (d[0] >= 240) return next(ev);
       const ty = d[0] & 240, ch = (d[0] & 15) + 1, a = d[1], b = d[2];
       if (wiz && p === "MPK") {
         wizMsg(ty, ch, a, b);
@@ -13713,9 +14171,9 @@ registerProcessor("volante-rec", VolanteRec);
         }
       }
       if (p !== "MPK" && ty === 176 && (a === 48 || a >= 76 && a <= 79 || ch === 1 && a >= 51 && a <= 58))
-        return prev(ev);
-      if (t2 == null) return prev(ev);
-      withScreen(t2, () => prev(ev));
+        return next(ev);
+      if (t2 == null) return next(ev);
+      withScreen(t2, () => next(ev));
     });
     function withScreen(t2, fn) {
       if (t2 == null || t2 === currentScreen) return fn();
@@ -13981,10 +14439,7 @@ registerProcessor("volante-rec", VolanteRec);
       if (learnMode || padLearn || wiz || document.querySelector(".cmdpick.show,.kbmap.show")) return false;
       return true;
     };
-    const oSetScreen = setScreen;
-    replaceSetScreen(function() {
-      const s0 = currentScreen;
-      const r = oSetScreen.apply(this, arguments);
+    afterScreenChange((s, s0) => {
       try {
         if (currentScreen !== s0) {
           if (s0 === 2) {
@@ -13998,7 +14453,6 @@ registerProcessor("volante-rec", VolanteRec);
         }
       } catch (_) {
       }
-      return r;
     });
     vKbd = {
       autoKnob,
@@ -14051,7 +14505,17 @@ registerProcessor("volante-rec", VolanteRec);
       midiRaw = prevRaw;
     }
   }
+  var midiLayers = [];
+  function addMidiLayer(handler) {
+    midiLayers.push(handler);
+  }
   function onMidi(ev) {
+    return passToLayer(midiLayers.length - 1, ev);
+  }
+  function passToLayer(i, ev) {
+    return i < 0 ? handleMidiMessage(ev) : midiLayers[i](ev, (e) => passToLayer(i - 1, e));
+  }
+  function handleMidiMessage(ev) {
     const d = ev.data;
     if (!d || !d.length) return;
     if (d[0] < 240) flashMidiActivity();
@@ -14126,9 +14590,6 @@ registerProcessor("volante-rec", VolanteRec);
       return;
     }
     if (currentScreen === 1 && n >= 48 && n < 56) padRelease(n - 48);
-  }
-  function replaceOnMidi(fn) {
-    onMidi = fn;
   }
 
   // src/modules/midi/cc.js
@@ -14536,7 +14997,7 @@ registerProcessor("volante-rec", VolanteRec);
   function replaceSetSlDisplay(fn) {
     setSlDisplay = fn;
   }
-  function init20() {
+  function init22() {
     setInterval(() => {
       if (!slDisplayOn || !slMk3Active || document.hidden || Date.now() - slMk3LastOut < 3e3) return;
       sendToSlMk3([...SL_MK3_SYSEX_HEADER, 1, 1, 247]);
@@ -14711,7 +15172,7 @@ registerProcessor("volante-rec", VolanteRec);
   function setBassParams(value) {
     return bassParams = value;
   }
-  function init21() {
+  function init23() {
     try {
       const s = readJSON("v3bass", null);
       if (s && typeof s.cur === "number") bassState = s;
@@ -14720,860 +15181,390 @@ registerProcessor("volante-rec", VolanteRec);
     bassParams = Object.assign({}, BASS_DEFAULTS, BASS_PRESETS[bassState.cur][1], bassState.edit || {});
   }
 
-  // src/modules/instruments/synth/keyboard.js
-  var keyboardEl;
-  var visibleKeyCount = () => innerWidth >= 1200 ? 49 : innerWidth >= 900 ? 37 : 25;
-  var lowestKeyNote = () => (visibleKeyCount() > 25 ? 36 : 48) + octaveShift * 12;
-  var synthKeyboard;
-  var buildKbd = () => synthKeyboard.build();
-  var markKey = (n, on) => synthKeyboard.mark(n, on);
-  var PC_KEYBOARD_LAYOUT = "awsedftgyhujkolp;'";
-  var pcKeysHeld = {};
-  function init22() {
-    keyboardEl = $("#kbd");
-    synthKeyboard = keyboard(keyboardEl, {
-      count: visibleKeyCount,
-      lowest: lowestKeyNote,
-      on: (n) => keyOn(n),
-      off: (n) => keyOff(n),
-      held: () => heldNotes
+  // src/modules/instruments/drumpad/samples.js
+  var sampleDb = null;
+  function openSampleDb() {
+    return new Promise((res, rej) => {
+      if (sampleDb) return res(sampleDb);
+      if (!window.indexedDB) return rej("no-idb");
+      const r = indexedDB.open("volante3", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("s");
+      r.onsuccess = () => {
+        sampleDb = r.result;
+        res(sampleDb);
+      };
+      r.onerror = () => rej(r.error);
     });
-    document.addEventListener("contextmenu", (e) => e.preventDefault());
-    buildKbd();
-    document.addEventListener("keydown", (e) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.target.tagName === "INPUT") return;
-      const k = e.key.toLowerCase(), i = PC_KEYBOARD_LAYOUT.indexOf(k);
-      if (i >= 0) {
-        if (pcKeysHeld[k]) return;
-        let n = null;
-        if (currentScreen === 3) {
-          n = bassLowestKeyNote() + 12 + i;
-          bassKey(n, true);
-        } else if (currentScreen === 2) {
-          n = polyLowestKeyNote() + 12 + i;
-          polyKey(n, true);
-        } else if (currentScreen === 0) {
-          n = lowestKeyNote() + 12 + i;
-          keyOn(n);
+  }
+  var sampleDbOp = (mode, fn) => openSampleDb().then(
+    (d) => new Promise((res, rej) => {
+      const tx = d.transaction("s", mode), rq = fn(tx.objectStore("s"));
+      tx.oncomplete = () => res(rq && rq.result);
+      tx.onerror = () => rej(tx.error);
+    })
+  ).catch((e) => {
+    console.warn(e);
+    return null;
+  });
+  var sampleDbPut = (k, v) => sampleDbOp("readwrite", (s) => s.put(v, k));
+  var sampleDbGet = (k) => sampleDbOp("readonly", (s) => s.get(k));
+  var sampleDbDelete = (k) => sampleDbOp("readwrite", (s) => s.delete(k));
+  var padBuffers = {};
+  var demoBufs = [];
+  var revCache = /* @__PURE__ */ new WeakMap();
+  var padBufferKey = (p, i) => p + "-" + i;
+  function getPadBuffer(pi, i, rev) {
+    const p = drumPrograms.progs[pi].pads[i], b = p.emb ? embeddedBuffers[p.emb] : p.demo ? demoBufs[p.demoIdx != null ? p.demoIdx : i] : padBuffers[padBufferKey(pi, i)];
+    if (!b || !rev) return b || null;
+    let r = revCache.get(b);
+    if (!r) {
+      r = audioCtx.createBuffer(b.numberOfChannels, b.length, b.sampleRate);
+      for (let c = 0; c < b.numberOfChannels; c++) {
+        const s = b.getChannelData(c), d = r.getChannelData(c);
+        for (let k = 0, n = s.length; k < n; k++) d[k] = s[n - 1 - k];
+      }
+      revCache.set(b, r);
+    }
+    return r;
+  }
+  var embeddedSamples = null;
+  var embeddedBuffers = {};
+  async function loadEmbeddedSample(k) {
+    if (embeddedBuffers[k] || !audioCtx) return;
+    try {
+      if (!embeddedSamples) embeddedSamples = JSON.parse(document.getElementById("embSamples").textContent);
+      const e = embeddedSamples[k];
+      if (!e) return;
+      const bin = atob(e.b64), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      embeddedBuffers[k] = await audioCtx.decodeAudioData(u.buffer);
+    } catch (err) {
+      console.warn(err);
+    }
+  }
+  async function loadProgramBuffers(pi) {
+    if (!audioCtx) return;
+    const pads2 = drumPrograms.progs[pi].pads;
+    for (const p of pads2) if (p.emb) await loadEmbeddedSample(p.emb);
+    for (let i = 0; i < 8; i++) {
+      const p = pads2[i], k = padBufferKey(pi, i);
+      if (!p.demo && p.file && !padBuffers[k]) {
+        const d = await sampleDbGet(k);
+        if (d) {
+          try {
+            padBuffers[k] = await audioCtx.decodeAudioData(d.slice(0));
+          } catch (e) {
+            console.warn(e);
+          }
         }
-        if (n != null) pcKeysHeld[k] = [currentScreen, n];
-      } else if (k === "z" || k === "x") {
-        const d = k === "z" ? "Dn" : "Up", id = currentScreen === 3 ? "#bOct" + d : currentScreen === 2 ? "#yOct" + d : currentScreen === 0 ? "#oct" + d : null;
-        if (id) {
-          $(id).click();
-          const v = currentScreen === 3 ? bOct : currentScreen === 2 ? yOct : octaveShift;
-          toast(
-            "Tastiera del computer: A = " + noteName(
-              (currentScreen === 3 ? bassLowestKeyNote() : currentScreen === 2 ? polyLowestKeyNote() : lowestKeyNote()) + 12
-            ) + " (ottava " + (v > 0 ? "+" : "") + v + ")",
-            1400
-          );
-        }
-      } else if (k === " " && playMode === "seq") {
+      }
+    }
+    renderPad();
+  }
+
+  // src/modules/instruments/drumpad/pads.js
+  var padEls = [];
+  var padEl;
+  var dragFrom = -1;
+  var dragSX = 0;
+  var dragSY = 0;
+  var dragOn = false;
+  var dragTo = -1;
+  async function swapPads(a, b) {
+    const pr = curProg(), pi = drumPrograms.cur;
+    if (pr.pads[a].demo && pr.pads[a].demoIdx == null) pr.pads[a].demoIdx = a;
+    if (pr.pads[b].demo && pr.pads[b].demoIdx == null) pr.pads[b].demoIdx = b;
+    padStop(a, 0.02);
+    padStop(b, 0.02);
+    [pr.pads[a], pr.pads[b]] = [pr.pads[b], pr.pads[a]];
+    const ka = padBufferKey(pi, a), kb = padBufferKey(pi, b), ba = padBuffers[ka], bb = padBuffers[kb];
+    if (bb) padBuffers[ka] = bb;
+    else delete padBuffers[ka];
+    if (ba) padBuffers[kb] = ba;
+    else delete padBuffers[kb];
+    setSelectedPad(b);
+    saveDrumPrograms();
+    renderPad();
+    lcdMsg("PAD " + (a + 1) + " ⇄ PAD " + (b + 1));
+    const da = await sampleDbGet(ka), dbb = await sampleDbGet(kb);
+    if (dbb) await sampleDbPut(ka, dbb);
+    else await sampleDbDelete(ka);
+    if (da) await sampleDbPut(kb, da);
+    else await sampleDbDelete(kb);
+  }
+  function flash(i) {
+    const b = padEls[i];
+    b.classList.add("hit");
+    clearTimeout(b._t);
+    b._t = setTimeout(() => b.classList.remove("hit"), 110);
+  }
+  function setOn(i, on) {
+    padEls[i].classList.toggle("on", on);
+  }
+  function lcdMsg(t2) {
+    setLcdHold(true);
+    $("#lcdC").textContent = t2;
+    clearTimeout(lcdMsg.t);
+    lcdMsg.t = setTimeout(() => {
+      setLcdHold(false);
+      renderPad();
+    }, 1800);
+  }
+  function init24() {
+    padEl = $("#padScreen");
+    for (let i = 0; i < 8; i++) {
+      const b = document.createElement("button");
+      b.className = "pp";
+      b.setAttribute("aria-label", "Pad " + (i + 1));
+      b.innerHTML = '<span class="ptp"><span class="pn">' + (i + 1) + '</span><span class="pled"></span><span class="pm"></span></span><span class="plab"></span>';
+      $("#pgrid").appendChild(b);
+      padEls.push(b);
+      b.addEventListener("pointerdown", (e) => {
         e.preventDefault();
-        playing ? stopClock() : startClock();
+        setSelectedPad(i);
+        triggerPad(i);
+        renderPad();
+      });
+      const rel = () => padRelease(i);
+      b.addEventListener("pointerup", rel);
+      b.addEventListener("pointercancel", rel);
+    }
+    padEls.forEach(
+      (b, i) => b.addEventListener("pointerdown", (e) => {
+        if (view !== "edit") return;
+        dragFrom = i;
+        dragSX = e.clientX;
+        dragSY = e.clientY;
+        dragOn = false;
+        dragTo = -1;
+      })
+    );
+    document.addEventListener("pointermove", (e) => {
+      if (dragFrom < 0) return;
+      if (!dragOn && Math.hypot(e.clientX - dragSX, e.clientY - dragSY) > 12) {
+        dragOn = true;
+        padEls[dragFrom].classList.add("drag");
+        padStop(dragFrom, 0.05);
+      }
+      if (!dragOn) return;
+      const t2 = document.elementFromPoint(e.clientX, e.clientY), k = t2 && t2.closest && t2.closest(".pp"), to = k ? padEls.indexOf(k) : -1;
+      if (to !== dragTo) {
+        padEls.forEach((x) => x.classList.remove("drop"));
+        dragTo = to;
+        if (to >= 0 && to !== dragFrom) padEls[to].classList.add("drop");
       }
     });
+    document.addEventListener("pointerup", () => {
+      if (dragFrom < 0) return;
+      const a = dragFrom, b = dragTo, go = dragOn && b >= 0 && b !== a;
+      padEls.forEach((x) => x.classList.remove("drag", "drop"));
+      dragFrom = -1;
+      dragOn = false;
+      dragTo = -1;
+      if (go) swapPads(a, b);
+    });
+  }
+
+  // src/modules/ui/screens.js
+  var currentScreen = 0;
+  function setCurrentScreen(s) {
+    return currentScreen = s;
+  }
+  var beforeChange = [];
+  var afterChange = [];
+  function beforeScreenChange(fn) {
+    beforeChange.push(fn);
+  }
+  function afterScreenChange(fn) {
+    afterChange.push(fn);
+  }
+  var polyEl;
+  var SCREEN_OVERLAYS;
+  function placeScreenOverlay(dx, anim) {
+    const W = innerWidth;
+    SCREEN_OVERLAYS.forEach(([el, i]) => {
+      const x = (i - currentScreen) * W + dx;
+      el.style.transition = anim ? "transform .28s cubic-bezier(.2,.8,.2,1)" : "none";
+      el.style.transform = "translateX(" + x + "px)";
+      if (Math.abs(x) < W) el.style.visibility = "visible";
+    });
+  }
+  function setScreen(s) {
+    const from = currentScreen;
+    beforeChange.forEach((fn) => fn(s));
+    currentScreen = clamp(s, 0, 3);
+    placeScreenOverlay(0, true);
+    document.documentElement.style.overflow = currentScreen ? "hidden" : "";
+    clearTimeout(setScreen.t);
+    setScreen.t = setTimeout(
+      () => SCREEN_OVERLAYS.forEach(([el, i]) => {
+        if (i !== currentScreen) el.style.visibility = "hidden";
+      }),
+      330
+    );
+    if (currentScreen) initAudio();
+    if (currentScreen === 1) renderPad();
+    if (currentScreen === 2) {
+      polyInit();
+      renderPolyLcd();
+    }
+    if (currentScreen === 3) {
+      bassInit();
+      renderBassLcd();
+    }
+    try {
+      refreshSlDisplay();
+      if (slMk3Active && slDisplayOn)
+        slMk3NoteLight("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][currentScreen]);
+    } catch (_) {
+    }
+    afterChange.forEach((fn) => fn(s, from));
+  }
+  var swipeEat = false;
+  function swipeZone(el) {
+    let sx = 0, sy = 0, id = null, drag = false;
+    el.addEventListener("pointerdown", (e) => {
+      id = e.pointerId;
+      sx = e.clientX;
+      sy = e.clientY;
+      drag = false;
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!drag && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        drag = true;
+        try {
+          el.setPointerCapture(id);
+        } catch (_) {
+        }
+      }
+      if (drag) {
+        const W = innerWidth;
+        placeScreenOverlay(clamp(dx, currentScreen === 3 ? 0 : -W, currentScreen === 0 ? 0 : W), false);
+      }
+    });
+    const end = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      if (!drag) return;
+      drag = false;
+      const dx = e.clientX - sx;
+      setScreen(
+        dx < -60 && currentScreen < 3 ? currentScreen + 1 : dx > 60 && currentScreen > 0 ? currentScreen - 1 : currentScreen
+      );
+      swipeEat = true;
+      setTimeout(() => swipeEat = false, 60);
+    };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    el.addEventListener(
+      "click",
+      (e) => {
+        if (swipeEat) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      },
+      true
+    );
+  }
+  function init25() {
+    polyEl = $("#polyScreen");
+    SCREEN_OVERLAYS = [
+      [padEl, 1],
+      [polyEl, 2],
+      [$("#bassScreen"), 3]
+    ];
+    [$("header"), $("#tabs"), $("#ptop"), $("#ytop"), $("#btop")].forEach(swipeZone);
+    $("#hToBass").onclick = () => setScreen(3);
+    $("#padToBass").onclick = () => setScreen(3);
+    $("#yToBass").onclick = () => setScreen(3);
+    $("#bToSynth").onclick = () => setScreen(0);
+    $("#bToPad").onclick = () => setScreen(1);
+    $("#bToPoly").onclick = () => setScreen(2);
+    $("#hToPad").onclick = () => setScreen(1);
+    $("#hToPoly").onclick = () => setScreen(2);
+    $("#toSynth").onclick = () => setScreen(0);
+    $("#padToPoly").onclick = () => setScreen(2);
+    $("#yToSynth").onclick = () => setScreen(0);
+    $("#yToPad").onclick = () => setScreen(1);
+    addEventListener("resize", () => placeScreenOverlay(0, false));
     document.addEventListener("keydown", (e) => {
-      const f = { F1: 0, F2: 1, F3: 2, F4: 3 }[e.key];
-      if (f != null && !e.repeat) {
-        e.preventDefault();
-        setScreen(f);
+      if (!currentScreen || e.repeat || e.target.tagName === "INPUT") return;
+      const n = +e.key;
+      if (n >= 1 && n <= 8) {
+        setSelectedPad(n - 1);
+        triggerPad(n - 1);
+        renderPad();
       }
     });
     document.addEventListener("keyup", (e) => {
-      const k = e.key.toLowerCase(), h = pcKeysHeld[k];
-      if (!h) return;
-      delete pcKeysHeld[k];
-      const [sc, n] = h;
-      if (sc === 3) bassKey(n, false);
-      else if (sc === 2) polyKey(n, false);
-      else keyOff(n);
+      if (!currentScreen) return;
+      const n = +e.key;
+      if (n >= 1 && n <= 8) padRelease(n - 1);
     });
-    addEventListener(
-      "blur",
-      () => Object.keys(pcKeysHeld).forEach((k) => {
-        const [sc, n] = pcKeysHeld[k];
-        delete pcKeysHeld[k];
-        if (sc === 3) bassKey(n, false);
-        else if (sc === 2) polyKey(n, false);
-        else keyOff(n);
-      })
-    );
+    renderPad();
   }
 
-  // src/modules/instruments/synth/steps.js
-  var pads = [];
-  function renderPads() {
-    pads.forEach((p, i) => {
-      const s = steps[i];
-      p.className = "pad" + (s.on ? "" : " off") + (i === sel && (rec || tool === "sel") ? " sel" : "") + (i >= seqSettings.len ? " out" : "") + (i === curStep ? " cur" : "");
-      p.innerHTML = '<i class="pl"></i><b>' + (s.on ? noteName(s.n) : "—") + "</b><em>" + (s.acc ? "●" : "") + (s.sl ? " ⌒" : "") + "</em>";
-    });
-  }
-  var curStep = -1;
-  function highlightStep(i) {
-    if (i === curStep) return;
-    curStep = i;
-    pads.forEach((p, k) => p.classList.toggle("cur", k === i));
-  }
-  var MINOR = [0, 3, 5, 7, 10, 12, 15];
-  function replaceRenderPads(fn) {
-    renderPads = fn;
-  }
-  function replaceHighlightStep(fn) {
-    highlightStep = fn;
-  }
-  function init23() {
-    for (let i = 0; i < 8; i++) {
-      const p = document.createElement("button");
-      p.className = "pad";
-      $("#pads").appendChild(p);
-      pads.push(p);
-      p.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        initAudio();
-        const s = steps[i];
-        if (tool === "sel") {
-          setSel(i);
-          if (!rec && !playing && s.on) {
-            startVoice(s.n + transpose, now(), { acc: s.acc });
-            releaseVoice(s.n + transpose, now() + 0.2);
-          }
-        } else if (tool === "on") s.on = s.on ? 0 : 1;
-        else if (tool === "acc") s.acc = s.acc ? 0 : 1;
-        else if (tool === "sl") s.sl = s.sl ? 0 : 1;
-        renderPads();
-      });
-    }
-    $("#rnd").onclick = () => {
-      const root = steps[0].n;
-      steps.forEach((s, i) => {
-        s.n = i === 0 ? root : root + MINOR[Math.floor(Math.random() * MINOR.length)] - (Math.random() < 0.25 ? 12 : 0);
-        s.on = i === 0 || Math.random() > 0.2 ? 1 : 0;
-        s.acc = Math.random() < 0.25 ? 1 : 0;
-        s.sl = Math.random() < 0.15 ? 1 : 0;
-      });
-      renderPads();
-    };
-    $("#clr").onclick = () => {
-      steps.forEach((s) => {
-        s.on = 0;
-        s.acc = 0;
-        s.sl = 0;
-      });
-      renderPads();
-    };
-    $("#def").onclick = () => {
-      setSteps(clone(DEFAULT_STEPS));
-      renderPads();
-    };
-  }
-
-  // src/modules/ui/dock.js
-  var dock;
-  var locked = true;
-  function updateBodyPadding() {
-    document.body.style.paddingBottom = locked ? dock.offsetHeight + 10 + "px" : "";
-  }
-  var renderDockLock = () => {
-    dock.classList.toggle("fixed", locked);
-    $("#lock").classList.toggle("on", locked);
-    updateBodyPadding();
-  };
-  function init24() {
-    dock = $("#dock");
+  // src/modules/midi/map.js
+  var midiAccess = null;
+  var learnMode = false;
+  var learnArmedId = null;
+  var padLearn = false;
+  var midiMap = {};
+  var saveMidiMap = () => {
     try {
-      locked = localStorage.getItem("v3lock") !== "0";
+      writeJSON("v3midi", midiMap);
     } catch (_) {
     }
-    $("#lock").onclick = () => {
-      locked = !locked;
-      try {
-        localStorage.setItem("v3lock", locked ? "1" : "0");
-      } catch (_) {
-      }
-      renderDockLock();
-    };
-    if (window.ResizeObserver) new ResizeObserver(updateBodyPadding).observe(dock);
-    addEventListener("resize", updateBodyPadding);
-  }
-
-  // src/modules/instruments/synth/transport.js
-  function renderPlayMode() {
-    $("#seqRow").classList.toggle("show", playMode === "seq");
-    $("#arpRow").classList.toggle("show", playMode === "arp");
-    $("#play").style.display = playMode === "seq" ? "" : "none";
-    updateBodyPadding();
-  }
-  var renderPlayButton = () => {
-    $("#play").textContent = playing ? "■" : "▶";
-    $("#play").classList.toggle("on", playing);
   };
-  function renderBpm() {
-    $("#bpmV").textContent = seqSettings.bpm;
+  var PAD_KNOB_GROUPS = ["pvolK", "pknobs", "fxF", "fxR", "fxE"];
+  var POLY_KNOB_GROUPS = ["poA", "poB", "pmix", "pvcf", "pfe", "pae", "ppm", "plfo", "pvoice"];
+  function screenOfControl(id) {
+    if (String(id || "").startsWith("live:")) return "G";
+    const p = (id || "").split(":")[0];
+    if (p === "mlive") return 0;
+    if (p === "ylive") return 2;
+    if (!id || id.startsWith("act:")) return currentScreen;
+    return p === "bknobs" ? 3 : PAD_KNOB_GROUPS.includes(p) ? 1 : POLY_KNOB_GROUPS.includes(p) ? 2 : 0;
   }
-  var setBpm = (v) => {
-    seqSettings.bpm = clamp(Math.round(v), 40, 240);
-    renderBpm();
-    renders.forEach((f) => f());
-  };
-  var repeatTimer;
-  var onPressRepeat = (el, fn) => {
-    el.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      fn();
-      let d = 380;
-      const go = () => {
-        fn();
-        d = Math.max(40, d * 0.8);
-        repeatTimer = setTimeout(go, d);
-      };
-      repeatTimer = setTimeout(go, d);
-    });
-    ["pointerup", "pointerleave", "pointercancel"].forEach(
-      (ev) => el.addEventListener(ev, () => clearTimeout(repeatTimer))
-    );
-  };
-  var tapTimes = [];
-  var renderMonoButton = () => {
-    $("#mono").textContent = synthParams.mono ? "MONO" : "POLI";
-    $("#mono").classList.toggle("on", synthParams.mono);
-  };
-  var renderOctave = () => {
-    $("#octV").textContent = (octaveShift > 0 ? "+" : "") + octaveShift;
-    buildKbd();
-  };
-  var renderTranspose = () => {
-    $("#trV").textContent = "TR " + (transpose > 0 ? "+" : "") + transpose;
-    $("#trV").classList.toggle("on", transpose !== 0);
-  };
-  function init25() {
-    seg(
-      $("#modeSeg"),
-      [
-        ["keys", "TASTI"],
-        ["arp", "ARP"],
-        ["seq", "SEQ"]
-      ],
-      () => playMode,
-      (m) => {
-        if (m === playMode) return;
-        panic();
-        setPlayMode(m);
-        renderPlayMode();
-      }
-    );
-    $("#play").onclick = () => {
-      playing ? stopClock() : startClock();
-    };
-    onPressRepeat($("#bpmDn"), () => setBpm(seqSettings.bpm - 1));
-    onPressRepeat($("#bpmUp"), () => setBpm(seqSettings.bpm + 1));
-    $("#tap").onclick = () => {
-      const t2 = performance.now();
-      tapTimes = tapTimes.filter((x) => t2 - x < 2500);
-      tapTimes.push(t2);
-      if (tapTimes.length > 1) {
-        const iv = (tapTimes[tapTimes.length - 1] - tapTimes[0]) / (tapTimes.length - 1);
-        setBpm(6e4 / iv);
-      }
-    };
-    $("#mono").onclick = () => {
-      voices.slice().forEach((v) => v.stop());
-      synthParams.mono = !synthParams.mono;
-      renderMonoButton();
-    };
-    $("#hold").onclick = () => {
-      setHoldOn(!holdOn);
-      $("#hold").classList.toggle("on", holdOn);
-      if (!holdOn) releaseUnheld();
-    };
-    $("#panic").onclick = panic;
-    $("#octDn").onclick = () => {
-      if (octaveShift > -2) {
-        setOctaveShift(octaveShift - 1);
-        renderOctave();
-      }
-    };
-    $("#octUp").onclick = () => {
-      if (octaveShift < 2) {
-        setOctaveShift(octaveShift + 1);
-        renderOctave();
-      }
-    };
-    seg(
-      $("#arpSeg"),
-      [
-        ["up", "↑"],
-        ["down", "↓"],
-        ["ud", "↕"],
-        ["rnd", "?"],
-        ["ord", "1·2·3"]
-      ],
-      () => seqSettings.arpPat,
-      (v) => seqSettings.arpPat = v
-    );
-    seg(
-      $("#arpOctSeg"),
-      [
-        [1, "1"],
-        [2, "2"],
-        [3, "3"]
-      ],
-      () => seqSettings.arpOct,
-      (v) => seqSettings.arpOct = +v
-    );
-    seg(
-      $("#toolSeg"),
-      [
-        ["sel", "NOTA"],
-        ["on", "ON"],
-        ["acc", "ACC"],
-        ["sl", "SLIDE"]
-      ],
-      () => tool,
-      (v) => {
-        setTool(v);
-        renderPads();
-      }
-    );
-    $("#rec").onclick = () => {
-      setRec(!rec);
-      $("#rec").classList.toggle("on", rec);
-      renderPads();
-    };
-    $("#trV").onclick = () => {
-      setTranspose(0);
-      renderTranspose();
-    };
+  var isKnobCC = (c) => c >= 21 && c <= 28 || c >= 41 && c <= 48 || c === 7 || c === 1 || c === 64;
+  function midiMapLookup(ch, cc) {
+    const gm = midiMap["G|" + ch + ":" + cc];
+    if (gm) return gm;
+    const v = midiMap[currentScreen + "|" + ch + ":" + cc];
+    if (v) return v;
+    const g = midiMap[ch + ":" + cc];
+    return g && screenOfControl(g) === currentScreen && !g.startsWith("act:") ? g : null;
   }
-
-  // src/modules/instruments/synth/notes.js
-  var heldNotes = [];
-  var arpNotes = [];
-  function keyOn(n) {
-    initAudio();
-    if (heldNotes.includes(n)) return;
-    heldNotes.push(n);
-    markKey(n, true);
-    if (playMode === "keys") {
-      startVoice(n, now(), { legato: heldNotes.length > 1 });
-    } else if (playMode === "arp") {
-      if (holdOn && heldNotes.length === 1) arpNotes = [];
-      if (!arpNotes.includes(n)) arpNotes.push(n);
-      if (!playing) startClock();
-    } else {
-      if (rec) {
-        steps[sel].n = n;
-        steps[sel].on = 1;
-        startVoice(n, now());
-        releaseVoice(n, now() + 0.22);
-        setSel((sel + 1) % seqSettings.len);
-        renderPads();
-      } else if (playing) {
-        setTranspose(n - steps[0].n);
-        renderTranspose();
-      } else startVoice(n, now(), { legato: heldNotes.length > 1 });
-    }
+  function setPadLearn(value) {
+    return padLearn = value;
   }
-  function keyOff(n) {
-    const i = heldNotes.indexOf(n);
-    if (i < 0) return;
-    heldNotes.splice(i, 1);
-    markKey(n, false);
-    if (!audioCtx) return;
-    if (playMode === "arp") {
-      if (!holdOn) {
-        arpNotes = arpNotes.filter((x) => x !== n);
-        if (!arpNotes.length) stopClock();
-      }
-      return;
-    }
-    if (playMode === "seq" && (rec || playing)) return;
-    if (holdOn) return;
-    if (synthParams.mono) {
-      if (heldNotes.length) startVoice(heldNotes[heldNotes.length - 1], now(), { legato: true });
-      else releaseVoice(null, now());
-    } else releaseVoice(n, now());
+  function setMidiAccess(value) {
+    return midiAccess = value;
   }
-  function releaseUnheld() {
-    if (!audioCtx) return;
-    if (playMode === "arp") {
-      arpNotes = heldNotes.slice();
-      if (!arpNotes.length) stopClock();
-      return;
-    }
-    if (synthParams.mono) {
-      if (!heldNotes.length) releaseVoice(null, now());
-    } else voices.filter((v) => !heldNotes.includes(v.note)).forEach((v) => v.release(now()));
+  function setLearnMode(value) {
+    return learnMode = value;
   }
-  function panic() {
-    stopClock();
-    voices.slice().forEach((v) => v.stop());
-    heldNotes.length = 0;
-    arpNotes = [];
-    document.querySelectorAll(".down").forEach((k) => k.classList.remove("down"));
+  function setLearnArmedId(value) {
+    return learnArmedId = value;
   }
-
-  // src/modules/instruments/synth/sequencer.js
-  var playing = false;
-  var nextStepTime = 0;
-  var stepIndex = 0;
-  var arpPos = 0;
-  var slidePrev = null;
-  var stepUiQueue = [];
-  var timer;
-  function stepDuration() {
-    return 60 / seqSettings.bpm * STEP_RATES[seqSettings.rate][1];
+  function setMidiMap(value) {
+    return midiMap = value;
   }
-  function startClock() {
-    initAudio();
-    if (playing) return;
-    playing = true;
-    stepIndex = 0;
-    arpPos = 0;
-    slidePrev = null;
-    nextStepTime = now() + 0.06;
-    scheduleAhead();
-    renderPlayButton();
-  }
-  function stopClock() {
-    if (!playing) return;
-    playing = false;
-    clearTimeout(timer);
-    if (audioCtx) {
-      releaseVoice(null, now());
-    }
-    slidePrev = null;
-    stepUiQueue = [];
-    highlightStep(-1);
-    renderPlayButton();
-  }
-  function scheduleAhead() {
-    if (!playing) return;
-    while (nextStepTime < now() + 0.12) {
-      const d = stepDuration(), dur = d * (stepIndex % 2 === 0 ? 1 + seqSettings.swing : 1 - seqSettings.swing);
-      schedule(stepIndex, nextStepTime, dur);
-      nextStepTime += dur;
-      stepIndex++;
-    }
-    timer = setTimeout(scheduleAhead, 25);
-  }
-  function schedule(k, t2, dur) {
-    if (playMode === "seq") {
-      const i = k % seqSettings.len, s = steps[i];
-      stepUiQueue.push({ i, t: t2 });
-      if (s.on) {
-        const n = clamp(s.n + transpose, 12, 108), leg = slidePrev != null;
-        if (leg && !synthParams.mono) releaseVoice(slidePrev, t2);
-        startVoice(n, t2, { acc: s.acc, legato: leg && synthParams.mono, glide: Math.min(0.09, dur * 0.5) });
-        if (s.sl) slidePrev = n;
-        else {
-          releaseVoice(n, t2 + dur * seqSettings.gate);
-          slidePrev = null;
-        }
-      } else if (slidePrev != null) {
-        releaseVoice(slidePrev, t2);
-        slidePrev = null;
-      }
-    } else if (playMode === "arp") {
-      stepUiQueue.push({ i: -2, t: t2 });
-      const list = arpList();
-      if (!list.length) return;
-      const n = seqSettings.arpPat === "rnd" ? list[Math.floor(Math.random() * list.length)] : list[arpPos % list.length];
-      arpPos++;
-      startVoice(n, t2, { acc: arpPos % 4 === 1 });
-      releaseVoice(n, t2 + dur * seqSettings.gate);
-    }
-  }
-  function arpList() {
-    if (!arpNotes.length) return [];
-    const b = seqSettings.arpPat === "ord" ? arpNotes.slice() : arpNotes.slice().sort((a, c) => a - c);
-    let l = [];
-    for (let o = 0; o < seqSettings.arpOct; o++) l = l.concat(b.map((n) => n + 12 * o));
-    if (seqSettings.arpPat === "down") l.reverse();
-    if (seqSettings.arpPat === "ud" && l.length > 2) l = l.concat(l.slice(1, -1).reverse());
-    return l;
-  }
-  function setSlidePrev(value) {
-    return slidePrev = value;
-  }
-
-  // src/modules/instruments/synth/panel.js
-  var ICONS = {
-    sine: "M1 6 Q6.5 -4 12 6 T23 6",
-    triangle: "M1 6 L6.5 1 L17.5 11 L23 6",
-    shark: "M1 11 Q8 10 12 1 L12 11 Q19 10 23 1",
-    sawtooth: "M1 11 L12 1 V11 L23 1 V11",
-    square: "M1 11 V1 H12 V11 H23 V1",
-    pulse: "M1 11 V1 H4 V11 H12 V1 H15 V11 H23"
-  };
-  var WNAME = {
-    sine: "Sinusoide",
-    triangle: "Triangolo",
-    shark: "Sharktooth",
-    sawtooth: "Dente di sega",
-    square: "Quadra",
-    pulse: "Impulso stretto"
-  };
-  var FOOT = ["32′", "16′", "8′", "4′", "2′"];
-  var addSynthKnob = (id, label, key, o, isR = false) => knob2(
-    $(id),
-    Object.assign(
-      {
-        label,
-        get: () => (isR ? seqSettings : synthParams)[key],
-        set: (v) => {
-          (isR ? seqSettings : synthParams)[key] = v;
-        },
-        def: (isR ? SEQ_DEFAULTS : SYNTH_DEFAULTS)[key],
-        after: applyGlobals
-      },
-      o
-    )
-  );
-  function applyMasterVolume() {
-    if (masterVolumeGain) masterVolumeGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, 0.02);
-    try {
-      localStorage.setItem("v3mv", masterVolume);
-    } catch (_) {
-    }
-  }
-  function renderMasterFaders() {
-    document.querySelectorAll(".mfad").forEach((f) => renderFader(f, masterVolume, 1.2));
-  }
-  function setMasterVolume(v) {
-    assignMasterVolume(Math.round(clamp(v, 0, 1.2) * 100) / 100);
-    if (Math.abs(masterVolume - 1) < 0.03) assignMasterVolume(1);
-    applyMasterVolume();
-    renderMasterFaders();
-    const k = knobRegistry["mix:Master:0"];
-    if (k) k.render();
-  }
-  var envAfter = () => {
-    drawEnv("#envF", synthParams.fa, synthParams.fd, synthParams.fs, synthParams.fr);
-    drawEnv("#envA", synthParams.aa, synthParams.ad, synthParams.as, synthParams.ar);
-  };
-  var addClockKnob = (label, key, o) => addSynthKnob("#clk", label, key, Object.assign({ after: renderBpm }, o), true);
-  function drawEnv(sel2, a, d, s, r) {
-    const W = 240, H = 40, sq = Math.sqrt, u = (W - 4) / (sq(a) + sq(d) + sq(r) + 0.9);
-    let x = 2;
-    const pts = [[x, H - 2]];
-    x += sq(a) * u;
-    pts.push([x, 3]);
-    x += sq(d) * u;
-    const sy = H - 2 - s * (H - 5);
-    pts.push([x, sy]);
-    x += 0.9 * u;
-    pts.push([x, sy]);
-    x += sq(r) * u;
-    pts.push([x, H - 2]);
-    $(sel2 + " polyline").setAttribute("points", pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" "));
-  }
-  var tabs;
-  var curTab = "osc";
-  function setTab(p) {
-    curTab = p;
-    document.querySelectorAll(".mod").forEach((m) => m.classList.toggle("show", m.dataset.p === p));
-    tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.p === p));
+  function replaceSaveMidiMap(fn) {
+    saveMidiMap = fn;
   }
   function init26() {
-    synthParams.osc.forEach((_, i) => {
-      const row = document.createElement("div");
-      row.className = "oscrow";
-      $("#oscs").appendChild(row);
-      const b = document.createElement("button");
-      b.className = "rocker";
-      b.innerHTML = "<i></i>OSC " + (i + 1);
-      row.appendChild(b);
-      const r = () => {
-        b.classList.toggle("on", !!synthParams.osc[i].on);
-        row.classList.toggle("off", !synthParams.osc[i].on);
-      };
-      b.onclick = () => {
-        initAudio();
-        synthParams.osc[i].on = synthParams.osc[i].on ? 0 : 1;
-        r();
-        applyGlobals();
-      };
-      renders.push(r);
-      r();
-      seg(
-        row,
-        ["sine", "triangle", "shark", "sawtooth", "square", "pulse"],
-        () => synthParams.osc[i].wave,
-        (w) => {
-          synthParams.osc[i].wave = w;
-          applyGlobals();
-        }
-      );
-      knob2(row, {
-        label: "Piedi",
-        min: 0,
-        max: 4,
-        step: 1,
-        def: 2,
-        get: () => synthParams.osc[i].foot,
-        set: (v) => {
-          synthParams.osc[i].foot = v;
-        },
-        fmt: (v) => FOOT[v],
-        after: () => {
-          if (audioCtx) voices.forEach((v) => v.setNote(v.note, now(), 0));
-        }
-      });
-      knob2(row, {
-        label: "Intonaz.",
-        min: -12,
-        max: 12,
-        def: 0,
-        get: () => synthParams.osc[i].tune,
-        set: (v) => {
-          synthParams.osc[i].tune = Math.abs(v) < 0.04 ? 0 : v;
-        },
-        fmt: (v) => (v > 0 ? "+" : "") + v.toFixed(2),
-        after: applyGlobals
-      });
-      knob2(row, {
-        label: "Livello",
-        min: 0,
-        max: 1,
-        def: 0.6,
-        get: () => synthParams.osc[i].lvl,
-        set: (v) => synthParams.osc[i].lvl = v,
-        fmt: formatPercent,
-        after: applyGlobals
-      });
-    });
-    addSynthKnob("#mix", "Rumore", "noise", { min: 0, max: 1, fmt: formatPercent });
-    addSynthKnob("#mix", "Volume", "vol", { min: 0, max: 1, fmt: formatPercent });
-    knob2(Object.assign(document.createElement("div"), { id: "mix" }), {
-      label: "Master",
-      min: 0,
-      max: 1.2,
-      def: 1,
-      get: () => masterVolume,
-      set: (v) => {
-        assignMasterVolume(v);
-      },
-      fmt: formatPercent,
-      after: () => {
-        applyMasterVolume();
-        renderMasterFaders();
-      }
-    });
-    document.querySelectorAll(".mfad").forEach(
-      (f) => fader(f, {
-        max: 1.2,
-        def: 1,
-        get: () => masterVolume,
-        set: setMasterVolume,
-        learn: () => {
-          armKnobForLearn("mix:Master:0");
-          document.querySelectorAll(".mfad").forEach((x) => x.classList.add("armed"));
-        }
-      })
-    );
-    renderMasterFaders();
-    addSynthKnob("#filt", "Taglio", "cutoff", { min: 40, max: 16e3, exp: 1, fmt: formatHz });
-    addSynthKnob("#filt", "Enfasi", "res", { min: 0, max: 22, fmt: (v) => v.toFixed(1) });
-    addSynthKnob("#filt", "Drive", "drive", { min: 1, max: 8, pow: 1.6, fmt: (v) => v.toFixed(1) });
-    addSynthKnob("#filt", "Inviluppo", "famt", { min: 0, max: 5, fmt: (v) => v.toFixed(1) + "ott" });
-    addSynthKnob("#filt", "Tastiera", "kt", { min: 0, max: 1, fmt: formatPercent });
-    [
-      ["fa", "Attacco"],
-      ["fd", "Decad."],
-      ["fs", "Sostegno"],
-      ["fr", "Rilascio"]
-    ].forEach(
-      ([k, l]) => addSynthKnob(
-        "#fenv",
-        l,
-        k,
-        k === "fs" ? { min: 0, max: 1, fmt: formatPercent, after: envAfter } : { min: 1e-3, max: 5, pow: 3, fmt: formatTime, after: envAfter }
-      )
-    );
-    [
-      ["aa", "Attacco"],
-      ["ad", "Decad."],
-      ["as", "Sostegno"],
-      ["ar", "Rilascio"]
-    ].forEach(
-      ([k, l]) => addSynthKnob(
-        "#aenv",
-        l,
-        k,
-        k === "as" ? { min: 0, max: 1, fmt: formatPercent, after: envAfter } : { min: 1e-3, max: 6, pow: 3, fmt: formatTime, after: envAfter }
-      )
-    );
-    addSynthKnob("#lfo", "Velocità", "lfoRate", {
-      min: 0.05,
-      max: 25,
-      exp: 1,
-      fmt: (v) => v.toFixed(v < 1 ? 2 : 1) + "Hz"
-    });
-    addSynthKnob("#lfo", "→ Pitch", "lfoPitch", {
-      min: 0,
-      max: 1200,
-      pow: 2,
-      fmt: (v) => Math.round(v) + "ct"
-    });
-    addSynthKnob("#lfo", "→ Filtro", "lfoFilt", {
-      min: 0,
-      max: 4800,
-      pow: 2,
-      fmt: (v) => Math.round(v) + "ct"
-    });
-    seg(
-      $("#lfoWave"),
-      ["sine", "triangle", "sawtooth", "square"],
-      () => synthParams.lfoWave,
-      (w) => {
-        synthParams.lfoWave = w;
-        applyGlobals();
-      }
-    );
-    addSynthKnob("#perf", "Glide", "glide", { min: 0, max: 2, pow: 3, fmt: formatTime });
-    addSynthKnob("#perf", "Bend", "bendR", { min: 1, max: 24, step: 1, fmt: (v) => "±" + v + "st" });
-    [
-      ["R-ECHO", "send1"],
-      ["TAMBURO", "send2"]
-    ].forEach(
-      ([label, k]) => knob2($("#echo"), {
-        label,
-        min: 0,
-        max: 1,
-        def: 0,
-        get: () => volanteFx.stripSettings(synthParams)[k],
-        set: (v) => {
-          setSynthParams(volanteFx.withStrip(synthParams, k, v));
-        },
-        fmt: formatPercent,
-        after: applyGlobals
-      })
-    );
-    addClockKnob("Tempo", "bpm", { min: 40, max: 240, step: 1, fmt: (v) => v + " bpm" });
-    addClockKnob("Swing", "swing", { min: 0, max: 0.5, fmt: (v) => Math.round(50 + v * 50) + "%" });
-    addClockKnob("Gate", "gate", { min: 0.05, max: 1, fmt: formatPercent });
-    addClockKnob("Divisione", "rate", { min: 0, max: 5, step: 1, fmt: (v) => STEP_RATES[v][0] });
-    addClockKnob("Passi", "len", {
-      min: 1,
-      max: 8,
-      step: 1,
-      fmt: (v) => v + "",
-      after: () => {
-        if (sel >= seqSettings.len) setSel(0);
-        renderPads();
-      }
-    });
-    envAfter();
-    tabs = $("#tabs");
-    document.querySelectorAll(".mod[data-t]").forEach((m) => {
-      const b = document.createElement("button");
-      b.textContent = m.dataset.t.toUpperCase();
-      b.dataset.p = m.dataset.p;
-      b.onclick = () => setTab(m.dataset.p);
-      tabs.appendChild(b);
-    });
-    setTab("osc");
-    Object.keys(PRESETS).forEach((name) => {
-      const b = document.createElement("button");
-      b.className = "btn";
-      b.textContent = name;
-      b.onclick = () => {
-        initAudio();
-        const wasPlaying = playing;
-        voices.slice().forEach((v) => v.stop());
-        setSynthParams(merge(SYNTH_DEFAULTS, PRESETS[name]));
-        document.querySelectorAll("#presets .btn").forEach((x) => x.classList.toggle("on", x === b));
-        renders.forEach((f) => f());
-        envAfter();
-        renderMonoButton();
-        applyGlobals();
-        if (wasPlaying) setSlidePrev(null);
-      };
-      $("#presets").appendChild(b);
-    });
-  }
-
-  // src/modules/midi/learn-arm.js
-  function armKnobForLearn(id) {
-    if (learnArmedId === id) {
-      Object.keys(midiMap).forEach((k) => {
-        if (midiMap[k] === id) delete midiMap[k];
-      });
-      saveMidiMap();
-      setLearnArmedId(null);
-      markArmedKnob();
-      renderCcBadges();
-      toast("Collegamento rimosso");
-      return;
+    try {
+      midiMap = readJSON("v3midi", {}) || {};
+    } catch (_) {
     }
-    setLearnArmedId(id);
-    markArmedKnob();
-    startLearnArmTimeout();
-    toast("Ora muovi una manopola o un fader della tastiera", 3500);
-  }
-  var learnArmTimer;
-  function startLearnArmTimeout() {
-    clearTimeout(learnArmTimer);
-    learnArmTimer = setTimeout(() => {
-      if (learnArmedId) {
-        setLearnArmedId(null);
-        markArmedKnob();
-        toast("Learn annullato: nessun controllo ricevuto", 2500);
-      }
-    }, 12e3);
-  }
-  function markMasterArmed() {
-    document.querySelectorAll(".mfad.armed").forEach((x) => x.classList.remove("armed"));
-    if (learnArmedId === "mix:Master:0")
-      document.querySelectorAll(".mfad").forEach((x) => x.classList.add("armed"));
-  }
-  function markArmedKnob() {
-    markMasterArmed();
-    document.querySelectorAll(".knob.armed").forEach((k) => k.classList.remove("armed"));
-    if (learnArmedId && knobRegistry[learnArmedId]) knobRegistry[learnArmedId].w.classList.add("armed");
-  }
-  function renderCcBadges() {
-    Object.values(knobRegistry).forEach((k) => k.w.removeAttribute("data-cc"));
-    Object.entries(midiMap).forEach(([k, id]) => {
-      if (knobRegistry[id]) knobRegistry[id].w.dataset.cc = "CC" + k.split(":")[1];
+    Object.keys(midiMap).forEach((k) => {
+      if (String(midiMap[k]).startsWith("act:")) delete midiMap[k];
     });
-  }
-  function applyCcToKnob(id, val) {
-    const k = knobRegistry[id];
-    if (!k) return;
-    if (id === "mix:Master:0") {
-      setMasterVolume(val / 127 * 1.2);
-      return;
-    }
-    k.o.set(k.fromN(val / 127));
-    k.render();
-    k.o.after && k.o.after();
-    k.w.classList.add("act");
-    clearTimeout(k.t);
-    k.t = setTimeout(() => k.w.classList.remove("act"), 250);
-  }
-  function showMidiMessage(src, d) {
-    const ty = d[0] & 240, ch = (d[0] & 15) + 1, T = { 128: "NOTA OFF", 144: "NOTA", 176: "CC", 192: "PROGRAM", 224: "PITCH", 208: "AFTERTOUCH" }[ty] || "0x" + ty.toString(16);
-    if (ty === 128 || ty === 144 && d[2] === 0) return;
-    toast(
-      (src && src.name || "?").replace(/novation\s*/i, "") + " · CH" + ch + " · " + T + " " + d[1] + (d.length > 2 ? " = " + d[2] : ""),
-      4e3
-    );
-  }
-  var midiActivityTimer;
-  function flashMidiActivity() {
-    document.querySelectorAll(".midib").forEach((b) => b.classList.add("act"));
-    clearTimeout(midiActivityTimer);
-    midiActivityTimer = setTimeout(
-      () => document.querySelectorAll(".midib").forEach((b) => b.classList.remove("act")),
-      90
-    );
-  }
-  function replaceArmKnobForLearn(fn) {
-    armKnobForLearn = fn;
+    saveMidiMap();
   }
 
   // src/modules/components/knob.js
@@ -18499,10 +18490,8 @@ registerProcessor("volante-rec", VolanteRec);
       stop();
       so && so(e);
     };
-    const ss = setScreen;
-    replaceSetScreen(function(s) {
+    beforeScreenChange((s) => {
       if (s !== 3 && on) stop();
-      ss(s);
     });
   }
 
@@ -18882,10 +18871,9 @@ registerProcessor("volante-rec", VolanteRec);
       for (const o of [currentScreen, 0, 1, 2, 3]) if (midiMap[o + "|" + k]) return midiMap[o + "|" + k];
       return null;
     };
-    const prev = onMidi;
-    replaceOnMidi(function(ev) {
+    addMidiLayer(function(ev, next) {
       const d = ev.data;
-      if (!d || !d.length || d[0] >= 240) return prev(ev);
+      if (!d || !d.length || d[0] >= 240) return next(ev);
       const ty = d[0] & 240, ch = (d[0] & 15) + 1, a = d[1], b = d[2], src = ev.currentTarget || ev.target;
       if (learnMode && ty === 176 && prof(src) === "MPK" && vKbd && vKbd.autoKnob && (learnArmedId || vKbd.wantK() != null)) {
         vKbd.autoKnob(ch, a);
@@ -18936,7 +18924,7 @@ registerProcessor("volante-rec", VolanteRec);
           return;
         }
       }
-      return prev(ev);
+      return next(ev);
     });
     function resetScr(s) {
       Object.keys(midiMap).forEach((k) => {
@@ -19947,9 +19935,7 @@ registerProcessor("volante-rec", VolanteRec);
       h.addEventListener("pointerup", () => drag = false);
       h.style.cursor = "move";
     })();
-    const _setScreen = setScreen;
-    replaceSetScreen(function(s) {
-      _setScreen(s);
+    afterScreenChange(() => {
       updateJacks();
       if (win.classList.contains("show")) showStrip();
     });
@@ -20012,46 +19998,46 @@ registerProcessor("volante-rec", VolanteRec);
   // src/modules/main.js
   init();
   init32();
-  init26();
-  init25();
-  init23();
-  init4();
-  init22();
-  init24();
-  init33();
+  init6();
+  init8();
+  init5();
   init2();
-  init11();
+  init9();
+  init7();
+  init33();
+  init4();
+  init24();
   init30();
   init27();
-  init12();
+  init25();
   init28();
   init29();
-  init3();
-  init15();
+  init26();
+  init17();
   init34();
-  init8();
+  init12();
   init35();
-  init7();
-  init6();
-  init9();
-  init20();
-  init21();
-  init5();
+  init11();
+  init10();
+  init13();
+  init22();
+  init23();
+  init3();
   init36();
   init37();
   init38();
-  init13();
+  init15();
   init39();
   init31();
   init40();
-  init19();
+  init21();
   init41();
   init42();
-  init16();
-  init17();
-  init14();
-  init10();
   init18();
+  init19();
+  init16();
+  init14();
+  init20();
   init43();
   init44();
   init45();

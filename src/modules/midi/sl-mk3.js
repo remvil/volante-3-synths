@@ -10,7 +10,7 @@ import { DEFAULT_CC_BASS } from "../instruments/bass/panel.js";
 import { BASS_PRESETS } from "../instruments/bass/presets.js";
 import { padRelease, triggerPad } from "../instruments/drumpad/audio.js";
 import { renderPad, setProg } from "../instruments/drumpad/edit.js";
-import { currentScreen, drumPrograms, selectedPad, setSelectedPad } from "../instruments/drumpad/programs.js";
+import { drumPrograms, setSelectedPad } from "../instruments/drumpad/programs.js";
 import {
   loadPolyProgram,
   polyProgramLabel,
@@ -25,7 +25,7 @@ import { midiInputs, midiStatus } from "./input.js";
 import { applyCcToKnob } from "./learn-arm.js";
 import { learnArmedId, learnMode, midiAccess, midiMapLookup, setMidiAccess } from "./map.js";
 import { knobRegistry } from "../ui/dom.js";
-import { setScreen } from "../ui/screens.js";
+import { currentScreen, setScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 
 export let slDisplayOn = false,
@@ -406,12 +406,12 @@ export function onSlMk3Message(d) {
   }
 }
 
-/** Replaces sendToSlMk3 (an extension wraps it). */
+/** Replaces sendToSlMk3: midi/midi-log.js wraps it to log what goes to the SL. */
 export function replaceSendToSlMk3(fn) {
   sendToSlMk3 = fn;
 }
 
-/** Replaces setSlDisplay (an extension wraps it). */
+/** Replaces setSlDisplay: midi/midi-log.js wraps it to log the state of the SL display. */
 export function replaceSetSlDisplay(fn) {
   setSlDisplay = fn;
 }

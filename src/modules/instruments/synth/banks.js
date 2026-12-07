@@ -5,18 +5,19 @@
 import { applyGlobals, initAudio, voices } from "../../audio/engine.js";
 import { readJSON, writeJSON } from "../../core/storage.js";
 import { clone, merge, noteName } from "../../core/util.js";
-import { currentScreen } from "../drumpad/programs.js";
+
 import { replaceRunProgramAction, runProgramAction } from "../poly8/midi.js";
 import { PRESETS, SYNTH_DEFAULTS } from "./defaults.js";
 import { panic } from "./notes.js";
 import { envAfter } from "./panel.js";
-import { playing, setSlidePrev, slidePrev } from "./sequencer.js";
+import { playing, setSlidePrev } from "./sequencer.js";
 import { playMode, seqSettings, setPlayMode, setSteps, setSynthParams, steps, synthParams } from "./state.js";
 import { curStep, highlightStep, renderPads, replaceHighlightStep, replaceRenderPads } from "./steps.js";
 import { renderBpm, renderMonoButton, renderPlayMode } from "./transport.js";
 import { $, renders } from "../../ui/dom.js";
 import { toast } from "../../ui/toast.js";
 import { fitAll } from "../../ui/wide-view.js";
+import { currentScreen } from "../../ui/screens.js";
 
 export let monoBank, vProgName0;
 

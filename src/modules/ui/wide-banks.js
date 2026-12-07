@@ -3,9 +3,10 @@
 // ------------------------------------------------------------------------------------------------
 
 import { analyser } from "../audio/engine.js";
-import { currentScreen } from "../instruments/drumpad/programs.js";
+
 import { setVActT, vActT } from "./scope.js";
 import { fitAll } from "./wide-view.js";
+import { currentScreen } from "./screens.js";
 
 export function init() {
   const $ = (q) => document.querySelector(q);

@@ -16,7 +16,6 @@ import {
   setTranspose,
   steps,
   synthParams,
-  transpose,
 } from "./state.js";
 import { renderPads } from "./steps.js";
 import { renderTranspose } from "./transport.js";

@@ -169,7 +169,6 @@ export let selectedPad = 0,
   view = "play",
   progSel = 0,
   renaming = false,
-  currentScreen = 0,
   lcdHold = false,
   padBus = null;
 
@@ -198,11 +197,6 @@ export function setRenaming(value) {
   return (renaming = value);
 }
 
-/** Sets currentScreen from another module. */
-export function setCurrentScreen(value) {
-  return (currentScreen = value);
-}
-
 /** Sets lcdHold from another module. */
 export function setLcdHold(value) {
   return (lcdHold = value);
@@ -213,7 +207,7 @@ export function setPadBus(value) {
   return (padBus = value);
 }
 
-/** Replaces saveDrumPrograms (an extension wraps it). */
+/** Replaces saveDrumPrograms: midi/midi-log.js wraps it to log the changed pad notes. */
 export function replaceSaveDrumPrograms(fn) {
   saveDrumPrograms = fn;
 }

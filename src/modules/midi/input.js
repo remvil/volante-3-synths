@@ -5,16 +5,7 @@
 import { initAudio } from "../audio/engine.js";
 import { dispatchMidi } from "./dispatch.js";
 import { markArmedKnob, renderCcBadges } from "./learn-arm.js";
-import {
-  learnArmedId,
-  learnMode,
-  midiAccess,
-  padLearn,
-  setLearnArmedId,
-  setLearnMode,
-  setMidiAccess,
-  setPadLearn,
-} from "./map.js";
+import { learnMode, midiAccess, setLearnArmedId, setLearnMode, setMidiAccess, setPadLearn } from "./map.js";
 import { vFila } from "../ui/program-menu.js";
 import { toast } from "../ui/toast.js";
 
@@ -106,7 +97,7 @@ export async function toggleMidi() {
   );
 }
 
-/** Replaces midiInit (an extension wraps it). */
+/** Replaces midiInit: midi/midi-log.js wraps it to log keyboards plugged in and out. */
 export function replaceMidiInit(fn) {
   midiInit = fn;
 }

@@ -5,7 +5,7 @@
 import { initAudio } from "../audio/engine.js";
 import { readJSON, writeJSON } from "../core/storage.js";
 import { vCatName } from "../live/live-page.js";
-import { onMidi, replaceOnMidi } from "./dispatch.js";
+import { addMidiLayer } from "./dispatch.js";
 import { vKbd } from "./keyboards.js";
 import {
   applyCcToKnob,
@@ -418,10 +418,9 @@ export function init() {
     return ak0(id);
   });
   // messaggi MIDI: in LEARN si impara, fuori si comanda l'interruttore
-  const prev = onMidi;
-  replaceOnMidi(function (ev) {
+  addMidiLayer(function (ev, next) {
     const d = ev.data;
-    if (!d || !d.length || d[0] >= 0xf0) return prev(ev);
+    if (!d || !d.length || d[0] >= 0xf0) return next(ev);
     const ty = d[0] & 0xf0,
       ch = (d[0] & 15) + 1,
       a = d[1],
@@ -554,7 +553,7 @@ export function init() {
         }
       }
     }
-    return prev(ev);
+    return next(ev);
   });
   // nella fila live: etichette e stato; clic sul posto = premi; doppio clic in LEARN = libera
   function paint() {

@@ -6,10 +6,10 @@
 import { initAudio } from "../audio/engine.js";
 import { readJSON, writeJSON } from "../core/storage.js";
 import { bassKey, bassNotesDown } from "../instruments/bass/engine.js";
-import { curProg, currentScreen, setCurrentScreen } from "../instruments/drumpad/programs.js";
+import { curProg } from "../instruments/drumpad/programs.js";
 import { polyHoldOn, polyKey, setPolyHold, yDown } from "../instruments/poly8/keyboard.js";
 import { heldNotes, keyOff } from "../instruments/synth/notes.js";
-import { midiCCTranslated, onMidi, replaceOnMidi } from "./dispatch.js";
+import { midiCCTranslated, addMidiLayer } from "./dispatch.js";
 import { vKb3Name, vKb3Port, vKmClick, vKmLab } from "./free-mapping.js";
 import { midiInit, midiInputs } from "./input.js";
 import { flashMidiActivity } from "./learn-arm.js";
@@ -17,7 +17,7 @@ import { learnMode, midiAccess, padLearn } from "./map.js";
 import { vMidiLog } from "./midi-log.js";
 import { $ } from "../ui/dom.js";
 import { vFila, vFilaLabels } from "../ui/program-menu.js";
-import { replaceSetScreen, setScreen } from "../ui/screens.js";
+import { currentScreen, afterScreenChange, setCurrentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 
 export let vKbd;
@@ -58,13 +58,12 @@ export function init() {
     mpkHint = false,
     ov = null,
     wantK = null;
-  const prev = onMidi;
-  replaceOnMidi(function (ev) {
+  addMidiLayer(function (ev, next) {
     const d = ev.data;
     if (!d || !d.length) return;
     const src = ev.currentTarget || ev.target,
       p = prof(src);
-    if (d[0] >= 0xf0) return prev(ev);
+    if (d[0] >= 0xf0) return next(ev);
     const ty = d[0] & 0xf0,
       ch = (d[0] & 15) + 1,
       a = d[1],
@@ -111,9 +110,9 @@ export function init() {
     }
     // i pulsanti per cambiare strumento e il master non si spostano mai
     if (p !== "MPK" && ty === 0xb0 && (a === 48 || (a >= 76 && a <= 79) || (ch === 1 && a >= 51 && a <= 58)))
-      return prev(ev);
-    if (t == null) return prev(ev);
-    withScreen(t, () => prev(ev));
+      return next(ev);
+    if (t == null) return next(ev);
+    withScreen(t, () => next(ev));
   });
   // fa elaborare il messaggio come se fosse visibile lo strumento assegnato
   function withScreen(t, fn) {
@@ -449,10 +448,7 @@ export function init() {
     return true;
   };
   // cambio schermata: l'altro strumento non resta attivo (note tenute, HOLD)
-  const oSetScreen = setScreen;
-  replaceSetScreen(function () {
-    const s0 = currentScreen;
-    const r = oSetScreen.apply(this, arguments);
+  afterScreenChange((s, s0) => {
     try {
       if (currentScreen !== s0) {
         if (s0 === 2) {
@@ -465,7 +461,6 @@ export function init() {
         }
       }
     } catch (_) {}
-    return r;
   });
   vKbd = {
     autoKnob,

@@ -6,7 +6,7 @@ import { DEFAULT_CC_POLY } from "../instruments/poly8/midi.js";
 import { vCatName } from "../live/live-page.js";
 import { DEFAULT_CC_SYNTH } from "./default-cc.js";
 import { markArmedKnob, renderCcBadges } from "./learn-arm.js";
-import { learnArmedId, midiMap, saveMidiMap, screenOfControl, setLearnArmedId } from "./map.js";
+import { midiMap, saveMidiMap, screenOfControl, setLearnArmedId } from "./map.js";
 import { knobRegistry } from "../ui/dom.js";
 import { vFila } from "../ui/program-menu.js";
 import { toast } from "../ui/toast.js";

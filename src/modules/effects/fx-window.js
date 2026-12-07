@@ -7,13 +7,13 @@ import { applyGlobals, fxRack } from "../audio/engine.js";
 import { readJSON, writeJSON } from "../core/storage.js";
 import { volanteFx } from "./index.js";
 import { bassParams, onBassParamsChanged, setBassParams } from "../instruments/bass/engine.js";
-import { currentScreen } from "../instruments/drumpad/programs.js";
+
 import { onPolyParamsChanged, polyParams, setPolyParams } from "../instruments/poly8/engine.js";
 import { setSynthParams, synthParams } from "../instruments/synth/state.js";
 import { armKnobForLearn } from "../midi/learn-arm.js";
 import { learnMode } from "../midi/map.js";
 import { $, knobRegistry, renders } from "../ui/dom.js";
-import { replaceSetScreen, setScreen } from "../ui/screens.js";
+import { currentScreen, afterScreenChange } from "../ui/screens.js";
 
 export let vFx;
 
@@ -375,9 +375,7 @@ export function init() {
     h.style.cursor = "move";
   })();
   // changing screen while the window is open shows the strip of the new instrument
-  const _setScreen = setScreen;
-  replaceSetScreen(function (s) {
-    _setScreen(s);
+  afterScreenChange(() => {
     updateJacks();
     if (win.classList.contains("show")) showStrip();
   });

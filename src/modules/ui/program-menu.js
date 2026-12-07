@@ -9,7 +9,7 @@ import { clamp } from "../core/util.js";
 import { bassState, loadBassPreset } from "../instruments/bass/engine.js";
 import { BASS_PRESETS } from "../instruments/bass/presets.js";
 import { setProg } from "../instruments/drumpad/edit.js";
-import { curProg, currentScreen, drumPrograms } from "../instruments/drumpad/programs.js";
+import { curProg, drumPrograms } from "../instruments/drumpad/programs.js";
 import {
   loadPolyProgram,
   polyProgramLabel,
@@ -26,7 +26,7 @@ import { armKnobForLearn, renderCcBadges } from "../midi/learn-arm.js";
 import { vTg } from "../midi/learn-switches.js";
 import { learnMode, midiMap, saveMidiMap } from "../midi/map.js";
 import { $, knobRegistry } from "./dom.js";
-import { replaceSetScreen, setScreen } from "./screens.js";
+import { currentScreen, afterScreenChange } from "./screens.js";
 import { toast } from "./toast.js";
 import { fitAll } from "./wide-view.js";
 
@@ -638,9 +638,7 @@ export function init() {
           return id && knobRegistry[id] ? shortName(id) : "—";
         })
       : null;
-  const ss = setScreen;
-  replaceSetScreen(function (s) {
-    ss(s);
+  afterScreenChange((s) => {
     if (SECS[s]) build(s);
   });
 }

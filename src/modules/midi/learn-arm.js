@@ -105,7 +105,7 @@ export function flashMidiActivity() {
   );
 }
 
-/** Replaces armKnobForLearn (an extension wraps it). */
+/** Replaces armKnobForLearn: midi/learn-switches.js wraps it to link the wheels. */
 export function replaceArmKnobForLearn(fn) {
   armKnobForLearn = fn;
 }

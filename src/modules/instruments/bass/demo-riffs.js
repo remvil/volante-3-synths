@@ -6,7 +6,7 @@ import { initAudio } from "../../audio/engine.js";
 import { bassInit, bassKey } from "./engine.js";
 import { bOct } from "./panel.js";
 import { $ } from "../../ui/dom.js";
-import { replaceSetScreen, setScreen } from "../../ui/screens.js";
+import { beforeScreenChange } from "../../ui/screens.js";
 import { toast } from "../../ui/toast.js";
 
 export function init() {
@@ -263,9 +263,7 @@ export function init() {
     stop();
     so && so(e);
   };
-  const ss = setScreen;
-  replaceSetScreen(function (s) {
+  beforeScreenChange((s) => {
     if (s !== 3 && on) stop();
-    ss(s);
   });
 }

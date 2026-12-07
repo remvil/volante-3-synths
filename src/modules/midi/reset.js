@@ -7,7 +7,7 @@ import { renderPad } from "../instruments/drumpad/edit.js";
 import { drumPrograms, saveDrumPrograms, selectedPad } from "../instruments/drumpad/programs.js";
 import { midiInit } from "./input.js";
 import { renderCcBadges } from "./learn-arm.js";
-import { midiAccess, midiMap, padLearn, saveMidiMap, setMidiMap, setPadLearn } from "./map.js";
+import { midiAccess, padLearn, saveMidiMap, setMidiMap, setPadLearn } from "./map.js";
 import { $ } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
 

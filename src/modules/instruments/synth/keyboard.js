@@ -7,13 +7,13 @@ import { keyboard } from "../../components/keyboard.js";
 import { noteName } from "../../core/util.js";
 import { bassKey } from "../bass/engine.js";
 import { bOct, bassLowestKeyNote } from "../bass/panel.js";
-import { currentScreen } from "../drumpad/programs.js";
+
 import { polyKey, polyLowestKeyNote, yOct } from "../poly8/keyboard.js";
 import { heldNotes, keyOff, keyOn } from "./notes.js";
 import { playing, startClock, stopClock } from "./sequencer.js";
 import { octaveShift, playMode } from "./state.js";
 import { $ } from "../../ui/dom.js";
-import { setScreen } from "../../ui/screens.js";
+import { currentScreen, setScreen } from "../../ui/screens.js";
 import { toast } from "../../ui/toast.js";
 
 export let keyboardEl;

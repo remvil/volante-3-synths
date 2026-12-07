@@ -9,15 +9,37 @@ import { bassInit, renderBassLcd } from "../instruments/bass/engine.js";
 import { padRelease, triggerPad } from "../instruments/drumpad/audio.js";
 import { renderPad } from "../instruments/drumpad/edit.js";
 import { padEl } from "../instruments/drumpad/pads.js";
-import {
-  currentScreen,
-  selectedPad,
-  setCurrentScreen,
-  setSelectedPad,
-} from "../instruments/drumpad/programs.js";
+import { setSelectedPad } from "../instruments/drumpad/programs.js";
 import { polyInit, renderPolyLcd } from "../instruments/poly8/engine.js";
 import { refreshSlDisplay, slDisplayOn, slMk3Active, slMk3NoteLight } from "../midi/sl-mk3.js";
 import { $ } from "./dom.js";
+
+/** The instrument on screen: 0 Synth, 1 Pad, 2 Poli 8, 3 Bass. */
+export let currentScreen = 0;
+
+/**
+ * Sets currentScreen without switching the screen: the MIDI code uses it for a moment to handle a
+ * message as if another instrument were visible. To switch screen use setScreen.
+ */
+export function setCurrentScreen(s) {
+  return (currentScreen = s);
+}
+
+const beforeChange = [],
+  afterChange = [];
+
+/** Calls fn(s) every time setScreen(s) is about to switch screen, before anything changes. */
+export function beforeScreenChange(fn) {
+  beforeChange.push(fn);
+}
+
+/**
+ * Calls fn(s, from) every time setScreen(s) has switched screen; from is the screen that was
+ * visible before. The functions run in the order they were added.
+ */
+export function afterScreenChange(fn) {
+  afterChange.push(fn);
+}
 
 export let polyEl, SCREEN_OVERLAYS;
 
@@ -31,8 +53,14 @@ export function placeScreenOverlay(dx, anim) {
   });
 }
 
+/**
+ * Shows instrument s (0 Synth, 1 Pad, 2 Poli 8, 3 Bass): slides the screens, starts the engine of
+ * the instrument, updates the SL MkIII display, then runs the afterScreenChange functions.
+ */
 export function setScreen(s) {
-  setCurrentScreen(clamp(s, 0, 3));
+  const from = currentScreen;
+  beforeChange.forEach((fn) => fn(s));
+  currentScreen = clamp(s, 0, 3);
   placeScreenOverlay(0, true);
   document.documentElement.style.overflow = currentScreen ? "hidden" : "";
   clearTimeout(setScreen.t);
@@ -58,6 +86,7 @@ export function setScreen(s) {
     if (slMk3Active && slDisplayOn)
       slMk3NoteLight("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][currentScreen]);
   } catch (_) {}
+  afterChange.forEach((fn) => fn(s, from));
 }
 
 export let swipeEat = false;
@@ -116,11 +145,6 @@ export function swipeZone(el) {
     },
     true,
   );
-}
-
-/** Replaces setScreen (an extension wraps it). */
-export function replaceSetScreen(fn) {
-  setScreen = fn;
 }
 
 export function init() {

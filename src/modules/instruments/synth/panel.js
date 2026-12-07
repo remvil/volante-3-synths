@@ -18,7 +18,7 @@ import { seg } from "../../components/segmented.js";
 import { clamp, formatHz, formatPercent, formatTime, merge } from "../../core/util.js";
 import { volanteFx } from "../../effects/index.js";
 import { PRESETS, SEQ_DEFAULTS, STEP_RATES, SYNTH_DEFAULTS } from "./defaults.js";
-import { playing, setSlidePrev, slidePrev } from "./sequencer.js";
+import { playing, setSlidePrev } from "./sequencer.js";
 import { sel, seqSettings, setSel, setSynthParams, synthParams } from "./state.js";
 import { renderPads } from "./steps.js";
 import { renderBpm, renderMonoButton } from "./transport.js";

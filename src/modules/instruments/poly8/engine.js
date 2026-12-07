@@ -8,7 +8,7 @@ import { readJSON, writeJSON } from "../../core/storage.js";
 import { POLY_DEFAULTS } from "./defaults.js";
 import { POLY_FACTORY_PROGRAMS } from "./factory-programs.js";
 import { yDown } from "./keyboard.js";
-import { polyBank, renderPolyPrograms, setPolyBank } from "./programs.js";
+import { renderPolyPrograms, setPolyBank } from "./programs.js";
 import { refreshSlDisplay } from "../../midi/sl-mk3.js";
 import { $, renders } from "../../ui/dom.js";
 import { toast } from "../../ui/toast.js";

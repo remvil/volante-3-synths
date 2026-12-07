@@ -3,14 +3,9 @@
 // ------------------------------------------------------------------------------------------------
 
 import { analyser, initAudio } from "../audio/engine.js";
-import {
-  currentScreen,
-  drumPrograms,
-  replaceSaveDrumPrograms,
-  saveDrumPrograms,
-} from "../instruments/drumpad/programs.js";
+import { drumPrograms, replaceSaveDrumPrograms, saveDrumPrograms } from "../instruments/drumpad/programs.js";
 import { vLive } from "../live/live-page.js";
-import { onMidi, replaceOnMidi } from "./dispatch.js";
+import { addMidiLayer } from "./dispatch.js";
 import { midiInit, midiInputs, replaceMidiInit } from "./input.js";
 import { vKbd } from "./keyboards.js";
 import { midiAccess, midiMap, replaceSaveMidiMap, saveMidiMap } from "./map.js";
@@ -26,6 +21,7 @@ import {
 } from "./sl-mk3.js";
 import { knobRegistry } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
+import { currentScreen } from "../ui/screens.js";
 
 export let vMidiLog;
 
@@ -262,8 +258,7 @@ export function init() {
     } catch (_) {}
     return r;
   });
-  const prev = onMidi;
-  replaceOnMidi(function (ev) {
+  addMidiLayer(function (ev, next) {
     try {
       const d = ev && ev.data;
       if (d && d.length && d[0] < 0xf0) {
@@ -279,7 +274,7 @@ export function init() {
         if (r) push(r);
       }
     } catch (_) {}
-    return prev(ev);
+    return next(ev);
   });
   function draw() {
     if (!box) return;

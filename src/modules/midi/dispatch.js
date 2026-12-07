@@ -8,7 +8,6 @@ import { bassPitchWheel } from "../instruments/bass/panel.js";
 import { padRelease, triggerPad } from "../instruments/drumpad/audio.js";
 import { renderPad, setProg } from "../instruments/drumpad/edit.js";
 import {
-  currentScreen,
   drumPrograms,
   saveDrumPrograms,
   selectedPad,
@@ -24,6 +23,7 @@ import { flashMidiActivity, showMidiMessage } from "./learn-arm.js";
 import { learnArmedId, learnMode, padLearn, setPadLearn } from "./map.js";
 import { isSlMk3Port, onSlMk3Message } from "./sl-mk3.js";
 import { toast } from "../ui/toast.js";
+import { currentScreen } from "../ui/screens.js";
 
 export let midiRaw = null;
 
@@ -60,7 +60,33 @@ export function midiCCTranslated(ch, cc, v) {
   }
 }
 
+const midiLayers = [];
+
+/**
+ * Puts a layer in front of the MIDI handling. handler(ev, next) gets every incoming message and
+ * either handles it or passes it on with next(ev). The layer added last sees the message first;
+ * after the last layer comes handleMidiMessage. Today, from the first to see a message:
+ * midi-log (log), learn-switches (switches with LEARN), free-mapping (third keyboard and free
+ * mapping), learn-per-instrument (learned links), keyboards (which instrument each keyboard plays).
+ */
+export function addMidiLayer(handler) {
+  midiLayers.push(handler);
+}
+
+/** Handles an incoming MIDI message: through the layers, then handleMidiMessage. */
 export function onMidi(ev) {
+  return passToLayer(midiLayers.length - 1, ev);
+}
+
+function passToLayer(i, ev) {
+  return i < 0 ? handleMidiMessage(ev) : midiLayers[i](ev, (e) => passToLayer(i - 1, e));
+}
+
+/**
+ * The base handling of a MIDI message, after the layers: SL MkIII InControl messages, notes,
+ * control changes, pitch bend and program change, for the instrument on screen.
+ */
+export function handleMidiMessage(ev) {
   const d = ev.data;
   if (!d || !d.length) return;
   if (d[0] < 0xf0) flashMidiActivity();
@@ -142,9 +168,4 @@ export function midiNoteOff(ch, n) {
     return;
   }
   if (currentScreen === 1 && n >= 48 && n < 56) padRelease(n - 48);
-}
-
-/** Replaces onMidi (an extension wraps it). */
-export function replaceOnMidi(fn) {
-  onMidi = fn;
 }

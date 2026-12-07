@@ -4,27 +4,19 @@
 
 import { knob } from "../components/knob.js";
 import { bassKey, bassNotesDown, replaceBassKey } from "../instruments/bass/engine.js";
-import { currentScreen } from "../instruments/drumpad/programs.js";
+
 import { DEFAULT_CC_POLY } from "../instruments/poly8/midi.js";
 import { renderPolyPrograms } from "../instruments/poly8/programs.js";
 import { DEFAULT_CC_SYNTH } from "../midi/default-cc.js";
-import { midiMap, replaceScreenOfControl, screenOfControl } from "../midi/map.js";
+import { midiMap } from "../midi/map.js";
 import { $, knobRegistry } from "./dom.js";
-import { polyEl, replaceSetScreen, setScreen } from "./screens.js";
+import { currentScreen, polyEl, afterScreenChange } from "./screens.js";
 
 export let fitAll;
 
 export function init() {
   const deskQ = () => innerWidth >= 1000 && innerHeight >= 520 && !matchMedia("(pointer:coarse)").matches;
   const isD = () => document.body.classList.contains("desk");
-  const oldIdS = screenOfControl;
-  replaceScreenOfControl((id) => {
-    const p = (id || "").split(":")[0];
-    return p === "mlive" ? 0 : p === "ylive" ? 2 : old(id);
-  });
-  function old(id) {
-    return oldIdS(id);
-  }
   const LR = { 0: [], 2: [] };
   function liveRow(after, scr, DEF, idp) {
     const sec = document.createElement("section");
@@ -199,11 +191,7 @@ export function init() {
   }
   addEventListener("resize", deskSet);
   deskSet();
-  const ss = setScreen;
-  replaceSetScreen(function (s) {
-    ss(s);
-    setTimeout(fitPanels, 40);
-  });
+  afterScreenChange(() => setTimeout(fitPanels, 40));
   setTimeout(fitPanels, 600);
   document.fonts && document.fonts.ready.then(fitPanels);
 }

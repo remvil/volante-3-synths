@@ -19,8 +19,6 @@ import {
   hasSound,
   lcdHold,
   padBus,
-  progSel,
-  renaming,
   saveDrumPrograms,
   selectedPad,
   setProgSel,
@@ -38,7 +36,7 @@ import {
 } from "./samples.js";
 import { applyScene } from "./scenes.js";
 import { now } from "../synth/voice.js";
-import { padLearn, setPadLearn } from "../../midi/map.js";
+import { setPadLearn } from "../../midi/map.js";
 import { refreshSlDisplay } from "../../midi/sl-mk3.js";
 import { $ } from "../../ui/dom.js";
 

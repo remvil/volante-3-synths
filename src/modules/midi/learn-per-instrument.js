@@ -6,17 +6,10 @@ import { initAudio } from "../audio/engine.js";
 import { readJSON } from "../core/storage.js";
 import { padRelease, triggerPad } from "../instruments/drumpad/audio.js";
 import { renderPad } from "../instruments/drumpad/edit.js";
-import {
-  currentScreen,
-  drumPrograms,
-  saveDrumPrograms,
-  selectedPad,
-  setCurrentScreen,
-  setSelectedPad,
-} from "../instruments/drumpad/programs.js";
+import { drumPrograms, saveDrumPrograms, setSelectedPad } from "../instruments/drumpad/programs.js";
 import { runProgramAction } from "../instruments/poly8/midi.js";
 import { midiCC } from "./cc.js";
-import { midiNoteOn, onMidi, padForMidiNote, replaceOnMidi } from "./dispatch.js";
+import { midiNoteOn, padForMidiNote, addMidiLayer } from "./dispatch.js";
 import { vKb3Port } from "./free-mapping.js";
 import { vKbd } from "./keyboards.js";
 import { applyCcToKnob, flashMidiActivity, renderCcBadges } from "./learn-arm.js";
@@ -24,6 +17,7 @@ import { learnArmedId, learnMode, midiMap, padLearn, saveMidiMap, screenOfContro
 import { isSlMk3Port } from "./sl-mk3.js";
 import { $, knobRegistry } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
+import { currentScreen, setCurrentScreen } from "../ui/screens.js";
 
 export let vMidiReset;
 
@@ -58,10 +52,9 @@ export function init() {
     for (const o of [currentScreen, 0, 1, 2, 3]) if (midiMap[o + "|" + k]) return midiMap[o + "|" + k];
     return null;
   };
-  const prev = onMidi;
-  replaceOnMidi(function (ev) {
+  addMidiLayer(function (ev, next) {
     const d = ev.data;
-    if (!d || !d.length || d[0] >= 0xf0) return prev(ev);
+    if (!d || !d.length || d[0] >= 0xf0) return next(ev);
     const ty = d[0] & 0xf0,
       ch = (d[0] & 15) + 1,
       a = d[1],
@@ -138,7 +131,7 @@ export function init() {
         return;
       }
     }
-    return prev(ev);
+    return next(ev);
   });
   // RESET MIDI: azzera solo lo strumento in cui sei
   function resetScr(s) {

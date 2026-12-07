@@ -7,7 +7,7 @@ import { setBassModWheel } from "../instruments/bass/engine.js";
 import { DEFAULT_CC_BASS } from "../instruments/bass/panel.js";
 import { padRelease, triggerPad } from "../instruments/drumpad/audio.js";
 import { renderPad } from "../instruments/drumpad/edit.js";
-import { currentScreen, selectedPad, setSelectedPad } from "../instruments/drumpad/programs.js";
+import { setSelectedPad } from "../instruments/drumpad/programs.js";
 import { polyModWheel, setPolyHold } from "../instruments/poly8/keyboard.js";
 import { DEFAULT_CC_POLY, runProgramAction } from "../instruments/poly8/midi.js";
 import { releaseUnheld } from "../instruments/synth/notes.js";
@@ -27,7 +27,7 @@ import {
 } from "./learn.js";
 import { isKnobCC, learnArmedId, learnMode, midiMapLookup, screenOfControl, setLearnArmedId } from "./map.js";
 import { $ } from "../ui/dom.js";
-import { setScreen } from "../ui/screens.js";
+import { currentScreen, setScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 
 export function midiCC(ch, cc, v) {
@@ -137,7 +137,7 @@ export function midiCC(ch, cc, v) {
   applyCcToKnob(id, v);
 }
 
-/** Replaces midiCC (an extension wraps it). */
+/** Replaces midiCC: live/live-page.js wraps it for the LIVE slots. */
 export function replaceMidiCC(fn) {
   midiCC = fn;
 }

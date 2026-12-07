@@ -13,7 +13,6 @@ import {
   renderPolyLcd,
   savePolyState,
   setYEdited,
-  yEdited,
 } from "./engine.js";
 import { $ } from "../../ui/dom.js";
 import { toast } from "../../ui/toast.js";
@@ -96,7 +95,7 @@ export function setPolySaveToMode(value) {
   return (polySaveToMode = value);
 }
 
-/** Replaces renderPolyPrograms (an extension wraps it). */
+/** Replaces renderPolyPrograms: instruments/poly8/views.js wraps it to redraw the program display of the STILE views. */
 export function replaceRenderPolyPrograms(fn) {
   renderPolyPrograms = fn;
 }

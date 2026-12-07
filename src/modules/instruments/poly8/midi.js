@@ -4,13 +4,14 @@
 
 import { bassState, loadBassPreset } from "../bass/engine.js";
 import { setProg } from "../drumpad/edit.js";
-import { currentScreen, drumPrograms } from "../drumpad/programs.js";
+import { drumPrograms } from "../drumpad/programs.js";
 import { loadPolyProgram, polyState, renderPolyLcd } from "./engine.js";
 import { renderPolyPrograms } from "./programs.js";
 import { DEFAULT_CC_PAD, DEFAULT_CC_SYNTH } from "../../midi/default-cc.js";
 import { markArmedKnob, startLearnArmTimeout } from "../../midi/learn-arm.js";
 import { learnArmedId, learnMode, setLearnArmedId } from "../../midi/map.js";
 import { toast } from "../../ui/toast.js";
+import { currentScreen } from "../../ui/screens.js";
 
 export const DEFAULT_CC_POLY = {
   21: "pvcf:Taglio:0",
@@ -42,7 +43,7 @@ export function runProgramAction(id) {
   else if (currentScreen === 1) setProg((drumPrograms.cur + d + 10) % 10);
 }
 
-/** Replaces runProgramAction (an extension wraps it). */
+/** Replaces runProgramAction: instruments/synth/banks.js wraps it so that ◀ ▶ from MIDI change the Synth program too. */
 export function replaceRunProgramAction(fn) {
   runProgramAction = fn;
 }

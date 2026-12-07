@@ -201,7 +201,7 @@ export function renderBassLcd() {
   $("#blC").textContent = bEdited ? "MOD" : "";
 }
 
-/** Replaces bassKey (an extension wraps it). */
+/** Replaces bassKey: ui/wide-view.js wraps it to show the string and fret being played. */
 export function replaceBassKey(fn) {
   bassKey = fn;
 }

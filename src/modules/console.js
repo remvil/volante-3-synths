@@ -7,7 +7,7 @@
 import * as i18n from "../i18n/index.js";
 import { analyser, applyGlobals, fxRack } from "./audio/engine.js";
 import { volanteFx } from "./effects/index.js";
-import { currentScreen, selectedPad, setSelectedPad } from "./instruments/drumpad/programs.js";
+import { selectedPad, setSelectedPad } from "./instruments/drumpad/programs.js";
 import { loadPolyProgram, polyParams, polyProgramName, polyState } from "./instruments/poly8/engine.js";
 import { keyOff, keyOn } from "./instruments/synth/notes.js";
 import { setSynthParams, synthParams } from "./instruments/synth/state.js";
@@ -15,7 +15,7 @@ import { vFx } from "./effects/fx-window.js";
 import { slDisplayOn, slMk3Active, toSlAscii } from "./midi/sl-mk3.js";
 import { flushSaves } from "./storage/backup.js";
 import { knobRegistry } from "./ui/dom.js";
-import { setScreen } from "./ui/screens.js";
+import { currentScreen, setScreen } from "./ui/screens.js";
 import { toast } from "./ui/toast.js";
 
 /** Publishes window.volante. */
