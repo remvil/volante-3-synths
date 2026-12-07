@@ -20973,7 +20973,7 @@ $("#start").onclick = () => {
 </script>
 <script>// ===== V2.9.0 · effects: R-ECHO, drum echo (TAMBURO), ENSEMBLE =====
 // ------------------------------------------------------------------------------------------------
-// FX button next to BACKUP in every screen. It opens the EFFETTI window with three tabs, each one the
+// FX jack + dropdown between REC and MASTER in every screen. It opens the EFFETTI window with three tabs, each one the
 // dashboard designed in the prototypes (src/moduli/effects/*/panel.js):
 // - instrument tab (SYNTH, POLI 8 or BASSO, the one on screen): ENSEMBLE in series, on/off, and the
 //   sends ECO 1 to R-ECHO and ECO 2 to TAMBURO. Saved in the instrument's program (params.fx).
@@ -21095,7 +21095,6 @@ $("#start").onclick = () => {
   // ---------- window ----------
   const css = document.createElement("style");
   css.textContent =
-    ".fxHead{margin-left:6px;align-self:center;font-size:11px;padding:4px 9px;letter-spacing:.08em}" +
     "#fxWin{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:9000;width:min(1240px,97vw);max-height:86vh;overflow:auto;background:#141517;border:1px solid #3a3e44;border-radius:12px;box-shadow:0 14px 50px #000e;display:none;padding:0 12px 12px}" +
     "#fxWin.show{display:block}" +
     "#fxWin .fxh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 2px;background:#141517;flex-wrap:wrap}" +
@@ -21199,8 +21198,8 @@ $("#start").onclick = () => {
     if (sub) sub.textContent = "coro triplo in serie su " + I().name + " · mandate agli echi";
     refreshAll();
   }
-  function open() {
-    showTab(tab);
+  function open(t) {
+    showTab(t || tab);
     win.classList.add("show");
   }
   const close = () => win.classList.remove("show");
@@ -21214,33 +21213,112 @@ $("#start").onclick = () => {
   });
   window.vFx = { open, close, shared: () => shared, refresh: refreshAll };
 
-  // ---------- FX button in every screen, next to BACKUP ----------
-  const mk = () => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "btn fxHead";
-    b.textContent = "FX";
-    b.title = "Effetti: R-ECHO, TAMBURO, ENSEMBLE";
-    b.onclick = (e) => {
+  // ---------- jack + dropdown, between REC and MASTER in every screen ----------
+  // The jack is a female socket: empty (open, dark) while the instrument on screen has no effect
+  // connected, plugged (amber plug with cable) when ENSEMBLE or a send to R-ECHO / TAMBURO is on.
+  // Click: dropdown BASE (the instrument strip) / R-ECHO / TAMBURO; each choice opens the movable window.
+  const jackSvg =
+    '<svg viewBox="0 0 34 34" width="30" height="30" aria-hidden="true">' +
+    '<circle cx="17" cy="17" r="15" fill="#1c1d20" stroke="#6b6f76" stroke-width="2"/>' +
+    '<circle cx="17" cy="17" r="10" fill="#050506" stroke="#2a2c30" stroke-width="2"/>' +
+    '<circle cx="17" cy="17" r="4" class="fxj-hole" fill="#000"/>' +
+    '<g class="fxj-plug"><rect x="13" y="1" width="8" height="15" rx="2" fill="#f2b33d" stroke="#6a4a0c"/>' +
+    '<rect x="14.5" y="16" width="5" height="12" rx="2" fill="#d9d3c2" stroke="#6b6f76"/>' +
+    '<circle cx="17" cy="17" r="3" fill="#fff6d8" opacity=".85"/></g></svg>';
+  const jackCss = document.createElement("style");
+  jackCss.textContent =
+    ".fxjack{position:relative;flex:none;margin-left:6px;align-self:center}" +
+    ".fxjack>button{display:flex;align-items:center;gap:5px;min-height:40px;padding:0 8px;border-radius:6px;border:1px solid #0006;background:#2c3035;color:#d9cfb6;font:500 10px Oswald,'Arial Narrow',sans-serif;letter-spacing:.12em;cursor:pointer}" +
+    ".fxjack .fxj-plug{display:none}.fxjack.on .fxj-plug{display:block}.fxjack.on>button{box-shadow:0 0 8px #f2b33d88}" +
+    ".fxjack.open>button{background:#3a3e44}" +
+    ".fxmenu{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:9100;min-width:190px;padding:6px;background:#141517;border:1px solid #3a3e44;border-radius:8px;box-shadow:0 10px 30px #000d}" +
+    ".fxjack.open .fxmenu{display:block}" +
+    ".fxmenu button{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:5px;background:transparent;color:#e9e4d4;font:500 13px Oswald,'Arial Narrow',sans-serif;letter-spacing:.08em;text-align:left;cursor:pointer}" +
+    ".fxmenu button:hover{background:#2c3035}" +
+    ".fxmenu i{width:9px;height:9px;border-radius:50%;background:#3a3e44;box-shadow:inset 0 0 2px #000}" +
+    ".fxmenu button.on i{background:#f2b33d;box-shadow:0 0 6px #f2b33d}" +
+    ".fxmenu hr{border:0;border-top:1px solid #2a2c30;margin:4px 0}";
+  document.head.appendChild(jackCss);
+
+  const jacks = [];
+  function updateJacks() {
+    const s = INSTR[currentScreen] ? FX.stripSettings(INSTR[currentScreen].get()) : null;
+    const connected = !!s && (s.ens || s.send1 > 0 || s.send2 > 0);
+    const lit = [!!s && s.ens, !!s && s.send1 > 0, !!s && s.send2 > 0];
+    jacks.forEach((j) => {
+      j.root.classList.toggle("on", connected);
+      j.root.querySelector("button").title = connected
+        ? "Effetti collegati: clic per il menu"
+        : "Nessun effetto collegato: clic per il menu";
+      j.items.forEach((it, i) => it.classList.toggle("on", lit[i]));
+    });
+  }
+  const closeMenus = () => jacks.forEach((j) => j.root.classList.remove("open"));
+  function mkJack() {
+    const root = document.createElement("div");
+    root.className = "fxjack";
+    root.innerHTML = '<button type="button" aria-haspopup="menu">' + jackSvg + "<span>FX</span></button>" + '<div class="fxmenu" role="menu"></div>';
+    const menu = root.querySelector(".fxmenu"),
+      items = [];
+    [["strip", "BASE"], ["recho", "R-ECHO"], ["drum", "TAMBURO"]].forEach(([t, label], i) => {
+      if (i === 1) menu.appendChild(document.createElement("hr"));
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("role", "menuitem");
+      b.innerHTML = "<i></i><span>" + label + "</span>";
+      b.onclick = (e) => {
+        e.stopPropagation();
+        closeMenus();
+        open(t);
+      };
+      menu.appendChild(b);
+      items.push(b);
+    });
+    root.querySelector("button").onclick = (e) => {
       e.stopPropagation();
-      win.classList.contains("show") ? close() : open();
+      const was = root.classList.contains("open");
+      closeMenus();
+      root.classList.toggle("open", !was);
     };
-    return b;
-  };
-  ["#toSynth", "#yToSynth", "#bToSynth", "header .navseg"].forEach((sel) => {
-    const el = document.querySelector(sel),
-      seg = el && (el.classList.contains("seg") ? el : el.closest(".seg"));
-    if (!seg) return;
-    const after =
-      seg.nextElementSibling && seg.nextElementSibling.classList.contains("bkHead")
-        ? seg.nextElementSibling
-        : seg;
-    after.insertAdjacentElement("afterend", mk());
+    jacks.push({ root, items });
+    return root;
+  }
+  document.querySelectorAll("header .recb").forEach((rec) => {
+    const m = rec.nextElementSibling;
+    if (m && m.classList.contains("mfad")) m.insertAdjacentElement("beforebegin", mkJack());
+    else rec.insertAdjacentElement("afterend", mkJack());
   });
+  document.addEventListener("click", closeMenus);
+  setInterval(updateJacks, 500);
+  updateJacks();
+
+  // the window moves: drag it by its title bar
+  (function () {
+    const h = win.querySelector(".fxh");
+    let sx, sy, ox, oy, drag = false;
+    h.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;
+      const r = win.getBoundingClientRect();
+      win.style.transform = "none";
+      win.style.left = r.left + "px";
+      win.style.top = r.top + "px";
+      win.style.bottom = "auto";
+      sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; drag = true;
+      h.setPointerCapture(e.pointerId);
+    });
+    h.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      win.style.left = Math.max(0, Math.min(innerWidth - 80, ox + e.clientX - sx)) + "px";
+      win.style.top = Math.max(0, Math.min(innerHeight - 40, oy + e.clientY - sy)) + "px";
+    });
+    h.addEventListener("pointerup", () => (drag = false));
+    h.style.cursor = "move";
+  })();
   // changing screen while the window is open shows the strip of the new instrument
   const _setScreen = setScreen;
   setScreen = function (s) {
     _setScreen(s);
+    updateJacks();
     if (win.classList.contains("show")) showStrip();
   };
 })();
