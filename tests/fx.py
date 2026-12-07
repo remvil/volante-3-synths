@@ -1,6 +1,6 @@
 """Test of the effects inside Volante (R-ECHO, drum echo, ENSEMBLE), with simulated keyboards.
 
-Checks the FX button and window, that the sends and the ensemble go into the instrument's program,
+Checks the FX jack and dropdown and window, that the sends and the ensemble go into the instrument's program,
 that a program without them resets them, that the shared echo settings are saved, and that the
 echoes are really heard after a note.
 
@@ -55,7 +55,7 @@ def main() -> int:
         pg.click("#start button")
         pg.wait_for_timeout(1500)
 
-        check("FX button in the four screens", pg.evaluate("() => document.querySelectorAll('.fxHead').length") == 4)
+        check("FX jack in the four screens, between REC and MASTER", pg.evaluate("() => [...document.querySelectorAll('.fxjack')].filter(j => j.previousElementSibling.classList.contains('recb') && j.nextElementSibling.classList.contains('mfad')).length") >= 4)
         check("effects rack created with the audio", pg.evaluate("() => !!fxRack && !!fxRack.rEcho && !!fxRack.drum"))
         pg.evaluate("() => vFx.open()")
         pg.wait_for_timeout(200)

@@ -286,9 +286,26 @@ seg(
 );
 addSynthKnob("#perf", "Glide", "glide", { min: 0, max: 2, pow: 3, fmt: formatTime });
 addSynthKnob("#perf", "Bend", "bendR", { min: 1, max: 24, step: 1, fmt: (v) => "±" + v + "st" });
-addSynthKnob("#echo", "Tempo", "dTime", { min: 0.04, max: 1.2, fmt: formatTime });
-addSynthKnob("#echo", "Ripetiz.", "dFb", { min: 0, max: 0.9, fmt: formatPercent });
-addSynthKnob("#echo", "Mix", "dMix", { min: 0, max: 1, fmt: formatPercent });
+// The old tape echo is deprecated (V2.9.0): these knobs now drive the sends to R-ECHO and TAMBURO,
+// that is ECO 1 and ECO 2 of the effects rack (see estensioni/15-effetti.js). dTime/dFb/dMix stay in
+// old saves but make no sound any more.
+[
+  ["R-ECHO", "send1"],
+  ["TAMBURO", "send2"],
+].forEach(([label, k]) =>
+  knob($("#echo"), {
+    label,
+    min: 0,
+    max: 1,
+    def: 0,
+    get: () => volanteFx.stripSettings(synthParams)[k],
+    set: (v) => {
+      synthParams = volanteFx.withStrip(synthParams, k, v);
+    },
+    fmt: formatPercent,
+    after: applyGlobals,
+  }),
+);
 const addClockKnob = (label, key, o) =>
   addSynthKnob("#clk", label, key, Object.assign({ after: renderBpm }, o), true);
 addClockKnob("Tempo", "bpm", { min: 40, max: 240, step: 1, fmt: (v) => v + " bpm" });

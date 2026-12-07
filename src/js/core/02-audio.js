@@ -172,7 +172,7 @@ function applyGlobals() {
   master.gain.setTargetAtTime(synthParams.vol, t, 0.02);
   delay.delayTime.setTargetAtTime(synthParams.dTime, t, 0.08);
   delayFeedback.gain.setTargetAtTime(synthParams.dFb, t, 0.02);
-  delayWet.gain.setTargetAtTime(synthParams.dMix, t, 0.02);
+  delayWet.gain.setTargetAtTime(0, t, 0.02); // old tape echo, deprecated (see the effects rack)
   lfo.frequency.setTargetAtTime(synthParams.lfoRate, t, 0.02);
   if (lfo.type !== synthParams.lfoWave) lfo.type = synthParams.lfoWave;
   lfoToPitch.gain.setTargetAtTime(synthParams.lfoPitch + synthModWheelAmount * 60, t, 0.02);

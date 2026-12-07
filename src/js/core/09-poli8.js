@@ -909,7 +909,7 @@ function sendPolyParams() {
   polyNode.port.postMessage({ t: "p", p: Object.assign({}, polyParams) });
   const t = audioCtx.currentTime;
   polyOutput.gain.setTargetAtTime(polyParams.vol, t, 0.02);
-  polyEcho.gain.setTargetAtTime(polyParams.echo, t, 0.02);
+  polyEcho.gain.setTargetAtTime(0, t, 0.02); // old tape echo, deprecated
   if (fxRack) fxRack.strip("poly").apply(polyParams);
 }
 function onPolyParamsChanged() {
@@ -1080,7 +1080,24 @@ addPolyKnob("#pvoice", "Glide", "glide", { min: 0, max: 2, pow: 3, fmt: formatTi
 addPolyKnob("#pvoice", "Detune", "uDet", { min: 0, max: 1, fmt: formatPercent });
 addPolyKnob("#pvoice", "Velocity", "vel", { min: 0, max: 1, fmt: formatPercent });
 addPolyKnob("#pvoice", "Bend", "bendR", { min: 1, max: 12, step: 1, fmt: (v) => "±" + v + " st" });
-addPolyKnob("#pvoice", "Eco", "echo", { min: 0, max: 1, fmt: formatPercent });
+// the old tape echo is deprecated (V2.9.0): the two echo knobs drive the sends to R-ECHO and TAMBURO
+[
+  ["Eco R-ECHO", "send1"],
+  ["Eco TAMBURO", "send2"],
+].forEach(([label, k]) =>
+  knob($("#pvoice"), {
+    label,
+    min: 0,
+    max: 1,
+    def: 0,
+    get: () => volanteFx.stripSettings(polyParams)[k],
+    set: (v) => {
+      polyParams = volanteFx.withStrip(polyParams, k, v);
+    },
+    fmt: formatPercent,
+    after: onPolyParamsChanged,
+  }),
+);
 addPolyKnob("#pvoice", "Volume", "vol", { min: 0, max: 1, fmt: formatPercent });
 {
   const r = () => $("#yUni").classList.toggle("on", !!polyParams.uni);
