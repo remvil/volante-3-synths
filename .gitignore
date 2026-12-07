@@ -5,3 +5,4 @@ docs/refactor/strumenti/dipendenze.json
 __pycache__/
 *.pyc
 src/moduli/effects/*/*/prototype/index.html
+src/modules/effects/*/*/prototype/index.html
