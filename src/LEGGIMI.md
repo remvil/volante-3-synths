@@ -1,4 +1,4 @@
-# Guida al codice di Volante 3 (V2.8.1)
+# Guida al codice di Volante 3 (V2.9.0)
 
 Questa cartella contiene il codice sorgente di Volante 3, diviso in file leggibili. L'app vera e propria resta un unico file, `app/index.html`, che si ricrea con:
 
@@ -10,78 +10,61 @@ npm run build
 
 ## Perché un file unico alla fine
 
-Electron e Chrome aprono l'app come file locale (`file://`). Da lì il browser non lascia caricare altri script o file con `import` o `fetch`. Per questo il codice si scrive diviso e il build lo rimette insieme in un'unica pagina.
+Electron e Chrome aprono l'app come file locale (`file://`). Da lì il browser non lascia caricare altri script o file con `import` o `fetch`. Per questo il codice si scrive diviso e il build lo rimette insieme in un'unica pagina: esbuild parte da `modules/main.js` e ci mette dentro tutto quello che viene importato.
 
 ## Cosa c'è dove
 
 | Percorso | Cosa contiene |
 |---|---|
-| `index.html` | La struttura della pagina (HTML). I segnaposto `<!-- @css ... -->` e `<!-- @raw ... -->` indicano dove il build inserisce gli altri file |
+| `index.html` | La struttura della pagina (HTML). I segnaposto `<!-- @css ... -->`, `<!-- @raw ... -->` e `<!-- @module ... -->` indicano dove il build inserisce gli altri file |
 | `css/caratteri.css` | I caratteri incorporati (Bebas Neue, Oswald, IBM Plex Mono, VT323), così funzionano anche senza internet. Non va formattato |
 | `css/stile.css` | Tutto lo stile dell'interfaccia |
 | `assets/campioni.json` | I campioni audio incorporati (per ora la trivella), in base64. Pesa circa 570 KB |
 | `audio/poli8-worklet.js` | Il motore del Poli 8 e il registratore. Gira nel thread audio, con nomi suoi |
-| `js/core/` | Il blocco principale, diviso per sezione. Questi file finiscono tutti nello stesso `<script>`, uno dopo l'altro, nell'ordine dei numeri |
-| `js/estensioni/` | Le aggiunte delle versioni successive. Ognuna è un `<script>` a parte, quasi sempre chiuso in una funzione `(function () { ... })()` |
-| `modules/` | Il codice già diviso in moduli JavaScript (`import` / `export`), per funzionalità, con nomi in inglese. Per ora ci sono servizi comuni (`core/`), la manopola (`components/knob.js`), i dati di fabbrica del Synth (`instruments/synth/`) e gli effetti (`effects/`). Vedi «Moduli» qui sotto e `docs/refactor/FASE-2.md` |
-| `i18n/` | I testi dell'interfaccia, un file per lingua (`it.js`, `en.js`) con le stesse chiavi. Il traduttore è in `js/estensioni/06-lingua.js`. Vedi `i18n/README.md` |
+| `modules/` | Tutto il codice dell'app, in moduli JavaScript (`import` / `export`), una cartella per funzionalità. Vedi sotto |
+| `i18n/` | I testi dell'interfaccia, un file per lingua (`it.js`, `en.js`) con le stesse chiavi. Il traduttore è `modules/ui/language.js`. Vedi `i18n/README.md` |
 
-### Il blocco principale (`js/core/`)
-
-| File | Cosa fa |
-|---|---|
-| `01-stato.js` | Parametri del Volante-3 (`synthParams`), del sequencer (`seqSettings`, `steps`), preset di fabbrica, caricamento dello stato salvato |
-| `02-audio.js` | Catena audio comune, classe `Voice` (una nota del Volante-3), `startVoice` e `releaseVoice` |
-| `03-tasti.js` | `keyOn` e `keyOff`: cosa succede quando premi e rilasci un tasto |
-| `04-clock-sequencer.js` | Sequencer a 8 passi e arpeggiatore |
-| `05-interfaccia.js` | Manopole, selettori, tastiera a schermo, ruote, oscilloscopio, salvataggio automatico |
-| `06-drumpad.js` | Drumpad e `setScreen`, che passa da uno strumento all'altro |
-| `07-drumpad-effetti.js` | Effetti e scene del drumpad |
-| `08-midi.js` | Ingresso MIDI, `onMidi`, MIDI Learn delle manopole |
-| `09-poli8.js` | Poli 8: programmi, controlli, tastiera |
-| `10-display-sl-mk3.js` | Display e controlli della Novation SL MkIII (49SL), acceso da solo quando la tastiera è collegata |
-| `11-basso.js` | Il basso |
-| `12-backup.js` | Backup completo (prima versione) |
-| `13-registratore.js` | REC e pulsante ACCENDI (che accende anche il display della SL) |
-
-Ogni file ha in cima un'intestazione con cosa definisce, cosa usa dagli altri file e quali variabili o funzioni di altri file cambia.
-
-## Moduli
-
-Il codice si sta spostando, un pezzo alla volta, in `src/modules/`: file piccoli che dichiarano cosa usano (`import`) e cosa offrono (`export`). La struttura prevista:
+## I moduli
 
 ```
 modules/
-├── bridge.js       ponte: rende i moduli disponibili al codice non ancora spostato
-├── core/           servizi comuni: numeri, note, salvataggio
-├── components/     manopola, selettore, ruota, fader, tastiera a schermo
-├── audio/          catena audio, master, registratore
-├── midi/           ingressi, MIDI Learn, tastiere, display della 49SL
-├── instruments/    synth/, poly8/, bass/, drumpad/
-├── effects/        effetti ed EQ, una cartella per effetto: vedi effects/README.md
-├── live/           pagina LIVE, SHORTCUT LIVE
-└── storage/        backup, programmi e banchi
+├── main.js         punto di partenza: chiama gli init() di tutti i moduli, in ordine
+├── console.js      window.volante: l'unico accesso all'app dalla console e dai test
+├── core/           servizi comuni: numeri, note, formati (util.js), leggere e scrivere JSON (storage.js)
+├── components/     manopola, selettore, ruota, fader del master, tastiera a schermo
+├── audio/          catena audio comune (engine.js) e registratore (recorder.js)
+├── instruments/
+│   ├── synth/      Volante-3: stato, voce, note, sequencer, pannello, passi, tastiera, banchi
+│   ├── poly8/      Poli 8: valori, programmi di fabbrica, motore, pannello, programmi, tastiera, viste
+│   ├── bass/       basso: preset, motore, pannello, giri dimostrativi
+│   └── drumpad/    drumpad: programmi, campioni, suoni dimostrativi, audio, pad, EDIT, effetti, scene
+├── midi/           ingressi, smistamento dei messaggi, mappa e LEARN, tastiere, display della 49SL
+├── live/           pagina LIVE e SHORTCUT LIVE
+├── storage/        backup, backup scegliendo cosa, spostare e copiare programmi
+├── ui/             schermate, dock, oscilloscopio, lingua, messaggi, vista larga, menu, finestre
+└── effects/        R-ECHO, TAMBURO, ENSEMBLE e la finestra EFFETTI: vedi effects/README.md
 ```
 
-Il build riunisce `bridge.js` e tutto quello che importa in un solo script (con esbuild), caricato prima del blocco principale. Finché il passaggio non è finito, `bridge.js` pubblica ogni modulo con il suo nome di sempre (`knob`, `clamp`, ...), così il codice vecchio continua a trovarlo. Un modulo può usare per nome le variabili del codice vecchio (per esempio `knobRegistry`) solo dentro funzioni chiamate dopo il caricamento: l'intestazione del file le elenca, e diventeranno `import` quando anche quelle parti saranno moduli.
+Ogni file ha in cima un'intestazione che dice cosa contiene, e ogni funzione esportata ha un commento che dice cosa fa. Gli `import` in cima al file dicono da dove arriva ogni nome: in VS Code «Vai alla definizione» (F12) porta al file giusto e «Rinomina simbolo» (F2) cambia un nome in tutti i file.
 
-Per spostare un altro pezzo: crea il file in `modules/`, togli il codice dal file vecchio, importalo in `bridge.js` e aggiungilo a `Object.assign(globalThis, {...})`, poi `npm run build && npm test`. Piano e stato dei passi: `docs/refactor/FASE-2.md`.
+### Come parte l'app
 
-## Come sono collegati i file
+Un modulo, quando viene caricato, si limita a dichiarare: costanti, variabili, funzioni. Tutto quello che fa all'avvio (costruire il pannello, collegare i pulsanti, leggere le impostazioni salvate) sta nella sua funzione `init()`. `main.js` chiama gli `init()` uno dopo l'altro, nell'ordine in cui l'app è sempre partita: prima lo stato del Synth e l'audio, poi i pannelli dei quattro strumenti, il MIDI, e per ultime le parti aggiunte nelle versioni 2.4–2.9 (vista larga, LIVE, LEARN, effetti). Un modulo nuovo che deve fare qualcosa all'avvio esporta `init()` e va aggiunto a `main.js` nel punto giusto.
 
-Gli script della pagina condividono le stesse variabili globali: una funzione definita in `core/06-drumpad.js` si può chiamare da `estensioni/08-pagina-live.js`. È comodo, ma vuol dire che bisogna sapere dove è definito un nome. Per cercarlo:
+### Variabili di un altro modulo
 
-```
-grep -rn "function setScreen\|setScreen =" src/js
-```
+Un modulo legge le variabili degli altri con `import`, ma non può assegnarle: in JavaScript un nome importato si legge e basta. Per questo chi possiede una variabile che altri cambiano esporta una funzione per farlo, per esempio `setSelectedPad(i)` in `instruments/drumpad/programs.js` o `setCurrentScreen(s)` in `ui/screens.js`.
 
-Le estensioni spesso **sostituiscono** una funzione del blocco principale con una versione che chiama la vecchia e aggiunge qualcosa. Per esempio `onMidi` (l'ingresso MIDI) viene avvolta da cinque estensioni: `05-piu-tastiere`, `07-midi-learn`, `09-mappatura-libera`, `11-interruttori-learn`, `12-registro-midi-finestre`. Quando arriva un messaggio MIDI, passa prima dall'ultima estensione caricata e poi, a ritroso, fino a quella originale in `core/08-midi.js`. Ogni messaggio entra da `dispatchMidi` (in `core/08-midi.js`), che ricorda da quale porta arriva mentre attraversa la catena: così `midiCC` sa se un CC arriva dalla MPK, dove i numeri riservati della 49SL (48, 51–58, 76–79) sono manopole normali. Lo stesso vale per `setScreen` e altre funzioni: le intestazioni dei file elencano quali.
+Alcune funzioni vengono avvolte da un altro modulo, che chiama la versione di prima e aggiunge qualcosa: in quel caso il modulo che le definisce esporta `replaceNome(fn)`, con un commento che dice chi la avvolge e perché. Per esempio `midi/midi-log.js` avvolge `saveMidiMap` per scrivere nel registro i collegamenti cambiati.
 
-Alcune estensioni si scambiano dati con `window.nome` (per esempio `window.vKbd`, `window.vCatName`). Quei nomi non sono variabili globali dichiarate, sono proprietà della finestra.
+### Due punti con agganci
+
+Le due funzioni che più parti dell'app vogliono estendere hanno agganci espliciti:
+
+- **Cambio di schermata.** `setScreen(s)` in `ui/screens.js` cambia lo strumento visibile (`currentScreen`: 0 Synth, 1 Pad, 2 Poli 8, 3 Basso). Chi deve fare qualcosa a ogni cambio usa `beforeScreenChange(fn)` o `afterScreenChange((s, from) => ...)`. Oggi lo fanno i giri di basso (si fermano), la vista larga, le tastiere (rilasciano le note dello strumento lasciato), il menu dei programmi e la finestra degli effetti.
+- **Messaggi MIDI.** Ogni porta MIDI chiama `dispatchMidi` (in `midi/dispatch.js`), che ricorda da quale porta arriva il messaggio e chiama `onMidi`. Il messaggio passa poi da una catena di strati aggiunti con `addMidiLayer((ev, next) => ...)`: ogni strato lo gestisce oppure lo passa avanti con `next(ev)`. Alla fine della catena c'è `handleMidiMessage`, che manda note, controlli e pitch bend allo strumento visibile. Il primo strato a vedere un messaggio è l'ultimo aggiunto: registro MIDI, interruttori con LEARN, mappatura libera, collegamenti imparati, tastiere (a quale strumento è assegnata ognuna).
 
 ## I prefissi dei nomi
-
-Dopo le tre serie di rinomina molti nomi sono descrittivi. Quelli rimasti seguono questi prefissi:
 
 | Prefisso | Strumento o area |
 |---|---|
@@ -90,25 +73,22 @@ Dopo le tre serie di rinomina molti nomi sono descrittivi. Quelli rimasti seguon
 | `poly...`, `y...` | Poli 8 |
 | `bass...`, `b...` | Basso |
 | `sl...` / `slMk3...` | Display della Novation SL MkIII |
-| `...R` alla fine (`renderBpm` prima era `clkR`) | Funzione che aggiorna l'interfaccia |
-
-L'elenco completo dei nomi cambiati (vecchio nome → nuovo nome) è nella storia di git, nei file `docs/refactor/nomi-serie-*.json` del commit di V2.8.1.
+| `render...` | Funzione che aggiorna l'interfaccia |
 
 ## Concetti chiave
 
 - **Voce (`Voice`)**: una nota che suona. È una piccola catena audio: miscelatore, saturazione, due filtri, volume con inviluppo. Il Volante-3 è monofonico, quindi c'è al massimo una voce attiva; il Poli 8 ha le sue 8 voci dentro il worklet.
 - **Inviluppo**: come cambia il volume o il filtro nel tempo. Nei parametri: `aa`, `ad`, `as`, `ar` (attacco, decadimento, sostegno e rilascio del volume) e `fa`, `fd`, `fs`, `fr` (lo stesso per il filtro).
 - **Scheduler**: il sequencer non suona "adesso". `scheduleAhead` gira ogni 25 ms e prepara le note dei prossimi 120 ms con l'orologio audio (`audioCtx.currentTime`), così il tempo resta preciso anche se il browser è occupato.
-- **Manopole (`knob`)**: ogni manopola si registra in `knobRegistry` con un identificatore. Il MIDI Learn usa quell'identificatore per collegarla a una manopola della tastiera.
-- **Schermate**: `currentScreen` vale 0 (Synth), 1 (Pad), 2 (Poli 8) o 3 (Basso). `setScreen` cambia schermata.
-- **Salvataggio**: tutto sta nel `localStorage` del browser, con chiavi che iniziano per `v3` (`v3state`, `v3midi`, `v3poly`, `v3bass`, `v3pads`, `v3live`...). I campioni dei pad stanno in IndexedDB. Le chiavi dentro i dati salvati (per esempio `P` e `R` in `v3state`) non sono cambiate con la rinomina, così suoni e backup vecchi si caricano come prima.
+- **Manopole (`knob`)**: ogni manopola si registra in `knobRegistry` (in `ui/dom.js`) con un identificatore fatto da sezione, etichetta italiana e numero, per esempio `mix:Rumore:0`. Il MIDI Learn, la pagina LIVE e il display della 49SL usano quell'identificatore, che finisce nei dati salvati: per questo le etichette restano in italiano nel codice e la traduzione si fa sulla pagina.
+- **Salvataggio**: tutto sta nel `localStorage` del browser, con chiavi che iniziano per `v3` (`v3state`, `v3midi`, `v3poly`, `v3bass`, `v3pads`, `v3live`, `v3fx`...). I campioni dei pad stanno in IndexedDB.
 
 ### Esempio: cosa succede quando premi un tasto della tastiera MIDI
 
-1. Il browser chiama `onMidi`. Il messaggio attraversa le estensioni che lo avvolgono: per esempio `05-piu-tastiere` decide a quale strumento è assegnata quella tastiera.
-2. In `core/08-midi.js`, `midiNoteOn` manda la nota allo strumento giusto: per il Volante-3 chiama `keyOn`, per il Poli 8 `polyKey`, per il basso `bassKey`, per il drumpad `triggerPad`.
-3. Per il Volante-3, `keyOn` (in `03-tasti.js`) aggiunge la nota a `heldNotes` e, in modo tastiera, chiama `startVoice`.
-4. `startVoice` (in `02-audio.js`) crea una `Voice`, la collega all'uscita e fa partire gli inviluppi.
+1. La porta chiama `dispatchMidi`, poi `onMidi`: il messaggio attraversa gli strati. Per esempio lo strato di `midi/keyboards.js` guarda a quale strumento è assegnata quella tastiera.
+2. In fondo alla catena, `handleMidiMessage` chiama `midiNoteOn` (in `midi/dispatch.js`), che manda la nota allo strumento giusto: per il Volante-3 `keyOn`, per il Poli 8 `polyKey`, per il basso `bassKey`, per il drumpad `triggerPad`.
+3. Per il Volante-3, `keyOn` (in `instruments/synth/notes.js`) aggiunge la nota a `heldNotes` e, in modo TASTI, chiama `startVoice`.
+4. `startVoice` (in `instruments/synth/voice.js`) crea una `Voice`, la collega all'uscita e fa partire gli inviluppi.
 5. Al rilascio, `keyOff` e `releaseVoice` avviano il rilascio; finito il suono, la voce si elimina da sola.
 
 ## Come lavorare
@@ -119,17 +99,11 @@ npm run build:min             # la stessa pagina compatta, senza commenti e spaz
 npm run check                 # controlla che app/index.html sia aggiornato
 npm run format                # rimette in ordine la formattazione
 npm test                      # test automatico (serve Playwright, vedi sotto)
-node scripts/rinomina.mjs vecchio nuovo   # rinomina sicura di un nome globale
+npm run test:min              # gli stessi test sulla versione compatta
 ```
 
 Per il test, una volta sola: `pip install playwright && python -m playwright install chromium`.
 
-`npm test` apre l'app in Chrome senza finestra, preme ACCENDI, suona note, avvia il sequencer, gira manopole in ogni strumento, carica un campione su un pad e simula due tastiere MIDI (MPK Mini e SL MkIII) con note, manopole, un LEARN e il display della SL. Segnala qualsiasi errore. Con `python tests/smoke.py --confronta altro/index.html` confronta con un'altra versione i dati salvati, i messaggi mandati alla SL e il caricamento incrociato dei dati.
+`npm test` apre l'app in Chrome senza finestra, preme ACCENDI, suona note, avvia il sequencer, gira manopole in ogni strumento, carica un campione su un pad e simula due tastiere MIDI (MPK Mini e SL MkIII) con note, manopole, un LEARN e il display della SL; poi prova le lingue e gli effetti. Segnala qualsiasi errore. Con `python tests/smoke.py --confronta altro/index.html` confronta con un'altra versione i dati salvati, i messaggi mandati alla SL e il caricamento incrociato dei dati.
 
-Dopo una rinomina le intestazioni dei file vanno rigenerate, perché la rinomina non cambia i commenti:
-
-```
-node docs/refactor/strumenti/dipendenze.mjs && python docs/refactor/strumenti/intestazioni.py && npm run format
-```
-
-`scripts/rinomina.mjs` cambia un nome globale in tutti i file, senza toccare le variabili locali con lo stesso nome, e si rifiuta se il nuovo nome è già usato. Dopo ogni rinomina: `npm run build && npm test`.
+I test arrivano dentro l'app solo da `window.volante` (`modules/console.js`): se un test nuovo ha bisogno di qualcos'altro, va aggiunto lì. Dalla console del browser si può fare lo stesso, per esempio `volante.setScreen(2)`.

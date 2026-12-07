@@ -34,16 +34,14 @@ volante-3-synths/
 │   ├── css/                 stile e caratteri incorporati
 │   ├── assets/              campioni audio incorporati
 │   ├── audio/               motore del Poli 8 (gira nel thread audio)
-│   └── js/
-│       ├── core/            il blocco principale, un file per sezione
-│       │                    (stato, audio, tasti, sequencer, interfaccia, drumpad,
-│       │                     MIDI, Poli 8, SL MkIII, basso, backup, registratore)
-│       └── estensioni/      le aggiunte delle versioni 2.4–2.8 (LIVE, MIDI Learn,
-│                            più tastiere, lingua, backup a sezioni…)
+│   ├── i18n/                testi dell'interfaccia, un file per lingua
+│   └── modules/             tutto il codice, in moduli JavaScript per funzionalità:
+│                            strumenti (synth, poly8, bass, drumpad), audio, MIDI,
+│                            LIVE, salvataggi, interfaccia, effetti, componenti
 ├── app/index.html           la pagina generata dal build: non modificarla a mano
 ├── main.js                  la finestra dell'app Electron (Mac e Windows)
-├── scripts/                 build.mjs (crea la pagina), rinomina.mjs (rinomina sicura)
-├── tests/smoke.py           test automatico, con tastiere MIDI simulate
+├── scripts/build.mjs        crea la pagina
+├── tests/                   test automatici, con tastiere MIDI simulate
 ├── build/icon.png           icona dell'app
 ├── docs/v2.8/               manuale e guide per SL 49 e MPK Mini
 ├── docs/refactor/           piano del riordino del codice e strumenti
@@ -51,7 +49,7 @@ volante-3-synths/
 └── LICENSE                  testo della licenza GPL v3
 ```
 
-La divisione di `src/js` segue ancora la storia del codice (blocco principale più aggiunte per versione). Il passo successivo, descritto in [docs/refactor/PIANO.md](docs/refactor/PIANO.md), è dividerlo per funzionalità: componenti, strumenti, audio, MIDI e dati.
+Il codice è diviso per funzionalità in moduli JavaScript (fase 2 del riordino, [docs/refactor/FASE-2.md](docs/refactor/FASE-2.md)). Come sono collegati i moduli e da dove partire: [src/LEGGIMI.md](src/LEGGIMI.md).
 
 ## Installazione
 
