@@ -5,7 +5,10 @@
 /** Curve for a WaveShaperNode: tanh(k·x), normalised so that full scale always gives 1. */
 export function curve(k) {
   const c = new Float32Array(2048);
-  for (let i = 0; i < 2048; i++) { const x = i / 1023.5 - 1; c[i] = Math.tanh(k * x) / Math.tanh(k); }
+  for (let i = 0; i < 2048; i++) {
+    const x = i / 1023.5 - 1;
+    c[i] = Math.tanh(k * x) / Math.tanh(k);
+  }
   return c;
 }
 

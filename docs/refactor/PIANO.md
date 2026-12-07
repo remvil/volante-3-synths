@@ -91,27 +91,4 @@ Manuale, prima di qualunque merge:
 
 ## Riallineare con main
 
-Su `main` si continua a modificare `app/index.html` direttamente. Qui invece `app/index.html` è generato: un merge di `main` dentro questo branch darebbe conflitti su tutto il file. Il modo sicuro è riportare le modifiche a mano:
-
-1. Guardare cosa è cambiato su main: `git diff a4ee472 origin/main -- app/index.html`.
-2. Trovare il punto corrispondente in `src/` (le intestazioni e `src/LEGGIMI.md` aiutano). Ricordarsi che qui alcuni nomi sono diversi: le tabelle in `docs/refactor/nomi-serie-*.json` dicono il nome nuovo di ogni nome vecchio.
-3. Applicare la modifica, poi `npm run build && npm test`.
-4. Aggiornare in questo file il commit di partenza.
-
-Se le modifiche su main sono molte, conviene un'altra strada: ripartire da main e rifare i passi 1–5. Sono automatici, ma dopo vanno rifatti a mano anche i passi successivi (MPK, moduli, solo SL MkIII), che non sono in questa ricetta:
-
-```
-git checkout -b feature/refactor-codice-2 origin/main
-git checkout feature/refactor-codice -- scripts tests docs/refactor package.json package-lock.json .prettierrc.json .prettierignore src/LEGGIMI.md
-npm install
-python docs/refactor/strumenti/estrai.py app/index.html src
-npm run format
-node scripts/rinomina.mjs --mappa docs/refactor/nomi-serie-1.json
-node scripts/rinomina.mjs --mappa docs/refactor/nomi-serie-2.json
-node scripts/rinomina.mjs --mappa docs/refactor/nomi-serie-3.json
-node docs/refactor/strumenti/dipendenze.mjs
-python docs/refactor/strumenti/intestazioni.py
-npm run format && npm run build && npm test
-```
-
-Se main ha introdotto un nome nuovo uguale a uno dei nomi delle mappe, `rinomina.mjs` si ferma e lo dice. Un'estensione nuova si chiamerà `NN-nuova-estensione.js`: va rinominata a mano e descritta in `intestazioni.py`.
+Non serve più: il refactor della fase 1 è già su `main` (V2.8.1), che parte da `src/`. Si lavora su un ramo che nasce da `development`.

@@ -31,20 +31,31 @@ import { t } from "../../../../i18n/index.js";
 
 /** Initial values: also what a program gets when it has no saved drum. */
 export const DEFAULTS = Object.freeze({
-  h1: true, h2: false, h3: true, h4: false,
-  speed: 0.5, repeat: 0.4, swell: 0, level: 0.7,
-  drive: 0.3, tone: 0.4, wobble: 0.3, width: 0.5,
+  h1: true,
+  h2: false,
+  h3: true,
+  h4: false,
+  speed: 0.5,
+  repeat: 0.4,
+  swell: 0,
+  level: 0.7,
+  drive: 0.3,
+  tone: 0.4,
+  wobble: 0.3,
+  width: 0.5,
 });
 
 /** Keys of the four playback heads. */
 export const HEADS = ["h1", "h2", "h3", "h4"];
 
-const T_MAX = 0.3, T_MIN = 0.075; // head 1 time, from a slow drum to a fast drum
+const T_MAX = 0.3,
+  T_MIN = 0.075; // head 1 time, from a slow drum to a fast drum
 
 /** Head 1 time in seconds for a SPEED position (0 slow, 1 fast). */
 export const headTime = (speed) => T_MAX * Math.pow(T_MIN / T_MAX, speed);
 /** SPEED position that gives a given head 1 time (used by TAP). */
-export const speedFor = (sec) => Math.log(Math.min(T_MAX, Math.max(T_MIN, sec)) / T_MAX) / Math.log(T_MIN / T_MAX);
+export const speedFor = (sec) =>
+  Math.log(Math.min(T_MAX, Math.max(T_MIN, sec)) / T_MAX) / Math.log(T_MIN / T_MAX);
 
 /** Gain of one repeat loop: gentle up to half, above 85% it feeds itself. */
 export const loopGain = (repeat) =>
@@ -86,72 +97,140 @@ export function createTamburo(ac, initial) {
   const p = {};
   for (const k in DEFAULTS) p[k] = clean(k, initial && k in initial ? initial[k] : DEFAULTS[k]);
   const g = () => ac.createGain();
-  const f = (type, fr, q) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = fr; if (q != null) x.Q.value = q; return x; };
+  const f = (type, fr, q) => {
+    const x = ac.createBiquadFilter();
+    x.type = type;
+    x.frequency.value = fr;
+    if (q != null) x.Q.value = q;
+    return x;
+  };
   const sources = [];
 
   // input and preamp drive
-  const input = g(), pre = ac.createWaveShaper(), preOut = g();
+  const input = g(),
+    pre = ac.createWaveShaper(),
+    preOut = g();
   pre.oversample = "2x";
-  input.connect(pre); pre.connect(preOut);
-  const analyser = ac.createAnalyser(); analyser.fftSize = 1024; preOut.connect(analyser);
+  input.connect(pre);
+  pre.connect(preOut);
+  const analyser = ac.createAnalyser();
+  analyser.fftSize = 1024;
+  preOut.connect(analyser);
 
   // drum: record head and four playback heads, spread across the stereo field
-  const rec = g(); preOut.connect(rec);
-  const d = [0, 1, 2, 3].map(() => ac.createDelay(2)), h = [0, 1, 2, 3].map(() => g());
+  const rec = g();
+  preOut.connect(rec);
+  const d = [0, 1, 2, 3].map(() => ac.createDelay(2)),
+    h = [0, 1, 2, 3].map(() => g());
   const pan = [0, 1, 2, 3].map(() => ac.createStereoPanner());
-  const heads = g(), all = g(), st = g();
+  const heads = g(),
+    all = g(),
+    st = g();
   d.forEach((x, i) => {
-    rec.connect(x); x.connect(h[i]); x.connect(all);
-    h[i].connect(heads); h[i].connect(pan[i]); pan[i].connect(st);
+    rec.connect(x);
+    x.connect(h[i]);
+    x.connect(all);
+    h[i].connect(heads);
+    h[i].connect(pan[i]);
+    pan[i].connect(st);
   });
 
   // repeat loop (only the heads that are on) and swell loop (all the heads)
-  const loop = g(), sat = ac.createWaveShaper(); sat.curve = curve(SAT_K);
-  const fbHP = f("highpass", 90, 0.5), fbLP = f("lowpass", 3000, 0.5), fb = g();
-  heads.connect(fbHP); fbHP.connect(fbLP); fbLP.connect(fb); fb.connect(loop);
+  const loop = g(),
+    sat = ac.createWaveShaper();
+  sat.curve = curve(SAT_K);
+  const fbHP = f("highpass", 90, 0.5),
+    fbLP = f("lowpass", 3000, 0.5),
+    fb = g();
+  heads.connect(fbHP);
+  fbHP.connect(fbLP);
+  fbLP.connect(fb);
+  fb.connect(loop);
   // the swell feeds back the sum of the four heads: each repeat adds to the previous ones and the
   // tail grows slowly (the slow attack) before it dies. Two gentle low-passes round it off, so the
   // hit comes back softer and the tail blooms instead of banging.
-  const swLP = f("lowpass", 1800, 0.5), swLP2 = f("lowpass", 2600, 0.5), sw = g();
-  all.connect(swLP); swLP.connect(swLP2); swLP2.connect(sw); sw.connect(loop);
-  loop.connect(sat); sat.connect(rec);
+  const swLP = f("lowpass", 1800, 0.5),
+    swLP2 = f("lowpass", 2600, 0.5),
+    sw = g();
+  all.connect(swLP);
+  swLP.connect(swLP2);
+  swLP2.connect(sw);
+  sw.connect(loop);
+  loop.connect(sat);
+  sat.connect(rec);
 
   // drum output: darker than tape, a little bass warmth
-  const outLP = f("lowpass", 5000, 0.4), warm = f("lowshelf", 250), ev = g();
+  const outLP = f("lowpass", 5000, 0.4),
+    warm = f("lowshelf", 250),
+    ev = g();
   warm.gain.value = 2;
-  st.connect(outLP); outLP.connect(warm); warm.connect(ev);
-  const sp = ac.createChannelSplitter(2), mg = ac.createChannelMerger(2), haas = ac.createDelay(0.05);
-  ev.connect(sp); sp.connect(mg, 0, 0); sp.connect(haas, 1); haas.connect(mg, 0, 1);
-  const output = g(); mg.connect(output);
+  st.connect(outLP);
+  outLP.connect(warm);
+  warm.connect(ev);
+  const sp = ac.createChannelSplitter(2),
+    mg = ac.createChannelMerger(2),
+    haas = ac.createDelay(0.05);
+  ev.connect(sp);
+  sp.connect(mg, 0, 0);
+  sp.connect(haas, 1);
+  haas.connect(mg, 0, 1);
+  const output = g();
+  mg.connect(output);
 
   // very little hiss, dark, only while there is sound in the drum (input or tail)
-  const nz = ac.createBufferSource(); nz.buffer = noiseBuf(ac, 3); nz.loop = true;
-  const hiss = g(), hbp = f("bandpass", 3000, 0.5), hissGate = activityGate(ac, [preOut, all]);
-  nz.connect(hbp); hbp.connect(hiss); hiss.connect(hissGate); hissGate.connect(outLP);
+  const nz = ac.createBufferSource();
+  nz.buffer = noiseBuf(ac, 3);
+  nz.loop = true;
+  const hiss = g(),
+    hbp = f("bandpass", 3000, 0.5),
+    hissGate = activityGate(ac, [preOut, all]);
+  nz.connect(hbp);
+  hbp.connect(hiss);
+  hiss.connect(hissGate);
+  hissGate.connect(outLP);
   sources.push(nz);
 
   // motor wobble: a slow wave plus random drift, the same for all the heads
-  const motO = ac.createOscillator(); motO.frequency.value = 0.9;
-  const dr = ac.createBufferSource(); dr.buffer = noiseBuf(ac, 4); dr.loop = true;
-  const drLP = f("lowpass", 0.8, 0.5); dr.connect(drLP);
-  const mo = [0, 1, 2, 3].map(() => g()), md = [0, 1, 2, 3].map(() => g());
-  d.forEach((x, i) => { motO.connect(mo[i]); mo[i].connect(x.delayTime); drLP.connect(md[i]); md[i].connect(x.delayTime); });
+  const motO = ac.createOscillator();
+  motO.frequency.value = 0.9;
+  const dr = ac.createBufferSource();
+  dr.buffer = noiseBuf(ac, 4);
+  dr.loop = true;
+  const drLP = f("lowpass", 0.8, 0.5);
+  dr.connect(drLP);
+  const mo = [0, 1, 2, 3].map(() => g()),
+    md = [0, 1, 2, 3].map(() => g());
+  d.forEach((x, i) => {
+    motO.connect(mo[i]);
+    mo[i].connect(x.delayTime);
+    drLP.connect(md[i]);
+    md[i].connect(x.delayTime);
+  });
   sources.push(motO, dr);
   sources.forEach((s) => s.start());
 
-  let lastDrive = null, started = false;
+  let lastDrive = null,
+    started = false;
   function apply() {
-    const first = !started; started = true;
-    const t = ac.currentTime, T = headTime(p.speed);
+    const first = !started;
+    started = true;
+    const t = ac.currentTime,
+      T = headTime(p.speed);
     const tc = first ? 0 : 0.25; // 0.25 s of motor inertia: when the speed changes, the pitch glides
     // the first time values are set immediately, later they move with a little smoothing
     const to = (param, v, k) => (first ? param.setValueAtTime(v, t) : param.setTargetAtTime(v, t, k));
-    const on = HEADS.map((k) => (p[k] ? 1 : 0)), nh = on[0] + on[1] + on[2] + on[3], norm = nh ? 1 / Math.sqrt(nh) : 0;
-    if (lastDrive !== p.drive) { lastDrive = p.drive; pre.curve = curve(driveK(p)); }
+    const on = HEADS.map((k) => (p[k] ? 1 : 0)),
+      nh = on[0] + on[1] + on[2] + on[3],
+      norm = nh ? 1 / Math.sqrt(nh) : 0;
+    if (lastDrive !== p.drive) {
+      lastDrive = p.drive;
+      pre.curve = curve(driveK(p));
+    }
     to(preOut.gain, 1 / Math.sqrt(slope(driveK(p))), 0.02);
     d.forEach((x, i) => {
       const dt = T * (i + 1);
-      if (tc) x.delayTime.setTargetAtTime(dt, t, tc); else x.delayTime.setValueAtTime(dt, t);
+      if (tc) x.delayTime.setTargetAtTime(dt, t, tc);
+      else x.delayTime.setValueAtTime(dt, t);
       to(h[i].gain, on[i] * norm, 0.03);
       to(pan[i].pan, (i - 1.5) * 0.5 * p.width, 0.05);
       to(mo[i].gain, dt * 0.004 * p.wobble, 0.05);
@@ -175,31 +254,54 @@ export function createTamburo(ac, initial) {
 
   let taps = [];
   return {
-    input, output, analyser,
+    input,
+    output,
+    analyser,
     /** Current parameters (read-only: use set / setAll to change them). */
-    get params() { return { ...p }; },
+    get params() {
+      return { ...p };
+    },
     /** Changes one parameter. */
-    set(k, v) { if (!(k in DEFAULTS)) return; p[k] = clean(k, v); apply(); },
+    set(k, v) {
+      if (!(k in DEFAULTS)) return;
+      p[k] = clean(k, v);
+      apply();
+    },
     /** Loads a program's parameters; missing ones go back to their initial values. */
-    setAll(obj) { for (const k in DEFAULTS) p[k] = clean(k, obj && k in obj ? obj[k] : DEFAULTS[k]); apply(); },
+    setAll(obj) {
+      for (const k in DEFAULTS) p[k] = clean(k, obj && k in obj ? obj[k] : DEFAULTS[k]);
+      apply();
+    },
     /** Parameters to save in the program. */
-    toJSON() { return { ...p }; },
+    toJSON() {
+      return { ...p };
+    },
     /** Head times in seconds for the four heads: T, 2T, 3T, 4T. */
-    headTimes() { const T = headTime(p.speed); return [1, 2, 3, 4].map((k) => T * k); },
+    headTimes() {
+      const T = headTime(p.speed);
+      return [1, 2, 3, 4].map((k) => T * k);
+    },
     /** One TAP hit: from the second hit on, sets SPEED. Returns the head 1 time, or null. */
     tap(now = performance.now() / 1000) {
-      taps = taps.filter((x) => now - x < 2); taps.push(now);
+      taps = taps.filter((x) => now - x < 2);
+      taps.push(now);
       if (taps.length < 2) return null;
       let dt = taps[taps.length - 1] - taps[taps.length - 2];
       while (dt > T_MAX) dt /= 2;
       dt = Math.max(T_MIN, dt);
-      p.speed = speedFor(dt); apply();
+      p.speed = speedFor(dt);
+      apply();
       return dt;
     },
     /** Stops everything and detaches the nodes. */
     dispose() {
-      sources.forEach((s) => { try { s.stop(); } catch (e) {} });
-      input.disconnect(); output.disconnect();
+      sources.forEach((s) => {
+        try {
+          s.stop();
+        } catch (e) {}
+      });
+      input.disconnect();
+      output.disconnect();
     },
   };
 }

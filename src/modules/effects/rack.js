@@ -20,7 +20,13 @@ import { createTamburo, DEFAULTS as DRUM_DEFAULTS } from "./echo/drum-echo/engin
 import { createEnsemble, DEFAULTS as ENSEMBLE_DEFAULTS } from "./modulation/ensemble/engine.js";
 
 /** Strip settings of a program that has none. */
-export const STRIP_DEFAULTS = Object.freeze({ on: false, send1: 0, send2: 0, ens: false, ensP: ENSEMBLE_DEFAULTS });
+export const STRIP_DEFAULTS = Object.freeze({
+  on: false,
+  send1: 0,
+  send2: 0,
+  ens: false,
+  ensP: ENSEMBLE_DEFAULTS,
+});
 
 /** Dry level while the ensemble is on: the chorus partly replaces the dry sound, as on string machines. */
 const DRY_WITH_ENSEMBLE = 0.6;

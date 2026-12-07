@@ -30,13 +30,20 @@ export const MODES = Object.freeze({ I: [1, 0], II: [0, 1], "I+II": [1, 1] });
 /** Initial values: also what a program gets when it has no saved ensemble. */
 export const DEFAULTS = Object.freeze({
   mode: "I+II",
-  depth: 0.6, rate: 0.5, width: 0.7, tone: 0.45, noise: 0.1, level: 0.8,
+  depth: 0.6,
+  rate: 0.5,
+  width: 0.7,
+  tone: 0.45,
+  noise: 0.1,
+  level: 0.8,
 });
 
-const BASE = 0.010;        // centre delay of each line, in seconds
-const SLOW_HZ = 0.62, FAST_HZ = 6.0;
-const SLOW_S = 0.004, FAST_S = 0.00035; // maximum delay excursion (at full depth)
-export const PHASES = [0, 120, 240];   // phase offset of the three lines, in degrees
+const BASE = 0.01; // centre delay of each line, in seconds
+const SLOW_HZ = 0.62,
+  FAST_HZ = 6.0;
+const SLOW_S = 0.004,
+  FAST_S = 0.00035; // maximum delay excursion (at full depth)
+export const PHASES = [0, 120, 240]; // phase offset of the three lines, in degrees
 
 /** SPEED factor: 0 → 0.6×, 0.5 → 1×, 1 → 1.7×. */
 const rateK = (rate) => Math.pow(2, (rate - 0.5) * 1.5);
@@ -60,7 +67,11 @@ function phasedSine(ac, deg) {
   const r = (deg * Math.PI) / 180;
   const o = ac.createOscillator();
   // sin(x + φ) = sin φ · cos x + cos φ · sin x
-  o.setPeriodicWave(ac.createPeriodicWave(new Float32Array([0, Math.sin(r)]), new Float32Array([0, Math.cos(r)]), { disableNormalization: true }));
+  o.setPeriodicWave(
+    ac.createPeriodicWave(new Float32Array([0, Math.sin(r)]), new Float32Array([0, Math.cos(r)]), {
+      disableNormalization: true,
+    }),
+  );
   return o;
 }
 
@@ -73,43 +84,75 @@ function phasedSine(ac, deg) {
 export function createEnsemble(ac, initial) {
   const p = { ...DEFAULTS };
   const g = () => ac.createGain();
-  const f = (type, fr, q) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = fr; if (q != null) x.Q.value = q; return x; };
+  const f = (type, fr, q) => {
+    const x = ac.createBiquadFilter();
+    x.type = type;
+    x.frequency.value = fr;
+    if (q != null) x.Q.value = q;
+    return x;
+  };
   const sources = [];
 
   // input: all mono, so with WIDTH at zero left and right are identical
   const input = g();
-  input.channelCount = 1; input.channelCountMode = "explicit"; input.channelInterpretation = "speakers";
+  input.channelCount = 1;
+  input.channelCountMode = "explicit";
+  input.channelInterpretation = "speakers";
   const preLP = f("lowpass", 9000, 0.5);
   input.connect(preLP);
 
   // three delay lines, spread across the stereo field
   const d = [0, 1, 2].map(() => ac.createDelay(0.03));
   const pan = [0, 1, 2].map(() => ac.createStereoPanner());
-  const sum = g(); sum.gain.value = 0.5; // the three lines are not in phase: 1/3 sounded too quiet
-  d.forEach((x, i) => { preLP.connect(x); x.connect(pan[i]); pan[i].connect(sum); });
+  const sum = g();
+  sum.gain.value = 0.5; // the three lines are not in phase: 1/3 sounded too quiet
+  d.forEach((x, i) => {
+    preLP.connect(x);
+    x.connect(pan[i]);
+    pan[i].connect(sum);
+  });
 
   // output: light high-pass (no boominess), TONE, level
-  const hp = f("highpass", 90, 0.5), tone = f("lowpass", 6000, 0.6), output = g();
-  sum.connect(hp); hp.connect(tone); tone.connect(output);
-  const analyser = ac.createAnalyser(); analyser.fftSize = 1024; output.connect(analyser);
+  const hp = f("highpass", 90, 0.5),
+    tone = f("lowpass", 6000, 0.6),
+    output = g();
+  sum.connect(hp);
+  hp.connect(tone);
+  tone.connect(output);
+  const analyser = ac.createAnalyser();
+  analyser.fftSize = 1024;
+  output.connect(analyser);
 
   // chip hiss: mono, centred, before TONE; only while something is playing
-  const nz = ac.createBufferSource(); nz.buffer = noiseBuf(ac, 3); nz.loop = true;
-  const nhp = f("highpass", 1800), hiss = g(), hissGate = activityGate(ac, [preLP]);
-  nz.connect(nhp); nhp.connect(hiss); hiss.connect(hissGate); hissGate.connect(hp);
+  const nz = ac.createBufferSource();
+  nz.buffer = noiseBuf(ac, 3);
+  nz.loop = true;
+  const nhp = f("highpass", 1800),
+    hiss = g(),
+    hissGate = activityGate(ac, [preLP]);
+  nz.connect(nhp);
+  nhp.connect(hiss);
+  hiss.connect(hissGate);
+  hissGate.connect(hp);
   sources.push(nz);
 
   // slow and fast LFOs, shifted by 120° between the lines
-  const slow = PHASES.map((ph) => phasedSine(ac, ph)), fast = PHASES.map((ph) => phasedSine(ac, ph));
-  const ms = [0, 1, 2].map(() => g()), mf = [0, 1, 2].map(() => g());
+  const slow = PHASES.map((ph) => phasedSine(ac, ph)),
+    fast = PHASES.map((ph) => phasedSine(ac, ph));
+  const ms = [0, 1, 2].map(() => g()),
+    mf = [0, 1, 2].map(() => g());
   d.forEach((x, i) => {
-    slow[i].connect(ms[i]); ms[i].connect(x.delayTime);
-    fast[i].connect(mf[i]); mf[i].connect(x.delayTime);
+    slow[i].connect(ms[i]);
+    ms[i].connect(x.delayTime);
+    fast[i].connect(mf[i]);
+    mf[i].connect(x.delayTime);
   });
   sources.push(...slow, ...fast);
 
   function apply(first) {
-    const t = ac.currentTime, hz = lfoHz(p.rate), sw = sweep(p.depth, p.mode);
+    const t = ac.currentTime,
+      hz = lfoHz(p.rate),
+      sw = sweep(p.depth, p.mode);
     // the first time values are set immediately, later they move with a little smoothing
     const to = (param, v, k) => (first ? param.setValueAtTime(v, t) : param.setTargetAtTime(v, t, k));
     d.forEach((x, i) => {
@@ -139,21 +182,41 @@ export function createEnsemble(ac, initial) {
   sources.forEach((s) => s.start());
 
   return {
-    input, output, analyser,
+    input,
+    output,
+    analyser,
     /** Current parameters (read-only: use set / setAll to change them). */
-    get params() { return { ...p }; },
+    get params() {
+      return { ...p };
+    },
     /** Changes one parameter. */
-    set(k, v) { if (!(k in DEFAULTS)) return; p[k] = clean(k, v); apply(); },
+    set(k, v) {
+      if (!(k in DEFAULTS)) return;
+      p[k] = clean(k, v);
+      apply();
+    },
     /** Loads a program's parameters; missing ones go back to their initial values. */
-    setAll(obj) { for (const k in DEFAULTS) p[k] = clean(k, obj && k in obj ? obj[k] : DEFAULTS[k]); apply(); },
+    setAll(obj) {
+      for (const k in DEFAULTS) p[k] = clean(k, obj && k in obj ? obj[k] : DEFAULTS[k]);
+      apply();
+    },
     /** Parameters to save in the program. */
-    toJSON() { return { ...p }; },
+    toJSON() {
+      return { ...p };
+    },
     /** Current LFO frequencies in Hz: { slow, fast }. */
-    lfoHz() { return lfoHz(p.rate); },
+    lfoHz() {
+      return lfoHz(p.rate);
+    },
     /** Stops everything and detaches the nodes. */
     dispose() {
-      sources.forEach((s) => { try { s.stop(); } catch (e) {} });
-      input.disconnect(); output.disconnect();
+      sources.forEach((s) => {
+        try {
+          s.stop();
+        } catch (e) {}
+      });
+      input.disconnect();
+      output.disconnect();
     },
   };
 }

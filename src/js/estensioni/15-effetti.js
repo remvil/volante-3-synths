@@ -292,15 +292,24 @@
   function mkJack() {
     const root = document.createElement("div");
     root.className = "fxjack";
-    root.innerHTML = '<button type="button" aria-haspopup="menu">' + jackSvg + "</button>" + '<div class="fxmenu" role="menu"></div>';
+    root.innerHTML =
+      '<button type="button" aria-haspopup="menu">' +
+      jackSvg +
+      "</button>" +
+      '<div class="fxmenu" role="menu"></div>';
     const menu = root.querySelector(".fxmenu"),
       items = [];
-    [["strip", "BASE"], ["recho", "R-ECHO"], ["drum", "TAMBURO"]].forEach(([t, label], i) => {
+    [
+      ["strip", "BASE"],
+      ["recho", "R-ECHO"],
+      ["drum", "TAMBURO"],
+    ].forEach(([t, label], i) => {
       if (i === 1) menu.appendChild(document.createElement("hr"));
       const b = document.createElement("button");
       b.type = "button";
       b.setAttribute("role", "menuitem");
-      b.innerHTML = "<i></i><span>" + label + "</span>" + (t === "strip" ? '<em title="Apri il pannello">⚙</em>' : "");
+      b.innerHTML =
+        "<i></i><span>" + label + "</span>" + (t === "strip" ? '<em title="Apri il pannello">⚙</em>' : "");
       b.onclick = (e) => {
         e.stopPropagation();
         if (t === "strip") {
@@ -342,7 +351,11 @@
   // the window moves: drag it by its title bar
   (function () {
     const h = win.querySelector(".fxh");
-    let sx, sy, ox, oy, drag = false;
+    let sx,
+      sy,
+      ox,
+      oy,
+      drag = false;
     h.addEventListener("pointerdown", (e) => {
       if (e.target.closest("button")) return;
       const r = win.getBoundingClientRect();
@@ -350,7 +363,11 @@
       win.style.left = r.left + "px";
       win.style.top = r.top + "px";
       win.style.bottom = "auto";
-      sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; drag = true;
+      sx = e.clientX;
+      sy = e.clientY;
+      ox = r.left;
+      oy = r.top;
+      drag = true;
       h.setPointerCapture(e.pointerId);
     });
     h.addEventListener("pointermove", (e) => {

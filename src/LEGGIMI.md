@@ -92,7 +92,7 @@ Dopo le tre serie di rinomina molti nomi sono descrittivi. Quelli rimasti seguon
 | `sl...` / `slMk3...` | Display della Novation SL MkIII |
 | `...R` alla fine (`renderBpm` prima era `clkR`) | Funzione che aggiorna l'interfaccia |
 
-L'elenco completo dei nomi cambiati è in `docs/refactor/nomi-serie-1.json`, `nomi-serie-2.json` e `nomi-serie-3.json` (vecchio nome → nuovo nome).
+L'elenco completo dei nomi cambiati (vecchio nome → nuovo nome) è nella storia di git, nei file `docs/refactor/nomi-serie-*.json` del commit di V2.8.1.
 
 ## Concetti chiave
 
