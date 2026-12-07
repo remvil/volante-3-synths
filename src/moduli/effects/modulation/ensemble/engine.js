@@ -21,6 +21,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { noiseBuf } from "../../common/noise.js";
+import { activityGate } from "../../common/gate.js";
 import { t } from "../../../../i18n/index.js";
 
 /** Weight of the slow LFO and of the fast LFO for each mode: [slow, fast]. */
@@ -92,10 +93,10 @@ export function createEnsemble(ac, initial) {
   sum.connect(hp); hp.connect(tone); tone.connect(output);
   const analyser = ac.createAnalyser(); analyser.fftSize = 1024; output.connect(analyser);
 
-  // chip hiss: mono, centred, before TONE
+  // chip hiss: mono, centred, before TONE; only while something is playing
   const nz = ac.createBufferSource(); nz.buffer = noiseBuf(ac, 3); nz.loop = true;
-  const nhp = f("highpass", 1800), hiss = g();
-  nz.connect(nhp); nhp.connect(hiss); hiss.connect(hp);
+  const nhp = f("highpass", 1800), hiss = g(), hissGate = activityGate(ac, [preLP]);
+  nz.connect(nhp); nhp.connect(hiss); hiss.connect(hissGate); hissGate.connect(hp);
   sources.push(nz);
 
   // slow and fast LFOs, shifted by 120° between the lines
