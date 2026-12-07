@@ -163,13 +163,7 @@ function applyMasterVolume() {
   } catch (_) {}
 }
 function renderMasterFaders() {
-  document.querySelectorAll(".mfad").forEach((f) => {
-    const p = (masterVolume / 1.2) * 100;
-    f.querySelector(".mfill").style.width = p + "%";
-    f.querySelector(".mthumb").style.left = p + "%";
-    f.querySelector(".mval").textContent = Math.round(masterVolume * 100);
-    f.setAttribute("aria-valuenow", Math.round(masterVolume * 100));
-  });
+  document.querySelectorAll(".mfad").forEach((f) => renderFader(f, masterVolume, 1.2));
 }
 function setMasterVolume(v) {
   masterVolume = Math.round(clamp(v, 0, 1.2) * 100) / 100;
@@ -179,54 +173,18 @@ function setMasterVolume(v) {
   const k = knobRegistry["mix:Master:0"];
   if (k) k.render();
 }
-document.querySelectorAll(".mfad").forEach((f) => {
-  const tr = f.querySelector(".mtrack"),
-    at = (e) => {
-      const r = tr.getBoundingClientRect();
-      setMasterVolume(((e.clientX - r.left) / r.width) * 1.2);
-    };
-  let lastTap = 0;
-  f.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    initAudio();
-    if (learnMode) {
+document.querySelectorAll(".mfad").forEach((f) =>
+  fader(f, {
+    max: 1.2,
+    def: 1,
+    get: () => masterVolume,
+    set: setMasterVolume,
+    learn: () => {
       armKnobForLearn("mix:Master:0");
       document.querySelectorAll(".mfad").forEach((x) => x.classList.add("armed"));
-      return;
-    }
-    f.setPointerCapture(e.pointerId);
-    f.classList.add("act");
-    const t = performance.now();
-    if (t - lastTap < 300) {
-      setMasterVolume(1);
-      lastTap = 0;
-      return;
-    }
-    lastTap = t;
-    at(e);
-  });
-  f.addEventListener("pointermove", (e) => {
-    if (f.hasPointerCapture(e.pointerId)) {
-      e.stopPropagation();
-      at(e);
-    }
-  });
-  const end = () => f.classList.remove("act");
-  f.addEventListener("pointerup", end);
-  f.addEventListener("pointercancel", end);
-  f.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowRight" || e.key === "ArrowUp") {
-      setMasterVolume(masterVolume + 0.05);
-      e.preventDefault();
-      e.stopPropagation();
-    } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
-      setMasterVolume(masterVolume - 0.05);
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  });
-});
+    },
+  }),
+);
 renderMasterFaders();
 addSynthKnob("#filt", "Taglio", "cutoff", { min: 40, max: 16000, exp: 1, fmt: formatHz });
 addSynthKnob("#filt", "Enfasi", "res", { min: 0, max: 22, fmt: (v) => v.toFixed(1) });

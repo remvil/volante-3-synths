@@ -5532,6 +5532,58 @@ registerProcessor("volante-rec", VolanteRec);
     return f;
   }
 
+  // src/modules/components/fader.js
+  function renderFader(el, value, max) {
+    const p = value / max * 100;
+    el.querySelector(".mfill").style.width = p + "%";
+    el.querySelector(".mthumb").style.left = p + "%";
+    el.querySelector(".mval").textContent = Math.round(value * 100);
+    el.setAttribute("aria-valuenow", Math.round(value * 100));
+  }
+  function fader(el, { max, def, step = 0.05, get, set, learn }) {
+    const track = el.querySelector(".mtrack");
+    const at = (e) => {
+      const r = track.getBoundingClientRect();
+      set((e.clientX - r.left) / r.width * max);
+    };
+    let lastTap = 0;
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      initAudio();
+      if (learnMode) {
+        if (learn) learn();
+        return;
+      }
+      el.setPointerCapture(e.pointerId);
+      el.classList.add("act");
+      const t2 = performance.now();
+      if (t2 - lastTap < 300) {
+        set(def);
+        lastTap = 0;
+        return;
+      }
+      lastTap = t2;
+      at(e);
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (el.hasPointerCapture(e.pointerId)) {
+        e.stopPropagation();
+        at(e);
+      }
+    });
+    const end = () => el.classList.remove("act");
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    el.addEventListener("keydown", (e) => {
+      const dir = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+      if (!dir) return;
+      set(get() + dir * step);
+      e.preventDefault();
+      e.stopPropagation();
+    });
+  }
+
   // src/modules/core/storage.js
   var storage_exports = {};
   __export(storage_exports, {
@@ -6918,12 +6970,14 @@ registerProcessor("volante-rec", VolanteRec);
     sources.push(wowO, flO, dr);
     sources.forEach((s) => s.start());
     if (typeof setInterval === "function" && !(typeof OfflineAudioContext !== "undefined" && ac instanceof OfflineAudioContext))
-      timers.push(setInterval(() => {
-        if (Math.random() > p.wear * 0.25) return;
-        const t2 = ac.currentTime;
-        drop.gain.setTargetAtTime(1 - 0.6 * p.wear, t2, 0.01);
-        drop.gain.setTargetAtTime(1, t2 + 0.05 + Math.random() * 0.12, 0.03);
-      }, 250));
+      timers.push(
+        setInterval(() => {
+          if (Math.random() > p.wear * 0.25) return;
+          const t2 = ac.currentTime;
+          drop.gain.setTargetAtTime(1 - 0.6 * p.wear, t2, 0.01);
+          drop.gain.setTargetAtTime(1, t2 + 0.05 + Math.random() * 0.12, 0.03);
+        }, 250)
+      );
     let lastDrive = null, lastSat = null;
     function apply(first) {
       const t2 = ac.currentTime, T = headTime(p.rate), r = RATIOS[p.ratio] || RATIOS.reg, m = MODES[p.mode];
@@ -7263,7 +7317,11 @@ registerProcessor("volante-rec", VolanteRec);
   function phasedSine(ac, deg) {
     const r = deg * Math.PI / 180;
     const o = ac.createOscillator();
-    o.setPeriodicWave(ac.createPeriodicWave(new Float32Array([0, Math.sin(r)]), new Float32Array([0, Math.cos(r)]), { disableNormalization: true }));
+    o.setPeriodicWave(
+      ac.createPeriodicWave(new Float32Array([0, Math.sin(r)]), new Float32Array([0, Math.cos(r)]), {
+        disableNormalization: true
+      })
+    );
     return o;
   }
   function createEnsemble(ac, initial) {
@@ -7384,7 +7442,13 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/effects/rack.js
-  var STRIP_DEFAULTS = Object.freeze({ on: false, send1: 0, send2: 0, ens: false, ensP: DEFAULTS3 });
+  var STRIP_DEFAULTS = Object.freeze({
+    on: false,
+    send1: 0,
+    send2: 0,
+    ens: false,
+    ensP: DEFAULTS3
+  });
   var DRY_WITH_ENSEMBLE = 0.6;
   function stripSettings(params) {
     const f = params && params.fx || {};
@@ -8282,7 +8346,15 @@ registerProcessor("volante-rec", VolanteRec);
     mountDrumPanel,
     mountEnsemblePanel
   });
-  Object.assign(globalThis, util_exports, storage_exports, defaults_exports, { knob, seg, wheel, i18n: i18n_exports, volanteFx });
+  Object.assign(globalThis, util_exports, storage_exports, defaults_exports, {
+    knob,
+    seg,
+    wheel,
+    fader,
+    renderFader,
+    i18n: i18n_exports,
+    volanteFx
+  });
 })();
 </script>
 <script>// =============== STATO ===============
@@ -9019,13 +9091,7 @@ function applyMasterVolume() {
   } catch (_) {}
 }
 function renderMasterFaders() {
-  document.querySelectorAll(".mfad").forEach((f) => {
-    const p = (masterVolume / 1.2) * 100;
-    f.querySelector(".mfill").style.width = p + "%";
-    f.querySelector(".mthumb").style.left = p + "%";
-    f.querySelector(".mval").textContent = Math.round(masterVolume * 100);
-    f.setAttribute("aria-valuenow", Math.round(masterVolume * 100));
-  });
+  document.querySelectorAll(".mfad").forEach((f) => renderFader(f, masterVolume, 1.2));
 }
 function setMasterVolume(v) {
   masterVolume = Math.round(clamp(v, 0, 1.2) * 100) / 100;
@@ -9035,54 +9101,18 @@ function setMasterVolume(v) {
   const k = knobRegistry["mix:Master:0"];
   if (k) k.render();
 }
-document.querySelectorAll(".mfad").forEach((f) => {
-  const tr = f.querySelector(".mtrack"),
-    at = (e) => {
-      const r = tr.getBoundingClientRect();
-      setMasterVolume(((e.clientX - r.left) / r.width) * 1.2);
-    };
-  let lastTap = 0;
-  f.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    initAudio();
-    if (learnMode) {
+document.querySelectorAll(".mfad").forEach((f) =>
+  fader(f, {
+    max: 1.2,
+    def: 1,
+    get: () => masterVolume,
+    set: setMasterVolume,
+    learn: () => {
       armKnobForLearn("mix:Master:0");
       document.querySelectorAll(".mfad").forEach((x) => x.classList.add("armed"));
-      return;
-    }
-    f.setPointerCapture(e.pointerId);
-    f.classList.add("act");
-    const t = performance.now();
-    if (t - lastTap < 300) {
-      setMasterVolume(1);
-      lastTap = 0;
-      return;
-    }
-    lastTap = t;
-    at(e);
-  });
-  f.addEventListener("pointermove", (e) => {
-    if (f.hasPointerCapture(e.pointerId)) {
-      e.stopPropagation();
-      at(e);
-    }
-  });
-  const end = () => f.classList.remove("act");
-  f.addEventListener("pointerup", end);
-  f.addEventListener("pointercancel", end);
-  f.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowRight" || e.key === "ArrowUp") {
-      setMasterVolume(masterVolume + 0.05);
-      e.preventDefault();
-      e.stopPropagation();
-    } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
-      setMasterVolume(masterVolume - 0.05);
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  });
-});
+    },
+  }),
+);
 renderMasterFaders();
 addSynthKnob("#filt", "Taglio", "cutoff", { min: 40, max: 16000, exp: 1, fmt: formatHz });
 addSynthKnob("#filt", "Enfasi", "res", { min: 0, max: 22, fmt: (v) => v.toFixed(1) });
@@ -21358,15 +21388,24 @@ $("#start").onclick = () => {
   function mkJack() {
     const root = document.createElement("div");
     root.className = "fxjack";
-    root.innerHTML = '<button type="button" aria-haspopup="menu">' + jackSvg + "</button>" + '<div class="fxmenu" role="menu"></div>';
+    root.innerHTML =
+      '<button type="button" aria-haspopup="menu">' +
+      jackSvg +
+      "</button>" +
+      '<div class="fxmenu" role="menu"></div>';
     const menu = root.querySelector(".fxmenu"),
       items = [];
-    [["strip", "BASE"], ["recho", "R-ECHO"], ["drum", "TAMBURO"]].forEach(([t, label], i) => {
+    [
+      ["strip", "BASE"],
+      ["recho", "R-ECHO"],
+      ["drum", "TAMBURO"],
+    ].forEach(([t, label], i) => {
       if (i === 1) menu.appendChild(document.createElement("hr"));
       const b = document.createElement("button");
       b.type = "button";
       b.setAttribute("role", "menuitem");
-      b.innerHTML = "<i></i><span>" + label + "</span>" + (t === "strip" ? '<em title="Apri il pannello">⚙</em>' : "");
+      b.innerHTML =
+        "<i></i><span>" + label + "</span>" + (t === "strip" ? '<em title="Apri il pannello">⚙</em>' : "");
       b.onclick = (e) => {
         e.stopPropagation();
         if (t === "strip") {
@@ -21408,7 +21447,11 @@ $("#start").onclick = () => {
   // the window moves: drag it by its title bar
   (function () {
     const h = win.querySelector(".fxh");
-    let sx, sy, ox, oy, drag = false;
+    let sx,
+      sy,
+      ox,
+      oy,
+      drag = false;
     h.addEventListener("pointerdown", (e) => {
       if (e.target.closest("button")) return;
       const r = win.getBoundingClientRect();
@@ -21416,7 +21459,11 @@ $("#start").onclick = () => {
       win.style.left = r.left + "px";
       win.style.top = r.top + "px";
       win.style.bottom = "auto";
-      sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; drag = true;
+      sx = e.clientX;
+      sy = e.clientY;
+      ox = r.left;
+      oy = r.top;
+      drag = true;
       h.setPointerCapture(e.pointerId);
     });
     h.addEventListener("pointermove", (e) => {
