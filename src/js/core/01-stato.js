@@ -14,7 +14,7 @@ let synthParams = clone(SYNTH_DEFAULTS),
   seqSettings = clone(SEQ_DEFAULTS),
   steps = clone(DEFAULT_STEPS);
 try {
-  const s = JSON.parse(localStorage.getItem("v3state") || "null");
+  const s = readJSON("v3state", null);
   if (s) {
     synthParams = merge(SYNTH_DEFAULTS, s.P || {});
     seqSettings = merge(SEQ_DEFAULTS, s.R || {});

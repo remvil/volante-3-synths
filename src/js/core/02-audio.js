@@ -65,7 +65,7 @@ function holdParamAt(p, t) {
 let fxRack = null;
 function fxSharedSettings() {
   try {
-    return JSON.parse(localStorage.getItem("v3fx") || "null") || {};
+    return readJSON("v3fx", null) || {};
   } catch (_) {
     return {};
   }

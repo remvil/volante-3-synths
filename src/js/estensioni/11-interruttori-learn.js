@@ -31,15 +31,15 @@
       }, 15000);
   };
   try {
-    WH = JSON.parse(localStorage.getItem("v3wh") || "{}") || {};
-    TG = JSON.parse(localStorage.getItem("v3tg") || "{}") || {};
-    SLT = JSON.parse(localStorage.getItem("v3slt") || "null") || SLT;
+    WH = readJSON("v3wh", {}) || {};
+    TG = readJSON("v3tg", {}) || {};
+    SLT = readJSON("v3slt", null) || SLT;
   } catch (_) {}
   const save = () => {
     try {
-      localStorage.setItem("v3tg", JSON.stringify(TG));
-      localStorage.setItem("v3wh", JSON.stringify(WH));
-      localStorage.setItem("v3slt", JSON.stringify(SLT));
+      writeJSON("v3tg", TG);
+      writeJSON("v3wh", WH);
+      writeJSON("v3slt", SLT);
     } catch (_) {}
   };
   // elenco degli interruttori: id → {label, el}

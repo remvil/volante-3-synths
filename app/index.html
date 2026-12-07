@@ -5452,6 +5452,31 @@ registerProcessor("volante-rec", VolanteRec);
     return render;
   }
 
+  // src/modules/core/storage.js
+  var storage_exports = {};
+  __export(storage_exports, {
+    readJSON: () => readJSON,
+    writeJSON: () => writeJSON
+  });
+  function readJSON(key, fallback = null) {
+    try {
+      const s = localStorage.getItem(key);
+      if (s == null) return fallback;
+      const v = JSON.parse(s);
+      return v == null ? fallback : v;
+    } catch (_) {
+      return fallback;
+    }
+  }
+  function writeJSON(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // src/modules/instruments/synth/defaults.js
   var defaults_exports = {};
   __export(defaults_exports, {
@@ -8138,7 +8163,7 @@ registerProcessor("volante-rec", VolanteRec);
     mountDrumPanel,
     mountEnsemblePanel
   });
-  Object.assign(globalThis, util_exports, defaults_exports, { knob, i18n: i18n_exports, volanteFx });
+  Object.assign(globalThis, util_exports, storage_exports, defaults_exports, { knob, i18n: i18n_exports, volanteFx });
 })();
 </script>
 <script>// =============== STATO ===============
@@ -8157,7 +8182,7 @@ let synthParams = clone(SYNTH_DEFAULTS),
   seqSettings = clone(SEQ_DEFAULTS),
   steps = clone(DEFAULT_STEPS);
 try {
-  const s = JSON.parse(localStorage.getItem("v3state") || "null");
+  const s = readJSON("v3state", null);
   if (s) {
     synthParams = merge(SYNTH_DEFAULTS, s.P || {});
     seqSettings = merge(SEQ_DEFAULTS, s.R || {});
@@ -8238,7 +8263,7 @@ function holdParamAt(p, t) {
 let fxRack = null;
 function fxSharedSettings() {
   try {
-    return JSON.parse(localStorage.getItem("v3fx") || "null") || {};
+    return readJSON("v3fx", null) || {};
   } catch (_) {
     return {};
   }
@@ -9765,7 +9790,7 @@ function defaultDrumPrograms() {
 }
 let drumPrograms = defaultDrumPrograms();
 try {
-  const s = JSON.parse(localStorage.getItem("v3pads") || "null");
+  const s = readJSON("v3pads", null);
   if (s && s.progs && s.progs.length === 10) drumPrograms = s;
 } catch (_) {}
 const PAD_FX_DEFAULTS = {
@@ -9861,7 +9886,7 @@ let saveDrumPrograms = () => {
   clearTimeout(saveDrumProgramsTimer);
   saveDrumProgramsTimer = setTimeout(() => {
     try {
-      localStorage.setItem("v3pads", JSON.stringify(drumPrograms));
+      writeJSON("v3pads", drumPrograms);
     } catch (_) {}
   }, 250);
 };
@@ -11192,11 +11217,11 @@ let midiAccess = null,
   padLearn = false;
 let midiMap = {};
 try {
-  midiMap = JSON.parse(localStorage.getItem("v3midi") || "{}") || {};
+  midiMap = readJSON("v3midi", {}) || {};
 } catch (_) {}
 let saveMidiMap = () => {
   try {
-    localStorage.setItem("v3midi", JSON.stringify(midiMap));
+    writeJSON("v3midi", midiMap);
   } catch (_) {}
 };
 const PAD_KNOB_GROUPS = ["pvolK", "pknobs", "fxF", "fxR", "fxE"],
@@ -12626,7 +12651,7 @@ const POLY_FACTORY_PROGRAMS = [
 ];
 let polyState = { cur: 0, user: {} };
 try {
-  const s = JSON.parse(localStorage.getItem("v3poly") || "null");
+  const s = readJSON("v3poly", null);
   if (s && typeof s.cur === "number") polyState = Object.assign({ cur: 0, user: {} }, s);
 } catch (_) {}
 let savePolyStateTimer;
@@ -12634,7 +12659,7 @@ const savePolyState = () => {
   clearTimeout(savePolyStateTimer);
   savePolyStateTimer = setTimeout(() => {
     try {
-      localStorage.setItem("v3poly", JSON.stringify(polyState));
+      writeJSON("v3poly", polyState);
     } catch (_) {}
   }, 300);
 };
@@ -13927,7 +13952,7 @@ const BASS_PRESETS = [
 ];
 let bassState = { cur: 0 };
 try {
-  const s = JSON.parse(localStorage.getItem("v3bass") || "null");
+  const s = readJSON("v3bass", null);
   if (s && typeof s.cur === "number") bassState = s;
 } catch (_) {}
 let bassParams = Object.assign({}, BASS_DEFAULTS, BASS_PRESETS[bassState.cur][1], bassState.edit || {}),
@@ -13937,7 +13962,7 @@ const saveBassState = () => {
   clearTimeout(saveBassStateTimer);
   saveBassStateTimer = setTimeout(() => {
     try {
-      localStorage.setItem("v3bass", JSON.stringify(bassState));
+      writeJSON("v3bass", bassState);
     } catch (_) {}
   }, 300);
 };
@@ -14279,12 +14304,12 @@ const DEFAULT_CC_BASS = {
 // ------------------------------------------------------------------------------------------------
 function flushSaves() {
   try {
-    localStorage.setItem("v3pads", JSON.stringify(drumPrograms));
-    localStorage.setItem("v3poly", JSON.stringify(polyState));
-    localStorage.setItem("v3state", JSON.stringify({ P: synthParams, R: seqSettings, steps }));
-    localStorage.setItem("v3midi", JSON.stringify(midiMap));
+    writeJSON("v3pads", drumPrograms);
+    writeJSON("v3poly", polyState);
+    writeJSON("v3state", { P: synthParams, R: seqSettings, steps });
+    writeJSON("v3midi", midiMap);
     localStorage.setItem("v3mv", masterVolume);
-    localStorage.setItem("v3bass", JSON.stringify(bassState));
+    writeJSON("v3bass", bassState);
   } catch (_) {}
 }
 const b64enc = (ab) => {
@@ -15783,7 +15808,7 @@ $("#start").onclick = () => {
   const FACT = F.map(([n, p, s]) => ({ n, p: clone(p), s: s ? clone(s) : null }));
   let MB = { slots: clone(FACT), cur: 8 };
   try {
-    const s = JSON.parse(localStorage.getItem("v3monoBanks") || "null");
+    const s = readJSON("v3monoBanks", null);
     if (s && s.slots && s.slots.length === 40) MB = s;
   } catch (_) {}
   let bank = Math.floor(MB.cur / 8),
@@ -15791,7 +15816,7 @@ $("#start").onclick = () => {
     pendName = "";
   const saveMB = () => {
     try {
-      localStorage.setItem("v3monoBanks", JSON.stringify(MB));
+      writeJSON("v3monoBanks", MB);
     } catch (_) {}
   };
 
@@ -16374,12 +16399,12 @@ $("#start").onclick = () => {
   let RT = { 0: "TUTTE", 2: "TUTTE", 3: "TUTTE" },
     MPK = null;
   try {
-    Object.assign(RT, JSON.parse(localStorage.getItem("v3route") || "{}"));
-    MPK = JSON.parse(localStorage.getItem("v3mpk") || "null");
+    Object.assign(RT, readJSON("v3route", {}));
+    MPK = readJSON("v3mpk", null);
   } catch (_) {}
   const saveRT = () => {
     try {
-      localStorage.setItem("v3route", JSON.stringify(RT));
+      writeJSON("v3route", RT);
     } catch (_) {}
   };
   // la scelta della tastiera è una sola, vale per tutte le schermate; suona lo strumento che stai guardando
@@ -16720,7 +16745,7 @@ $("#start").onclick = () => {
   }
   const saveMPK = () => {
     try {
-      localStorage.setItem("v3mpk", JSON.stringify(MPK));
+      writeJSON("v3mpk", MPK);
     } catch (_) {}
   };
 
@@ -16994,7 +17019,7 @@ $("#start").onclick = () => {
   };
   const route = () => {
     try {
-      return JSON.parse(localStorage.getItem("v3route") || "{}");
+      return readJSON("v3route", {});
     } catch (_) {
       return {};
     }
@@ -17246,12 +17271,12 @@ $("#start").onclick = () => {
     return m + 1;
   };
   try {
-    const j = JSON.parse(localStorage.getItem("v3live") || "null");
+    const j = readJSON("v3live", null);
     if (j && j.panels && j.panels.length) L = j;
   } catch (_) {}
   const save = () => {
     try {
-      localStorage.setItem("v3live", JSON.stringify(L));
+      writeJSON("v3live", L);
     } catch (_) {}
   };
   const PN = () => L.panels[L.cur];
@@ -17432,7 +17457,7 @@ $("#start").onclick = () => {
     const empty = !p.slots.slice(0, p.n).some(Boolean);
     let mpkOk = false;
     try {
-      const m = JSON.parse(localStorage.getItem("v3mpk") || "null");
+      const m = readJSON("v3mpk", null);
       mpkOk = !!(m && m.knobs && m.knobs.some(Boolean));
     } catch (_) {}
     const avviso = mpkOk
@@ -17751,7 +17776,7 @@ $("#start").onclick = () => {
   $l("#lvMpk").onclick = () => {
     let m = null;
     try {
-      m = JSON.parse(localStorage.getItem("v3mpk") || "null");
+      m = readJSON("v3mpk", null);
     } catch (_) {}
     if (!m || !m.knobs || !m.knobs.some(Boolean)) {
       toast("Prima fai conoscere la MPK a Volante: tasto ? › MAPPA TUTTA LA MPK", 4200);
@@ -17911,11 +17936,11 @@ $("#start").onclick = () => {
   ];
   let K3 = null;
   try {
-    K3 = JSON.parse(localStorage.getItem("v3kb3") || "null");
+    K3 = readJSON("v3kb3", null);
   } catch (_) {}
   const saveK3 = () => {
     try {
-      localStorage.setItem("v3kb3", JSON.stringify(K3));
+      writeJSON("v3kb3", K3);
     } catch (_) {}
   };
   const model = () => MODELS.find((m) => m.id === (K3 && K3.model)) || MODELS[0];
@@ -18128,7 +18153,7 @@ $("#start").onclick = () => {
   };
   let SLK = [];
   try {
-    SLK = JSON.parse(localStorage.getItem("v3slk") || "[]") || [];
+    SLK = readJSON("v3slk", []) || [];
   } catch (_) {}
   window.vKmClick = (e) => {
     const b = e.target.closest(".km-k.mpk,.km-k.sl,.km-p.mpk");
@@ -18176,7 +18201,7 @@ $("#start").onclick = () => {
           if (!isMPK) {
             SLK[i] = { ch, cc };
             try {
-              localStorage.setItem("v3slk", JSON.stringify(SLK));
+              writeJSON("v3slk", SLK);
             } catch (_) {}
           }
           setG(ch, cc, id, isMPK ? "MPK" : "SL");
@@ -18682,11 +18707,11 @@ $("#start").onclick = () => {
   const DEFS = { 0: DEFAULT_CC_SYNTH, 2: DEFAULT_CC_POLY };
   let FL = {};
   try {
-    FL = JSON.parse(localStorage.getItem("v3flt") || "{}") || {};
+    FL = readJSON("v3flt", {}) || {};
   } catch (_) {}
   const saveFL = () => {
     try {
-      localStorage.setItem("v3flt", JSON.stringify(FL));
+      writeJSON("v3flt", FL);
     } catch (_) {}
   };
   const gsel = () => {
@@ -18705,7 +18730,7 @@ $("#start").onclick = () => {
   };
   const k3 = () => {
     try {
-      return JSON.parse(localStorage.getItem("v3kb3") || "null");
+      return readJSON("v3kb3", null);
     } catch (_) {
       return null;
     }
@@ -18713,7 +18738,7 @@ $("#start").onclick = () => {
   // cosa c'è nel posto: per MPK e SL i posti sono i CC 21–28 (manopole) e 41–47 (fader) dello strumento
   const mpkK = () => {
     try {
-      const m = JSON.parse(localStorage.getItem("v3mpk") || "null");
+      const m = readJSON("v3mpk", null);
       return (m && m.knobs) || [];
     } catch (_) {
       return [];
@@ -19165,15 +19190,15 @@ $("#start").onclick = () => {
       }, 15000);
   };
   try {
-    WH = JSON.parse(localStorage.getItem("v3wh") || "{}") || {};
-    TG = JSON.parse(localStorage.getItem("v3tg") || "{}") || {};
-    SLT = JSON.parse(localStorage.getItem("v3slt") || "null") || SLT;
+    WH = readJSON("v3wh", {}) || {};
+    TG = readJSON("v3tg", {}) || {};
+    SLT = readJSON("v3slt", null) || SLT;
   } catch (_) {}
   const save = () => {
     try {
-      localStorage.setItem("v3tg", JSON.stringify(TG));
-      localStorage.setItem("v3wh", JSON.stringify(WH));
-      localStorage.setItem("v3slt", JSON.stringify(SLT));
+      writeJSON("v3tg", TG);
+      writeJSON("v3wh", WH);
+      writeJSON("v3slt", SLT);
     } catch (_) {}
   };
   // elenco degli interruttori: id → {label, el}
@@ -20409,11 +20434,11 @@ $("#start").onclick = () => {
   const KEY = "v3winpos";
   let POS = {};
   try {
-    POS = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
+    POS = readJSON(KEY, {}) || {};
   } catch (_) {}
   const save = () => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(POS));
+      writeJSON(KEY, POS);
     } catch (_) {}
   };
   const lim = (v, max) => Math.min(Math.max(0, v), Math.max(0, max));
@@ -20995,7 +21020,7 @@ $("#start").onclick = () => {
   // ---------- shared settings (R-ECHO and TAMBURO), saved in v3fx ----------
   let saved = {};
   try {
-    saved = JSON.parse(localStorage.getItem("v3fx") || "null") || {};
+    saved = readJSON("v3fx", null) || {};
   } catch (_) {}
   const shared = {
     rEcho: Object.assign({}, FX.R_ECHO_DEFAULTS, saved.rEcho || {}),
@@ -21006,7 +21031,7 @@ $("#start").onclick = () => {
     clearTimeout(saveT);
     saveT = setTimeout(() => {
       try {
-        localStorage.setItem("v3fx", JSON.stringify(shared));
+        writeJSON("v3fx", shared);
       } catch (_) {}
     }, 300);
   }

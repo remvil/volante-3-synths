@@ -52,7 +52,7 @@ src/
 | 1 | Cartelle in inglese: `moduli/` → `modules/`, `ponte.js` → `bridge.js`, `componenti/manopola.js` → `components/knob.js` | fatto |
 | 2 | Servizi comuni in `modules/core/util.js`: `clamp`, `clone`, `merge`, `midiNoteToHz`, nomi delle note, formati di tempo, frequenza e percentuale | fatto |
 | 3 | Dati di fabbrica del Synth in `modules/instruments/synth/defaults.js`: valori iniziali, preset, passi del sequencer | fatto |
-| 4 | Salvataggio: `modules/core/storage.js` (leggere e scrivere JSON nel browser senza errori), usato al posto dei tanti `try/localStorage` | da fare |
+| 4 | Salvataggio: `modules/core/storage.js` (`readJSON`, `writeJSON`: leggere e scrivere JSON nel browser senza errori), usato al posto di 44 `try/localStorage` ripetuti | fatto |
 | 5 | Componenti: selettore (`seg`), ruota (`wheel`), fader, tastiera a schermo | da fare |
 | 6 | Audio: contesto, master, compressore e limiter; poi registratore; eco BASE in `effects/` | da fare |
 | 7 | MIDI: ingressi, MIDI Learn, mappature, profili delle tastiere, display della SL MkIII | da fare |

@@ -317,7 +317,7 @@ const BASS_PRESETS = [
 ];
 let bassState = { cur: 0 };
 try {
-  const s = JSON.parse(localStorage.getItem("v3bass") || "null");
+  const s = readJSON("v3bass", null);
   if (s && typeof s.cur === "number") bassState = s;
 } catch (_) {}
 let bassParams = Object.assign({}, BASS_DEFAULTS, BASS_PRESETS[bassState.cur][1], bassState.edit || {}),
@@ -327,7 +327,7 @@ const saveBassState = () => {
   clearTimeout(saveBassStateTimer);
   saveBassStateTimer = setTimeout(() => {
     try {
-      localStorage.setItem("v3bass", JSON.stringify(bassState));
+      writeJSON("v3bass", bassState);
     } catch (_) {}
   }, 300);
 };

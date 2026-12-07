@@ -667,7 +667,7 @@
   const FACT = F.map(([n, p, s]) => ({ n, p: clone(p), s: s ? clone(s) : null }));
   let MB = { slots: clone(FACT), cur: 8 };
   try {
-    const s = JSON.parse(localStorage.getItem("v3monoBanks") || "null");
+    const s = readJSON("v3monoBanks", null);
     if (s && s.slots && s.slots.length === 40) MB = s;
   } catch (_) {}
   let bank = Math.floor(MB.cur / 8),
@@ -675,7 +675,7 @@
     pendName = "";
   const saveMB = () => {
     try {
-      localStorage.setItem("v3monoBanks", JSON.stringify(MB));
+      writeJSON("v3monoBanks", MB);
     } catch (_) {}
   };
 

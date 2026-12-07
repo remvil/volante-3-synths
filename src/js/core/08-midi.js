@@ -31,11 +31,11 @@ let midiAccess = null,
   padLearn = false;
 let midiMap = {};
 try {
-  midiMap = JSON.parse(localStorage.getItem("v3midi") || "{}") || {};
+  midiMap = readJSON("v3midi", {}) || {};
 } catch (_) {}
 let saveMidiMap = () => {
   try {
-    localStorage.setItem("v3midi", JSON.stringify(midiMap));
+    writeJSON("v3midi", midiMap);
   } catch (_) {}
 };
 const PAD_KNOB_GROUPS = ["pvolK", "pknobs", "fxF", "fxR", "fxE"],

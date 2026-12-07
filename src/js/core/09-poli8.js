@@ -838,7 +838,7 @@ const POLY_FACTORY_PROGRAMS = [
 ];
 let polyState = { cur: 0, user: {} };
 try {
-  const s = JSON.parse(localStorage.getItem("v3poly") || "null");
+  const s = readJSON("v3poly", null);
   if (s && typeof s.cur === "number") polyState = Object.assign({ cur: 0, user: {} }, s);
 } catch (_) {}
 let savePolyStateTimer;
@@ -846,7 +846,7 @@ const savePolyState = () => {
   clearTimeout(savePolyStateTimer);
   savePolyStateTimer = setTimeout(() => {
     try {
-      localStorage.setItem("v3poly", JSON.stringify(polyState));
+      writeJSON("v3poly", polyState);
     } catch (_) {}
   }, 300);
 };

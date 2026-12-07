@@ -30,12 +30,12 @@
   let RT = { 0: "TUTTE", 2: "TUTTE", 3: "TUTTE" },
     MPK = null;
   try {
-    Object.assign(RT, JSON.parse(localStorage.getItem("v3route") || "{}"));
-    MPK = JSON.parse(localStorage.getItem("v3mpk") || "null");
+    Object.assign(RT, readJSON("v3route", {}));
+    MPK = readJSON("v3mpk", null);
   } catch (_) {}
   const saveRT = () => {
     try {
-      localStorage.setItem("v3route", JSON.stringify(RT));
+      writeJSON("v3route", RT);
     } catch (_) {}
   };
   // la scelta della tastiera è una sola, vale per tutte le schermate; suona lo strumento che stai guardando
@@ -376,7 +376,7 @@
   }
   const saveMPK = () => {
     try {
-      localStorage.setItem("v3mpk", JSON.stringify(MPK));
+      writeJSON("v3mpk", MPK);
     } catch (_) {}
   };
 

@@ -88,7 +88,7 @@ function defaultDrumPrograms() {
 }
 let drumPrograms = defaultDrumPrograms();
 try {
-  const s = JSON.parse(localStorage.getItem("v3pads") || "null");
+  const s = readJSON("v3pads", null);
   if (s && s.progs && s.progs.length === 10) drumPrograms = s;
 } catch (_) {}
 const PAD_FX_DEFAULTS = {
@@ -184,7 +184,7 @@ let saveDrumPrograms = () => {
   clearTimeout(saveDrumProgramsTimer);
   saveDrumProgramsTimer = setTimeout(() => {
     try {
-      localStorage.setItem("v3pads", JSON.stringify(drumPrograms));
+      writeJSON("v3pads", drumPrograms);
     } catch (_) {}
   }, 250);
 };

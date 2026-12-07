@@ -178,11 +178,11 @@
   const DEFS = { 0: DEFAULT_CC_SYNTH, 2: DEFAULT_CC_POLY };
   let FL = {};
   try {
-    FL = JSON.parse(localStorage.getItem("v3flt") || "{}") || {};
+    FL = readJSON("v3flt", {}) || {};
   } catch (_) {}
   const saveFL = () => {
     try {
-      localStorage.setItem("v3flt", JSON.stringify(FL));
+      writeJSON("v3flt", FL);
     } catch (_) {}
   };
   const gsel = () => {
@@ -201,7 +201,7 @@
   };
   const k3 = () => {
     try {
-      return JSON.parse(localStorage.getItem("v3kb3") || "null");
+      return readJSON("v3kb3", null);
     } catch (_) {
       return null;
     }
@@ -209,7 +209,7 @@
   // cosa c'è nel posto: per MPK e SL i posti sono i CC 21–28 (manopole) e 41–47 (fader) dello strumento
   const mpkK = () => {
     try {
-      const m = JSON.parse(localStorage.getItem("v3mpk") || "null");
+      const m = readJSON("v3mpk", null);
       return (m && m.knobs) || [];
     } catch (_) {
       return [];

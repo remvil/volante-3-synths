@@ -44,11 +44,11 @@
   ];
   let K3 = null;
   try {
-    K3 = JSON.parse(localStorage.getItem("v3kb3") || "null");
+    K3 = readJSON("v3kb3", null);
   } catch (_) {}
   const saveK3 = () => {
     try {
-      localStorage.setItem("v3kb3", JSON.stringify(K3));
+      writeJSON("v3kb3", K3);
     } catch (_) {}
   };
   const model = () => MODELS.find((m) => m.id === (K3 && K3.model)) || MODELS[0];
@@ -261,7 +261,7 @@
   };
   let SLK = [];
   try {
-    SLK = JSON.parse(localStorage.getItem("v3slk") || "[]") || [];
+    SLK = readJSON("v3slk", []) || [];
   } catch (_) {}
   window.vKmClick = (e) => {
     const b = e.target.closest(".km-k.mpk,.km-k.sl,.km-p.mpk");
@@ -309,7 +309,7 @@
           if (!isMPK) {
             SLK[i] = { ch, cc };
             try {
-              localStorage.setItem("v3slk", JSON.stringify(SLK));
+              writeJSON("v3slk", SLK);
             } catch (_) {}
           }
           setG(ch, cc, id, isMPK ? "MPK" : "SL");

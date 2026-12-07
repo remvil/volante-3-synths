@@ -27,7 +27,7 @@
   };
   const route = () => {
     try {
-      return JSON.parse(localStorage.getItem("v3route") || "{}");
+      return readJSON("v3route", {});
     } catch (_) {
       return {};
     }

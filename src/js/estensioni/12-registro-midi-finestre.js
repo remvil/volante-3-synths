@@ -583,11 +583,11 @@
   const KEY = "v3winpos";
   let POS = {};
   try {
-    POS = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
+    POS = readJSON(KEY, {}) || {};
   } catch (_) {}
   const save = () => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(POS));
+      writeJSON(KEY, POS);
     } catch (_) {}
   };
   const lim = (v, max) => Math.min(Math.max(0, v), Math.max(0, max));

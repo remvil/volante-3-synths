@@ -102,12 +102,12 @@
     return m + 1;
   };
   try {
-    const j = JSON.parse(localStorage.getItem("v3live") || "null");
+    const j = readJSON("v3live", null);
     if (j && j.panels && j.panels.length) L = j;
   } catch (_) {}
   const save = () => {
     try {
-      localStorage.setItem("v3live", JSON.stringify(L));
+      writeJSON("v3live", L);
     } catch (_) {}
   };
   const PN = () => L.panels[L.cur];
@@ -288,7 +288,7 @@
     const empty = !p.slots.slice(0, p.n).some(Boolean);
     let mpkOk = false;
     try {
-      const m = JSON.parse(localStorage.getItem("v3mpk") || "null");
+      const m = readJSON("v3mpk", null);
       mpkOk = !!(m && m.knobs && m.knobs.some(Boolean));
     } catch (_) {}
     const avviso = mpkOk
@@ -607,7 +607,7 @@
   $l("#lvMpk").onclick = () => {
     let m = null;
     try {
-      m = JSON.parse(localStorage.getItem("v3mpk") || "null");
+      m = readJSON("v3mpk", null);
     } catch (_) {}
     if (!m || !m.knobs || !m.knobs.some(Boolean)) {
       toast("Prima fai conoscere la MPK a Volante: tasto ? › MAPPA TUTTA LA MPK", 4200);

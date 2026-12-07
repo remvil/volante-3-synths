@@ -27,7 +27,7 @@
   // ---------- shared settings (R-ECHO and TAMBURO), saved in v3fx ----------
   let saved = {};
   try {
-    saved = JSON.parse(localStorage.getItem("v3fx") || "null") || {};
+    saved = readJSON("v3fx", null) || {};
   } catch (_) {}
   const shared = {
     rEcho: Object.assign({}, FX.R_ECHO_DEFAULTS, saved.rEcho || {}),
@@ -38,7 +38,7 @@
     clearTimeout(saveT);
     saveT = setTimeout(() => {
       try {
-        localStorage.setItem("v3fx", JSON.stringify(shared));
+        writeJSON("v3fx", shared);
       } catch (_) {}
     }, 300);
   }
