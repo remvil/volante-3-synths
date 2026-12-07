@@ -14530,7 +14530,7 @@ registerProcessor("volante-rec", VolanteRec);
     else if (ty === 128 || ty === 144) midiNoteOff(ch, a);
     else if (ty === 176) midiCC(ch, a, b);
     else if (ty === 224) {
-      const bv = ((b << 7 | a) - 8192) / 8192;
+      const bv = pitchBendValue(a, b);
       if (currentScreen === 2) polyPitchWheel(bv);
       else if (currentScreen === 0) pitchWheel(bv);
       else if (currentScreen === 3) bassPitchWheel(bv);
@@ -14538,6 +14538,13 @@ registerProcessor("volante-rec", VolanteRec);
       if (currentScreen === 2) loadPolyProgram(a % 40);
       else if (currentScreen === 1) setProg(a % 10);
     }
+  }
+  var BEND_DEAD_ZONE = 0.04;
+  function pitchBendValue(a, b) {
+    const raw = (b << 7 | a) - 8192;
+    const v = clamp(raw / (raw > 0 ? 8064 : 8192), -1, 1);
+    if (Math.abs(v) <= BEND_DEAD_ZONE) return 0;
+    return clamp((v - Math.sign(v) * BEND_DEAD_ZONE) / (1 - BEND_DEAD_ZONE), -1, 1);
   }
   function padForMidiNote(ch, n) {
     for (let i = 0; i < 8; i++) {

@@ -3,6 +3,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { initAudio } from "../audio/engine.js";
+import { clamp } from "../core/util.js";
 import { bassKey, bassNotesDown } from "../instruments/bass/engine.js";
 import { bassPitchWheel } from "../instruments/bass/panel.js";
 import { padRelease, triggerPad } from "../instruments/drumpad/audio.js";
@@ -106,7 +107,7 @@ export function handleMidiMessage(ev) {
   else if (ty === 0x80 || ty === 0x90) midiNoteOff(ch, a);
   else if (ty === 0xb0) midiCC(ch, a, b);
   else if (ty === 0xe0) {
-    const bv = (((b << 7) | a) - 8192) / 8192;
+    const bv = pitchBendValue(a, b);
     if (currentScreen === 2) polyPitchWheel(bv);
     else if (currentScreen === 0) pitchWheel(bv);
     else if (currentScreen === 3) bassPitchWheel(bv);
@@ -114,6 +115,22 @@ export function handleMidiMessage(ev) {
     if (currentScreen === 2) loadPolyProgram(a % 40);
     else if (currentScreen === 1) setProg(a % 10);
   }
+}
+
+/** Dead zone of the pitch bend around the center, as a fraction of the range (as for the on-screen wheel). */
+const BEND_DEAD_ZONE = 0.04;
+
+/**
+ * Pitch bend message (LSB a, MSB b) as a value from -1 to 1. Near the center it is 0: the MPK Mini
+ * joystick, let go, does not always come back to exactly 8192, and the note would stay a little
+ * bent. Outside the dead zone the value is rescaled, so the ends still reach -1 and 1; the top is
+ * reached at MSB 127, also from controllers that always send LSB 0.
+ */
+export function pitchBendValue(a, b) {
+  const raw = ((b << 7) | a) - 8192;
+  const v = clamp(raw / (raw > 0 ? 8064 : 8192), -1, 1);
+  if (Math.abs(v) <= BEND_DEAD_ZONE) return 0;
+  return clamp((v - Math.sign(v) * BEND_DEAD_ZONE) / (1 - BEND_DEAD_ZONE), -1, 1);
 }
 
 /**

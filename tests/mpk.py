@@ -132,6 +132,26 @@ def main() -> int:
         check("nessun errore JavaScript (parte 3)", not app.errors, "; ".join(app.errors))
         app.close()
 
+        # 6. joystick lasciato andare un po' fuori centro: la nota torna intonata
+        app = App(p)
+        wheel = "([k]) => volante.knobRegistry[k].o.get()"
+        for scr, kid in ((0, "perf:Ruota pitch:0"), (2, "pvoice:Ruota pitch:0"), (3, "bknobs:Ruota pitch:0")):
+            app.pg.evaluate(f"() => volante.setScreen({scr})")
+            app.midi([0xE0, 0, 127])
+            top = app.pg.evaluate(wheel, [kid])
+            app.midi([0xE0, 0, 0])
+            bottom = app.pg.evaluate(wheel, [kid])
+            check(f"joystick in fondo porta {kid} a ±1", top == 1 and bottom == -1, f"{top}, {bottom}")
+            for lsb, msb in ((0, 65), (0, 66), (0, 63), (0, 62), (127, 63)):
+                app.midi([0xE0, 0, 127], [0xE0, lsb, msb])
+                v = app.pg.evaluate(wheel, [kid])
+                check(f"{kid}: joystick a riposo su {msb * 128 + lsb} → 0", v == 0, str(v))
+            app.midi([0xE0, 0, 72])
+            v = app.pg.evaluate(wheel, [kid])
+            check(f"{kid}: piccola spinta oltre il centro si sente ancora", 0.05 < v < 0.1, str(v))
+        check("nessun errore JavaScript (parte 4)", not app.errors, "; ".join(app.errors))
+        app.close()
+
     ok = all(RESULTS)
     print(f"{'TUTTO OK' if ok else 'CI SONO PROBLEMI'}: {sum(RESULTS)} controlli su {len(RESULTS)} passati")
     return 0 if ok else 1
