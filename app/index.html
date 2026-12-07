@@ -4765,7 +4765,7 @@ body.learn .tgk {
    <div class="mod" data-p="amp" data-t="Volume"><h3>Inviluppo volume</h3><svg class="env" id="envA" viewBox="0 0 240 40" preserveAspectRatio="none"><polyline/></svg><div class="row" id="aenv"></div></div>
    <div class="mod" data-p="mod" data-t="Mod"><h3>LFO <span class="hx" id="lfoWave"></span></h3><div class="row" id="lfo"></div></div>
    <div class="mod" data-p="mod"><h3>Esecuzione</h3><div class="row" id="perf"></div></div>
-   <div class="mod" data-p="fx" data-t="Eco"><h3>Eco a nastro</h3><div class="row" id="echo"></div></div>
+   <div class="mod" data-p="fx" data-t="Eco"><h3>Eco</h3><div class="row" id="echo"></div></div>
    <div class="mod" data-p="seq" data-t="Ritmo"><h3>Clock · Arp · Sequencer</h3><div class="row" id="clk"></div>
     <div class="btnrow"><button class="btn" id="rnd">🎲 PATTERN CASUALE</button><button class="btn" id="clr">CANCELLA</button><button class="btn" id="def">PATTERN BASE</button><button class="btn" id="midiReset">RESET MIDI</button></div>
     <div class="btnrow"><button class="btn" id="bkExp">⬇ ESPORTA BACKUP</button><button class="btn" id="bkImp">⬆ IMPORTA BACKUP</button></div></div>
@@ -8352,7 +8352,7 @@ function applyGlobals() {
   master.gain.setTargetAtTime(synthParams.vol, t, 0.02);
   delay.delayTime.setTargetAtTime(synthParams.dTime, t, 0.08);
   delayFeedback.gain.setTargetAtTime(synthParams.dFb, t, 0.02);
-  delayWet.gain.setTargetAtTime(synthParams.dMix, t, 0.02);
+  delayWet.gain.setTargetAtTime(0, t, 0.02); // old tape echo, deprecated (see the effects rack)
   lfo.frequency.setTargetAtTime(synthParams.lfoRate, t, 0.02);
   if (lfo.type !== synthParams.lfoWave) lfo.type = synthParams.lfoWave;
   lfoToPitch.gain.setTargetAtTime(synthParams.lfoPitch + synthModWheelAmount * 60, t, 0.02);
@@ -9034,9 +9034,26 @@ seg(
 );
 addSynthKnob("#perf", "Glide", "glide", { min: 0, max: 2, pow: 3, fmt: formatTime });
 addSynthKnob("#perf", "Bend", "bendR", { min: 1, max: 24, step: 1, fmt: (v) => "±" + v + "st" });
-addSynthKnob("#echo", "Tempo", "dTime", { min: 0.04, max: 1.2, fmt: formatTime });
-addSynthKnob("#echo", "Ripetiz.", "dFb", { min: 0, max: 0.9, fmt: formatPercent });
-addSynthKnob("#echo", "Mix", "dMix", { min: 0, max: 1, fmt: formatPercent });
+// The old tape echo is deprecated (V2.9.0): these knobs now drive the sends to R-ECHO and TAMBURO,
+// that is ECO 1 and ECO 2 of the effects rack (see estensioni/15-effetti.js). dTime/dFb/dMix stay in
+// old saves but make no sound any more.
+[
+  ["R-ECHO", "send1"],
+  ["TAMBURO", "send2"],
+].forEach(([label, k]) =>
+  knob($("#echo"), {
+    label,
+    min: 0,
+    max: 1,
+    def: 0,
+    get: () => volanteFx.stripSettings(synthParams)[k],
+    set: (v) => {
+      synthParams = volanteFx.withStrip(synthParams, k, v);
+    },
+    fmt: formatPercent,
+    after: applyGlobals,
+  }),
+);
 const addClockKnob = (label, key, o) =>
   addSynthKnob("#clk", label, key, Object.assign({ after: renderBpm }, o), true);
 addClockKnob("Tempo", "bpm", { min: 40, max: 240, step: 1, fmt: (v) => v + " bpm" });
@@ -12708,7 +12725,7 @@ function sendPolyParams() {
   polyNode.port.postMessage({ t: "p", p: Object.assign({}, polyParams) });
   const t = audioCtx.currentTime;
   polyOutput.gain.setTargetAtTime(polyParams.vol, t, 0.02);
-  polyEcho.gain.setTargetAtTime(polyParams.echo, t, 0.02);
+  polyEcho.gain.setTargetAtTime(0, t, 0.02); // old tape echo, deprecated
   if (fxRack) fxRack.strip("poly").apply(polyParams);
 }
 function onPolyParamsChanged() {
@@ -12879,7 +12896,24 @@ addPolyKnob("#pvoice", "Glide", "glide", { min: 0, max: 2, pow: 3, fmt: formatTi
 addPolyKnob("#pvoice", "Detune", "uDet", { min: 0, max: 1, fmt: formatPercent });
 addPolyKnob("#pvoice", "Velocity", "vel", { min: 0, max: 1, fmt: formatPercent });
 addPolyKnob("#pvoice", "Bend", "bendR", { min: 1, max: 12, step: 1, fmt: (v) => "±" + v + " st" });
-addPolyKnob("#pvoice", "Eco", "echo", { min: 0, max: 1, fmt: formatPercent });
+// the old tape echo is deprecated (V2.9.0): the two echo knobs drive the sends to R-ECHO and TAMBURO
+[
+  ["Eco R-ECHO", "send1"],
+  ["Eco TAMBURO", "send2"],
+].forEach(([label, k]) =>
+  knob($("#pvoice"), {
+    label,
+    min: 0,
+    max: 1,
+    def: 0,
+    get: () => volanteFx.stripSettings(polyParams)[k],
+    set: (v) => {
+      polyParams = volanteFx.withStrip(polyParams, k, v);
+    },
+    fmt: formatPercent,
+    after: onPolyParamsChanged,
+  }),
+);
 addPolyKnob("#pvoice", "Volume", "vol", { min: 0, max: 1, fmt: formatPercent });
 {
   const r = () => $("#yUni").classList.toggle("on", !!polyParams.uni);
