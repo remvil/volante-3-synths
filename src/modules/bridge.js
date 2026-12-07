@@ -9,6 +9,7 @@
 
 import { knob } from "./components/knob.js";
 import * as util from "./core/util.js";
+import * as synthDefaults from "./instruments/synth/defaults.js";
 import * as i18n from "../i18n/index.js";
 import * as rack from "./effects/rack.js";
 import {
@@ -42,4 +43,4 @@ const volanteFx = Object.assign({}, rack, {
   mountEnsemblePanel,
 });
 
-Object.assign(globalThis, util, { knob, i18n, volanteFx });
+Object.assign(globalThis, util, synthDefaults, { knob, i18n, volanteFx });
