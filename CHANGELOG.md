@@ -7,6 +7,7 @@
   - **TAMBURO**: eco a tamburo magnetico a quattro testine (T1–T4), velocità, ripetizioni, SWELL, livello, drive, tono, motore, ampiezza, TAP.
   - R-ECHO e TAMBURO sono condivisi da tutti gli strumenti: le loro impostazioni si salvano da sole e sono nel BACKUP (voce «Effetti»). Tutte le manopole si collegano con LEARN. Il drumpad mantiene i suoi effetti e l'eco BASE resta com'era.
 - Test automatico degli effetti nell'app (`tests/fx.py`, dentro `npm test`).
+- **Codice (refactor, fase 2 in corso):** cartelle dei moduli in inglese (`src/modules/`, `bridge.js`); servizi comuni (`core/util.js`), salvataggio senza errori (`core/storage.js`), dati di fabbrica del Synth, selettore e ruota spostati in moduli. Piano in `docs/refactor/FASE-2.md`. Nessun cambiamento nel modo di suonare.
 
 ## V2.8.1 — 06/12/2026
 Correzioni per la SL MkIII e la MPK Mini, BACKUP sempre a portata di mano, codice riordinato.

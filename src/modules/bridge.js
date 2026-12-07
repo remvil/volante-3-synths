@@ -8,6 +8,8 @@
 // ------------------------------------------------------------------------------------------------
 
 import { knob } from "./components/knob.js";
+import { seg } from "./components/segmented.js";
+import { wheel } from "./components/wheel.js";
 import * as util from "./core/util.js";
 import * as storage from "./core/storage.js";
 import * as synthDefaults from "./instruments/synth/defaults.js";
@@ -44,4 +46,4 @@ const volanteFx = Object.assign({}, rack, {
   mountEnsemblePanel,
 });
 
-Object.assign(globalThis, util, storage, synthDefaults, { knob, i18n, volanteFx });
+Object.assign(globalThis, util, storage, synthDefaults, { knob, seg, wheel, i18n, volanteFx });

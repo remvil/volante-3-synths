@@ -5,10 +5,10 @@
 // Salva lo stato ogni 2 secondi. La manopola (knob) è nel modulo src/modules/components/knob.js.
 //
 // Definisce: $, renders, knobRegistry,
-//   ICONS, WNAME, seg, FOOT, addSynthKnob, applyMasterVolume, renderMasterFaders, setMasterVolume,
+//   ICONS, WNAME, FOOT, addSynthKnob, applyMasterVolume, renderMasterFaders, setMasterVolume,
 //   envAfter, addClockKnob, drawEnv, tabs, curTab, setTab, renderPlayMode, renderPlayButton,
 //   renderBpm, setBpm, repeatTimer, onPressRepeat, tapTimes, renderMonoButton, renderOctave,
-//   renderTranspose, pads, renderPads, curStep, highlightStep, MINOR, wheel, regWheel, pitchWheel,
+//   renderTranspose, pads, renderPads, curStep, highlightStep, MINOR, regWheel, pitchWheel,
 //   filterWheel, keyboardEl, keyElements, isDesk, visibleKeyCount, lowestKeyNote, buildKbd,
 //   markKey, keyboardPointers, trackKeyboardPointer, onKeyboardPointerUp, PC_KEYBOARD_LAYOUT,
 //   pcKeysHeld, dock, locked, updateBodyPadding, renderDockLock, drawScope, ledT, lastSave.
@@ -52,32 +52,7 @@ const WNAME = {
   square: "Quadra",
   pulse: "Impulso stretto",
 };
-function seg(parent, items, get, set) {
-  const s = document.createElement("div");
-  s.className = "seg";
-  items.forEach((it) => {
-    const [val, label] = Array.isArray(it) ? it : [it, null];
-    const b = document.createElement("button");
-    b.dataset.v = val;
-    if (label != null) b.textContent = label;
-    else {
-      b.title = WNAME[val] || val;
-      b.innerHTML = '<svg viewBox="0 0 24 12"><path d="' + ICONS[val] + '"/></svg>';
-    }
-    b.onclick = () => {
-      initAudio();
-      set(val);
-      render();
-    };
-    s.appendChild(b);
-  });
-  const render = () =>
-    s.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v == String(get())));
-  parent.appendChild(s);
-  renders.push(render);
-  render();
-  return render;
-}
+// seg (il selettore a pulsanti) è in src/modules/components/segmented.js
 
 // oscillatori
 const FOOT = ["32′", "16′", "8′", "4′", "2′"];
@@ -610,62 +585,7 @@ $("#def").onclick = () => {
 };
 
 // ruote
-function wheel(el, spring, onv) {
-  let v = 0,
-    sy,
-    sv,
-    raf,
-    lastTap = 0;
-  const mark = el.querySelector(".mark"),
-    roll = el.querySelector(".roll");
-  const r = () => {
-    mark.style.top = "calc(" + (50 - v * 38) + "% - 6px)";
-    roll.style.backgroundPosition = "0 " + -v * 30 + "px";
-  };
-  el.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    initAudio();
-    cancelAnimationFrame(raf);
-    el.setPointerCapture(e.pointerId);
-    sy = e.clientY;
-    sv = v;
-    const t = performance.now();
-    if (t - lastTap < 300) {
-      v = 0;
-      r();
-      onv(0);
-    }
-    lastTap = t;
-  });
-  el.addEventListener("pointermove", (e) => {
-    if (!el.hasPointerCapture(e.pointerId)) return;
-    v = clamp(sv + (sy - e.clientY) / (el.clientHeight * 0.42), -1, 1);
-    if (Math.abs(v) < 0.04) v = 0;
-    r();
-    onv(v);
-  });
-  const up = () => {
-    if (!spring) return;
-    const st = () => {
-      v *= 0.7;
-      if (Math.abs(v) < 0.01) v = 0;
-      r();
-      onv(v);
-      if (v) raf = requestAnimationFrame(st);
-    };
-    st();
-  };
-  el.addEventListener("pointerup", up);
-  el.addEventListener("pointercancel", up);
-  r();
-  const f = (x) => {
-    v = clamp(x, -1, 1);
-    r();
-    onv(v);
-  };
-  f.get = () => v;
-  return f;
-}
+// wheel (la ruota PITCH / MOD) è in src/modules/components/wheel.js
 function regWheel(id, label, el, f) {
   el.dataset.kid = id;
   knobRegistry[id] = {
