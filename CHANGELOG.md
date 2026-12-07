@@ -20,7 +20,7 @@ Correzioni per la SL MkIII e la MPK Mini, BACKUP sempre a portata di mano, codic
 - **Display della SL MkIII automatico.** Il pulsante **DISPLAY SL** non c'è più: se una SL MkIII è collegata, il display si accende da solo dopo **ACCENDI** (anche se la colleghi dopo). Basta premere **InControl** sulla tastiera; Volante riscrive i display ogni pochi secondi, così compaiono poco dopo aver premuto InControl.
 - **Tolto il supporto alla SL MkII** (display Automap, encoder e pad della MkII): Volante supporta la SL MkIII. Il codice della SL è ora in un solo file.
 - Test automatico del display della SL MkIII (`tests/sl.py`, dentro `npm test`).
-- **Codice riordinato** (per chi ci lavora): sorgenti divisi in `src/` e `app/index.html` generato con `npm run build` (`npm run build:min` per le app); testi dell'interfaccia in `src/i18n/` (`it.js`, `en.js`), un file per lingua con le stesse chiavi; effetti nuovi (R-ECHO, eco a tamburo, Ensemble) già pronti in `src/moduli/effects/` ma non ancora collegati; build per Windows (`npm run dist:win`). Test automatici con tastiere simulate: `npm test`.
+- **Codice riordinato** (per chi ci lavora): sorgenti divisi in `src/` e `app/index.html` generato con `npm run build` (`npm run build:min` per le app); testi dell'interfaccia in `src/i18n/` (`it.js`, `en.js`), un file per lingua con le stesse chiavi; effetti nuovi (R-ECHO, eco a tamburo, Ensemble) già pronti in `src/modules/effects/` ma non ancora collegati; build per Windows (`npm run dist:win`). Test automatici con tastiere simulate: `npm test`.
 
 ## V2.8.0 — 04/12/2026
 SHORTCUT LIVE come la Novation SL 49 MkIII, mappatura di tutti i bottoni e backup scegliendo cosa.

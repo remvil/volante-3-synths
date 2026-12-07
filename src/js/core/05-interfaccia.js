@@ -2,7 +2,7 @@
 // ------------------------------------------------------------------------------------------------
 // Interfaccia del Volante-3: selettori (seg), oscillatori, inviluppi disegnati, schede, BPM e TAP,
 // passi del sequencer, ruote pitch e filtro, tastiera a schermo e del computer, oscilloscopio.
-// Salva lo stato ogni 2 secondi. La manopola (knob) è nel modulo src/moduli/componenti/manopola.js.
+// Salva lo stato ogni 2 secondi. La manopola (knob) è nel modulo src/modules/components/knob.js.
 //
 // Definisce: $, renders, formatTime, formatHz, formatPercent, NOTE_NAMES, noteName, knobRegistry,
 //   ICONS, WNAME, seg, FOOT, addSynthKnob, applyMasterVolume, renderMasterFaders, setMasterVolume,
@@ -14,7 +14,7 @@
 //   pcKeysHeld, dock, locked, updateBodyPadding, renderDockLock, drawScope, ledT, lastSave.
 //
 // Usa da altri file:
-//   ../moduli/componenti/manopola.js: knob.
+//   ../modules/components/knob.js: knob.
 //   core/01-stato.js: DEFAULT_STEPS, PRESETS, SEQ_DEFAULTS, STEP_RATES, SYNTH_DEFAULTS, clone,
 //   holdOn, merge, octaveShift, playMode, rec, sel, seqSettings, steps, synthParams, tool,
 //   transpose.
@@ -39,7 +39,7 @@ const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", 
 const noteName = (n) => NOTE_NAMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
 
 const knobRegistry = {};
-// La manopola (knob) ora è un modulo: src/moduli/componenti/manopola.js
+// La manopola (knob) ora è un modulo: src/modules/components/knob.js
 const ICONS = {
   sine: "M1 6 Q6.5 -4 12 6 T23 6",
   triangle: "M1 6 L6.5 1 L17.5 11 L23 6",

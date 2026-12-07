@@ -5365,7 +5365,7 @@ registerProcessor("volante-rec", VolanteRec);
       __defProp(target, name, { get: all[name], enumerable: true });
   };
 
-  // src/moduli/componenti/manopola.js
+  // src/modules/components/knob.js
   function knob(parent, o) {
     const w = document.createElement("div");
     w.className = "knob";
@@ -6296,7 +6296,7 @@ registerProcessor("volante-rec", VolanteRec);
     };
   }
 
-  // src/moduli/effects/rack.js
+  // src/modules/effects/rack.js
   var rack_exports = {};
   __export(rack_exports, {
     DRUM_DEFAULTS: () => DEFAULTS2,
@@ -6308,7 +6308,7 @@ registerProcessor("volante-rec", VolanteRec);
     withStrip: () => withStrip
   });
 
-  // src/moduli/effects/common/saturation.js
+  // src/modules/effects/common/saturation.js
   function curve(k) {
     const c = new Float32Array(2048);
     for (let i = 0; i < 2048; i++) {
@@ -6319,14 +6319,14 @@ registerProcessor("volante-rec", VolanteRec);
   }
   var slope = (k) => k / Math.tanh(k);
 
-  // src/moduli/effects/common/noise.js
+  // src/modules/effects/common/noise.js
   function noiseBuf(ac, sec) {
     const b = ac.createBuffer(1, ac.sampleRate * sec, ac.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return b;
   }
 
-  // src/moduli/effects/echo/r-echo/engine.js
+  // src/modules/effects/echo/r-echo/engine.js
   var MODES = [
     null,
     [1, 0, 0, 0],
@@ -6597,7 +6597,7 @@ registerProcessor("volante-rec", VolanteRec);
     };
   }
 
-  // src/moduli/effects/echo/drum-echo/engine.js
+  // src/modules/effects/echo/drum-echo/engine.js
   var DEFAULTS2 = Object.freeze({
     h1: true,
     h2: false,
@@ -6803,7 +6803,7 @@ registerProcessor("volante-rec", VolanteRec);
     };
   }
 
-  // src/moduli/effects/modulation/ensemble/engine.js
+  // src/modules/effects/modulation/ensemble/engine.js
   var MODES2 = Object.freeze({ I: [1, 0], II: [0, 1], "I+II": [1, 1] });
   var DEFAULTS3 = Object.freeze({
     mode: "I+II",
@@ -6953,7 +6953,7 @@ registerProcessor("volante-rec", VolanteRec);
     };
   }
 
-  // src/moduli/effects/rack.js
+  // src/modules/effects/rack.js
   var STRIP_DEFAULTS = Object.freeze({ send1: 0, send2: 0, ens: false, ensP: DEFAULTS3 });
   var DRY_WITH_ENSEMBLE = 0.6;
   function stripSettings(params) {
@@ -7021,7 +7021,7 @@ registerProcessor("volante-rec", VolanteRec);
     };
   }
 
-  // src/moduli/effects/common/panel-kit.js
+  // src/modules/effects/common/panel-kit.js
   var CSS = `
 .fx-k{--bg:#141517;--metal:#1d1f22;--metal2:#26292d;--edge:#3a3e44;--green:#335b1e;--green2:#27461a;--cream:#e9e4d4;--dim:#a9a28f;--amber:#f2b33d;--red:#d8442e;color:var(--cream);font:15px/1.45 Barlow,system-ui,sans-serif}
 .fx-k *{box-sizing:border-box;min-width:0}
@@ -7259,7 +7259,7 @@ registerProcessor("volante-rec", VolanteRec);
     return () => on = false;
   }
 
-  // src/moduli/effects/echo/r-echo/panel.js
+  // src/modules/effects/echo/r-echo/panel.js
   addPanelCss(`
 .fx-recho .fx-row1{grid-template-columns:minmax(0,1.15fr) 200px minmax(0,1.25fr)}
 @media(max-width:980px){.fx-recho .fx-row1{grid-template-columns:minmax(0,1fr) 200px}.fx-recho .fx-main{grid-column:1/-1}}
@@ -7471,7 +7471,7 @@ registerProcessor("volante-rec", VolanteRec);
     return { refresh, el: root };
   }
 
-  // src/moduli/effects/echo/drum-echo/panel.js
+  // src/modules/effects/echo/drum-echo/panel.js
   addPanelCss(`
 .fx-drum .fx-row1{grid-template-columns:minmax(0,1.3fr) 200px minmax(0,1fr)}
 @media(max-width:980px){.fx-drum .fx-row1{grid-template-columns:minmax(0,1fr) 200px}.fx-drum .fx-main{grid-column:1/-1}}
@@ -7635,7 +7635,7 @@ registerProcessor("volante-rec", VolanteRec);
     return { refresh, el: root };
   }
 
-  // src/moduli/effects/modulation/ensemble/panel.js
+  // src/modules/effects/modulation/ensemble/panel.js
   addPanelCss(`
 .fx-ens .fx-row1{grid-template-columns:minmax(0,1.35fr) 190px minmax(0,1fr)}
 @media(max-width:980px){.fx-ens .fx-row1{grid-template-columns:minmax(0,1fr) 190px}.fx-ens .fx-main{grid-column:1/-1}}
@@ -7832,7 +7832,7 @@ registerProcessor("volante-rec", VolanteRec);
     return { refresh, el: root };
   }
 
-  // src/moduli/ponte.js
+  // src/modules/bridge.js
   var volanteFx = Object.assign({}, rack_exports, {
     R_ECHO_MODES: MODES,
     rEchoHeadTime: headTime,
@@ -8201,7 +8201,7 @@ function holdParamAt(p, t) {
   }
 }
 
-// Effetti nuovi (src/moduli/effects/rack.js): R-ECHO e Tamburo condivisi, e per ogni strumento una
+// Effetti nuovi (src/modules/effects/rack.js): R-ECHO e Tamburo condivisi, e per ogni strumento una
 // striscia con l'ensemble in serie e le due mandate. Le impostazioni condivise sono in v3fx.
 let fxRack = null;
 function fxSharedSettings() {
@@ -8682,7 +8682,7 @@ function arpList() {
 // ------------------------------------------------------------------------------------------------
 // Interfaccia del Volante-3: selettori (seg), oscillatori, inviluppi disegnati, schede, BPM e TAP,
 // passi del sequencer, ruote pitch e filtro, tastiera a schermo e del computer, oscilloscopio.
-// Salva lo stato ogni 2 secondi. La manopola (knob) è nel modulo src/moduli/componenti/manopola.js.
+// Salva lo stato ogni 2 secondi. La manopola (knob) è nel modulo src/modules/components/knob.js.
 //
 // Definisce: $, renders, formatTime, formatHz, formatPercent, NOTE_NAMES, noteName, knobRegistry,
 //   ICONS, WNAME, seg, FOOT, addSynthKnob, applyMasterVolume, renderMasterFaders, setMasterVolume,
@@ -8694,7 +8694,7 @@ function arpList() {
 //   pcKeysHeld, dock, locked, updateBodyPadding, renderDockLock, drawScope, ledT, lastSave.
 //
 // Usa da altri file:
-//   ../moduli/componenti/manopola.js: knob.
+//   ../modules/components/knob.js: knob.
 //   core/01-stato.js: DEFAULT_STEPS, PRESETS, SEQ_DEFAULTS, STEP_RATES, SYNTH_DEFAULTS, clone,
 //   holdOn, merge, octaveShift, playMode, rec, sel, seqSettings, steps, synthParams, tool,
 //   transpose.
@@ -8719,7 +8719,7 @@ const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", 
 const noteName = (n) => NOTE_NAMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
 
 const knobRegistry = {};
-// La manopola (knob) ora è un modulo: src/moduli/componenti/manopola.js
+// La manopola (knob) ora è un modulo: src/modules/components/knob.js
 const ICONS = {
   sine: "M1 6 Q6.5 -4 12 6 T23 6",
   triangle: "M1 6 L6.5 1 L17.5 11 L23 6",
@@ -9667,7 +9667,7 @@ renderPlayButton();
 //   clearArmedAt, polyEl, SCREEN_OVERLAYS, placeScreenOverlay, setScreen, swipeEat, swipeZone.
 //
 // Usa da altri file:
-//   ../moduli/componenti/manopola.js: knob.
+//   ../modules/components/knob.js: knob.
 //   core/01-stato.js: clone.
 //   core/02-audio.js: audioCtx, clamp, comp, holdParamAt, initAudio, now.
 //   core/05-interfaccia.js: $, formatPercent, formatTime, seg.
@@ -10972,7 +10972,7 @@ renderPad();
 //   fadeCancel.
 //
 // Usa da altri file:
-//   ../moduli/componenti/manopola.js: knob.
+//   ../modules/components/knob.js: knob.
 //   core/01-stato.js: clone.
 //   core/02-audio.js: audioCtx, holdParamAt, initAudio.
 //   core/05-interfaccia.js: $, formatHz, formatPercent, formatTime, renders, seg.
@@ -11775,7 +11775,7 @@ $("#midiReset").onclick = () => {
 //   DEFAULT_CC_POLY, runProgramAction.
 //
 // Usa da altri file:
-//   ../moduli/componenti/manopola.js: knob.
+//   ../modules/components/knob.js: knob.
 //   core/02-audio.js: audioCtx, comp, delay, initAudio.
 //   core/05-interfaccia.js: $, buildKbd, formatHz, formatPercent, formatTime, regWheel, renders,
 //   seg, visibleKeyCount, wheel.
@@ -13593,7 +13593,7 @@ setInterval(() => {
 //   trackBassPointer, onBassPointerUp, bLastNK, renderBassOctave, bassPitchWheel, DEFAULT_CC_BASS.
 //
 // Usa da altri file:
-//   ../moduli/componenti/manopola.js: knob.
+//   ../modules/components/knob.js: knob.
 //   core/02-audio.js: audioCtx, clamp, comp, holdParamAt, initAudio, midiNoteToHz, setWave.
 //   core/05-interfaccia.js: $, formatHz, formatPercent, formatTime, regWheel, renders, wheel.
 // ------------------------------------------------------------------------------------------------
@@ -14609,7 +14609,7 @@ $("#start").onclick = () => {
 // V2.4.0. Vista per schermi larghi: fila di controlli live, pannello senza schede, corde del basso.
 //
 // Usa da altri file:
-//   ../moduli/componenti/manopola.js: knob.
+//   ../modules/components/knob.js: knob.
 //   core/05-interfaccia.js: $, knobRegistry.
 //   core/06-drumpad.js: currentScreen, polyEl, setScreen.
 //   core/08-midi.js: DEFAULT_CC_SYNTH, midiMap, screenOfControl.
@@ -16811,7 +16811,7 @@ $("#start").onclick = () => {
 //
 // Uses from other files:
 //   core/05-interfaccia.js: $.
-//   src/i18n/index.js (through moduli/ponte.js): i18n.
+//   src/i18n/index.js (through modules/bridge.js): i18n.
 // ------------------------------------------------------------------------------------------------
 (function () {
   const SKIP = "#bpresets,#bGiroSel,[data-noi18n]";
@@ -17120,7 +17120,7 @@ $("#start").onclick = () => {
 // colleghi alle manopole della tastiera. Salva con la chiave "v3live".
 //
 // Usa da altri file:
-//   ../moduli/componenti/manopola.js: knob.
+//   ../modules/components/knob.js: knob.
 //   core/02-audio.js: clamp, initAudio, masterVolume.
 //   core/05-interfaccia.js: $, knobRegistry, renderMasterFaders, renders, setMasterVolume.
 //   core/06-drumpad.js: currentScreen, setScreen.
@@ -18479,7 +18479,7 @@ $("#start").onclick = () => {
 // V2.7.0. Menu dei programmi sul display e fila live a forma della tastiera scelta.
 //
 // Usa da altri file:
-//   ../moduli/componenti/manopola.js: knob.
+//   ../modules/components/knob.js: knob.
 //   core/02-audio.js: clamp, initAudio.
 //   core/05-interfaccia.js: $, knobRegistry.
 //   core/06-drumpad.js: curProg, currentScreen, drumPrograms, setProg, setScreen.
@@ -20941,12 +20941,12 @@ $("#start").onclick = () => {
 <script>// ===== V2.9.0 · effects: R-ECHO, drum echo (TAMBURO), ENSEMBLE =====
 // ------------------------------------------------------------------------------------------------
 // FX button next to BACKUP in every screen. It opens the EFFETTI window with three tabs, each one the
-// dashboard designed in the prototypes (src/moduli/effects/*/panel.js):
+// dashboard designed in the prototypes (src/modules/effects/*/panel.js):
 // - instrument tab (SYNTH, POLI 8 or BASSO, the one on screen): ENSEMBLE in series, on/off, and the
 //   sends ECO 1 to R-ECHO and ECO 2 to TAMBURO. Saved in the instrument's program (params.fx).
 // - R-ECHO and TAMBURO: the shared echoes. Saved on their own in v3fx (and in the backup).
 // Every knob, slider and the MODE dial are registered in knobRegistry, so MIDI Learn works on them.
-// The audio side is src/moduli/effects/rack.js (fxRack, created in core/02-audio.js).
+// The audio side is src/modules/effects/rack.js (fxRack, created in core/02-audio.js).
 //
 // Uses from other files:
 //   core/02-audio.js: fxRack, applyGlobals.
@@ -20956,7 +20956,7 @@ $("#start").onclick = () => {
 //   core/09-poli8.js: polyParams, onPolyParamsChanged.
 //   core/11-basso.js: bassParams, onBassParamsChanged.
 //   core/01-stato.js: synthParams.
-//   moduli/ponte.js: volanteFx.
+//   modules/bridge.js: volanteFx.
 //
 // Changes variables of other files: synthParams, polyParams, bassParams (with a new fx object),
 // setScreen (wrapped, to follow the instrument on screen).

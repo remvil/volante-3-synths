@@ -10,7 +10,7 @@
 //   variabile globale; una variabile locale con lo stesso nome resta com'è;
 // - nelle scritture brevi come { P, R } mette { P: nuovoNome, ... }, così le
 //   chiavi dei dati salvati (localStorage, backup) non cambiano (tranne in
-//   src/moduli/ponte.js, dove il nome pubblicato deve cambiare con il resto);
+//   src/modules/bridge.js, dove il nome pubblicato deve cambiare con il resto);
 // - comprende i moduli di src/moduli (import ed export si rinominano insieme);
 // - si ferma se il nuovo nome esiste già, o se il vecchio nome compare come
 //   window.nome o dentro src/index.html (lì non può cambiarlo da solo).
@@ -89,7 +89,7 @@ export function renameSource(src, map, file) {
   for (const start of [...targets.keys()].sort((a, b) => b - a)) {
     const id = targets.get(start);
     // nel ponte il nome pubblicato deve cambiare insieme al resto: niente { vecchio: nuovo }
-    const keepKey = shorthand.has(start) && !String(file || "").endsWith("ponte.js");
+    const keepKey = shorthand.has(start) && !String(file || "").endsWith("bridge.js");
     const repl = keepKey ? `${id.name}: ${map[id.name]}` : map[id.name];
     out = out.slice(0, id.range[0]) + repl + out.slice(id.range[1]);
   }

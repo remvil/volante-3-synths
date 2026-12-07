@@ -6,7 +6,7 @@
 //   fadeCancel.
 //
 // Usa da altri file:
-//   ../moduli/componenti/manopola.js: knob.
+//   ../modules/components/knob.js: knob.
 //   core/01-stato.js: clone.
 //   core/02-audio.js: audioCtx, holdParamAt, initAudio.
 //   core/05-interfaccia.js: $, formatHz, formatPercent, formatTime, renders, seg.

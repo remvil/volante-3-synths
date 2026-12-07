@@ -31,12 +31,12 @@ Tutti tra 0 e 1, salvo le testine.
 
 ## Come si collega in Volante
 
-Stesso schema di R-ECHO (vedi `src/moduli/effects/echo/r-echo/NOTES.md`):
+Stesso schema di R-ECHO (vedi `src/modules/effects/echo/r-echo/NOTES.md`):
 
 - un solo tamburo condiviso, creato dopo l'avvio dell'audio; il ritorno entra nel master prima di compressore e limiter;
 - ogni strumento ha una manopola di mandata collegata a `tamburo.input`;
 - nel programma (banco) si salvano la mandata di ogni strumento e `tamburo.toJSON()`; al cambio di programma `tamburo.setAll(prog.tamburo)` (con `undefined` tornano i `DEFAULTS`);
-- il cruscotto va portato come componente in `src/moduli/componenti/` e le manopole registrate in `knobRegistry` per il MIDI Learn.
+- il cruscotto va portato come componente in `src/modules/componenti/` e le manopole registrate in `knobRegistry` per il MIDI Learn.
 
 ## Domande aperte
 
@@ -49,4 +49,4 @@ Stesso schema di R-ECHO (vedi `src/moduli/effects/echo/r-echo/NOTES.md`):
 
 ## Stato (6 dic 2026)
 
-Collegato in Volante sul ramo `v2.9.0-effetti`: vedi `src/moduli/effects/README.md` e `rack.js`. Diverso da quanto previsto qui sopra: le impostazioni di R-ECHO e TAMBURO sono condivise e si salvano a parte (`v3fx`), non nel programma; nel programma di ogni strumento ci sono le mandate e l'ensemble. Il cruscotto grafico dei prototipi non è ancora portato: per ora la finestra EFFETTI usa le manopole di Volante.
+Collegato in Volante sul ramo `v2.9.0-effetti`: vedi `src/modules/effects/README.md` e `rack.js`. Diverso da quanto previsto qui sopra: le impostazioni di R-ECHO e TAMBURO sono condivise e si salvano a parte (`v3fx`), non nel programma; nel programma di ogni strumento ci sono le mandate e l'ensemble. Il cruscotto grafico dei prototipi non è ancora portato: per ora la finestra EFFETTI usa le manopole di Volante.

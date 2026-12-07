@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------------------------------------
 // R-ECHO: three-head tape echo with a spring reverb. Audio engine only, no graphics.
 //
-// How it plugs into Volante (not wired yet, see src/moduli/effects/echo/r-echo/NOTES.md):
+// How it plugs into Volante (not wired yet, see src/modules/effects/echo/r-echo/NOTES.md):
 //   const echo = createREcho(ac);                 one shared echo
 //   instrument.send.connect(echo.input);          each instrument has its own ECHO knob
 //   echo.output.connect(masterInput);             the return enters before compressor and limiter

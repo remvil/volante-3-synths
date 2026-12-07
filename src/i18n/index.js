@@ -5,7 +5,7 @@
 // code still writes its texts in Italian, and the translator swaps them on the page (see
 // src/js/estensioni/06-lingua.js). New code can ask for a text directly with t("key").
 //
-// Exposed to the old code by src/moduli/ponte.js as `i18n`.
+// Exposed to the old code by src/modules/bridge.js as `i18n`.
 // ------------------------------------------------------------------------------------------------
 
 import it from "./it.js";

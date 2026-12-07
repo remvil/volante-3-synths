@@ -22,11 +22,11 @@ Ramo `feature/r-echo`, nato da `feature/refactor-codice`. Come il refactor, non 
 
 ## Passi per portarlo dentro
 
-1. `ponte.js`: importare `createREcho` e renderlo disponibile al codice vecchio.
+1. `bridge.js`: importare `createREcho` e renderlo disponibile al codice vecchio.
 2. In `02-audio`: creare l'eco una volta sola, dopo l'avvio dell'audio, e collegarne l'uscita al master prima del compressore.
 3. Per ogni strumento: un nodo mandata collegato a `eco.input`, più una manopola ECO nel suo pannello. Per il Poli 8 la manopola Eco esistente diventa la mandata.
 4. Programmi: aggiungere `ecoSend` e `rEcho` (cioè `eco.toJSON()`) ai dati salvati. Al cambio di programma chiamare `eco.setAll(prog.rEcho)` (con `undefined` tornano i valori iniziali) e impostare la mandata.
-5. Schermata dell'eco: portare il cruscotto del prototipo come componente in `src/moduli/componenti/`, usando la manopola di Volante.
+5. Schermata dell'eco: portare il cruscotto del prototipo come componente in `src/modules/componenti/`, usando la manopola di Volante.
 6. MIDI Learn: registrare le manopole dell'eco in `knobRegistry` come le altre.
 7. Prove: smoke, MPK, SL, `test:r-echo`, il confronto con main e la prova a orecchio.
 
@@ -38,4 +38,4 @@ Ramo `feature/r-echo`, nato da `feature/refactor-codice`. Come il refactor, non 
 
 ## Stato (6 dic 2026)
 
-Collegato in Volante sul ramo `v2.9.0-effetti`: vedi `src/moduli/effects/README.md` e `rack.js`. Diverso da quanto previsto qui sopra: le impostazioni di R-ECHO e TAMBURO sono condivise e si salvano a parte (`v3fx`), non nel programma; nel programma di ogni strumento ci sono le mandate e l'ensemble. Il cruscotto grafico dei prototipi non è ancora portato: per ora la finestra EFFETTI usa le manopole di Volante.
+Collegato in Volante sul ramo `v2.9.0-effetti`: vedi `src/modules/effects/README.md` e `rack.js`. Diverso da quanto previsto qui sopra: le impostazioni di R-ECHO e TAMBURO sono condivise e si salvano a parte (`v3fx`), non nel programma; nel programma di ogni strumento ci sono le mandate e l'ensemble. Il cruscotto grafico dei prototipi non è ancora portato: per ora la finestra EFFETTI usa le manopole di Volante.

@@ -1,12 +1,12 @@
 // ===== V2.9.0 · effects: R-ECHO, drum echo (TAMBURO), ENSEMBLE =====
 // ------------------------------------------------------------------------------------------------
 // FX button next to BACKUP in every screen. It opens the EFFETTI window with three tabs, each one the
-// dashboard designed in the prototypes (src/moduli/effects/*/panel.js):
+// dashboard designed in the prototypes (src/modules/effects/*/panel.js):
 // - instrument tab (SYNTH, POLI 8 or BASSO, the one on screen): ENSEMBLE in series, on/off, and the
 //   sends ECO 1 to R-ECHO and ECO 2 to TAMBURO. Saved in the instrument's program (params.fx).
 // - R-ECHO and TAMBURO: the shared echoes. Saved on their own in v3fx (and in the backup).
 // Every knob, slider and the MODE dial are registered in knobRegistry, so MIDI Learn works on them.
-// The audio side is src/moduli/effects/rack.js (fxRack, created in core/02-audio.js).
+// The audio side is src/modules/effects/rack.js (fxRack, created in core/02-audio.js).
 //
 // Uses from other files:
 //   core/02-audio.js: fxRack, applyGlobals.
@@ -16,7 +16,7 @@
 //   core/09-poli8.js: polyParams, onPolyParamsChanged.
 //   core/11-basso.js: bassParams, onBassParamsChanged.
 //   core/01-stato.js: synthParams.
-//   moduli/ponte.js: volanteFx.
+//   modules/bridge.js: volanteFx.
 //
 // Changes variables of other files: synthParams, polyParams, bassParams (with a new fx object),
 // setScreen (wrapped, to follow the instrument on screen).

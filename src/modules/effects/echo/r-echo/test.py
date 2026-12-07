@@ -1,4 +1,4 @@
-"""Test for the R-ECHO engine (src/moduli/effects/echo/r-echo/engine.js) with an OfflineAudioContext.
+"""Test for the R-ECHO engine (src/modules/effects/echo/r-echo/engine.js) with an OfflineAudioContext.
 
 Sends an impulse into the echo and measures where the repeats arrive and how much they decay.
 First run: npm run prototype:r-echo (the test uses the built page).

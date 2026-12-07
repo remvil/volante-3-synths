@@ -12,7 +12,7 @@ const info = {};
 const declaredBy = {};
 for (const f of jsFiles()) {
   const src = readFileSync(f, "utf8");
-  const sourceType = f.includes("/src/moduli/") ? "module" : "script";
+  const sourceType = f.includes("/src/modules/") ? "module" : "script";
   const ast = espree.parse(src, { ecmaVersion: "latest", range: true, sourceType });
   const sm = eslintScope.analyze(ast, { ecmaVersion: 2022, sourceType });
   // nei moduli le dichiarazioni stanno nell'ambito del modulo; quello che il ponte pubblica

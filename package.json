@@ -29,13 +29,13 @@
     "postdist:win:installer": "node scripts/build.mjs",
     "test": "python3 tests/smoke.py && python3 tests/mpk.py && python3 tests/sl.py && python3 tests/i18n.py && python3 tests/fx.py",
     "test:min": "node scripts/build.mjs --min && python3 tests/smoke.py && python3 tests/mpk.py && python3 tests/sl.py && python3 tests/i18n.py && python3 tests/fx.py; node scripts/build.mjs",
-    "format": "prettier --write \"src/js/**/*.js\" \"src/moduli/**/*.js\" src/audio/poli8-worklet.js src/css/stile.css",
+    "format": "prettier --write \"src/js/**/*.js\" \"src/modules/**/*.js\" src/audio/poli8-worklet.js src/css/stile.css",
     "prototype:r-echo": "node scripts/build-prototype.mjs r-echo",
-    "test:r-echo": "npm run -s prototype:r-echo && python3 src/moduli/effects/echo/r-echo/test.py",
+    "test:r-echo": "npm run -s prototype:r-echo && python3 src/modules/effects/echo/r-echo/test.py",
     "prototype:drum-echo": "node scripts/build-prototype.mjs drum-echo",
-    "test:drum-echo": "npm run -s prototype:drum-echo && python3 src/moduli/effects/echo/drum-echo/test.py",
+    "test:drum-echo": "npm run -s prototype:drum-echo && python3 src/modules/effects/echo/drum-echo/test.py",
     "prototype:ensemble": "node scripts/build-prototype.mjs ensemble",
-    "test:ensemble": "npm run -s prototype:ensemble && python3 src/moduli/effects/modulation/ensemble/test.py",
+    "test:ensemble": "npm run -s prototype:ensemble && python3 src/modules/effects/modulation/ensemble/test.py",
     "test:effects": "npm run -s test:r-echo && npm run -s test:ensemble && npm run -s test:drum-echo"
   },
   "devDependencies": {

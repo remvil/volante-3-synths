@@ -15,7 +15,7 @@
 //   DEFAULT_CC_POLY, runProgramAction.
 //
 // Usa da altri file:
-//   ../moduli/componenti/manopola.js: knob.
+//   ../modules/components/knob.js: knob.
 //   core/02-audio.js: audioCtx, comp, delay, initAudio.
 //   core/05-interfaccia.js: $, buildKbd, formatHz, formatPercent, formatTime, regWheel, renders,
 //   seg, visibleKeyCount, wheel.

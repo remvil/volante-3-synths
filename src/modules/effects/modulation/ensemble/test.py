@@ -1,4 +1,4 @@
-"""Test for the ENSEMBLE engine (src/moduli/effects/modulation/ensemble/engine.js) with an OfflineAudioContext.
+"""Test for the ENSEMBLE engine (src/modules/effects/modulation/ensemble/engine.js) with an OfflineAudioContext.
 
 Sends a fixed 440 Hz A into the ensemble and watches how it gets moved: the phase and the amplitude
 of the A at the output (demodulated) must repeat with the period of the slow or the fast LFO.

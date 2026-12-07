@@ -8,7 +8,7 @@
 //
 // Uses from other files:
 //   core/05-interfaccia.js: $.
-//   src/i18n/index.js (through moduli/ponte.js): i18n.
+//   src/i18n/index.js (through modules/bridge.js): i18n.
 // ------------------------------------------------------------------------------------------------
 (function () {
   const SKIP = "#bpresets,#bGiroSel,[data-noi18n]";

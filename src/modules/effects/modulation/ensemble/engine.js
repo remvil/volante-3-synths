@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------------------------------------
 // ENSEMBLE: triple chorus in the style of 1970s string machines. Audio engine only, no graphics.
 //
-// How it plugs into Volante (not wired yet, see src/moduli/effects/modulation/ensemble/NOTES.md):
+// How it plugs into Volante (not wired yet, see src/modules/effects/modulation/ensemble/NOTES.md):
 //   const ens = createEnsemble(ac);               one per instrument that uses it (e.g. strings)
 //   voice.connect(ens.input);                     in series, after the instrument's voice
 //   ens.output → mix with the dry signal → ECHO 1 / ECHO 2 sends and master

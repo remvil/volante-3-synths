@@ -7,7 +7,7 @@
 // Quando tutto sarà diviso in moduli, questo file sparirà.
 // ------------------------------------------------------------------------------------------------
 
-import { knob } from "./componenti/manopola.js";
+import { knob } from "./components/knob.js";
 import * as i18n from "../i18n/index.js";
 import * as rack from "./effects/rack.js";
 import {

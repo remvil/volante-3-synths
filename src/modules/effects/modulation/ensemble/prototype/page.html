@@ -130,7 +130,7 @@ body{background:var(--bg);color:var(--cream);font:16px/1.5 Barlow,system-ui,sans
 <script>
 {
 const $=s=>document.querySelector(s);
-// the audio engine is the module src/moduli/effects/modulation/ensemble/engine.js, bundled here at build time
+// the audio engine is the module src/modules/effects/modulation/ensemble/engine.js, bundled here at build time
 const {MODES,PHASES,DEFAULTS,lfoHz,toneHz,sweep,describeMode,createEnsemble}=Ensemble;
 const S={...DEFAULTS,
   wave:'sawtooth',cut:.6,att:.35,rel:.45,send:.7,vol:.6,oct:4};

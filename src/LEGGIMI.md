@@ -23,7 +23,7 @@ Electron e Chrome aprono l'app come file locale (`file://`). Da lì il browser n
 | `audio/poli8-worklet.js` | Il motore del Poli 8 e il registratore. Gira nel thread audio, con nomi suoi |
 | `js/core/` | Il blocco principale, diviso per sezione. Questi file finiscono tutti nello stesso `<script>`, uno dopo l'altro, nell'ordine dei numeri |
 | `js/estensioni/` | Le aggiunte delle versioni successive. Ognuna è un `<script>` a parte, quasi sempre chiuso in una funzione `(function () { ... })()` |
-| `moduli/` | Il codice già diviso in moduli JavaScript (`import` / `export`), per funzionalità. Per ora ci sono la manopola (`componenti/manopola.js`) e gli effetti nuovi (`effects/`). Vedi «Moduli» qui sotto |
+| `modules/` | Il codice già diviso in moduli JavaScript (`import` / `export`), per funzionalità, con nomi in inglese. Per ora ci sono servizi comuni (`core/`), la manopola (`components/knob.js`), i dati di fabbrica del Synth (`instruments/synth/`) e gli effetti (`effects/`). Vedi «Moduli» qui sotto e `docs/refactor/FASE-2.md` |
 | `i18n/` | I testi dell'interfaccia, un file per lingua (`it.js`, `en.js`) con le stesse chiavi. Il traduttore è in `js/estensioni/06-lingua.js`. Vedi `i18n/README.md` |
 
 ### Il blocco principale (`js/core/`)
@@ -48,23 +48,24 @@ Ogni file ha in cima un'intestazione con cosa definisce, cosa usa dagli altri fi
 
 ## Moduli
 
-Il codice si sta spostando, un pezzo alla volta, in `src/moduli/`: file piccoli che dichiarano cosa usano (`import`) e cosa offrono (`export`). La struttura prevista:
+Il codice si sta spostando, un pezzo alla volta, in `src/modules/`: file piccoli che dichiarano cosa usano (`import`) e cosa offrono (`export`). La struttura prevista:
 
 ```
-moduli/
-├── ponte.js        rende i moduli disponibili al codice non ancora spostato
-├── componenti/     manopola, selettore, ruota, fader, tastiera a schermo
-├── strumenti/      synth, poli8, basso, drumpad
-├── audio/          catena audio, voci
-├── effects/        effetti ed EQ, una cartella per effetto (R-ECHO, Tamburo, Ensemble): vedi effects/README.md
-├── midi/           ingresso, learn, display delle tastiere
-├── dati/           salvataggio e backup
-└── interfaccia/    schermate, pagina LIVE, lingua
+modules/
+├── bridge.js       ponte: rende i moduli disponibili al codice non ancora spostato
+├── core/           servizi comuni: numeri, note, salvataggio
+├── components/     manopola, selettore, ruota, fader, tastiera a schermo
+├── audio/          catena audio, master, registratore
+├── midi/           ingressi, MIDI Learn, tastiere, display della 49SL
+├── instruments/    synth/, poly8/, bass/, drumpad/
+├── effects/        effetti ed EQ, una cartella per effetto: vedi effects/README.md
+├── live/           pagina LIVE, SHORTCUT LIVE
+└── storage/        backup, programmi e banchi
 ```
 
-Il build riunisce `ponte.js` e tutto quello che importa in un solo script (con esbuild), caricato prima del blocco principale. Finché il passaggio non è finito, `ponte.js` pubblica ogni modulo con il suo nome di sempre (`knob`, ...), così il codice vecchio continua a trovarlo. Un modulo può usare per nome le variabili del codice vecchio (per esempio `knobRegistry`): l'intestazione del file le elenca, e diventeranno `import` quando anche quelle parti saranno moduli.
+Il build riunisce `bridge.js` e tutto quello che importa in un solo script (con esbuild), caricato prima del blocco principale. Finché il passaggio non è finito, `bridge.js` pubblica ogni modulo con il suo nome di sempre (`knob`, `clamp`, ...), così il codice vecchio continua a trovarlo. Un modulo può usare per nome le variabili del codice vecchio (per esempio `knobRegistry`) solo dentro funzioni chiamate dopo il caricamento: l'intestazione del file le elenca, e diventeranno `import` quando anche quelle parti saranno moduli.
 
-Per spostare un altro pezzo: crea il file in `moduli/`, togli la funzione dal file vecchio, importala in `ponte.js` e aggiungila a `Object.assign(globalThis, {...})`, poi `npm run build && npm test`.
+Per spostare un altro pezzo: crea il file in `modules/`, togli il codice dal file vecchio, importalo in `bridge.js` e aggiungilo a `Object.assign(globalThis, {...})`, poi `npm run build && npm test`. Piano e stato dei passi: `docs/refactor/FASE-2.md`.
 
 ## Come sono collegati i file
 

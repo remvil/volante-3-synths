@@ -1,4 +1,4 @@
-"""Test for the DRUM ECHO engine (src/moduli/effects/echo/drum-echo/engine.js) with an OfflineAudioContext.
+"""Test for the DRUM ECHO engine (src/modules/effects/echo/drum-echo/engine.js) with an OfflineAudioContext.
 
 Sends a hit into the drum and measures where the repeats arrive, how much they decay and how much
 SWELL makes them grow. First run: npm run prototype:drum-echo (the test uses the built page).

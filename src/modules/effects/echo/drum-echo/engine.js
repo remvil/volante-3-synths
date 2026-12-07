@@ -7,7 +7,7 @@
 // wow, only a slight motor wobble, very little hiss. The SWELL feeds the sum of all four heads back
 // into the drum: the repeats stack on top of each other and the tail "blooms", growing before it dies.
 //
-// How it plugs into Volante (not wired yet, see src/moduli/effects/echo/drum-echo/NOTES.md), like R-ECHO:
+// How it plugs into Volante (not wired yet, see src/modules/effects/echo/drum-echo/NOTES.md), like R-ECHO:
 //   const drum = createTamburo(ac);               one shared drum
 //   instrument.send.connect(drum.input);          each instrument has its own send knob
 //   drum.output.connect(masterInput);             the return enters before compressor and limiter

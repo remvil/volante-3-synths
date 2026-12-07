@@ -61,7 +61,7 @@ function holdParamAt(p, t) {
   }
 }
 
-// Effetti nuovi (src/moduli/effects/rack.js): R-ECHO e Tamburo condivisi, e per ogni strumento una
+// Effetti nuovi (src/modules/effects/rack.js): R-ECHO e Tamburo condivisi, e per ogni strumento una
 // striscia con l'ensemble in serie e le due mandate. Le impostazioni condivise sono in v3fx.
 let fxRack = null;
 function fxSharedSettings() {
