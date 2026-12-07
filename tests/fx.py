@@ -60,21 +60,25 @@ def main() -> int:
         pg.evaluate("() => vFx.open()")
         pg.wait_for_timeout(200)
         check("EFFETTI window opens on the Synth strip", pg.evaluate(
-            "() => document.getElementById('fxWin').classList.contains('show') && getComputedStyle(document.getElementById('fxSynth')).display !== 'none'"))
+            "() => document.getElementById('fxWin').classList.contains('show') && document.querySelector('#fxWin .fxtab[data-t=strip]').textContent === 'SYNTH' && !!document.querySelector('#fxWin .fx-ens')"))
+        check("R-ECHO dashboard as designed (tape, VU, mode dial, sliders)", pg.evaluate(
+            "() => { const r = document.querySelector('#fxWin .fx-recho'); return !!r && !!r.querySelector('[data-r=tape] [data-h=\"3\"]') && !!r.querySelector('.fx-ndl') && r.querySelectorAll('.fx-dial .fx-n').length === 12 && r.querySelectorAll('.fx-sl').length === 8; }"))
+        check("TAMBURO and ENSEMBLE dashboards", pg.evaluate(
+            "() => !!document.querySelector('#fxWin .fx-drum .rot') && document.querySelectorAll('#fxWin .fx-drum .fx-hbtns .fx-b').length === 4 && !!document.querySelector('#fxWin .fx-ens [data-r=lines] .tr2')"))
         check("effect knobs registered for MIDI Learn", pg.evaluate(
-            "() => ['fxSynthS:ECO 1:0','fxPolyE:PROFONDITÀ:0','fxREcho:RIPETIZIONI:0','fxDrum:SWELL:0'].every(k => knobRegistry[k])"))
+            "() => ['fxStrip:ECO 1 · R-ECHO:0','fxStrip:PROFONDITÀ:0','fxREcho:RIPETIZIONI:0','fxREcho:MODO:0','fxREcho:DRIVE:0','fxDrum:SWELL:0'].every(k => knobRegistry[k])"))
 
         # Synth: send saved in the params (and so in the program)
-        r = pg.evaluate("""() => { const k = knobRegistry['fxSynthS:ECO 1:0']; k.o.set(0.7); k.o.after && k.o.after();
+        r = pg.evaluate("""() => { const k = knobRegistry['fxStrip:ECO 1 · R-ECHO:0']; k.o.set(0.7); k.o.after && k.o.after();
           return synthParams.fx.send1; }""")
         check("ECO 1 of the Synth goes into its params", r == 0.7, str(r))
 
         # Poli 8: ensemble on, then another program resets it
         pg.evaluate("() => setScreen(2)")
         pg.wait_for_timeout(1200)
-        check("on Poli 8 the window shows the Poli 8 strip", pg.evaluate(
-            "() => getComputedStyle(document.getElementById('fxPoly')).display !== 'none' && getComputedStyle(document.getElementById('fxSynth')).display === 'none'"))
-        r = pg.evaluate("""() => { [...document.querySelectorAll('#fxPoly .fxbtns button')].find(b => b.textContent === 'II').click();
+        check("on Poli 8 the instrument tab is POLI 8", pg.evaluate(
+            "() => document.querySelector('#fxWin .fxtab[data-t=strip]').textContent === 'POLI 8'"))
+        r = pg.evaluate("""() => { document.querySelector('#fxWin .fx-ens [data-m="II"]').click();
           return polyParams.fx; }""")
         check("mode II turns the ensemble on, in mode II", r and r["ens"] and r["ensP"]["mode"] == "II", str(r))
         r = pg.evaluate("""async () => {

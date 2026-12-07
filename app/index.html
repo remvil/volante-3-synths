@@ -5756,6 +5756,35 @@ registerProcessor("volante-rec", VolanteRec);
       "fx.buttonTitle": "Effetti: R-ECHO, TAMBURO, ENSEMBLE",
       "fx.drum": "TAMBURO",
       "fx.backupGroup": "Effetti · R-ECHO e TAMBURO",
+      "fx.rEchoSub": "eco a nastro · tre testine · molla",
+      "fx.rEchoMain": "TEMPO, RIPETIZIONI E LIVELLI",
+      "fx.echoLevel": "ECO LEVEL",
+      "fx.tapHint": "TAP: batti due volte il tempo della testina 1.",
+      "fx.spring": "MOLLA",
+      "fx.drumSub": "eco a tamburo magnetico · quattro testine · swell",
+      "fx.drumMain": "VELOCITÀ, RIPETIZIONI E SWELL",
+      "fx.drumTapHint": "batti due volte il tempo della testina 1",
+      "fx.headDelay": "TESTINA · RITARDO",
+      "fx.motorWobble": "OSCILLAZIONE MOTORE",
+      "fx.ensSub": "coro triplo · tre linee a 120° · lento e veloce",
+      "fx.ensMain": "CORO E LIVELLO",
+      "fx.on": "ACCESO",
+      "fx.off": "SPENTO",
+      "fx.stereoWidth": "AMPIEZZA STEREO",
+      "fx.send1": "ECO 1 · R-ECHO",
+      "fx.send2": "ECO 2 · TAMBURO",
+      "fx.slow": "lento",
+      "fx.fast": "veloce",
+      "fx.together": "insieme",
+      "fx.ensOff": "ensemble spento",
+      "fx.tapeNew": "nuovo",
+      "fx.tapeUsed": "usato",
+      "fx.tapeWorn": "consumato",
+      "fx.dark": "scuro",
+      "fx.mid": "medio",
+      "fx.bright": "chiaro",
+      "fx.offLower": "spento",
+      "fx.stopped": "ferma",
       // effects (texts produced by the effect engines)
       "effects.rEcho.spring": "molla",
       "effects.rEcho.springOnly": "solo molla",
@@ -5790,6 +5819,13 @@ registerProcessor("volante-rec", VolanteRec);
       recordingDownloaded: /^Registrazione scaricata: (\d+) s, WAV$/,
       sceneSaved: /^Scena (.+) salvata con gli effetti attuali$/,
       fxHeadTimes: /^testine (.+) ms$/,
+      fxTapeSpeed: /^nastro (\d+%) · (\d+ ms)$/,
+      fxDrumTurn: /^un giro del tamburo: (\d+ ms)$/,
+      fxTapHead1: /^TAP: testina 1 a (\d+ ms)\.$/,
+      fxDrumTapHead1: /^testina 1 a (\d+ ms)$/,
+      fxModeN: /^MODO (\d+)$/,
+      fxEnsOn: /^coro triplo in serie su (.+) · mandate agli echi$/,
+      fxLfo: /^LFO lento (.+) · veloce (.+)$/,
       computerKeyboardOctave: /^Tastiera del computer: A = (\S+) \(ottava (.+)\)$/,
       connected: /^Collegato: /,
       visible: /^(.+) \(visibile\)$/,
@@ -6135,6 +6171,35 @@ registerProcessor("volante-rec", VolanteRec);
       "fx.buttonTitle": "Effects: R-ECHO, DRUM ECHO, ENSEMBLE",
       "fx.drum": "DRUM ECHO",
       "fx.backupGroup": "Effects · R-ECHO and DRUM ECHO",
+      "fx.rEchoSub": "tape echo · three heads · spring",
+      "fx.rEchoMain": "TIME, REPEATS AND LEVELS",
+      "fx.echoLevel": "ECHO LEVEL",
+      "fx.tapHint": "TAP: tap twice the time of head 1.",
+      "fx.spring": "SPRING",
+      "fx.drumSub": "magnetic drum echo · four heads · swell",
+      "fx.drumMain": "SPEED, REPEATS AND SWELL",
+      "fx.drumTapHint": "tap twice the time of head 1",
+      "fx.headDelay": "HEAD · DELAY",
+      "fx.motorWobble": "MOTOR WOBBLE",
+      "fx.ensSub": "triple chorus · three lines 120° apart · slow and fast",
+      "fx.ensMain": "CHORUS AND LEVEL",
+      "fx.on": "ON",
+      "fx.off": "OFF",
+      "fx.stereoWidth": "STEREO WIDTH",
+      "fx.send1": "ECHO 1 · R-ECHO",
+      "fx.send2": "ECHO 2 · DRUM ECHO",
+      "fx.slow": "slow",
+      "fx.fast": "fast",
+      "fx.together": "together",
+      "fx.ensOff": "ensemble off",
+      "fx.tapeNew": "new",
+      "fx.tapeUsed": "used",
+      "fx.tapeWorn": "worn",
+      "fx.dark": "dark",
+      "fx.mid": "medium",
+      "fx.bright": "bright",
+      "fx.offLower": "off",
+      "fx.stopped": "still",
       // effects (texts produced by the effect engines)
       "effects.rEcho.spring": "spring",
       "effects.rEcho.springOnly": "spring only",
@@ -6168,6 +6233,13 @@ registerProcessor("volante-rec", VolanteRec);
       recordingDownloaded: "Recording downloaded: $1 s, WAV",
       sceneSaved: "Scene $1 saved with the current effects",
       fxHeadTimes: "heads $1 ms",
+      fxTapeSpeed: "tape $1 · $2",
+      fxDrumTurn: "one turn of the drum: $1",
+      fxTapHead1: "TAP: head 1 at $1.",
+      fxDrumTapHead1: "head 1 at $1",
+      fxModeN: "MODE $1",
+      fxEnsOn: "triple chorus in series on $1 · sends to the echoes",
+      fxLfo: "slow LFO $1 · fast $2",
       computerKeyboardOctave: "Computer keyboard: A = $1 (octave $2)",
       connected: "Connected: ",
       visible: "$1 (visible)",
@@ -6755,6 +6827,10 @@ registerProcessor("volante-rec", VolanteRec);
     const m = MODES2[mode] || MODES2[DEFAULTS3.mode];
     return { slow: depth * SLOW_S * m[0], fast: depth * FAST_S * m[1] };
   }
+  function describeMode2(mode) {
+    const key = { I: "modeSlow", II: "modeFast", "I+II": "modeBoth" }[mode];
+    return key ? t("effects.ensemble." + key) : "";
+  }
   function phasedSine(ac, deg) {
     const r = deg * Math.PI / 180;
     const o = ac.createOscillator();
@@ -6803,10 +6879,10 @@ registerProcessor("volante-rec", VolanteRec);
     hiss.connect(hp);
     sources.push(nz);
     const slow = PHASES.map((ph) => phasedSine(ac, ph)), fast = PHASES.map((ph) => phasedSine(ac, ph));
-    const ms = [0, 1, 2].map(() => g()), mf = [0, 1, 2].map(() => g());
+    const ms2 = [0, 1, 2].map(() => g()), mf = [0, 1, 2].map(() => g());
     d.forEach((x, i) => {
-      slow[i].connect(ms[i]);
-      ms[i].connect(x.delayTime);
+      slow[i].connect(ms2[i]);
+      ms2[i].connect(x.delayTime);
       fast[i].connect(mf[i]);
       mf[i].connect(x.delayTime);
     });
@@ -6818,7 +6894,7 @@ registerProcessor("volante-rec", VolanteRec);
         x.delayTime.setValueAtTime(BASE, t2);
         to(slow[i].frequency, hz.slow, 0.1);
         to(fast[i].frequency, hz.fast, 0.1);
-        to(ms[i].gain, sw.slow, 0.05);
+        to(ms2[i].gain, sw.slow, 0.05);
         to(mf[i].gain, sw.fast, 0.05);
         to(pan[i].pan, (i - 1) * p.width, 0.05);
       });
@@ -6945,6 +7021,817 @@ registerProcessor("volante-rec", VolanteRec);
     };
   }
 
+  // src/moduli/effects/common/panel-kit.js
+  var CSS = `
+.fx-k{--bg:#141517;--metal:#1d1f22;--metal2:#26292d;--edge:#3a3e44;--green:#335b1e;--green2:#27461a;--cream:#e9e4d4;--dim:#a9a28f;--amber:#f2b33d;--red:#d8442e;color:var(--cream);font:15px/1.45 Barlow,system-ui,sans-serif}
+.fx-k *{box-sizing:border-box;min-width:0}
+.fx-panel{background:linear-gradient(180deg,var(--metal2),var(--metal));border:1px solid var(--edge);border-radius:10px;padding:14px;box-shadow:inset 0 1px 0 #ffffff14}
+.fx-brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 8px}
+.fx-brand b{font:600 24px/1 Oswald,'Arial Narrow',sans-serif;letter-spacing:.08em;white-space:nowrap;color:var(--cream)}
+.fx-brand span{color:var(--dim);font-size:14px}
+.fx-row1{display:grid;gap:12px;align-items:stretch}
+.fx-win{background:#0d0e10;border:1px solid #000;border-radius:8px;box-shadow:inset 0 2px 10px #000c;padding:4px}
+.fx-win svg{display:block;width:100%;height:auto}
+.fx-hd{transition:transform .5s cubic-bezier(.3,.7,.3,1)}
+.fx-mid{display:flex;flex-direction:column;gap:10px}
+.fx-vum{background:#0d0e10;border:1px solid #000;border-radius:8px;padding:5px;box-shadow:inset 0 2px 10px #000c}
+.fx-vum svg{display:block;width:100%;height:auto;border-radius:5px}
+.fx-box{background:var(--green);border:1px solid #1d3511;border-radius:8px;padding:10px;box-shadow:inset 0 1px 0 #ffffff1c}
+.fx-box h2{font:500 12px Oswald,'Arial Narrow',sans-serif;letter-spacing:.12em;margin:0 0 6px;color:#dfe8cf}
+.fx-levels{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.fx-knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:10px 6px}
+.fx-ctl{display:flex;flex-direction:column;align-items:center;gap:2px;touch-action:none;user-select:none}
+.fx-kn{width:50px;height:50px;border-radius:50%;position:relative;cursor:ns-resize;background:radial-gradient(circle at 40% 32%,#4a4e55,#1b1c1f 70%);box-shadow:0 3px 6px #0008,inset 0 1px 0 #ffffff30;outline:none}
+.fx-kn:focus-visible{box-shadow:0 0 0 3px var(--amber)}
+.fx-kn::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:14px;margin-left:-1.5px;background:var(--cream);border-radius:2px;transform-origin:50% 20px;transform:rotate(var(--a,0deg))}
+.fx-tk{position:absolute;inset:-6px;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent 82%,#000 84%);mask:radial-gradient(closest-side,transparent 82%,#000 84%);background:conic-gradient(from -135deg,#ffffff40 0 var(--p,0%),transparent 0 75%,transparent 75%)}
+.fx-ctl label{font:500 12px Oswald,'Arial Narrow',sans-serif;letter-spacing:.06em;color:#eef3e4;text-align:center}
+.fx-ctl output{font-size:12px;color:#cfe0bd;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fx-levels .fx-ctl{flex-direction:row;gap:8px;justify-content:center}
+.fx-levels .fx-kn{width:40px;height:40px}.fx-levels .fx-kn::after{height:11px;transform-origin:50% 15px}
+.fx-ctl .fx-lo{display:flex;flex-direction:column;align-items:center}
+.fx-levels .fx-ctl .fx-lo{display:flex;flex-direction:column;align-items:flex-start}
+.fx-btns{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}
+.fx-b{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #0006;background:#2c3035;color:var(--cream);font:500 14px Oswald,'Arial Narrow',sans-serif;letter-spacing:.08em;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff1a}
+.fx-b:hover{background:#363a40}.fx-b:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.fx-b.on{background:var(--amber);color:#1b1407}.fx-b.red.on{background:var(--red);color:#fff}
+.fx-seg{display:inline-flex;border-radius:6px;overflow:hidden;border:1px solid #0006}
+.fx-seg .fx-b{border:0;border-radius:0;box-shadow:none}
+.fx-note{font-size:13px;color:var(--dim);margin:6px 0 0}
+.fx-btns .fx-note{margin:0;color:#cfe0bd}
+.fx-sliders{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:4px 14px;padding:8px 12px;background:#17191b;border:1px solid var(--edge);border-radius:8px}
+.fx-sl{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px}
+.fx-sl label{font:500 12px Oswald,'Arial Narrow',sans-serif;letter-spacing:.08em;color:var(--dim)}
+.fx-sl output{font-size:12px;color:var(--cream);font-variant-numeric:tabular-nums}
+.fx-sl input{grid-column:1/-1;width:100%;height:24px;margin:0;accent-color:var(--amber);cursor:ew-resize}
+.fx-armed{outline:2px dashed var(--amber);outline-offset:3px;border-radius:8px}
+`;
+  function injectPanelCss() {
+    if (document.getElementById("fx-kit-css")) return;
+    const s = document.createElement("style");
+    s.id = "fx-kit-css";
+    s.textContent = CSS + EXTRA_CSS.join("\n");
+    document.head.appendChild(s);
+  }
+  var EXTRA_CSS = [];
+  function addPanelCss(css) {
+    EXTRA_CSS.push(css);
+    const s = document.getElementById("fx-kit-css");
+    if (s) s.textContent += "\n" + css;
+  }
+  var pct = (v) => Math.round(v * 100) + "%";
+  var ms = (t2) => Math.round(t2 * 1e3) + " ms";
+  var clamp2 = (v, a, b) => Math.min(b, Math.max(a, v));
+  function learnable(ctx, el, label, key, o, render) {
+    const min = o.min ?? 0, max = o.max ?? 1, step = o.step;
+    const ctl = {
+      label,
+      min,
+      max,
+      step,
+      def: o.def ?? ctx.def(key),
+      get: () => ctx.get(key),
+      set: (v) => ctx.set(key, step ? Math.round(v / step) * step : clamp2(v, min, max)),
+      fmt: o.fmt || pct,
+      render,
+      after: o.after,
+      el
+    };
+    const id = ctx.register ? ctx.register(label, ctl) : null;
+    if (id) el.dataset.kid = id;
+    const armed = (e) => {
+      if (id && ctx.learning && ctx.learning()) {
+        e.preventDefault();
+        e.stopPropagation();
+        ctx.arm(id);
+        return true;
+      }
+      return false;
+    };
+    return { ctl, armed };
+  }
+  function knob2(host, ctx, key, label, o = {}) {
+    const d = document.createElement("div");
+    d.className = "fx-ctl";
+    d.innerHTML = '<div class="fx-kn" tabindex="0" role="slider"><div class="fx-tk"></div></div><div class="fx-lo"><label></label><output></output></div>';
+    d.querySelector("label").textContent = label;
+    host.appendChild(d);
+    const kn = d.querySelector(".fx-kn"), out = d.querySelector("output");
+    kn.setAttribute("aria-label", label);
+    const min = o.min ?? 0, max = o.max ?? 1, span = max - min, fmt = o.fmt || pct;
+    const draw = () => {
+      const v = ctx.get(key), n = clamp2((v - min) / span, 0, 1);
+      kn.style.setProperty("--a", -135 + 270 * n + "deg");
+      kn.querySelector(".fx-tk").style.setProperty("--p", n * 75 + "%");
+      out.textContent = fmt(v);
+      kn.setAttribute("aria-valuetext", fmt(v));
+    };
+    const { ctl, armed } = learnable(ctx, d, label, key, o, draw);
+    const set = (v) => {
+      ctl.set(v);
+      draw();
+      o.after && o.after();
+    };
+    let y0, v0;
+    kn.addEventListener("pointerdown", (e) => {
+      if (armed(e)) return;
+      kn.setPointerCapture(e.pointerId);
+      y0 = e.clientY;
+      v0 = ctx.get(key);
+      kn.focus();
+    });
+    kn.addEventListener("pointermove", (e) => {
+      if (kn.hasPointerCapture(e.pointerId)) set(v0 + (y0 - e.clientY) / 160 * span);
+    });
+    kn.addEventListener("dblclick", () => set(ctl.def));
+    kn.addEventListener("keydown", (e) => {
+      const s = (o.step || (e.shiftKey ? 0.1 : 0.02) * span) * 1;
+      if (e.key === "ArrowUp" || e.key === "ArrowRight") set(ctx.get(key) + s), e.preventDefault();
+      if (e.key === "ArrowDown" || e.key === "ArrowLeft") set(ctx.get(key) - s), e.preventDefault();
+    });
+    draw();
+    return { draw, el: d, out };
+  }
+  function slider(host, ctx, key, label, o = {}) {
+    const d = document.createElement("div");
+    d.className = "fx-sl";
+    d.innerHTML = '<label></label><output></output><input type="range" min="0" max="1000">';
+    d.querySelector("label").textContent = label;
+    host.appendChild(d);
+    const i = d.querySelector("input"), out = d.querySelector("output"), fmt = o.fmt || pct;
+    i.setAttribute("aria-label", label);
+    const draw = () => {
+      out.textContent = fmt(ctx.get(key));
+      i.value = Math.round(ctx.get(key) * 1e3);
+    };
+    const { ctl, armed } = learnable(ctx, d, label, key, o, draw);
+    i.addEventListener("pointerdown", (e) => armed(e));
+    i.oninput = () => {
+      ctl.set(i.value / 1e3);
+      draw();
+      o.after && o.after();
+    };
+    i.ondblclick = () => {
+      ctl.set(ctl.def);
+      draw();
+      o.after && o.after();
+    };
+    draw();
+    return { draw, el: d };
+  }
+  function button(host, label, onClick, cls = "") {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "fx-b " + cls;
+    b.textContent = label;
+    b.onclick = onClick;
+    host.appendChild(b);
+    return b;
+  }
+  var VT = [
+    [-20, 0],
+    [-10, 0.22],
+    [-7, 0.33],
+    [-5, 0.42],
+    [-3, 0.54],
+    [-2, 0.6],
+    [-1, 0.67],
+    [0, 0.75],
+    [1, 0.82],
+    [2, 0.9],
+    [3, 1]
+  ];
+  var VA = (d) => {
+    d = clamp2(d, -20, 3);
+    let i = 1;
+    while (i < VT.length - 1 && d > VT[i][0]) i++;
+    const [a0, p0] = VT[i - 1], [a1, p1] = VT[i];
+    return -46 + 92 * (p0 + (p1 - p0) * (d - a0) / (a1 - a0));
+  };
+  function vuMeter(svg) {
+    const P = (ang, r) => {
+      const t2 = ang * Math.PI / 180;
+      return [100 + r * Math.sin(t2), 118 - r * Math.cos(t2)];
+    };
+    let h = '<rect width="200" height="112" fill="#efe6c8"/>';
+    const arc = (d0, d1, col, w) => {
+      const [x0, y0] = P(VA(d0), 88), [x1, y1] = P(VA(d1), 88);
+      return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A88 88 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+    };
+    h += arc(-20, 0, "#2a2620", 1.5) + arc(0, 3, "#c0392b", 5);
+    [-20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3].forEach((d) => {
+      const [x0, y0] = P(VA(d), 88), [x1, y1] = P(VA(d), d % 5 === 0 || d === -7 || d === 3 ? 77 : 82), [tx, ty] = P(VA(d), 68);
+      h += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${d > 0 ? "#c0392b" : "#2a2620"}" stroke-width="1.4"/>`;
+      if ([-20, -10, -5, -3, 0, 3].includes(d))
+        h += `<text x="${tx.toFixed(1)}" y="${(ty + 4).toFixed(1)}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="10" fill="${d > 0 ? "#c0392b" : "#2a2620"}">${d > 0 ? "+" + d : d}</text>`;
+    });
+    h += '<text x="100" y="94" text-anchor="middle" font-family="Oswald,sans-serif" font-size="13" fill="#2a2620" letter-spacing="3">VU</text>';
+    h += '<line class="fx-ndl" x1="100" y1="118" x2="100" y2="22" stroke="#1b1a17" stroke-width="1.6"/><rect x="0" y="100" width="200" height="12" fill="#2b2e33"/><circle cx="100" cy="112" r="7" fill="#1b1a17"/>';
+    svg.innerHTML = h;
+    const ndl = svg.querySelector(".fx-ndl");
+    let buf = null, lev = -30;
+    return {
+      update(analyser) {
+        let target = -30;
+        if (analyser) {
+          if (!buf || buf.length !== analyser.fftSize) buf = new Float32Array(analyser.fftSize);
+          analyser.getFloatTimeDomainData(buf);
+          let s = 0;
+          for (const x of buf) s += x * x;
+          target = 20 * Math.log10(Math.sqrt(s / buf.length) + 1e-6) + 14;
+        }
+        lev += (target - lev) * 0.12;
+        const a = lev < -20 ? -46 - (-20 - lev) * 0.4 : lev > 3 ? 46 + Math.min(6, (lev - 3) * 2) : VA(lev);
+        ndl.setAttribute("transform", `rotate(${a.toFixed(2)} 100 118)`);
+      }
+    };
+  }
+  function animate(el, fn) {
+    let last = 0, on = true;
+    const tick = (t2) => {
+      if (!on) return;
+      const dt = Math.min(0.05, (t2 - last) / 1e3 || 0);
+      last = t2;
+      if (el.isConnected && el.offsetParent !== null) fn(dt);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    return () => on = false;
+  }
+
+  // src/moduli/effects/echo/r-echo/panel.js
+  addPanelCss(`
+.fx-recho .fx-row1{grid-template-columns:minmax(0,1.15fr) 200px minmax(0,1.25fr)}
+@media(max-width:980px){.fx-recho .fx-row1{grid-template-columns:minmax(0,1fr) 200px}.fx-recho .fx-main{grid-column:1/-1}}
+@media(max-width:620px){.fx-recho .fx-row1{grid-template-columns:minmax(0,1fr)}}
+.fx-mode{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.fx-dial{width:100px;height:100px;position:relative;touch-action:none;user-select:none}
+.fx-dial .fx-kn{position:absolute;left:24px;top:24px;width:52px;height:52px}
+.fx-dial .fx-n{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border:0;background:none;color:#dfe8cf;font:500 11px Oswald,'Arial Narrow',sans-serif;cursor:pointer;border-radius:50%;padding:0}
+.fx-dial .fx-n.on{background:var(--cream);color:var(--green2)}
+.fx-mdesc{font-size:13px;text-align:center;line-height:1.3;cursor:help}
+.fx-mdesc b{font:500 15px Oswald,'Arial Narrow',sans-serif;letter-spacing:.04em;display:block}
+`);
+  var RX = 116;
+  var SPAN = 120;
+  function mountREchoPanel(host, ctx) {
+    injectPanelCss();
+    const root = document.createElement("section");
+    root.className = "fx-k fx-panel fx-recho";
+    root.setAttribute("aria-label", "R-ECHO");
+    root.innerHTML = `
+  <div class="fx-row1">
+    <div>
+      <div class="fx-brand"><b>R-ECHO</b><span>eco a nastro · tre testine · molla</span></div>
+      <div class="fx-win"><svg data-r="tape" viewBox="0 0 560 204" role="img" aria-label="Nastro e testine"></svg></div>
+      <div class="fx-box fx-levels" data-r="lev"></div>
+    </div>
+    <div class="fx-mid">
+      <div class="fx-vum"><svg data-r="vu" viewBox="0 0 200 112" role="img" aria-label="VU meter dell'ingresso"></svg></div>
+      <div class="fx-box fx-mode">
+        <div class="fx-dial" data-r="dial"><div class="fx-kn" tabindex="0" role="slider" aria-label="Modo"></div></div>
+        <div class="fx-mdesc" data-r="mdesc"></div>
+      </div>
+    </div>
+    <div class="fx-box fx-main">
+      <h2>TEMPO, RIPETIZIONI E LIVELLI</h2>
+      <div class="fx-knobs" data-r="main"></div>
+      <div class="fx-btns" data-r="btns"></div>
+      <p class="fx-note" data-r="tapInfo">TAP: batti due volte il tempo della testina 1.</p>
+    </div>
+  </div>
+  <div class="fx-sliders" data-r="sl" aria-label="Regolazioni fini"></div>`;
+    host.appendChild(root);
+    const $ = (r) => root.querySelector(`[data-r="${r}"]`);
+    const get = ctx.get, headT = () => headTime(get("rate"));
+    const draws = [];
+    const tape = $("tape");
+    {
+      const head = (k, lab) => `<g data-h="${k}" class="fx-hd"><rect x="-11" y="100" width="22" height="26" rx="3" fill="#3a3e44" stroke="#0008"/><rect x="-8" y="96" width="16" height="6" fill="#8b8f96"/><circle class="gl" cx="0" cy="113" r="17" fill="#f2b33d" opacity="0"/><text class="lb" x="0" y="146" text-anchor="middle" font-family="Oswald,sans-serif" font-size="14">${lab}</text><text class="ms" x="0" y="163" text-anchor="middle" font-family="Barlow,sans-serif" font-size="12"></text></g>`;
+      let h = '<defs><linearGradient id="fxRxG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5b4a2c"/><stop offset="1" stop-color="#2d2416"/></linearGradient></defs>';
+      h += '<rect x="18" y="38" width="524" height="74" rx="37" fill="none" stroke="url(#fxRxG)" stroke-width="10"/>';
+      h += '<rect class="tp" x="18" y="38" width="524" height="74" rx="37" fill="none" stroke="#a88a52" stroke-width="2" stroke-dasharray="3 9"/>';
+      h += '<circle cx="58" cy="75" r="20" fill="#2a2d31" stroke="#555a61" stroke-width="2"/><circle cx="502" cy="75" r="14" fill="#2a2d31" stroke="#555a61" stroke-width="2"/>';
+      for (let k = 1; k <= 3; k++)
+        h += `<rect x="${RX + SPAN * k - 12}" y="99" width="24" height="28" rx="3" fill="none" stroke="#6c7076" stroke-dasharray="3 3"/>`;
+      h += `<path d="M${RX} 132 H${RX + SPAN * 3}" stroke="#3a3e44"/>`;
+      h += `<g transform="translate(84 0)"><rect x="-11" y="100" width="22" height="26" rx="3" fill="#6c7076" stroke="#0008"/><text x="0" y="146" text-anchor="middle" font-family="Oswald,sans-serif" font-size="14" fill="#e9e4d4">C</text></g>`;
+      h += `<g transform="translate(${RX} 0)"><rect x="-11" y="100" width="22" height="26" rx="3" fill="#d8442e" stroke="#0008"/><text x="0" y="146" text-anchor="middle" font-family="Oswald,sans-serif" font-size="14" fill="#e9e4d4">R</text></g>`;
+      h += head(1, "T1") + head(2, "T2") + head(3, "T3");
+      let coil = "";
+      for (let i = 0; i < 18; i++) coil += `${i ? "L" : "M"}${170 + i * 12} ${i % 2 ? 190 : 180}`;
+      h += `<text class="spT" x="96" y="191" font-family="Oswald,sans-serif" font-size="14">MOLLA</text><path class="spC" d="${coil}" fill="none" stroke-width="2"/>`;
+      tape.innerHTML = h;
+    }
+    function drawTape() {
+      const r = RATIOS[get("ratio")] || RATIOS.reg, m = MODES[get("mode")], T = headT();
+      [0, 1, 2].forEach((i) => {
+        const g = tape.querySelector(`[data-h="${i + 1}"]`), on = m[i];
+        g.style.transform = `translateX(${RX + SPAN * r[i]}px)`;
+        g.querySelector("rect").setAttribute("fill", on ? "#f2b33d" : "#3a3e44");
+        g.querySelector(".gl").setAttribute("opacity", on ? 0.2 : 0);
+        g.querySelector(".lb").setAttribute("fill", on ? "#e9e4d4" : "#7d7869");
+        const t2 = g.querySelector(".ms");
+        t2.textContent = ms(T * r[i]);
+        t2.setAttribute("fill", on ? "#cfc6ad" : "#5f5b50");
+      });
+      const sp = m[3];
+      tape.querySelector(".spT").setAttribute("fill", sp ? "#e9e4d4" : "#7d7869");
+      tape.querySelector(".spC").setAttribute("stroke", sp ? "#f2b33d" : "#3a3e44");
+    }
+    draws.push(drawTape);
+    const vu = vuMeter($("vu")), tp = tape.querySelector(".tp");
+    let dash = 0;
+    animate(root, (dt) => {
+      dash -= dt * 16 / headT();
+      tp.setAttribute("stroke-dashoffset", dash.toFixed(1));
+      vu.update(ctx.analyser());
+    });
+    const dial = $("dial"), dk = dial.querySelector(".fx-kn");
+    for (let i = 1; i <= 12; i++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "fx-n";
+      b.textContent = i;
+      b.dataset.m = i;
+      const a = (-150 + (i - 1) * (300 / 11)) * Math.PI / 180;
+      b.style.transform = `translate(${Math.sin(a) * 40}px,${-Math.cos(a) * 40}px)`;
+      b.setAttribute("aria-label", "Modo " + i);
+      b.onclick = () => setMode(i);
+      dial.appendChild(b);
+    }
+    function drawMode() {
+      const m = get("mode");
+      dk.style.setProperty("--a", -150 + (m - 1) * (300 / 11) + "deg");
+      dk.setAttribute("aria-valuenow", m);
+      dial.querySelectorAll(".fx-n").forEach((b) => b.classList.toggle("on", +b.dataset.m === m));
+      const md = $("mdesc");
+      md.innerHTML = "<b>MODO " + m + "</b>";
+      md.title = "Modo " + m + ": " + describeMode(m);
+      md.setAttribute("aria-label", md.title);
+    }
+    function setMode(m) {
+      ctx.set("mode", Math.min(12, Math.max(1, m)));
+      drawMode();
+      drawTape();
+    }
+    draws.push(drawMode);
+    const modeId = ctx.register ? ctx.register("MODO", {
+      label: "MODO",
+      min: 1,
+      max: 12,
+      step: 1,
+      def: ctx.def("mode"),
+      get: () => get("mode"),
+      set: (v) => setMode(Math.round(v)),
+      fmt: (v) => v + " · " + describeMode(v),
+      render: () => (drawMode(), drawTape()),
+      el: dial
+    }) : null;
+    if (modeId) dial.dataset.kid = modeId;
+    let my0, mv0;
+    dk.addEventListener("pointerdown", (e) => {
+      if (modeId && ctx.learning && ctx.learning()) {
+        e.preventDefault();
+        ctx.arm(modeId);
+        return;
+      }
+      dk.setPointerCapture(e.pointerId);
+      my0 = e.clientY;
+      mv0 = get("mode");
+    });
+    dk.addEventListener("pointermove", (e) => {
+      if (!dk.hasPointerCapture(e.pointerId)) return;
+      const m = Math.round(mv0 + (my0 - e.clientY) / 18);
+      if (m !== get("mode")) setMode(m);
+    });
+    dk.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp" || e.key === "ArrowRight") setMode(get("mode") + 1), e.preventDefault();
+      if (e.key === "ArrowDown" || e.key === "ArrowLeft") setMode(get("mode") - 1), e.preventDefault();
+    });
+    const db = (v) => v <= 0 ? "-∞ dB" : (v >= 0.5 ? "+" : "") + (20 * Math.log10(v * 2)).toFixed(1) + " dB";
+    draws.push(knob2($("lev"), ctx, "inLvl", "INGRESSO", { fmt: db }).draw);
+    draws.push(knob2($("lev"), ctx, "outLvl", "USCITA", { fmt: (v) => db(v * 0.625) }).draw);
+    const main = $("main");
+    draws.push(
+      knob2(main, ctx, "rate", "VELOCITÀ", {
+        fmt: (v) => "nastro " + pct(v) + " · " + ms(headT()),
+        after: drawTape
+      }).draw
+    );
+    const rep = knob2(main, ctx, "repeat", "RIPETIZIONI", { fmt: (v) => repeatsText(v), after: () => drawFb() });
+    const fb = document.createElement("output");
+    fb.style.color = "#a8c08c";
+    fb.style.fontSize = "12px";
+    rep.out.insertAdjacentElement("afterend", fb);
+    const drawFb = () => fb.textContent = "feedback " + pct(loopGain(get("repeat")) / 1.15);
+    draws.push(rep.draw, drawFb);
+    draws.push(knob2(main, ctx, "echo", "ECO LEVEL").draw);
+    draws.push(knob2(main, ctx, "spring", "RIVERBERO").draw);
+    const btns = $("btns");
+    button(btns, "TAP", () => {
+      const d = ctx.tap();
+      if (d) {
+        $("tapInfo").textContent = "TAP: testina 1 a " + ms(d) + ".";
+        refresh();
+      }
+    });
+    const byp = button(btns, "BYPASS", () => (ctx.set("bypass", !get("bypass")), drawBtns()), "red");
+    const seg = document.createElement("span");
+    seg.className = "fx-seg";
+    seg.setAttribute("role", "group");
+    seg.setAttribute("aria-label", "Distanza tra le testine");
+    btns.appendChild(seg);
+    const r1 = button(seg, "1·2·3", () => (ctx.set("ratio", "reg"), drawBtns(), drawTape()));
+    const r2 = button(seg, "D'EPOCA", () => (ctx.set("ratio", "old"), drawBtns(), drawTape()));
+    function drawBtns() {
+      byp.classList.toggle("on", !!get("bypass"));
+      byp.setAttribute("aria-pressed", !!get("bypass"));
+      r1.classList.toggle("on", get("ratio") !== "old");
+      r2.classList.toggle("on", get("ratio") === "old");
+    }
+    draws.push(drawBtns);
+    const sl = $("sl"), eq = (v) => (v >= 0.5 ? "+" : "") + Math.round((v - 0.5) * 24) + " dB";
+    draws.push(slider(sl, ctx, "drive", "DRIVE").draw);
+    draws.push(slider(sl, ctx, "wow", "WOW E FLUTTER").draw);
+    draws.push(slider(sl, ctx, "width", "AMPIEZZA ECO", { fmt: (v) => v < 0.05 ? "mono" : pct(v) }).draw);
+    draws.push(slider(sl, ctx, "sat", "SATURAZIONE").draw);
+    draws.push(slider(sl, ctx, "bass", "EQ BASSI", { fmt: eq }).draw);
+    draws.push(slider(sl, ctx, "treble", "EQ ACUTI", { fmt: eq }).draw);
+    draws.push(
+      slider(sl, ctx, "wear", "USURA NASTRO", {
+        fmt: (v) => v < 0.2 ? "nuovo" : v < 0.6 ? "usato" : "consumato"
+      }).draw
+    );
+    draws.push(slider(sl, ctx, "hiss", "FRUSCIO").draw);
+    function refresh() {
+      draws.forEach((f) => f());
+    }
+    refresh();
+    return { refresh, el: root };
+  }
+
+  // src/moduli/effects/echo/drum-echo/panel.js
+  addPanelCss(`
+.fx-drum .fx-row1{grid-template-columns:minmax(0,1.3fr) 200px minmax(0,1fr)}
+@media(max-width:980px){.fx-drum .fx-row1{grid-template-columns:minmax(0,1fr) 200px}.fx-drum .fx-main{grid-column:1/-1}}
+@media(max-width:620px){.fx-drum .fx-row1{grid-template-columns:minmax(0,1fr)}}
+.fx-drum .fx-win [data-h]{cursor:pointer}
+.fx-hbox{flex:1;display:flex;flex-direction:column;justify-content:center}
+.fx-hbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fx-hbtns .fx-b{padding:0;font-size:16px}
+.fx-hdesc{font-size:13px;color:#dfe8cf;text-align:center;margin:6px 0 0;line-height:1.3}
+.fx-drum .fx-main{display:flex;flex-direction:column}
+.fx-drum .fx-main .fx-knobs{flex:1;align-content:center;grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
+.fx-drum .fx-sliders{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+`);
+  var CX = 100;
+  var CY = 90;
+  var RH = 66;
+  var hAng = (k) => (-90 + 72 * k) * Math.PI / 180;
+  function mountDrumPanel(host, ctx) {
+    injectPanelCss();
+    const root = document.createElement("section");
+    root.className = "fx-k fx-panel fx-drum";
+    root.setAttribute("aria-label", "TAMBURO");
+    root.innerHTML = `
+  <div class="fx-row1">
+    <div>
+      <div class="fx-brand"><b>TAMBURO</b><span>eco a tamburo magnetico · quattro testine · swell</span></div>
+      <div class="fx-win"><svg data-r="drum" viewBox="0 0 440 180" role="img" aria-label="Il tamburo visto dall'alto"></svg></div>
+    </div>
+    <div class="fx-mid">
+      <div class="fx-vum"><svg data-r="vu" viewBox="0 0 200 112" role="img" aria-label="VU meter dell'ingresso"></svg></div>
+      <div class="fx-box fx-hbox">
+        <h2>TESTINE</h2>
+        <div class="fx-hbtns" data-r="hb" role="group" aria-label="Testine di lettura accese"></div>
+        <p class="fx-hdesc" data-r="hdesc"></p>
+      </div>
+    </div>
+    <div class="fx-box fx-main">
+      <h2>VELOCITÀ, RIPETIZIONI E SWELL</h2>
+      <div class="fx-knobs" data-r="main"></div>
+      <div class="fx-btns" data-r="btns"></div>
+    </div>
+  </div>
+  <div class="fx-sliders" data-r="sl" aria-label="Regolazioni fini"></div>`;
+    host.appendChild(root);
+    const $ = (r) => root.querySelector(`[data-r="${r}"]`);
+    const get = ctx.get, headT = () => headTime2(get("speed"));
+    const draws = [];
+    const drum = $("drum");
+    {
+      let h = '<defs><radialGradient id="fxDrG" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#6b6f76"/><stop offset="1" stop-color="#2a2d31"/></radialGradient></defs>';
+      h += `<circle cx="${CX}" cy="${CY}" r="58" fill="#2d2416" stroke="#5b4a2c" stroke-width="2"/>`;
+      h += `<g class="rot"><circle cx="${CX}" cy="${CY}" r="58" fill="none" stroke="#a88a52" stroke-width="2" stroke-dasharray="3 9"/>`;
+      h += `<circle cx="${CX}" cy="${CY}" r="44" fill="url(#fxDrG)" stroke="#1b1c1f" stroke-width="2"/>`;
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;
+        h += `<line x1="${(CX + Math.cos(a) * 14).toFixed(1)}" y1="${(CY + Math.sin(a) * 14).toFixed(1)}" x2="${(CX + Math.cos(a) * 38).toFixed(1)}" y2="${(CY + Math.sin(a) * 38).toFixed(1)}" stroke="#1d1f22" stroke-width="3" stroke-linecap="round"/>`;
+      }
+      h += `<circle cx="${CX + 30}" cy="${CY}" r="3" fill="#e9e4d4"/></g>`;
+      h += `<circle cx="${CX}" cy="${CY}" r="11" fill="#1b1c1f" stroke="#555a61" stroke-width="2"/><circle cx="${CX}" cy="${CY}" r="3" fill="#8b8f96"/>`;
+      for (let k = 0; k < 5; k++) {
+        const a = hAng(k), x = CX + Math.cos(a) * RH, y = CY + Math.sin(a) * RH, lx = CX + Math.cos(a) * 84, ly = CY + Math.sin(a) * 84, deg = -90 + 72 * k + 90;
+        h += `<g class="hd${k}" ${k ? `data-h="${k}"` : ""}><circle class="gl" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="14" fill="#f2b33d" opacity="0"/>`;
+        h += `<rect x="${(x - 7).toFixed(1)}" y="${(y - 9).toFixed(1)}" width="14" height="18" rx="2" fill="${k ? "#3a3e44" : "#d8442e"}" stroke="#0008" transform="rotate(${deg} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+        h += `<text class="lb" x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="14" fill="#e9e4d4">${k ? k : "R"}</text></g>`;
+      }
+      h += '<text x="222" y="24" font-family="Oswald,sans-serif" font-size="12" letter-spacing="2" fill="#a9a28f">TESTINA · RITARDO</text>';
+      for (let k = 1; k <= 4; k++) {
+        const y = 24 + k * 26;
+        h += `<g class="tr${k}" data-h="${k}"><text class="lb" x="222" y="${y + 5}" font-family="Oswald,sans-serif" font-size="14">T${k}</text><text class="ms" x="298" y="${y + 5}" text-anchor="end" font-family="Barlow,sans-serif" font-size="13"></text>`;
+        h += `<rect x="308" y="${y - 3}" width="116" height="6" rx="3" fill="#1b1c1f"/><rect class="bar" x="308" y="${y - 3}" width="${116 * k / 4}" height="6" rx="3"/></g>`;
+      }
+      h += '<line x1="222" y1="146" x2="424" y2="146" stroke="#3a3e44"/>';
+      h += '<text class="giro" x="222" y="166" font-family="Barlow,sans-serif" font-size="13" fill="#cfc6ad"></text>';
+      drum.innerHTML = h;
+    }
+    function drawDrum() {
+      const T = headT();
+      for (let k = 1; k <= 4; k++) {
+        const on = get("h" + k), g = drum.querySelector(".hd" + k), r = drum.querySelector(".tr" + k);
+        g.querySelector("rect").setAttribute("fill", on ? "#f2b33d" : "#3a3e44");
+        g.querySelector(".gl").setAttribute("opacity", on ? 0.22 : 0);
+        g.querySelector(".lb").setAttribute("fill", on ? "#e9e4d4" : "#7d7869");
+        r.querySelector(".lb").setAttribute("fill", on ? "#e9e4d4" : "#7d7869");
+        const t2 = r.querySelector(".ms");
+        t2.textContent = ms(T * k);
+        t2.setAttribute("fill", on ? "#cfc6ad" : "#5f5b50");
+        r.querySelector(".bar").setAttribute("fill", on ? "#f2b33d" : "#3a3e44");
+      }
+      drum.querySelector(".giro").textContent = "un giro del tamburo: " + ms(T * 5);
+    }
+    drum.addEventListener("click", (e) => {
+      const g = e.target.closest("[data-h]");
+      if (g) toggleHead(+g.dataset.h);
+    });
+    draws.push(drawDrum);
+    const vu = vuMeter($("vu")), rot = drum.querySelector(".rot");
+    let ang = 0;
+    animate(root, (dt) => {
+      ang = (ang + dt * 72 / headT() / 6) % 360;
+      rot.setAttribute("transform", `rotate(${ang.toFixed(2)} ${CX} ${CY})`);
+      vu.update(ctx.analyser());
+    });
+    const hb = $("hb");
+    for (let k = 1; k <= 4; k++) {
+      const b = button(hb, String(k), () => toggleHead(k));
+      b.dataset.h = k;
+      b.setAttribute("aria-label", "Testina " + k);
+    }
+    function drawHeads() {
+      hb.querySelectorAll("[data-h]").forEach((b) => {
+        const on = !!get("h" + b.dataset.h);
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", on);
+      });
+      $("hdesc").textContent = describeHeads({ h1: get("h1"), h2: get("h2"), h3: get("h3"), h4: get("h4") });
+      drawDrum();
+    }
+    function toggleHead(k) {
+      ctx.set("h" + k, !get("h" + k));
+      drawHeads();
+    }
+    draws.push(drawHeads);
+    const main = $("main");
+    draws.push(
+      knob2(main, ctx, "speed", "VELOCITÀ", { fmt: (v) => pct(v) + " · " + ms(headT()), after: drawDrum }).draw
+    );
+    const rep = knob2(main, ctx, "repeat", "RIPETIZIONI", { fmt: (v) => repeatsText2(v), after: () => drawFb() });
+    const fb = document.createElement("output");
+    fb.style.color = "#a8c08c";
+    fb.style.fontSize = "12px";
+    rep.out.insertAdjacentElement("afterend", fb);
+    const drawFb = () => fb.textContent = "feedback " + pct(loopGain2(get("repeat")) / 1.15);
+    draws.push(rep.draw, drawFb);
+    draws.push(knob2(main, ctx, "swell", "SWELL", { fmt: (v) => v < 0.02 ? "spento" : pct(v) }).draw);
+    draws.push(knob2(main, ctx, "level", "LIVELLO").draw);
+    const btns = $("btns");
+    const info = document.createElement("p");
+    info.className = "fx-note";
+    info.textContent = "batti due volte il tempo della testina 1";
+    button(btns, "TAP", () => {
+      const d = ctx.tap();
+      if (d) {
+        info.textContent = "testina 1 a " + ms(d);
+        refresh();
+      }
+    });
+    btns.appendChild(info);
+    const sl = $("sl");
+    draws.push(slider(sl, ctx, "drive", "DRIVE").draw);
+    draws.push(
+      slider(sl, ctx, "tone", "TONO", { fmt: (v) => v < 0.3 ? "scuro" : v < 0.7 ? "medio" : "chiaro" }).draw
+    );
+    draws.push(
+      slider(sl, ctx, "wobble", "OSCILLAZIONE MOTORE", { fmt: (v) => v < 0.02 ? "ferma" : pct(v) }).draw
+    );
+    draws.push(slider(sl, ctx, "width", "AMPIEZZA", { fmt: (v) => v < 0.05 ? "mono" : pct(v) }).draw);
+    function refresh() {
+      draws.forEach((f) => f());
+    }
+    refresh();
+    return { refresh, el: root };
+  }
+
+  // src/moduli/effects/modulation/ensemble/panel.js
+  addPanelCss(`
+.fx-ens .fx-row1{grid-template-columns:minmax(0,1.35fr) 190px minmax(0,1fr)}
+@media(max-width:980px){.fx-ens .fx-row1{grid-template-columns:minmax(0,1fr) 190px}.fx-ens .fx-main{grid-column:1/-1}}
+@media(max-width:620px){.fx-ens .fx-row1{grid-template-columns:minmax(0,1fr)}}
+.fx-col1{display:flex;flex-direction:column}.fx-col1 .fx-win{flex:1;display:flex;align-items:center}
+.fx-emode{flex:1;display:flex;flex-direction:column;gap:6px}
+.fx-emode .fx-b{width:100%;min-height:34px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
+.fx-emode .fx-b small{font:400 12px Barlow,sans-serif;letter-spacing:0;color:inherit;opacity:.8}
+.fx-emode .fx-mdesc2{font-size:12px;line-height:1.3;color:#dfe8cf;margin:auto 0 0}
+.fx-ens .fx-main .fx-note{color:#dfe8cf;margin-top:10px}
+.fx-sends{margin-top:10px;background:var(--green2)}
+.fx-off .fx-win,.fx-off .fx-main .fx-knobs,.fx-off .fx-sliders{opacity:.45}
+`);
+  var CX2 = 74;
+  var CY2 = 75;
+  var R = 50;
+  var X0 = 170;
+  var X1 = 548;
+  var LANE = [32, 75, 118];
+  var N = 190;
+  var PAN = ["SX", "C", "DX"];
+  function mountEnsemblePanel(host, ctx, opts = {}) {
+    injectPanelCss();
+    const root = document.createElement("section");
+    root.className = "fx-k fx-panel fx-ens";
+    root.setAttribute("aria-label", "ENSEMBLE");
+    root.innerHTML = `
+  <div class="fx-row1">
+    <div class="fx-col1">
+      <div class="fx-brand"><b>ENSEMBLE</b><span data-r="sub">coro triplo · tre linee a 120° · lento e veloce</span></div>
+      <div class="fx-win"><svg data-r="lines" viewBox="0 0 560 150" role="img" aria-label="I tre LFO sfasati di 120° e il ritardo delle tre linee"></svg></div>
+    </div>
+    <div class="fx-mid">
+      <div class="fx-box fx-emode" data-r="mode" role="group" aria-label="Modo">
+        <h2>MODO</h2>
+        <p class="fx-mdesc2" data-r="mdesc"></p>
+      </div>
+    </div>
+    <div class="fx-box fx-main">
+      <h2>CORO E LIVELLO</h2>
+      <div class="fx-knobs" data-r="main"></div>
+      <p class="fx-note" data-r="hz"></p>
+    </div>
+  </div>
+  <div class="fx-sliders" data-r="sl" aria-label="Regolazioni fini"></div>`;
+    host.appendChild(root);
+    const $ = (r) => root.querySelector(`[data-r="${r}"]`);
+    const get = ctx.get, draws = [];
+    if (opts.title) $("sub").textContent = opts.title;
+    const svg = $("lines"), HIST = [[], [], []];
+    {
+      let h = `<circle cx="${CX2}" cy="${CY2}" r="${R}" fill="none" stroke="#3a3e44" stroke-width="2"/>`;
+      h += `<circle cx="${CX2}" cy="${CY2}" r="${R - 14}" fill="none" stroke="#26292d" stroke-dasharray="2 5"/>`;
+      h += `<circle cx="${CX2}" cy="${CY2}" r="4" fill="#6c7076"/>`;
+      [0, 1, 2].forEach((i) => {
+        h += `<line class="sp${i}" x1="${CX2}" y1="${CY2}" x2="${CX2}" y2="${CY2}" stroke="#a88a52" stroke-width="1.5" opacity=".6"/><circle class="dt${i}" r="7" fill="#f2b33d" stroke="#0008"/><text class="dn${i}" font-family="Oswald,sans-serif" font-size="11" fill="#1b1407" text-anchor="middle">${i + 1}</text>`;
+      });
+      h += `<path d="M${X0 - 14} 8 V142" stroke="#26292d"/>`;
+      LANE.forEach((y, i) => {
+        h += `<path d="M${X0} ${y} H${X1}" stroke="#26292d" stroke-dasharray="2 4"/>`;
+        h += `<text x="${X0 - 6}" y="${y + 4}" font-family="Oswald,sans-serif" font-size="12" fill="#7d7869" text-anchor="end">${i + 1}</text>`;
+        h += `<polyline class="tr${i}" fill="none" stroke="#f2b33d" stroke-width="2" stroke-linejoin="round"/>`;
+        h += `<text class="lm${i}" x="${X1}" y="${y - 8}" font-family="Barlow,sans-serif" font-size="11" fill="#cfc6ad" text-anchor="end"></text>`;
+      });
+      svg.innerHTML = h;
+    }
+    const q = (c) => svg.querySelector("." + c);
+    let phS = 0, phF = 0, lvl = 0, meter = null;
+    animate(root, (dt) => {
+      const hz = lfoHz(get("rate")), sw = sweep(get("depth"), get("mode"));
+      if (!HIST[0].length)
+        for (let j = N; j > 0; j--)
+          [0, 1, 2].forEach((i) => {
+            const ph = PHASES[i] * Math.PI / 180;
+            HIST[i].push(
+              0.01 + sw.slow * Math.sin(-2 * Math.PI * hz.slow * j / 60 + ph) + sw.fast * Math.sin(-2 * Math.PI * hz.fast * j / 60 + ph)
+            );
+          });
+      phS += 2 * Math.PI * hz.slow * dt;
+      phF += 2 * Math.PI * hz.fast * dt;
+      let target = 0;
+      const an = ctx.analyser();
+      if (an) {
+        if (!meter || meter.length !== an.fftSize) meter = new Float32Array(an.fftSize);
+        an.getFloatTimeDomainData(meter);
+        let s = 0;
+        for (const x of meter) s += x * x;
+        target = Math.min(1, Math.sqrt(s / meter.length) * 6);
+      }
+      lvl += (target - lvl) * 0.15;
+      const op = (0.45 + 0.55 * lvl).toFixed(2), fastOn = (MODES2[get("mode")] || [0, 0])[1];
+      [0, 1, 2].forEach((i) => {
+        const ph = PHASES[i] * Math.PI / 180, s = Math.sin(phS + ph), f = Math.sin(phF + ph);
+        const v = 0.01 + sw.slow * s + sw.fast * f;
+        HIST[i].push(v);
+        if (HIST[i].length > N) HIST[i].shift();
+        const a = phS + ph, r = R - 7 + sw.fast / 35e-5 * 4 * f * (fastOn ? 1 : 0), x = CX2 + r * Math.cos(a - Math.PI / 2), y = CY2 + r * Math.sin(a - Math.PI / 2);
+        const d = q("dt" + i);
+        d.setAttribute("cx", x.toFixed(1));
+        d.setAttribute("cy", y.toFixed(1));
+        const n = q("dn" + i);
+        n.setAttribute("x", x.toFixed(1));
+        n.setAttribute("y", (y + 4).toFixed(1));
+        const sp = q("sp" + i);
+        sp.setAttribute("x2", x.toFixed(1));
+        sp.setAttribute("y2", y.toFixed(1));
+        let pts = "";
+        const H = HIST[i], k = (X1 - X0) / (N - 1), off = N - H.length;
+        for (let j = 0; j < H.length; j++)
+          pts += (X0 + (j + off) * k).toFixed(1) + "," + (LANE[i] - (H[j] - 0.01) * 4400).toFixed(1) + " ";
+        const tr = q("tr" + i);
+        tr.setAttribute("points", pts);
+        tr.setAttribute("opacity", op);
+        q("lm" + i).textContent = (v * 1e3).toFixed(1).replace(".", ",") + " ms · " + (get("width") < 0.05 ? "C" : PAN[i]);
+      });
+    });
+    const box = $("mode"), desc = $("mdesc");
+    let pw = null;
+    if (opts.power) {
+      pw = button(box, "ACCESO", () => (opts.power.set(!opts.power.get()), drawMode()));
+      pw.classList.add("red");
+      box.insertBefore(pw, box.children[1]);
+    }
+    const modeBtns = [
+      ["I", "lento"],
+      ["II", "veloce"],
+      ["I+II", "insieme"]
+    ].map(([m, s]) => {
+      const b = button(box, "", () => {
+        ctx.set("mode", m);
+        if (opts.power && !opts.power.get()) opts.power.set(true);
+        drawMode();
+      });
+      b.innerHTML = m + " <small>" + s + "</small>";
+      b.dataset.m = m;
+      box.insertBefore(b, desc);
+      return b;
+    });
+    function drawMode() {
+      const on = !opts.power || opts.power.get();
+      if (pw) {
+        pw.classList.toggle("on", on);
+        pw.textContent = on ? "ACCESO" : "SPENTO";
+        pw.setAttribute("aria-pressed", on);
+      }
+      root.classList.toggle("fx-off", !on);
+      modeBtns.forEach((b) => {
+        const sel = on && b.dataset.m === get("mode");
+        b.classList.toggle("on", sel);
+        b.setAttribute("aria-pressed", sel);
+      });
+      desc.textContent = on ? describeMode2(get("mode")) : "ensemble spento";
+      drawHz();
+    }
+    const hzT = (v) => v.toFixed(v < 1 ? 2 : 1).replace(".", ",") + " Hz";
+    function drawHz() {
+      const hz = lfoHz(get("rate")), m = MODES2[get("mode")] || [0, 0];
+      $("hz").textContent = "LFO lento " + hzT(hz.slow) + (m[0] ? "" : " (spento)") + " · veloce " + hzT(hz.fast) + (m[1] ? "" : " (spento)");
+    }
+    draws.push(drawMode);
+    const main = $("main");
+    const db = (v) => v <= 0 ? "-∞ dB" : (v >= 0.8 ? "+" : "") + (20 * Math.log10(v * 1.25)).toFixed(1) + " dB";
+    draws.push(
+      knob2(main, ctx, "depth", "PROFONDITÀ", {
+        fmt: (v) => pct(v) + " · ±" + (v * 4).toFixed(1).replace(".", ",") + " ms"
+      }).draw
+    );
+    draws.push(
+      knob2(main, ctx, "rate", "VELOCITÀ", {
+        fmt: (v) => "×" + Math.pow(2, (v - 0.5) * 1.5).toFixed(2).replace(".", ","),
+        after: drawHz
+      }).draw
+    );
+    draws.push(knob2(main, ctx, "level", "LIVELLO", { fmt: db }).draw);
+    if (opts.sends) {
+      const sb = document.createElement("div");
+      sb.className = "fx-box fx-sends";
+      sb.innerHTML = '<h2>MANDATE AGLI ECHI</h2><div class="fx-knobs" data-r="sends"></div>';
+      main.parentElement.appendChild(sb);
+      const sk = sb.querySelector(".fx-knobs");
+      draws.push(knob2(sk, ctx, "send1", "ECO 1 · R-ECHO", { def: 0 }).draw);
+      draws.push(knob2(sk, ctx, "send2", "ECO 2 · TAMBURO", { def: 0 }).draw);
+    }
+    const sl = $("sl");
+    draws.push(slider(sl, ctx, "width", "AMPIEZZA STEREO", { fmt: (v) => v < 0.05 ? "mono" : pct(v) }).draw);
+    draws.push(
+      slider(sl, ctx, "tone", "TONO", { fmt: (v) => (toneHz2(v) / 1e3).toFixed(1).replace(".", ",") + " kHz" }).draw
+    );
+    draws.push(slider(sl, ctx, "noise", "FRUSCIO", { fmt: (v) => v < 0.02 ? "spento" : pct(v) }).draw);
+    function refresh() {
+      draws.forEach((f) => f());
+    }
+    refresh();
+    return { refresh, el: root };
+  }
+
   // src/moduli/ponte.js
   var volanteFx = Object.assign({}, rack_exports, {
     R_ECHO_MODES: MODES,
@@ -6954,7 +7841,10 @@ registerProcessor("volante-rec", VolanteRec);
     drumHeadTime: headTime2,
     drumRepeats: repeatsText2,
     drumHeads: describeHeads,
-    ENSEMBLE_MODES: MODES2
+    ENSEMBLE_MODES: MODES2,
+    mountREchoPanel,
+    mountDrumPanel,
+    mountEnsemblePanel
   });
   Object.assign(globalThis, { knob, i18n: i18n_exports, volanteFx });
 })();
@@ -20050,31 +20940,29 @@ $("#start").onclick = () => {
 </script>
 <script>// ===== V2.9.0 · effects: R-ECHO, drum echo (TAMBURO), ENSEMBLE =====
 // ------------------------------------------------------------------------------------------------
-// FX button next to BACKUP in every screen. It opens the EFFETTI window with three tabs:
-// - STRUMENTO: the strip of the instrument on screen (Synth, Poli 8, Basso): ECO 1 send to R-ECHO,
-//   ECO 2 send to TAMBURO, ENSEMBLE on/off with its controls. Saved in the instrument's program.
+// FX button next to BACKUP in every screen. It opens the EFFETTI window with three tabs, each one the
+// dashboard designed in the prototypes (src/moduli/effects/*/panel.js):
+// - instrument tab (SYNTH, POLI 8 or BASSO, the one on screen): ENSEMBLE in series, on/off, and the
+//   sends ECO 1 to R-ECHO and ECO 2 to TAMBURO. Saved in the instrument's program (params.fx).
 // - R-ECHO and TAMBURO: the shared echoes. Saved on their own in v3fx (and in the backup).
-// The knobs are Volante knobs, so MIDI Learn and the LIVE page can use them.
+// Every knob, slider and the MODE dial are registered in knobRegistry, so MIDI Learn works on them.
 // The audio side is src/moduli/effects/rack.js (fxRack, created in core/02-audio.js).
 //
 // Uses from other files:
 //   core/02-audio.js: fxRack, applyGlobals.
 //   core/05-interfaccia.js: $, knobRegistry, renders.
-//   core/06-drumpad.js: currentScreen.
+//   core/08-midi.js: learnMode, armKnobForLearn.
+//   core/06-drumpad.js: currentScreen, setScreen.
 //   core/09-poli8.js: polyParams, onPolyParamsChanged.
 //   core/11-basso.js: bassParams, onBassParamsChanged.
 //   core/01-stato.js: synthParams.
-//   moduli/ponte.js: knob, volanteFx.
+//   moduli/ponte.js: volanteFx.
 //
-// Changes variables of other files: synthParams, polyParams, bassParams (with a new fx object).
+// Changes variables of other files: synthParams, polyParams, bassParams (with a new fx object),
+// setScreen (wrapped, to follow the instrument on screen).
 // ------------------------------------------------------------------------------------------------
 (function () {
   const FX = volanteFx;
-  const pct = (v) => Math.round(v * 100) + "%";
-  const db = (v) => {
-    const d = Math.round((v - 0.5) * 24);
-    return (d > 0 ? "+" : "") + d + " dB";
-  };
 
   // ---------- shared settings (R-ECHO and TAMBURO), saved in v3fx ----------
   let saved = {};
@@ -20094,65 +20982,96 @@ $("#start").onclick = () => {
       } catch (_) {}
     }, 300);
   }
+  const engineOf = (which) => (fxRack ? (which === "rEcho" ? fxRack.rEcho : fxRack.drum) : null);
   function setShared(which, k, v) {
     shared[which][k] = v;
-    if (fxRack) {
-      const e = which === "rEcho" ? fxRack.rEcho : fxRack.drum;
+    const e = engineOf(which);
+    if (e) {
       e.set(k, v);
       shared[which][k] = e.params[k];
     }
     saveShared();
   }
 
-  // ---------- instruments: their params and what to call after a change ----------
+  // ---------- instruments ----------
   const INSTR = {
     0: {
-      id: "fxSynth",
+      key: "synth",
       name: "SYNTH",
       get: () => synthParams,
-      put: (p) => {
-        synthParams = p;
-        applyGlobals();
-      },
+      put: (p) => ((synthParams = p), applyGlobals()),
     },
     2: {
-      id: "fxPoly",
+      key: "poly",
       name: "POLI 8",
       get: () => polyParams,
-      put: (p) => {
-        polyParams = p;
-        onPolyParamsChanged();
-      },
+      put: (p) => ((polyParams = p), onPolyParamsChanged()),
     },
     3: {
-      id: "fxBass",
+      key: "bass",
       name: "BASSO",
       get: () => bassParams,
-      put: (p) => {
-        bassParams = p;
-        onBassParamsChanged();
-      },
+      put: (p) => ((bassParams = p), onBassParamsChanged()),
     },
   };
-  const strip = (s) => FX.stripSettings(INSTR[s].get());
-  const setStrip = (s, key, v) => INSTR[s].put(FX.withStrip(INSTR[s].get(), key, v));
+  // the instrument shown in the instrument tab: the one on screen (the last one, on the drumpad)
+  let cur = 0;
+  const I = () => INSTR[cur];
+  const strip = () => FX.stripSettings(I().get());
+  const setStrip = (key, v) => I().put(FX.withStrip(I().get(), key, v));
+
+  // ---------- MIDI Learn: the panel controls go in knobRegistry like Volante's knobs ----------
+  function register(prefix) {
+    return (label, ctl) => {
+      const base = prefix + ":" + label;
+      let kid = base + ":0",
+        n = 0;
+      while (knobRegistry[kid]) kid = base + ":" + ++n;
+      const min = ctl.min,
+        max = ctl.max;
+      const o = {
+        label,
+        min,
+        max,
+        step: ctl.step,
+        def: ctl.def,
+        get: ctl.get,
+        set: ctl.set,
+        fmt: ctl.fmt,
+        after: () => {
+          ctl.render();
+          ctl.after && ctl.after();
+        },
+      };
+      const toN = (v) => (v - min) / (max - min),
+        fromN = (x) => {
+          const v = min + (max - min) * x;
+          return ctl.step ? Math.round(v / ctl.step) * ctl.step : v;
+        };
+      knobRegistry[kid] = { o, toN, fromN, render: ctl.render, w: ctl.el };
+      renders.push(ctl.render);
+      return kid;
+    };
+  }
+  const learnCtx = (prefix) => ({
+    register: register(prefix),
+    learning: () => typeof learnMode !== "undefined" && learnMode,
+    arm: (kid) => armKnobForLearn(kid),
+  });
 
   // ---------- window ----------
   const css = document.createElement("style");
   css.textContent =
     ".fxHead{margin-left:6px;align-self:center;font-size:11px;padding:4px 9px;letter-spacing:.08em}" +
-    "#fxWin{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9000;width:min(980px,96vw);max-height:80vh;overflow:auto;background:#1b1612;border:1px solid #6a5a48;border-radius:10px;box-shadow:0 10px 40px #000c;color:#efe8d8;font-family:Oswald,sans-serif;display:none}" +
+    "#fxWin{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:9000;width:min(1240px,97vw);max-height:86vh;overflow:auto;background:#141517;border:1px solid #3a3e44;border-radius:12px;box-shadow:0 14px 50px #000e;display:none;padding:0 12px 12px}" +
     "#fxWin.show{display:block}" +
-    "#fxWin .fxh{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #3a3028;flex-wrap:wrap}" +
-    "#fxWin .fxh b{letter-spacing:.14em;color:#ffb35a;font-size:15px;margin-right:auto}" +
-    "#fxWin .fxtab.on{background:#7a4a14;border-color:#ff8a2a;color:#fff}" +
-    "#fxWin .fxp{display:none;padding:12px 14px}#fxWin .fxp.show{display:block}" +
-    "#fxWin .fxrow{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:flex-end}" +
-    "#fxWin .fxsec{margin:10px 0 4px;font-size:11px;letter-spacing:.14em;color:#c9b89c;opacity:.8}" +
-    "#fxWin .fxbtns{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}" +
-    "#fxWin .fxbtns .on{background:#7a4a14;border-color:#ff8a2a;color:#fff}" +
-    "#fxWin .fxnote{font-size:12px;opacity:.7;margin:4px 0}" +
-    "#fxWin .fxmeta{font-size:12px;color:#ffb35a;margin-left:6px}";
+    "#fxWin .fxh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 2px;background:#141517;flex-wrap:wrap}" +
+    "#fxWin .fxh b{font:600 15px Oswald,'Arial Narrow',sans-serif;letter-spacing:.16em;color:#e9e4d4;margin-right:auto}" +
+    "#fxWin .fxtab{min-height:36px;padding:0 14px;border-radius:6px;border:1px solid #0006;background:#2c3035;color:#e9e4d4;font:500 14px Oswald,'Arial Narrow',sans-serif;letter-spacing:.08em;cursor:pointer}" +
+    "#fxWin .fxtab.on{background:#f2b33d;color:#1b1407}" +
+    "#fxWin .fxp{display:none}#fxWin .fxp.show{display:block}" +
+    "#fxWin .fxnote{color:#a9a28f;font:15px Barlow,system-ui,sans-serif;margin:16px 4px}" +
+    "#fxWin [data-kid].armed{outline:2px dashed #f2b33d;outline-offset:3px;border-radius:8px}";
   document.head.appendChild(css);
 
   const win = document.createElement("div");
@@ -20161,29 +21080,91 @@ $("#start").onclick = () => {
   win.setAttribute("aria-label", "Effetti");
   win.innerHTML =
     '<div class="fxh"><b>EFFETTI</b>' +
-    '<button type="button" class="btn fxtab" data-t="strip">STRUMENTO</button>' +
-    '<button type="button" class="btn fxtab" data-t="recho">R-ECHO</button>' +
-    '<button type="button" class="btn fxtab" data-t="drum">TAMBURO</button>' +
-    '<button type="button" class="btn" id="fxClose">CHIUDI</button></div>' +
+    '<button type="button" class="fxtab" data-t="strip">STRUMENTO</button>' +
+    '<button type="button" class="fxtab" data-t="recho">R-ECHO</button>' +
+    '<button type="button" class="fxtab" data-t="drum">TAMBURO</button>' +
+    '<button type="button" class="fxtab" id="fxClose">CHIUDI</button></div>' +
     '<div class="fxp" data-p="strip"><p class="fxnote" id="fxPadNote">Il drumpad ha i suoi effetti (filtro, drive, riverbero, eco): li trovi nella sua schermata.</p></div>' +
     '<div class="fxp" data-p="recho"></div>' +
     '<div class="fxp" data-p="drum"></div>';
   document.body.appendChild(win);
-  const panel = (p) => win.querySelector('.fxp[data-p="' + p + '"]');
+  const panelHost = (p) => win.querySelector('.fxp[data-p="' + p + '"]');
+
+  // ---------- the three dashboards ----------
+  function tapOf(which, key) {
+    return () => {
+      const e = engineOf(which);
+      if (!e) return null;
+      const d = e.tap();
+      if (d != null) {
+        shared[which][key] = e.params[key];
+        saveShared();
+      }
+      return d;
+    };
+  }
+  const rEchoPanel = FX.mountREchoPanel(
+    panelHost("recho"),
+    Object.assign(
+      {
+        get: (k) => shared.rEcho[k],
+        set: (k, v) => setShared("rEcho", k, v),
+        def: (k) => FX.R_ECHO_DEFAULTS[k],
+        analyser: () => (fxRack ? fxRack.rEcho.analyser : null),
+        tap: tapOf("rEcho", "rate"),
+      },
+      learnCtx("fxREcho"),
+    ),
+  );
+  const drumPanel = FX.mountDrumPanel(
+    panelHost("drum"),
+    Object.assign(
+      {
+        get: (k) => shared.drum[k],
+        set: (k, v) => setShared("drum", k, v),
+        def: (k) => FX.DRUM_DEFAULTS[k],
+        analyser: () => (fxRack ? fxRack.drum.analyser : null),
+        tap: tapOf("drum", "speed"),
+      },
+      learnCtx("fxDrum"),
+    ),
+  );
+  const isSend = (k) => k === "send1" || k === "send2";
+  const stripBox = document.createElement("div");
+  panelHost("strip").appendChild(stripBox);
+  const ensPanel = FX.mountEnsemblePanel(
+    stripBox,
+    Object.assign(
+      {
+        get: (k) => (isSend(k) ? strip()[k] : strip().ensP[k]),
+        set: (k, v) => setStrip(isSend(k) ? k : "ensP." + k, v),
+        def: (k) => (isSend(k) ? 0 : FX.ENSEMBLE_DEFAULTS[k]),
+        analyser: () => (fxRack && strip().ens ? fxRack.strip(I().key).ensemble.analyser : null),
+      },
+      learnCtx("fxStrip"),
+    ),
+    { power: { get: () => strip().ens, set: (on) => setStrip("ens", !!on) }, sends: true },
+  );
+  const refreshAll = () => [rEchoPanel, drumPanel, ensPanel].forEach((p) => p.refresh());
+
+  // ---------- tabs ----------
   let tab = "strip";
   function showTab(t) {
     tab = t;
-    win.querySelectorAll(".fxtab").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+    win.querySelectorAll(".fxtab[data-t]").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
     win.querySelectorAll(".fxp").forEach((p) => p.classList.toggle("show", p.dataset.p === t));
     showStrip();
   }
   function showStrip() {
-    const s = currentScreen;
-    Object.keys(INSTR).forEach(
-      (k) => (document.getElementById(INSTR[k].id).style.display = +k === s ? "" : "none"),
-    );
-    $("#fxPadNote").style.display = INSTR[s] ? "none" : "";
-    win.querySelector('.fxtab[data-t="strip"]').textContent = INSTR[s] ? INSTR[s].name : "STRUMENTO";
+    const s = currentScreen,
+      has = !!INSTR[s];
+    if (has) cur = s;
+    stripBox.style.display = has ? "" : "none";
+    $("#fxPadNote").style.display = has ? "none" : "";
+    win.querySelector('.fxtab[data-t="strip"]').textContent = has ? INSTR[s].name : "STRUMENTO";
+    const sub = ensPanel.el.querySelector('[data-r="sub"]');
+    if (sub) sub.textContent = "coro triplo in serie su " + I().name + " · mandate agli echi";
+    refreshAll();
   }
   function open() {
     showTab(tab);
@@ -20191,237 +21172,14 @@ $("#start").onclick = () => {
   }
   const close = () => win.classList.remove("show");
   win.querySelector(".fxh").onclick = (e) => {
-    const b = e.target.closest(".fxtab");
+    const b = e.target.closest(".fxtab[data-t]");
     if (b) showTab(b.dataset.t);
   };
   $("#fxClose").onclick = close;
   addEventListener("keydown", (e) => {
     if (e.key === "Escape" && win.classList.contains("show")) close();
   });
-  window.vFx = { open, close, shared: () => shared };
-
-  // ---------- building blocks ----------
-  const row = (host, id) => {
-    const r = document.createElement("div");
-    r.className = "fxrow";
-    if (id) r.id = id;
-    host.appendChild(r);
-    return r;
-  };
-  const section = (host, text) => {
-    const h = document.createElement("div");
-    h.className = "fxsec";
-    h.textContent = text;
-    host.appendChild(h);
-  };
-  // buttons that show a state; refreshed with the knobs (renders) when a program changes
-  function buttons(host, items, isOn, onClick) {
-    const box = document.createElement("div");
-    box.className = "fxbtns";
-    items.forEach(([label, value]) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "btn";
-      b.textContent = label;
-      b.onclick = () => {
-        onClick(value);
-        paint();
-      };
-      b._v = value;
-      box.appendChild(b);
-    });
-    const paint = () => box.querySelectorAll("button").forEach((b) => b.classList.toggle("on", !!isOn(b._v)));
-    renders.push(paint);
-    paint();
-    host.appendChild(box);
-    return box;
-  }
-
-  // ---------- STRUMENTO: one block per instrument, only the one on screen is visible ----------
-  Object.keys(INSTR).forEach((k) => {
-    const s = +k,
-      I = INSTR[s],
-      box = document.createElement("div");
-    box.id = I.id;
-    panel("strip").appendChild(box);
-    section(box, "MANDATE AGLI ECHI");
-    const r1 = row(box, I.id + "S");
-    const sendKnob = (label, key) =>
-      knob(r1, {
-        label,
-        min: 0,
-        max: 1,
-        def: 0,
-        get: () => strip(s)[key],
-        set: (v) => setStrip(s, key, v),
-        fmt: pct,
-      });
-    sendKnob("ECO 1", "send1");
-    sendKnob("ECO 2", "send2");
-    section(box, "ENSEMBLE");
-    buttons(
-      box,
-      [
-        ["ENSEMBLE", "ens"],
-        ["I", "I"],
-        ["II", "II"],
-        ["I+II", "I+II"],
-      ],
-      (v) => (v === "ens" ? strip(s).ens : strip(s).ens && strip(s).ensP.mode === v),
-      (v) => {
-        if (v === "ens") setStrip(s, "ens", !strip(s).ens);
-        else {
-          setStrip(s, "ensP.mode", v);
-          if (!strip(s).ens) setStrip(s, "ens", true);
-        }
-      },
-    );
-    const r2 = row(box, I.id + "E");
-    const ensKnob = (label, key, fmt) =>
-      knob(r2, {
-        label,
-        min: 0,
-        max: 1,
-        def: FX.ENSEMBLE_DEFAULTS[key],
-        get: () => strip(s).ensP[key],
-        set: (v) => setStrip(s, "ensP." + key, v),
-        fmt: fmt || pct,
-      });
-    ensKnob("PROFONDITÀ", "depth");
-    ensKnob("VELOCITÀ", "rate");
-    ensKnob("AMPIEZZA", "width");
-    ensKnob("TONO", "tone");
-    ensKnob("LIVELLO", "level");
-    ensKnob("FRUSCIO", "noise");
-  });
-
-  // ---------- R-ECHO ----------
-  {
-    const host = panel("recho"),
-      R = "rEcho",
-      get = (k) => () => shared[R][k],
-      set = (k) => (v) => setShared(R, k, v);
-    const meta = document.createElement("span");
-    meta.className = "fxmeta";
-    const paintMeta = () => {
-      const p = shared[R],
-        T = FX.rEchoHeadTime(p.rate),
-        r = p.ratio === "old" ? [1, 1.86, 2.74] : [1, 2, 3];
-      meta.textContent = "testine " + r.map((x) => Math.round(T * x * 1000)).join(" · ") + " ms";
-    };
-    renders.push(paintMeta);
-    section(host, "ECO");
-    const r1 = row(host, "fxREcho");
-    const k = (label, key, o) =>
-      knob(
-        r1,
-        Object.assign(
-          {
-            label,
-            min: 0,
-            max: 1,
-            def: FX.R_ECHO_DEFAULTS[key],
-            get: get(key),
-            set: set(key),
-            fmt: pct,
-            after: paintMeta,
-          },
-          o,
-        ),
-      );
-    k("MODO", "mode", { min: 1, max: 12, step: 1, fmt: (v) => v + " · " + FX.rEchoMode(v) });
-    k("VELOCITÀ", "rate", { fmt: (v) => Math.round(FX.rEchoHeadTime(v) * 1000) + " ms" });
-    k("RIPETIZIONI", "repeat", { fmt: (v) => FX.rEchoRepeats(v) + " · " + pct(v) });
-    k("ECO", "echo");
-    k("RIVERBERO", "spring");
-    k("INGRESSO", "inLvl");
-    k("USCITA", "outLvl");
-    buttons(
-      host,
-      [
-        ["1·2·3", "reg"],
-        ["D'EPOCA", "old"],
-        ["BYPASS", "bypass"],
-        ["TAP", "tap"],
-      ],
-      (v) => (v === "bypass" ? shared[R].bypass : v === "tap" ? false : shared[R].ratio === v),
-      (v) => {
-        if (v === "bypass") setShared(R, "bypass", !shared[R].bypass);
-        else if (v === "tap") {
-          if (fxRack && fxRack.rEcho.tap() != null) {
-            shared[R].rate = fxRack.rEcho.params.rate;
-            saveShared();
-            renders.forEach((f) => f());
-          }
-        } else setShared(R, "ratio", v);
-        paintMeta();
-      },
-    ).appendChild(meta);
-    section(host, "SUONO DEL NASTRO");
-    const r2 = row(host, "fxREchoT");
-    const k2 = (label, key, o) =>
-      knob(
-        r2,
-        Object.assign(
-          { label, min: 0, max: 1, def: FX.R_ECHO_DEFAULTS[key], get: get(key), set: set(key), fmt: pct },
-          o,
-        ),
-      );
-    k2("DRIVE", "drive");
-    k2("SATURAZIONE", "sat");
-    k2("WOW E FLUTTER", "wow");
-    k2("AMPIEZZA ECO", "width");
-    k2("EQ BASSI", "bass", { fmt: db });
-    k2("EQ ACUTI", "treble", { fmt: db });
-    k2("USURA NASTRO", "wear");
-    k2("FRUSCIO", "hiss");
-    paintMeta();
-  }
-
-  // ---------- TAMBURO ----------
-  {
-    const host = panel("drum"),
-      D = "drum",
-      get = (k) => () => shared[D][k],
-      set = (k) => (v) => setShared(D, k, v);
-    section(host, "TESTINE");
-    buttons(
-      host,
-      [
-        ["T1", "h1"],
-        ["T2", "h2"],
-        ["T3", "h3"],
-        ["T4", "h4"],
-        ["TAP", "tap"],
-      ],
-      (v) => v !== "tap" && shared[D][v],
-      (v) => {
-        if (v !== "tap") setShared(D, v, !shared[D][v]);
-        else if (fxRack && fxRack.drum.tap() != null) {
-          shared[D].speed = fxRack.drum.params.speed;
-          saveShared();
-          renders.forEach((f) => f());
-        }
-      },
-    );
-    const r1 = row(host, "fxDrum");
-    const k = (label, key, o) =>
-      knob(
-        r1,
-        Object.assign(
-          { label, min: 0, max: 1, def: FX.DRUM_DEFAULTS[key], get: get(key), set: set(key), fmt: pct },
-          o,
-        ),
-      );
-    k("VELOCITÀ", "speed", { fmt: (v) => Math.round(FX.drumHeadTime(v) * 1000) + " ms" });
-    k("RIPETIZIONI", "repeat", { fmt: (v) => FX.drumRepeats(v) + " · " + pct(v) });
-    k("SWELL", "swell");
-    k("LIVELLO", "level");
-    k("DRIVE", "drive");
-    k("TONO", "tone");
-    k("MOTORE", "wobble");
-    k("AMPIEZZA", "width");
-  }
+  window.vFx = { open, close, shared: () => shared, refresh: refreshAll };
 
   // ---------- FX button in every screen, next to BACKUP ----------
   const mk = () => {

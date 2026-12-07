@@ -22,6 +22,9 @@ import {
   describeHeads as drumHeads,
 } from "./effects/echo/drum-echo/engine.js";
 import { MODES as ENSEMBLE_MODES } from "./effects/modulation/ensemble/engine.js";
+import { mountREchoPanel } from "./effects/echo/r-echo/panel.js";
+import { mountDrumPanel } from "./effects/echo/drum-echo/panel.js";
+import { mountEnsemblePanel } from "./effects/modulation/ensemble/panel.js";
 
 // effects: the rack (createFxRack, stripSettings, withStrip, defaults) and the helpers used by the panel
 const volanteFx = Object.assign({}, rack, {
@@ -33,6 +36,9 @@ const volanteFx = Object.assign({}, rack, {
   drumRepeats,
   drumHeads,
   ENSEMBLE_MODES,
+  mountREchoPanel,
+  mountDrumPanel,
+  mountEnsemblePanel,
 });
 
 Object.assign(globalThis, { knob, i18n, volanteFx });
