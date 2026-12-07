@@ -26,6 +26,7 @@ export const POLY_BANK_NAMES = ["OTTONI", "ARCHI", "TASTIERE", "BASSI", "EFFETTI
 
 export let polyBank;
 
+/** Draws the Poli 8 banks and the 8 programs of the current bank. */
 export function renderPolyPrograms() {
   const bk = $("#ybanks");
   bk.innerHTML = "";
@@ -67,6 +68,7 @@ export function renderPolyPrograms() {
   if (document.activeElement !== nm && !polySaveToMode) nm.value = polyProgramName(polyState.cur);
 }
 
+/** Saves the current sound as Poli 8 program i, with the name typed in the box. */
 export function storePolyProgram(i) {
   const n = ($("#yName").value.trim() || polyProgramName(polyState.cur)).toUpperCase().slice(0, 14);
   polyState.user[i] = { n, p: Object.assign({}, polyParams) };
@@ -100,6 +102,10 @@ export function replaceRenderPolyPrograms(fn) {
   renderPolyPrograms = fn;
 }
 
+/**
+ * At start: wires save, save to, factory reset, ◀ ▶ of the Poli 8 programs and the operations used
+ * to drag them.
+ */
 export function init() {
   polyBank = Math.floor(polyState.cur / 8);
   $("#ySave").onclick = () => storePolyProgram(polyState.cur);

@@ -5,8 +5,6 @@
 //     el: the element with .mark and .roll inside; spring: true for the pitch wheel (returns to 0
 //     when released); onv(v): called with the new value, from -1 to 1.
 //   w(x) sets the value from outside (MIDI), w.get() reads it.
-//
-// Uses from the code not yet in modules (at call time only): initAudio.
 // ------------------------------------------------------------------------------------------------
 
 import { clamp } from "../core/util.js";

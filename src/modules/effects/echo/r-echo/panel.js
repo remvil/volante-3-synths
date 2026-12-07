@@ -40,6 +40,10 @@ addPanelCss(`
 const RX = 116,
   SPAN = 120;
 
+/**
+ * Builds the R-ECHO dashboard inside host; ctx gives the settings and the MIDI Learn (see the
+ * header). Returns { el, refresh }.
+ */
 export function mountREchoPanel(host, ctx) {
   injectPanelCss();
   const root = document.createElement("section");

@@ -25,6 +25,10 @@ export const heldNotes = [];
 
 export let arpNotes = [];
 
+/**
+ * Synth note n pressed. TASTI: plays it. ARP: adds it to the arpeggio. SEQ: with REC writes it into
+ * the selected step, while playing transposes the sequence, otherwise plays it.
+ */
 export function keyOn(n) {
   initAudio();
   if (heldNotes.includes(n)) return;
@@ -51,6 +55,7 @@ export function keyOn(n) {
   }
 }
 
+/** Synth note n released: stops it, or leaves it to HOLD, the arpeggiator or the sequencer. */
 export function keyOff(n) {
   const i = heldNotes.indexOf(n);
   if (i < 0) return;
@@ -72,6 +77,7 @@ export function keyOff(n) {
   } else releaseVoice(n, now());
 }
 
+/** Releases every Synth note whose key is no longer pressed (used when HOLD turns off). */
 export function releaseUnheld() {
   if (!audioCtx) return;
   if (playMode === "arp") {
@@ -84,6 +90,7 @@ export function releaseUnheld() {
   } else voices.filter((v) => !heldNotes.includes(v.note)).forEach((v) => v.release(now()));
 }
 
+/** Stops the clock and every Synth note, and clears the keys held. */
 export function panic() {
   stopClock();
   voices.slice().forEach((v) => v.stop());

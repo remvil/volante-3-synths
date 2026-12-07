@@ -25,6 +25,10 @@ import { currentScreen } from "../ui/screens.js";
 
 export let vMidiLog;
 
+/**
+ * At start: builds the MIDI log window (click on the version) and logs messages, link changes, the
+ * SL display and keyboards plugged in and out.
+ */
 export function init() {
   const LOG = [],
     MAX = 500;

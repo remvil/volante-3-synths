@@ -17,6 +17,7 @@ export let polyState = { cur: 0, user: {} };
 
 export let savePolyStateTimer;
 
+/** Saves the Poli 8 state ("v3poly") 300 ms after the last change. */
 export const savePolyState = () => {
   clearTimeout(savePolyStateTimer);
   savePolyStateTimer = setTimeout(() => {
@@ -26,11 +27,17 @@ export const savePolyState = () => {
   }, 300);
 };
 
+/**
+ * Parameters of Poli 8 program i (0–39): defaults, factory program, then the user's version if
+ * saved.
+ */
 export const polyProgramParams = (i) =>
   Object.assign({}, POLY_DEFAULTS, POLY_FACTORY_PROGRAMS[i][1], polyState.user[i] ? polyState.user[i].p : {});
 
+/** Name of Poli 8 program i: the user's one if saved, otherwise the factory one. */
 export const polyProgramName = (i) => (polyState.user[i] ? polyState.user[i].n : POLY_FACTORY_PROGRAMS[i][0]);
 
+/** Bank and number of Poli 8 program i, like "2·5". */
 export const polyProgramLabel = (i) => Math.floor(i / 8) + 1 + "·" + ((i % 8) + 1);
 
 export let yEdited = !!polyState.edit;
@@ -41,6 +48,10 @@ export let polyNode = null,
   polyOutput = null,
   polyEcho = null;
 
+/**
+ * Starts the Poli 8 engine (AudioWorklet from src/audio/poli8-worklet.js) the first time it is
+ * needed.
+ */
 export async function polyInit() {
   if (polyNode || polyInit.busy) return;
   polyInit.busy = true;
@@ -84,6 +95,10 @@ export async function polyInit() {
   polyInit.busy = false;
 }
 
+/**
+ * Sends the current Poli 8 parameters (polyParams) to the engine, to the output and to the effects
+ * strip.
+ */
 export function sendPolyParams() {
   if (!polyNode) return;
   polyNode.port.postMessage({ t: "p", p: Object.assign({}, polyParams) });
@@ -93,6 +108,7 @@ export function sendPolyParams() {
   if (fxRack) fxRack.strip("poly").apply(polyParams);
 }
 
+/** After a Poli 8 control moves: sends, marks the program as edited (MOD) and saves. */
 export function onPolyParamsChanged() {
   sendPolyParams();
   yEdited = true;
@@ -101,6 +117,10 @@ export function onPolyParamsChanged() {
   renderPolyLcd();
 }
 
+/**
+ * Loads Poli 8 program i (0–39, wraps around): stops the notes, redraws everything, updates the SL
+ * display.
+ */
 export function loadPolyProgram(i) {
   polyState.cur = ((i % 40) + 40) % 40;
   setPolyBank(Math.floor(polyState.cur / 8));
@@ -118,6 +138,7 @@ export function loadPolyProgram(i) {
   refreshSlDisplay(true);
 }
 
+/** Writes number, name, MOD and UNI of the current program on the Poli 8 LCD. */
 export function renderPolyLcd() {
   $("#ylA").textContent = polyProgramLabel(polyState.cur);
   $("#ylB").textContent = polyProgramName(polyState.cur);
@@ -134,6 +155,7 @@ export function setYEdited(value) {
   return (yEdited = value);
 }
 
+/** At start: loads the saved Poli 8 state and the parameters of the current program. */
 export function init() {
   try {
     const s = readJSON("v3poly", null);

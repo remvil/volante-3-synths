@@ -14,6 +14,7 @@ import { midiMap } from "../midi/map.js";
 import { $ } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
 
+/** Saves right away everything that is saved with a delay. */
 export function flushSaves() {
   try {
     writeJSON("v3pads", drumPrograms);
@@ -25,6 +26,7 @@ export function flushSaves() {
   } catch (_) {}
 }
 
+/** ArrayBuffer to base64. */
 export const b64enc = (ab) => {
   const u = new Uint8Array(ab);
   let s = "";
@@ -32,6 +34,7 @@ export const b64enc = (ab) => {
   return btoa(s);
 };
 
+/** Base64 to ArrayBuffer. */
 export const b64dec = (b) => {
   const bin = atob(b),
     u = new Uint8Array(bin.length);
@@ -39,6 +42,7 @@ export const b64dec = (b) => {
   return u.buffer;
 };
 
+/** Every sample in IndexedDB, by key. */
 export async function idbAll() {
   const out = {};
   try {
@@ -62,6 +66,7 @@ export async function idbAll() {
   return out;
 }
 
+/** Exports every setting and every sample in one JSON file. */
 export async function backupExport() {
   flushSaves();
   const ls = {};
@@ -109,6 +114,7 @@ export async function backupExport() {
 
 export let bkIn;
 
+/** At start: wires BACKUP and IMPORTA (the import replaces everything and reloads the page). */
 export function init() {
   bkIn = document.createElement("input");
   bkIn.type = "file";

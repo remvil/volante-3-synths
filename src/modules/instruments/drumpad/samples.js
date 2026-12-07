@@ -8,6 +8,7 @@ import { drumPrograms } from "./programs.js";
 
 export let sampleDb = null;
 
+/** Opens the IndexedDB database of the samples ("volante3", store "s"). */
 export function openSampleDb() {
   return new Promise((res, rej) => {
     if (sampleDb) return res(sampleDb);
@@ -22,6 +23,7 @@ export function openSampleDb() {
   });
 }
 
+/** Runs fn on the sample store in a transaction (mode "readonly" or "readwrite"); null on error. */
 export const sampleDbOp = (mode, fn) =>
   openSampleDb()
     .then(
@@ -38,10 +40,13 @@ export const sampleDbOp = (mode, fn) =>
       return null;
     });
 
+/** Saves sample data v under key k. */
 export const sampleDbPut = (k, v) => sampleDbOp("readwrite", (s) => s.put(v, k));
 
+/** Reads the sample data of key k. */
 export const sampleDbGet = (k) => sampleDbOp("readonly", (s) => s.get(k));
 
+/** Deletes the sample of key k. */
 export const sampleDbDelete = (k) => sampleDbOp("readwrite", (s) => s.delete(k));
 
 // --- buffer ---
@@ -49,8 +54,10 @@ export const padBuffers = {},
   demoBufs = [],
   revCache = new WeakMap();
 
+/** Key of the sample of pad i in program p, in memory and in IndexedDB. */
 export const padBufferKey = (p, i) => p + "-" + i;
 
+/** The audio buffer of pad i in program pi (embedded, demo or loaded sample); reversed when rev. */
 export function getPadBuffer(pi, i, rev) {
   const p = drumPrograms.progs[pi].pads[i],
     b = p.emb
@@ -76,6 +83,7 @@ export let embeddedSamples = null;
 
 export const embeddedBuffers = {};
 
+/** Decodes embedded sample k (from the page) the first time it is needed. */
 export async function loadEmbeddedSample(k) {
   if (embeddedBuffers[k] || !audioCtx) return;
   try {
@@ -91,6 +99,7 @@ export async function loadEmbeddedSample(k) {
   }
 }
 
+/** Loads into memory the samples of program pi: embedded ones and those saved in IndexedDB. */
 export async function loadProgramBuffers(pi) {
   if (!audioCtx) return;
   const pads = drumPrograms.progs[pi].pads;

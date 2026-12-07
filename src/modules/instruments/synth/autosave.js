@@ -15,6 +15,10 @@ import { renderDockLock } from "../../ui/dock.js";
 
 export let lastSave = "";
 
+/**
+ * At start: saves the Synth state ("v3state") every 2 seconds when it changed, and draws the
+ * controls for the first time.
+ */
 export function init() {
   setInterval(() => {
     const s = JSON.stringify({ P: synthParams, R: seqSettings, steps });

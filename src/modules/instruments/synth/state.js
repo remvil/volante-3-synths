@@ -62,6 +62,7 @@ export function setSteps(value) {
   return (steps = value);
 }
 
+/** At start: loads the saved Synth state ("v3state"), with the defaults for what is missing. */
 export function init() {
   synthParams = clone(SYNTH_DEFAULTS);
   seqSettings = clone(SEQ_DEFAULTS);

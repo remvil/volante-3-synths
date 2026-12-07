@@ -7,14 +7,12 @@
 //     get(): current value; set(v): called with the new value (the caller clamps, rounds and redraws);
 //     learn(): called instead of moving the fader while MIDI Learn is on, returns true if it took the touch.
 //   fader.render(el, value, max) draws the fader for a value (used for all the faders at once).
-//
-// Uses from the code not yet in modules (at call time only): initAudio, learnMode.
 // ------------------------------------------------------------------------------------------------
 
-/** Draws one fader for `value` (0..max). */
 import { initAudio } from "../audio/engine.js";
 import { learnMode } from "../midi/map.js";
 
+/** Draws one fader for `value` (0..max). */
 export function renderFader(el, value, max) {
   const p = (value / max) * 100;
   el.querySelector(".mfill").style.width = p + "%";

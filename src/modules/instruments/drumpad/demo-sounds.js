@@ -5,6 +5,7 @@
 import { renderPad } from "./edit.js";
 import { demoBufs } from "./samples.js";
 
+/** Renders dur seconds of sound offline; fn(context) builds the sound. */
 export function renderOffline(dur, fn) {
   const C = window.OfflineAudioContext || window.webkitOfflineAudioContext,
     c = new C(1, Math.ceil(44100 * dur), 44100);
@@ -12,6 +13,7 @@ export function renderOffline(dur, fn) {
   return c.startRendering();
 }
 
+/** White noise source of dur seconds, started at 0. */
 export function noiseSource(c, dur) {
   const b = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate),
     d = b.getChannelData(0);
@@ -22,6 +24,7 @@ export function noiseSource(c, dur) {
   return s;
 }
 
+/** Gain with a 3 ms attack at t0 up to peak, then an exponential decay dec. */
 export function envelopeGain(c, t0, peak, dec) {
   const g = c.createGain();
   g.gain.setValueAtTime(0, 0);
@@ -31,6 +34,7 @@ export function envelopeGain(c, t0, peak, dec) {
   return g;
 }
 
+/** A biquad filter of the given type, frequency and Q. */
 export function biquad(c, type, f, q) {
   const b = c.createBiquadFilter();
   b.type = type;
@@ -39,6 +43,7 @@ export function biquad(c, type, f, q) {
   return b;
 }
 
+/** Connects the nodes one after the other and returns the last one. */
 export const chain = (...n) => {
   for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]);
   return n[n.length - 1];
@@ -207,6 +212,7 @@ export const DEMO_GENERATORS = [
   ],
 ];
 
+/** Synthesizes the 8 demo sounds and normalizes them; pads without a sample use them. */
 export async function generateDemoSounds() {
   for (let i = 0; i < 8; i++) {
     try {

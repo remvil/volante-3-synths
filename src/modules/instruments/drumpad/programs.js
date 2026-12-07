@@ -38,6 +38,7 @@ export const TRIVELLA_PAD = {
   vol: 0.9,
 };
 
+/** An empty pad i, with its default colour. */
 export const newPad = (i) => ({
   name: "",
   color: PAD_COLORS[[0, 4, 2, 1, 3, 5, 4, 1][i]][1],
@@ -54,11 +55,13 @@ export const newPad = (i) => ({
   demo: false,
 });
 
+/** An empty program number p, with 8 empty pads. */
 export const newProg = (p) => ({
   name: "PROG " + String(p + 1).padStart(2, "0"),
   pads: [...Array(8)].map((_, i) => newPad(i)),
 });
 
+/** The factory drumpad: 10 programs, the first one (POLIZIA) with the demo sounds. */
 export function defaultDrumPrograms() {
   const progs = [...Array(10)].map((_, p) => newProg(p));
   progs[0].name = "POLIZIA";
@@ -156,6 +159,7 @@ export const PAD_SCENE_DEFAULTS = {
 
 export let saveDrumProgramsTimer;
 
+/** Saves the drumpad ("v3pads") 250 ms after the last change. */
 export let saveDrumPrograms = () => {
   clearTimeout(saveDrumProgramsTimer);
   saveDrumProgramsTimer = setTimeout(() => {
@@ -172,9 +176,11 @@ export let selectedPad = 0,
   lcdHold = false,
   padBus = null;
 
+/** The program loaded in the drumpad (curProg) and its selected pad (curPad). */
 export const curProg = () => drumPrograms.progs[drumPrograms.cur],
   curPad = () => curProg().pads[selectedPad];
 
+/** True if pad p has a sound: demo, sample file or embedded sample. */
 export const hasSound = (p) => !!(p.demo || p.file || p.emb);
 
 /** Sets selectedPad from another module. */
@@ -212,6 +218,10 @@ export function replaceSaveDrumPrograms(fn) {
   saveDrumPrograms = fn;
 }
 
+/**
+ * At start: loads the saved drumpad and fills in what older saves lack (effects, scenes, pad
+ * notes).
+ */
 export function init() {
   drumPrograms = defaultDrumPrograms();
   try {

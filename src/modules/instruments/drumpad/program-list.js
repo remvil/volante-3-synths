@@ -20,11 +20,13 @@ import {
 import { padBufferKey, padBuffers, sampleDbDelete, sampleDbGet, sampleDbPut } from "./samples.js";
 import { $ } from "../../ui/dom.js";
 
+/** Short description of program pr for the list: how many pads have a sound, or VUOTO. */
 export function progInfo(pr) {
   const n = pr.pads.filter(hasSound).length;
   return n ? n + " PAD" : "VUOTO";
 }
 
+/** Draws the list of the 10 drumpad programs, with the selected and the loaded one. */
 export function renderProgs() {
   const L = $("#plist");
   L.innerHTML = "";
@@ -66,6 +68,7 @@ export function renderProgs() {
 
 export let clearArmedAt = 0;
 
+/** At start: wires the buttons of the PROGRAMMI view (load, rename, duplicate, clear) and ◀ ▶. */
 export function init() {
   $("#prLoad").onclick = () => {
     setProg(progSel);

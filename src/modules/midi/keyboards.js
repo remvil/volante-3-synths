@@ -22,6 +22,10 @@ import { toast } from "../ui/toast.js";
 
 export let vKbd;
 
+/**
+ * At start: recognises each keyboard from its port name, lets each one play its own instrument
+ * (SUONA DA), and builds the guided map of the MPK Mini.
+ */
 export function init() {
   const PROFS = ["SL", "MPK", "VOX", "ALTRA"];
   // riconosce la tastiera dal nome della porta USB

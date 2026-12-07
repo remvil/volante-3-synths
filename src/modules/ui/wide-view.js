@@ -14,6 +14,9 @@ import { currentScreen, polyEl, afterScreenChange } from "./screens.js";
 
 export let fitAll;
 
+/**
+ * At start: builds the wide view: live rows of Synth and Poli 8, panel without tabs, bass strings.
+ */
 export function init() {
   const deskQ = () => innerWidth >= 1000 && innerHeight >= 520 && !matchMedia("(pointer:coarse)").matches;
   const isD = () => document.body.classList.contains("desk");

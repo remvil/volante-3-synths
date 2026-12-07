@@ -7,6 +7,10 @@ import { readJSON, writeJSON } from "../core/storage.js";
 
 export let vZ;
 
+/**
+ * At start: makes the windows of the MIDI log and of the wave draggable by the title bar, and
+ * remembers where they are ("v3winpos").
+ */
 export function init() {
   const KEY = "v3winpos";
   let POS = {};

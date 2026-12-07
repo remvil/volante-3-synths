@@ -21,6 +21,10 @@ import { currentScreen } from "../../ui/screens.js";
 
 export let monoBank, vProgName0;
 
+/**
+ * At start: adds the 5 banks of 8 Synth sounds, the '70s style panel and the row of sequencer
+ * steps.
+ */
 export function init() {
   // ---------- banchi: 5 × 8 suoni ----------
   const BANKS = ["SIRENE E ALLARMI", "INSEGUIMENTI", "SOLISTI", "BASSI", "RUMORI E FX"];

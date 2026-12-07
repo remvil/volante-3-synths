@@ -9,6 +9,10 @@ import { autoSlDisplay } from "../midi/sl-mk3.js";
 import { updateBodyPadding } from "./dock.js";
 import { $ } from "./dom.js";
 
+/**
+ * At start: wires POWER ON: starts the audio, opens MIDI (and the SL display), starts the Poli 8
+ * engine and the demo sounds.
+ */
 export function init() {
   $("#start").onclick = () => {
     initAudio();

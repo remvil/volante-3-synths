@@ -11,6 +11,7 @@ import { $ } from "./dom.js";
 
 export let vActT;
 
+/** Draws the oscilloscope of the output on every frame, and lights the step that plays on time. */
 export function drawScope() {
   const c = $("#scope"),
     g = c.getContext("2d"),

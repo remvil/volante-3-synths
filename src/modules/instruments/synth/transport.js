@@ -29,6 +29,9 @@ import { renderPads } from "./steps.js";
 import { updateBodyPadding } from "../../ui/dock.js";
 import { $, renders } from "../../ui/dom.js";
 
+/**
+ * Shows the row of the play mode (steps for SEQ, settings for ARP) and the PLAY button only in SEQ.
+ */
 export function renderPlayMode() {
   $("#seqRow").classList.toggle("show", playMode === "seq");
   $("#arpRow").classList.toggle("show", playMode === "arp");
@@ -36,15 +39,18 @@ export function renderPlayMode() {
   updateBodyPadding();
 }
 
+/** Draws PLAY as ▶ or ■. */
 export const renderPlayButton = () => {
   $("#play").textContent = playing ? "■" : "▶";
   $("#play").classList.toggle("on", playing);
 };
 
+/** Writes the BPM. */
 export function renderBpm() {
   $("#bpmV").textContent = seqSettings.bpm;
 }
 
+/** Sets the BPM (40–240) and redraws. */
 export const setBpm = (v) => {
   seqSettings.bpm = clamp(Math.round(v), 40, 240);
   renderBpm();
@@ -53,6 +59,7 @@ export const setBpm = (v) => {
 
 export let repeatTimer;
 
+/** Runs fn on press, then again faster and faster while el is held. */
 export const onPressRepeat = (el, fn) => {
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -72,21 +79,28 @@ export const onPressRepeat = (el, fn) => {
 
 export let tapTimes = [];
 
+/** Draws the MONO / POLI button. */
 export const renderMonoButton = () => {
   $("#mono").textContent = synthParams.mono ? "MONO" : "POLI";
   $("#mono").classList.toggle("on", synthParams.mono);
 };
 
+/** Shows the Synth octave and redraws the keyboard. */
 export const renderOctave = () => {
   $("#octV").textContent = (octaveShift > 0 ? "+" : "") + octaveShift;
   buildKbd();
 };
 
+/** Shows the transpose of the sequencer (TR). */
 export const renderTranspose = () => {
   $("#trV").textContent = "TR " + (transpose > 0 ? "+" : "") + transpose;
   $("#trV").classList.toggle("on", transpose !== 0);
 };
 
+/**
+ * At start: wires play mode, PLAY, BPM and TAP, MONO, HOLD, PANIC, octave, arpeggiator, step tool,
+ * REC and transpose.
+ */
 export function init() {
   seg(
     $("#modeSeg"),

@@ -39,6 +39,10 @@ const CX = 100,
   RH = 66;
 const hAng = (k) => ((-90 + 72 * k) * Math.PI) / 180;
 
+/**
+ * Builds the TAMBURO dashboard inside host; ctx gives the settings and the MIDI Learn (see the
+ * header). Returns { el, refresh }.
+ */
 export function mountDrumPanel(host, ctx) {
   injectPanelCss();
   const root = document.createElement("section");

@@ -9,9 +9,11 @@ import { learnMode, midiAccess, setLearnArmedId, setLearnMode, setMidiAccess, se
 import { vFila } from "../ui/program-menu.js";
 import { toast } from "../ui/toast.js";
 
+/** The MIDI inputs connected now. */
 export const midiInputs = () =>
   midiAccess ? [...midiAccess.inputs.values()].filter((i) => i.state !== "disconnected") : [];
 
+/** Updates the MIDI buttons (connected, LEARN) and returns how many inputs there are. */
 export function midiStatus() {
   const n = midiInputs().length;
   document.querySelectorAll(".midib").forEach((b) => {
@@ -22,6 +24,7 @@ export function midiStatus() {
   return n;
 }
 
+/** Opens Web MIDI and listens to every input; silent hides the messages when it fails. */
 export async function midiInit(silent) {
   if (midiAccess) return true;
   if (!navigator.requestMIDIAccess) {
@@ -65,6 +68,7 @@ export async function midiInit(silent) {
   return true;
 }
 
+/** The MIDI button: opens MIDI the first time, then turns LEARN on and off. */
 export async function toggleMidi() {
   initAudio();
   if (!midiAccess) {
@@ -102,6 +106,7 @@ export function replaceMidiInit(fn) {
   midiInit = fn;
 }
 
+/** At start: wires the MIDI buttons. */
 export function init() {
   document.querySelectorAll(".midib").forEach((b) => (b.onclick = toggleMidi));
 }

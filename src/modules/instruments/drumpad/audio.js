@@ -15,6 +15,10 @@ export let lastDrive = -1;
 
 export let impulseResponseTimer;
 
+/**
+ * Builds the drumpad audio chain: pad bus, filter, drive, echo and reverb, with the bypass when the
+ * effects are off.
+ */
 export function padAudioInit() {
   setPadBus(audioCtx.createGain());
   padBus.gain.value = drumPrograms.vol;
@@ -59,6 +63,7 @@ export function padAudioInit() {
   loadProgramBuffers(drumPrograms.cur);
 }
 
+/** Sends the drumpad effect settings (drumPrograms.fx) to the chain; ir rebuilds the reverb. */
 export function applyPadFx(ir) {
   if (!audioCtx || !padFx.f) return;
   const F = drumPrograms.fx,
@@ -93,6 +98,7 @@ export function applyPadFx(ir) {
   }
 }
 
+/** Renders the reverb impulse response from the reverb length and tone. */
 export async function makeImpulseResponse() {
   const F = drumPrograms.fx,
     sr = audioCtx.sampleRate,
@@ -129,6 +135,7 @@ export async function makeImpulseResponse() {
 // --- esecuzione ---
 export const padVoices = {};
 
+/** Plays pad i with velocity vel (0–1): handles loop, choke groups and the pad already playing. */
 export function triggerPad(i, vel = 1) {
   initAudio();
   if (sceneFadeTimer) fadeCancel();
@@ -172,6 +179,7 @@ export function triggerPad(i, vel = 1) {
   };
 }
 
+/** Stops pad i with release rel seconds (default: the pad release). */
 export function padStop(i, rel) {
   const v = padVoices[i];
   if (!v) return;
@@ -186,10 +194,12 @@ export function padStop(i, rel) {
   } catch (e) {}
 }
 
+/** Pad i released: stops it only in GATE mode. */
 export function padRelease(i) {
   if (curProg().pads[i].mode === "gate") padStop(i);
 }
 
+/** Stops every pad. */
 export function padStopAll() {
   Object.keys(padVoices).forEach((k) => padStop(+k, 0.04));
 }

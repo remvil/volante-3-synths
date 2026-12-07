@@ -13,6 +13,7 @@ import { onPolyParamsChanged, polyNode, polyParams, setPolyParams } from "./engi
 import { renderPolyPrograms } from "./programs.js";
 import { $, renders } from "../../ui/dom.js";
 
+/** Adds a knob for polyParams[key] to section par of the Poli 8 panel. */
 export const addPolyKnob = (par, label, key, o) =>
   knob(
     $(par),
@@ -30,6 +31,7 @@ export const addPolyKnob = (par, label, key, o) =>
     ),
   );
 
+/** Adds an on/off switch for polyParams[key] to section par of the Poli 8 panel. */
 export function addPolyToggle(par, label, key) {
   const b = document.createElement("button");
   b.className = "btn ytog";
@@ -53,6 +55,7 @@ export function addPolyToggle(par, label, key) {
   r();
 }
 
+/** Semitones as text, like "+7 st". */
 export const formatSemitones = (v) => (v > 0 ? "+" : "") + v + " st";
 
 export let yKbdSeg;
@@ -69,6 +72,7 @@ export const POLY_TABS = [
 
 export let polyTab = "osc";
 
+/** Shows tab k of the Poli 8 panel. */
 export function setPolyTab(k) {
   polyTab = k;
   document.querySelectorAll(".ysec").forEach((s) => s.classList.toggle("show", s.dataset.y === k));
@@ -76,6 +80,10 @@ export function setPolyTab(k) {
   if (k === "prog") renderPolyPrograms();
 }
 
+/**
+ * At start: builds the Poli 8 panel (oscillators, mixer, filter, envelopes, poly-mod, LFO, voice,
+ * effect sends) and its tabs.
+ */
 export function init() {
   addPolyKnob("#poA", "Freq", "aFreq", { min: -24, max: 36, step: 1, fmt: formatSemitones });
   addPolyKnob("#poA", "PW", "aPw", { min: 0.03, max: 0.97, fmt: formatPercent });

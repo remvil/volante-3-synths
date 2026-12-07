@@ -13,6 +13,7 @@ export let masterVolume = 1;
 
 export let synthModWheelAmount = 0;
 
+/** Mod wheel of the Synth (0–1): adds vibrato and filter LFO. */
 export function setSynthModWheel(v) {
   synthModWheelAmount = v;
   if (!audioCtx) return;
@@ -59,6 +60,7 @@ export function holdParamAt(p, t) {
 // striscia con l'ensemble in serie e le due mandate. Le impostazioni condivise sono in v3fx.
 export let fxRack = null;
 
+/** Saved settings of the shared echoes ("v3fx"). */
 export function fxSharedSettings() {
   try {
     return readJSON("v3fx", null) || {};
@@ -67,6 +69,10 @@ export function fxSharedSettings() {
   }
 }
 
+/**
+ * Builds the audio chain at the first touch (browsers start audio only after a gesture); later,
+ * resumes it if paused.
+ */
 export function initAudio() {
   if (audioCtx) {
     if (audioCtx.state !== "running") audioCtx.resume();
@@ -163,6 +169,7 @@ export function initAudio() {
   drawScope();
 }
 
+/** Sends the Synth parameters that are not per note (volume, LFO, glide…) to the audio chain. */
 export function applyGlobals() {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
@@ -183,6 +190,7 @@ export function assignMasterVolume(value) {
   return (masterVolume = value);
 }
 
+/** At start: loads the saved master volume ("v3mv"). */
 export function init() {
   try {
     const m = parseFloat(localStorage.getItem("v3mv"));

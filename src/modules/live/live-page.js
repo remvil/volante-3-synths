@@ -27,6 +27,10 @@ import { toast } from "../ui/toast.js";
 
 export let vCat, vCatName, vCatScr, vLive;
 
+/**
+ * At start: builds the LIVE page: the catalogue of the controls of the four instruments, the 16
+ * slots to drag them into and their MIDI links.
+ */
 export function init() {
   const STR = ["SYNTH", "PAD", "POLI 8", "BASSO"];
   // ---------- catalogo di tutti i controlli degli strumenti ----------

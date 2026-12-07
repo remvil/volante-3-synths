@@ -9,6 +9,7 @@ import { $ } from "../../ui/dom.js";
 import { beforeScreenChange } from "../../ui/screens.js";
 import { toast } from "../../ui/toast.js";
 
+/** At start: adds the GIRO menu and button with the 30 demo riffs to the bass screen. */
 export function init() {
   // ogni battuta = 16 sedicesimi: nota (es. E1, F#2, Bb1), '-' = tiene, '.' = pausa, 'x' = nota stoppata
   const G = [

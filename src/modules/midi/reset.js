@@ -11,6 +11,7 @@ import { midiAccess, padLearn, saveMidiMap, setMidiMap, setPadLearn } from "./ma
 import { $ } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
 
+/** At start: wires the buttons to unlink a pad, learn a pad note and reset the MIDI map. */
 export function init() {
   $("#pUnlink").onclick = () => {
     const m = drumPrograms.padMidi[selectedPad];

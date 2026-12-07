@@ -17,6 +17,10 @@ import { currentScreen, afterScreenChange } from "../ui/screens.js";
 
 export let vFx;
 
+/**
+ * At start: builds the EFFETTI window with the three dashboards, the FX jack with its menu in every
+ * screen, and saves the shared echoes ("v3fx").
+ */
 export function init() {
   const FX = volanteFx;
 

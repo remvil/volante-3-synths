@@ -4,6 +4,7 @@
 
 import { fitAll } from "./wide-view.js";
 
+/** At start: in the wide view, puts the MIDI buttons of Synth and Poli 8 in one bar. */
 export function init() {
   const $ = (q) => document.querySelector(q);
   const defs = [

@@ -27,6 +27,7 @@ import { currentScreen } from "../ui/screens.js";
 
 export let midiRaw = null;
 
+/** Entry point of every MIDI port: remembers which port sent the message (midiRaw), then onMidi. */
 export function dispatchMidi(ev) {
   const prevRaw = midiRaw;
   midiRaw = { src: ev.currentTarget || ev.target, d: ev.data };
@@ -115,6 +116,10 @@ export function handleMidiMessage(ev) {
   }
 }
 
+/**
+ * Drumpad pad played by note n on channel ch: a learned pad note, or channel 10 notes 36–43; -1 if
+ * none.
+ */
 export function padForMidiNote(ch, n) {
   for (let i = 0; i < 8; i++) {
     const m = drumPrograms.padMidi[i];
@@ -124,6 +129,7 @@ export function padForMidiNote(ch, n) {
   return -1;
 }
 
+/** MIDI note on: learns the pad note, plays a pad, or plays the instrument on screen. */
 export function midiNoteOn(ch, n, vel) {
   initAudio();
   if (padLearn) {
@@ -158,6 +164,7 @@ export function midiNoteOn(ch, n, vel) {
   keyOn(n);
 }
 
+/** MIDI note off: releases the note on every instrument and the pad. */
 export function midiNoteOff(ch, n) {
   if (bassNotesDown.includes(n)) bassKey(n, false);
   if (yDown.has(n)) polyKey(n, false);

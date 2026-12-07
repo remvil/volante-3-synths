@@ -8,6 +8,10 @@ import { learnArmedId, midiMap, saveMidiMap, setLearnArmedId } from "./map.js";
 import { knobRegistry } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
 
+/**
+ * LEARN on control id: waits for a knob or fader of the keyboard; on the control already waiting,
+ * removes its link.
+ */
 export function armKnobForLearn(id) {
   if (learnArmedId === id) {
     Object.keys(midiMap).forEach((k) => {
@@ -28,6 +32,7 @@ export function armKnobForLearn(id) {
 
 export let learnArmTimer;
 
+/** Cancels the waiting LEARN after 12 seconds without a control. */
 export function startLearnArmTimeout() {
   clearTimeout(learnArmTimer);
   learnArmTimer = setTimeout(() => {
@@ -39,18 +44,21 @@ export function startLearnArmTimeout() {
   }, 12000);
 }
 
+/** Marks the MASTER faders while they wait for LEARN. */
 export function markMasterArmed() {
   document.querySelectorAll(".mfad.armed").forEach((x) => x.classList.remove("armed"));
   if (learnArmedId === "mix:Master:0")
     document.querySelectorAll(".mfad").forEach((x) => x.classList.add("armed"));
 }
 
+/** Marks the control waiting for LEARN. */
 export function markArmedKnob() {
   markMasterArmed();
   document.querySelectorAll(".knob.armed").forEach((k) => k.classList.remove("armed"));
   if (learnArmedId && knobRegistry[learnArmedId]) knobRegistry[learnArmedId].w.classList.add("armed");
 }
 
+/** Shows on each linked control the CC that moves it. */
 export function renderCcBadges() {
   Object.values(knobRegistry).forEach((k) => k.w.removeAttribute("data-cc"));
   Object.entries(midiMap).forEach(([k, id]) => {
@@ -58,6 +66,7 @@ export function renderCcBadges() {
   });
 }
 
+/** Moves control id to MIDI value val (0–127) and flashes it. */
 export function applyCcToKnob(id, val) {
   const k = knobRegistry[id];
   if (!k) return;
@@ -73,6 +82,7 @@ export function applyCcToKnob(id, val) {
   k.t = setTimeout(() => k.w.classList.remove("act"), 250);
 }
 
+/** In LEARN, shows the incoming message (port, channel, type, numbers) in a toast. */
 export function showMidiMessage(src, d) {
   const ty = d[0] & 0xf0,
     ch = (d[0] & 15) + 1,
@@ -96,6 +106,7 @@ export function showMidiMessage(src, d) {
 
 export let midiActivityTimer;
 
+/** Flashes the MIDI buttons when a message arrives. */
 export function flashMidiActivity() {
   document.querySelectorAll(".midib").forEach((b) => b.classList.add("act"));
   clearTimeout(midiActivityTimer);

@@ -71,7 +71,9 @@ export function addPanelCss(css) {
   if (s) s.textContent += "\n" + css;
 }
 
+/** Value 0–1 as a percentage, like "40%". */
 export const pct = (v) => Math.round(v * 100) + "%";
+/** Time in seconds as milliseconds, like "350 ms". */
 export const ms = (t) => Math.round(t * 1000) + " ms";
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 

@@ -49,6 +49,9 @@ export const WNAME = {
 // oscillatori
 export const FOOT = ["32′", "16′", "8′", "4′", "2′"];
 
+/**
+ * Adds a knob for synthParams[key] (or seqSettings[key] when isR) to element id of the Synth panel.
+ */
 export const addSynthKnob = (id, label, key, o, isR = false) =>
   knob(
     $(id),
@@ -66,6 +69,7 @@ export const addSynthKnob = (id, label, key, o, isR = false) =>
     ),
   );
 
+/** Sends the master volume to the audio and saves it ("v3mv"). */
 export function applyMasterVolume() {
   if (masterVolumeGain) masterVolumeGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, 0.02);
   try {
@@ -73,10 +77,12 @@ export function applyMasterVolume() {
   } catch (_) {}
 }
 
+/** Draws every MASTER fader at the current master volume. */
 export function renderMasterFaders() {
   document.querySelectorAll(".mfad").forEach((f) => renderFader(f, masterVolume, 1.2));
 }
 
+/** Sets the master volume (0–1.2, snaps to 1 near 1) and redraws faders and knob. */
 export function setMasterVolume(v) {
   assignMasterVolume(Math.round(clamp(v, 0, 1.2) * 100) / 100);
   if (Math.abs(masterVolume - 1) < 0.03) assignMasterVolume(1);
@@ -86,14 +92,17 @@ export function setMasterVolume(v) {
   if (k) k.render();
 }
 
+/** Redraws the two envelope drawings of the Synth. */
 export const envAfter = () => {
   drawEnv("#envF", synthParams.fa, synthParams.fd, synthParams.fs, synthParams.fr);
   drawEnv("#envA", synthParams.aa, synthParams.ad, synthParams.as, synthParams.ar);
 };
 
+/** Adds a knob for seqSettings[key] to the clock section. */
 export const addClockKnob = (label, key, o) =>
   addSynthKnob("#clk", label, key, Object.assign({ after: renderBpm }, o), true);
 
+/** Draws an envelope (attack, decay, sustain, release) as a line in the SVG sel. */
 export function drawEnv(sel, a, d, s, r) {
   const W = 240,
     H = 40,
@@ -117,12 +126,17 @@ export let tabs;
 
 export let curTab = "osc";
 
+/** Shows tab p of the Synth panel. */
 export function setTab(p) {
   curTab = p;
   document.querySelectorAll(".mod").forEach((m) => m.classList.toggle("show", m.dataset.p === p));
   tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.p === p));
 }
 
+/**
+ * At start: builds the Synth panel (oscillators, mixer, master faders, filter, envelopes, LFO,
+ * performance, effect sends, clock), its tabs and the presets.
+ */
 export function init() {
   synthParams.osc.forEach((_, i) => {
     const row = document.createElement("div");

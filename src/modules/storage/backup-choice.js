@@ -8,6 +8,7 @@ import { toast } from "../ui/toast.js";
 
 export let vBackup;
 
+/** At start: replaces BACKUP and IMPORTA with a window to choose what to export or import. */
 export function init() {
   const GR = [
     ["synth", "Synth · suono, sequencer, banchi mono", ["v3state", "v3monoBanks", "v3giro"]],

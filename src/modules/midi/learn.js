@@ -13,6 +13,7 @@ import { toast } from "../ui/toast.js";
 
 export let learnPending = false;
 
+/** The control that CC cc on channel ch moves now on screen s, or null. */
 export const learnCurrentTarget = (s, ch, cc) => {
   const g = midiMap["G|" + ch + ":" + cc];
   if (g) return g;
@@ -25,6 +26,7 @@ export const learnCurrentTarget = (s, ch, cc) => {
   return null;
 };
 
+/** Name of the physical control that sends CC cc on channel ch, like "manopola 3". */
 export const physicalControlName = (ch, cc) =>
   ch === 1 && cc >= 21 && cc <= 28
     ? "manopola " + (cc - 20)
@@ -32,6 +34,7 @@ export const physicalControlName = (ch, cc) =>
       ? "fader " + (cc - 40)
       : "CC " + cc;
 
+/** Readable name of control id for the messages. */
 export const controlName = (id) =>
   id.startsWith("act:")
     ? id === "act:prev"
@@ -43,6 +46,7 @@ export const controlName = (id) =>
         ? knobRegistry[id].o.label
         : id;
 
+/** Asks to confirm a LEARN that replaces a link: yes() or no() runs after the choice. */
 export function askLearnConfirm(msg, yes, no) {
   const o = document.createElement("div");
   o.style.cssText =
@@ -72,6 +76,7 @@ export function askLearnConfirm(msg, yes, no) {
   o.querySelector("[data-y]").focus();
 }
 
+/** Saves the LEARN link: CC cc on channel ch now moves control arm. */
 export function learnApply(ch, cc, arm) {
   delete midiMap[ch + ":" + cc];
   if (arm === "mix:Master:0") {

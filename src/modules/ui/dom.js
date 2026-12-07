@@ -3,6 +3,7 @@
 // knobRegistry (every knob, by id, for MIDI Learn and the LIVE page).
 // ------------------------------------------------------------------------------------------------
 
+/** The first element matching CSS selector s. */
 export const $ = (s) => document.querySelector(s);
 
 export const renders = [];

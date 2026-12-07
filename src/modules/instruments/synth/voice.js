@@ -20,6 +20,7 @@ import {
 import { clamp, midiNoteToHz } from "../../core/util.js";
 import { synthParams } from "./state.js";
 
+/** Sets waveform w on oscillator osc (pulse and shark are custom waves). */
 export function setWave(osc, w) {
   if (osc._w === w) return;
   osc._w = w;
@@ -28,6 +29,10 @@ export function setWave(osc, w) {
   else osc.type = w;
 }
 
+/**
+ * One Synth note: oscillators, noise, saturation, two low-pass filters in series and VCA with
+ * envelopes.
+ */
 export class Voice {
   constructor(n, t) {
     this.mix = audioCtx.createGain();
@@ -191,6 +196,7 @@ export function startVoice(n, t, o = {}) {
   }
 }
 
+/** Releases Synth note n at time t (n null: every note). */
 export function releaseVoice(n, t) {
   if (synthParams.mono) {
     const v = voices[0];
@@ -198,4 +204,5 @@ export function releaseVoice(n, t) {
   } else voices.filter((v) => (n == null || v.note === n) && !v.releasing).forEach((v) => v.release(t));
 }
 
+/** Current time of the audio clock. */
 export const now = () => audioCtx.currentTime;

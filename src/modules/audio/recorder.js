@@ -16,6 +16,7 @@ export let recNode = null,
 
 export const REC_MAX = 10 * 60;
 
+/** Draws every REC button: off, or the recording time. */
 export function renderRecButton() {
   const sec = recOn ? Math.floor((performance.now() - recT0) / 1000) : 0,
     t = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
@@ -27,6 +28,7 @@ export function renderRecButton() {
   if (recOn && sec >= REC_MAX) recStop();
 }
 
+/** Starts recording the final output. */
 export async function recStart() {
   initAudio();
   await polyInit();
@@ -67,6 +69,7 @@ export async function recStart() {
   toast("Registrazione avviata: tocca di nuovo per fermare (massimo 10 minuti)", 3000);
 }
 
+/** Stops the recording; the worklet then sends the last data and recFinish saves. */
 export function recStop() {
   if (!recOn) return;
   recOn = false;
@@ -75,6 +78,7 @@ export function recStop() {
   recNode.port.postMessage({ on: false });
 }
 
+/** A 32-bit float stereo WAV file from the recorded chunks. */
 export function wavFile(chunks, len, sr) {
   const buf = new ArrayBuffer(44 + len * 4),
     v = new DataView(buf),
@@ -110,6 +114,7 @@ export function wavFile(chunks, len, sr) {
 
 export let crcTable = null;
 
+/** CRC-32 of bytes u (for the ZIP). */
 export function crc32(u) {
   if (!crcTable) {
     crcTable = new Uint32Array(256);
@@ -124,6 +129,7 @@ export function crc32(u) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
+/** A ZIP file with one file, name, without compression. */
 export function zipOne(name, data) {
   const nm = new TextEncoder().encode(name),
     crc = crc32(data),
@@ -160,6 +166,7 @@ export function zipOne(name, data) {
   return new Blob([lh.buffer, nm, data, cd.buffer, nm, end.buffer]);
 }
 
+/** Saves the recording as WAV (in the Mac app in Music/Volante, in the browser as a download). */
 export async function recFinish() {
   if (!recLen) {
     toast("Registrazione vuota", 2500);
@@ -210,6 +217,7 @@ export async function recFinish() {
   toast("Registrazione scaricata: " + secs + " s, WAV", 4000);
 }
 
+/** At start: wires the REC buttons. */
 export function init() {
   document.querySelectorAll(".recb").forEach(
     (b) =>

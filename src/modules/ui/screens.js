@@ -43,6 +43,7 @@ export function afterScreenChange(fn) {
 
 export let polyEl, SCREEN_OVERLAYS;
 
+/** Places the instrument screens side by side, moved by dx pixels; anim slides them. */
 export function placeScreenOverlay(dx, anim) {
   const W = innerWidth;
   SCREEN_OVERLAYS.forEach(([el, i]) => {
@@ -91,6 +92,7 @@ export function setScreen(s) {
 
 export let swipeEat = false;
 
+/** Lets el switch instrument with a horizontal swipe. */
 export function swipeZone(el) {
   let sx = 0,
     sy = 0,
@@ -147,6 +149,7 @@ export function swipeZone(el) {
   );
 }
 
+/** At start: wires the swipe zones, the buttons that switch instrument and the screen keys. */
 export function init() {
   polyEl = $("#polyScreen");
   SCREEN_OVERLAYS = [

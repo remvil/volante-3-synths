@@ -21,10 +21,12 @@ export let playing = false,
 
 export let timer;
 
+/** Length of one step in seconds, from BPM and division. */
 export function stepDuration() {
   return (60 / seqSettings.bpm) * STEP_RATES[seqSettings.rate][1];
 }
 
+/** Starts the sequencer or the arpeggiator. */
 export function startClock() {
   initAudio();
   if (playing) return;
@@ -37,6 +39,7 @@ export function startClock() {
   renderPlayButton();
 }
 
+/** Stops the sequencer or the arpeggiator and its note. */
 export function stopClock() {
   if (!playing) return;
   playing = false;
@@ -50,6 +53,7 @@ export function stopClock() {
   renderPlayButton();
 }
 
+/** Every 25 ms: schedules the steps of the next 120 ms on the audio clock, with swing. */
 export function scheduleAhead() {
   if (!playing) return;
   while (nextStepTime < now() + 0.12) {
@@ -62,6 +66,7 @@ export function scheduleAhead() {
   timer = setTimeout(scheduleAhead, 25);
 }
 
+/** Schedules step k at time t, lasting dur: a sequencer step or the next arpeggiator note. */
 export function schedule(k, t, dur) {
   if (playMode === "seq") {
     const i = k % seqSettings.len,
@@ -95,6 +100,9 @@ export function schedule(k, t, dur) {
   }
 }
 
+/**
+ * The notes the arpeggiator plays, in order: pattern (up, down, up-down, as played) and octaves.
+ */
 export function arpList() {
   if (!arpNotes.length) return [];
   const b = seqSettings.arpPat === "ord" ? arpNotes.slice() : arpNotes.slice().sort((a, c) => a - c);

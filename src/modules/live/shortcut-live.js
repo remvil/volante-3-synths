@@ -4,6 +4,7 @@
 
 import { fitAll } from "../ui/wide-view.js";
 
+/** At start: adds the button that shows or hides the SHORTCUT LIVE bars ("v3lvShow"). */
 export function init() {
   const $ = (q) => document.querySelector(q);
   const bars = [...document.querySelectorAll(".mbar")];

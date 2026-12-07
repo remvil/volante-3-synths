@@ -8,6 +8,10 @@ import { setVActT, vActT } from "./scope.js";
 import { fitAll } from "./wide-view.js";
 import { currentScreen } from "./screens.js";
 
+/**
+ * At start: in the wide view, puts the Synth banks under the sections and the wave in the Poli 8
+ * display.
+ */
 export function init() {
   const $ = (q) => document.querySelector(q);
   const pre = $("#presets"),

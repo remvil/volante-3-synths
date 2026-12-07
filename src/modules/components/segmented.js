@@ -6,15 +6,13 @@
 //            (ICONS / WNAME of core/05-interfaccia.js).
 //     get(): the current value; set(v): called on click.
 //   Registers its render in `renders`, so it follows program changes. Returns the render function.
-//
-// Uses from the code not yet in modules (at call time only): ICONS, WNAME, initAudio, renders.
 // ------------------------------------------------------------------------------------------------
 
-/** Creates a segmented selector inside `parent`. */
 import { ICONS, WNAME } from "../instruments/synth/panel.js";
 import { initAudio } from "../audio/engine.js";
 import { renders } from "../ui/dom.js";
 
+/** Creates a segmented selector inside `parent`. */
 export function seg(parent, items, get, set) {
   const s = document.createElement("div");
   s.className = "seg";

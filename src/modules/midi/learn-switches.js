@@ -23,6 +23,10 @@ import { toast } from "../ui/toast.js";
 
 export let __led, __sa, __tgList, __tgSupp, vTg;
 
+/**
+ * At start: lets the panel switches (waves, HOLD, MONO, steps, programs…) and the wheels be linked
+ * to keys, pads and wheels with LEARN.
+ */
 export function init() {
   let TG = {},
     SLT = { b: [], p: [] },

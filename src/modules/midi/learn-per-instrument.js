@@ -21,6 +21,10 @@ import { currentScreen, setCurrentScreen } from "../ui/screens.js";
 
 export let vMidiReset;
 
+/**
+ * At start: keeps a MIDI map per instrument, gives learned links priority over the default map, and
+ * wires RESET MIDI.
+ */
 export function init() {
   const NOMI = { 0: "SYNTH", 1: "PAD", 2: "POLI 8", 3: "BASSO" };
   const prof = (src) => {

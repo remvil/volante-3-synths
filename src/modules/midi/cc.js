@@ -30,6 +30,10 @@ import { $ } from "../ui/dom.js";
 import { currentScreen, setScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 
+/**
+ * Control change cc with value v on channel ch: pads (CC 51–58), instrument buttons (76–79), master
+ * (48), wheels and pedal, linked knobs, LEARN.
+ */
 export function midiCC(ch, cc, v) {
   if (ch === 1 && cc >= 51 && cc <= 58 && !isRawMpkCC(cc)) {
     const i = cc - 51;

@@ -16,14 +16,18 @@ export let polyKeyboardEl;
 
 export let yOct = 0;
 
+/** Lowest note of the Poli 8 keyboard, with the octave shift. */
 export const polyLowestKeyNote = () => (visibleKeyCount() > 25 ? 36 : 48) + yOct * 12;
 
 export let polyKeyboard;
 
+/** Draws the Poli 8 on-screen keyboard. */
 export const buildPolyKeyboard = () => polyKeyboard.build();
 
+/** Lights or turns off key n of the Poli 8 keyboard. */
 export const markPolyKey = (n, on) => polyKeyboard.mark(n, on);
 
+/** Poli 8 key n pressed (on) or released; the first press starts the engine. */
 export function polyKey(n, on, vel = 0.8) {
   if (!polyNode) {
     if (on) polyInit();
@@ -44,6 +48,7 @@ export function polyKey(n, on, vel = 0.8) {
 
 export let lastNK;
 
+/** Shows the Poli 8 octave and redraws the keyboard. */
 export const renderPolyOctave = () => {
   $("#yOctV").textContent = (yOct > 0 ? "+" : "") + yOct;
   buildPolyKeyboard();
@@ -51,6 +56,7 @@ export const renderPolyOctave = () => {
 
 export let polyHoldOn = false;
 
+/** Turns the Poli 8 HOLD on or off. */
 export function setPolyHold(on) {
   polyHoldOn = on;
   $("#yHold").classList.toggle("on", on);
@@ -61,6 +67,7 @@ export let polyPitchWheel;
 
 export let polyModWheel;
 
+/** At start: builds the Poli 8 keyboard, octave, HOLD and STOP buttons and the wheels. */
 export function init() {
   polyKeyboardEl = $("#ykbd");
   polyKeyboard = keyboard(polyKeyboardEl, {

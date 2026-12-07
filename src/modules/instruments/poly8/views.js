@@ -21,6 +21,10 @@ import { fitAll } from "../../ui/wide-view.js";
 
 export let polyView;
 
+/**
+ * At start: adds the STILE 5 and STILE 800 views of the Poli 8, the triangle on oscillator A and
+ * the bipolar filter envelope.
+ */
 export function init() {
   const PS = $("#polyScreen"),
     YP = $("#ypanel");

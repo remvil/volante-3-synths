@@ -14,6 +14,7 @@ export let midiAccess = null,
 
 export let midiMap = {};
 
+/** Saves the MIDI map ("v3midi"). */
 export let saveMidiMap = () => {
   try {
     writeJSON("v3midi", midiMap);
@@ -37,8 +38,10 @@ export function screenOfControl(id) {
   return p === "bknobs" ? 3 : PAD_KNOB_GROUPS.includes(p) ? 1 : POLY_KNOB_GROUPS.includes(p) ? 2 : 0;
 }
 
+/** True for the CC numbers of the knobs, faders, modulation, volume and pedal. */
 export const isKnobCC = (c) => (c >= 21 && c <= 28) || (c >= 41 && c <= 48) || c === 7 || c === 1 || c === 64;
 
+/** The control linked to CC cc on channel ch for the screen on view, or null. */
 export function midiMapLookup(ch, cc) {
   const gm = midiMap["G|" + ch + ":" + cc];
   if (gm) return gm;
@@ -78,6 +81,7 @@ export function replaceSaveMidiMap(fn) {
   saveMidiMap = fn;
 }
 
+/** At start: loads the saved MIDI map, without program actions from old saves. */
 export function init() {
   try {
     midiMap = readJSON("v3midi", {}) || {};

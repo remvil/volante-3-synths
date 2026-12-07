@@ -32,6 +32,10 @@ import { fitAll } from "./wide-view.js";
 
 export let vFila, vFilaLabels;
 
+/**
+ * At start: adds the program menu to the displays of Poli 8 and Pad, and shapes the live row like
+ * the chosen keyboard.
+ */
 export function init() {
   // ---------- menu dei programmi (Poli 8 e Pad) ----------
   const dd = document.createElement("div");

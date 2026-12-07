@@ -19,6 +19,7 @@ export let bassParams;
 
 export let saveBassStateTimer;
 
+/** Saves the bass state ("v3bass") 300 ms after the last change. */
 export const saveBassState = () => {
   clearTimeout(saveBassStateTimer);
   saveBassStateTimer = setTimeout(() => {
@@ -34,6 +35,10 @@ export let bassEngine = null,
 
 export const bassNotesDown = [];
 
+/**
+ * Builds the bass engine the first time it is needed: two oscillators, drive, two filters in series
+ * and VCA.
+ */
 export function bassInit() {
   if (bassEngine) return;
   initAudio();
@@ -71,6 +76,7 @@ export function bassInit() {
   bassApply();
 }
 
+/** Cutoff of the bass filter for note n: follows the keyboard and the mod wheel. */
 export function bassFilterHz(n) {
   return clamp(
     bassParams.cut * Math.pow(midiNoteToHz(n) / 65.4, 0.5) * Math.pow(2, bassModWheelAmount * 2.5),
@@ -79,6 +85,7 @@ export function bassFilterHz(n) {
   );
 }
 
+/** Sends the current bass parameters (bassParams) to the engine and to its effects strip. */
 export function bassApply() {
   if (!bassEngine) return;
   if (fxRack) fxRack.strip("bass").apply(bassParams);
@@ -107,6 +114,7 @@ export function bassApply() {
   bassEngine.out.gain.setTargetAtTime(bassParams.vol / (1 + bassParams.res * 0.05), t, 0.02);
 }
 
+/** Plays note n on the bass engine; with legato and glide on, slides from the previous note. */
 export function bassNote(n, vel, legato) {
   const t = audioCtx.currentTime,
     f = midiNoteToHz(n),
@@ -140,6 +148,7 @@ export function bassNote(n, vel, legato) {
   });
 }
 
+/** Releases the bass note: the VCA and the filter envelope go back to rest. */
 export function bassRelease() {
   const t = audioCtx.currentTime;
   holdParamAt(bassEngine.vca.gain, t);
@@ -150,6 +159,10 @@ export function bassRelease() {
   });
 }
 
+/**
+ * Bass key n pressed (on) or released: monophonic with the last note priority, legato when keys
+ * overlap.
+ */
 export function bassKey(n, on, vel = 0.8) {
   initAudio();
   bassInit();
@@ -169,11 +182,13 @@ export function bassKey(n, on, vel = 0.8) {
   }
 }
 
+/** Mod wheel of the bass (0–1): opens the filter. */
 export function setBassModWheel(v) {
   bassModWheelAmount = v;
   bassApply();
 }
 
+/** After a bass knob moves: applies, marks the preset as edited (MOD) and saves. */
 export function onBassParamsChanged() {
   bassApply();
   bEdited = true;
@@ -182,6 +197,7 @@ export function onBassParamsChanged() {
   renderBassLcd();
 }
 
+/** Loads bass preset i (0–19, wraps around) and redraws knobs, LCD, list and SL display. */
 export function loadBassPreset(i) {
   bassState.cur = ((i % 20) + 20) % 20;
   bassParams = Object.assign({}, BASS_DEFAULTS, BASS_PRESETS[bassState.cur][1]);
@@ -195,6 +211,7 @@ export function loadBassPreset(i) {
   refreshSlDisplay(true);
 }
 
+/** Writes number, name and MOD of the current preset on the bass LCD. */
 export function renderBassLcd() {
   $("#blA").textContent = String(bassState.cur + 1).padStart(2, "0");
   $("#blB").textContent = BASS_PRESETS[bassState.cur][0];
@@ -211,6 +228,7 @@ export function setBassParams(value) {
   return (bassParams = value);
 }
 
+/** At start: loads the saved bass state. */
 export function init() {
   try {
     const s = readJSON("v3bass", null);

@@ -33,6 +33,7 @@ export const DEFAULT_CC_POLY = {
   7: "pvoice:Volume:0",
 };
 
+/** ◀ ▶ of the program from MIDI (id "act:prev" or "act:next") on the instrument on screen. */
 export function runProgramAction(id) {
   const d = id === "act:prev" ? -1 : 1;
   if (currentScreen === 3) {
@@ -48,6 +49,10 @@ export function replaceRunProgramAction(fn) {
   runProgramAction = fn;
 }
 
+/**
+ * At start: completes the default CC maps (CC 7 is the volume of each instrument, CC 48 is the
+ * master) and wires the program actions.
+ */
 export function init() {
   delete DEFAULT_CC_SYNTH[48];
   delete DEFAULT_CC_PAD[48];

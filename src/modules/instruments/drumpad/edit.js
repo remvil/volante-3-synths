@@ -47,6 +47,10 @@ export const PAD_FOOTER_HINTS = {
   fx: "I PAD A SINISTRA SUONANO · EFFETTI SU TUTTO IL DRUMPAD",
 };
 
+/**
+ * Redraws the drumpad screen: LCD, the 8 pads with colour and name, and the open view (PLAY, EDIT,
+ * EFFETTI, PROGRAMMI).
+ */
 export function renderPad() {
   const pr = curProg();
   $("#lcdA").textContent = "P" + String(drumPrograms.cur + 1).padStart(2, "0");
@@ -76,6 +80,7 @@ export function renderPad() {
   if (view === "progs") renderProgs();
 }
 
+/** Switches the drumpad view: "play", "edit", "fx" or "progs". */
 export function setView(v) {
   assignView(v);
   setRenaming(false);
@@ -88,6 +93,7 @@ export function setView(v) {
   renderPad();
 }
 
+/** Loads drumpad program n (0–9) with its scene and its samples. */
 export function setProg(n) {
   padStopAll();
   drumPrograms.cur = n;
@@ -102,6 +108,7 @@ export function setProg(n) {
 // edit
 export const padKnobRenders = [];
 
+/** Adds a knob for curPad()[key] to the EDIT view of the drumpad. */
 export const addPadKnob = (label, key, o) =>
   padKnobRenders.push(
     knob(
@@ -120,6 +127,10 @@ export const addPadKnob = (label, key, o) =>
     ),
   );
 
+/**
+ * Fills the EDIT view with the selected pad: name, colour, sample, mode, choke, reverse, knobs and
+ * waveform.
+ */
 export function renderEdit() {
   const p = curPad(),
     ti = $("#ptitle");
@@ -146,6 +157,7 @@ export function renderEdit() {
   drawWave(b, p.rev);
 }
 
+/** Draws the waveform of buffer b (reversed when rev) in the EDIT view. */
 export function drawWave(b, rev) {
   const c = $("#pwave"),
     w = (c.width = c.clientWidth * devicePixelRatio),
@@ -177,6 +189,10 @@ export let sampleFileInput;
 
 export let removeArmedAt = 0;
 
+/**
+ * At start: builds the drumpad PLAY and EDIT controls: volume, pad knobs, mode, choke, colours,
+ * name, reverse, sample loading and removal.
+ */
 export function init() {
   knob($("#pvolK"), {
     label: "Volume",

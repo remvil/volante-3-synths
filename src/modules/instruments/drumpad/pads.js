@@ -19,6 +19,7 @@ export let dragFrom = -1,
   dragOn = false,
   dragTo = -1;
 
+/** Swaps pads a and b of the current program, with their samples in memory and in IndexedDB. */
 export async function swapPads(a, b) {
   const pr = curProg(),
     pi = drumPrograms.cur;
@@ -47,6 +48,7 @@ export async function swapPads(a, b) {
   else await sampleDbDelete(kb);
 }
 
+/** Flashes pad i for a moment when it is hit. */
 export function flash(i) {
   const b = padEls[i];
   b.classList.add("hit");
@@ -54,10 +56,12 @@ export function flash(i) {
   b._t = setTimeout(() => b.classList.remove("hit"), 110);
 }
 
+/** Marks pad i as playing (on) or not. */
 export function setOn(i, on) {
   padEls[i].classList.toggle("on", on);
 }
 
+/** Shows message t on the third line of the drumpad LCD for 1.8 seconds. */
 export function lcdMsg(t) {
   setLcdHold(true);
   $("#lcdC").textContent = t;
@@ -68,6 +72,7 @@ export function lcdMsg(t) {
   }, 1800);
 }
 
+/** At start: builds the 8 pads, with hits and drag to swap them. */
 export function init() {
   padEl = $("#padScreen");
   for (let i = 0; i < 8; i++) {

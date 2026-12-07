@@ -17,6 +17,10 @@ import { toast } from "../ui/toast.js";
 
 export let vCmdName, vKb3Name, vKb3Port, vKmClick, vKmLab;
 
+/**
+ * At start: builds the keyboard map (? key) with free mapping, the third keyboard and the menu of
+ * common keyboards.
+ */
 export function init() {
   const STR = ["SYNTH", "PAD", "POLI 8", "BASSO"];
   // ---------- tastiere comuni: solo la forma (tasti, manopole, fader, pad). I numeri dei controlli si prendono col learn ----------

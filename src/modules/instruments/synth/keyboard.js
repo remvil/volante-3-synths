@@ -18,22 +18,31 @@ import { toast } from "../../ui/toast.js";
 
 export let keyboardEl;
 
+/** True on a computer with a mouse and a wide window. */
 export const isDesk = () => matchMedia("(pointer:fine)").matches && innerWidth >= 900;
 
+/** How many keys the on-screen keyboards show on this screen (25, 37 or 49). */
 export const visibleKeyCount = () => (innerWidth >= 1200 ? 49 : innerWidth >= 900 ? 37 : 25);
 
+/** Lowest note of the Synth keyboard, with the octave shift. */
 export const lowestKeyNote = () => (visibleKeyCount() > 25 ? 36 : 48) + octaveShift * 12;
 
 export let synthKeyboard;
 
+/** Draws the Synth on-screen keyboard. */
 export const buildKbd = () => synthKeyboard.build();
 
+/** Lights or turns off key n of the Synth keyboard. */
 export const markKey = (n, on) => synthKeyboard.mark(n, on);
 
 export const PC_KEYBOARD_LAYOUT = "awsedftgyhujkolp;'";
 
 export const pcKeysHeld = {};
 
+/**
+ * At start: builds the Synth keyboard and the computer keyboard (letters play the instrument on
+ * screen, arrows change octave).
+ */
 export function init() {
   keyboardEl = $("#kbd");
   synthKeyboard = keyboard(keyboardEl, {

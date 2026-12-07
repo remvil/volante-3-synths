@@ -13,10 +13,12 @@ import { toast } from "../../ui/toast.js";
 
 export const sceneEls = {};
 
+/** Lights the button of the active effect scene. */
 export function renderScenes() {
   Object.entries(sceneEls).forEach(([n, b]) => b.classList.toggle("on", drumPrograms.fx.scene === n));
 }
 
+/** Applies effect scene n to the drumpad; quiet does not show it on the LCD. */
 export function applyScene(n, quiet) {
   const sc = drumPrograms.scenes[n];
   if (!sc) return;
@@ -35,6 +37,7 @@ export function applyScene(n, quiet) {
 // --- sfuma ---
 export let sceneFadeTimer = null;
 
+/** Stops a fade in progress and puts the drumpad volume back. */
 export function fadeCancel() {
   if (!sceneFadeTimer) return;
   clearTimeout(sceneFadeTimer);
@@ -46,6 +49,7 @@ export function fadeCancel() {
   }
 }
 
+/** At start: builds the scene buttons (tap to recall, hold to store) and the FADE button. */
 export function init() {
   Object.keys(PAD_SCENE_DEFAULTS).forEach((n) => {
     const b = document.createElement("button");

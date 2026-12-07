@@ -72,6 +72,7 @@ export function refreshSlDisplay(force) {
   slRefreshTimer = setTimeout(() => writeSlMk3Display(), force ? 0 : 60);
 }
 
+/** Listens to every input of MIDI access acc. */
 export function hookSlInputs(acc) {
   acc.inputs.forEach((inp) => {
     inp.onmidimessage = dispatchMidi;
@@ -157,16 +158,19 @@ export function autoSlDisplay() {
 // ---- SL MkIII ---------------------------------------------------------------------------------
 export const SL_MK3_SYSEX_HEADER = [0xf0, 0x00, 0x20, 0x29, 0x02, 0x0a, 0x01];
 
+/** True if MIDI port p belongs to a Novation SL MkIII. */
 export const isSlMk3Port = (p) => /SL\s*MK\s*III/i.test((p && p.name) || "");
 
 export let slMk3Active = false;
 
+/** The outputs to write the SL MkIII display to: the InControl ones if there are any. */
 export const slMk3Outputs = () => {
   const a = slAllOutputs().filter(isSlMk3Port),
     ic = a.filter((o) => /incontrol/i.test(o.name));
   return ic.length ? ic : a;
 };
 
+/** The control that SL knob or fader cc moves on the screen on view, or null. */
 export const slMk3ControlId = (cc) => {
   if (cc === 48) return "mix:Master:0";
   let m = midiMapLookup(16, cc) || midiMapLookup(1, cc);
@@ -184,12 +188,14 @@ export const slMk3ControlId = (cc) => {
   );
 };
 
+/** Label of SL control cc on the display: the linked control, or entry i of the layout. */
 export const slMk3Label = (cc, arr, i) => {
   const own = midiMapLookup(16, cc);
   if (own && knobRegistry[own]) return knobRegistry[own].o.label;
   return arr[i];
 };
 
+/** SysEx bytes that write text t into field obj of display column col. */
 export const slMk3TextMsg = (col, obj, t) => [
   col,
   0x01,
@@ -198,16 +204,19 @@ export const slMk3TextMsg = (col, obj, t) => [
   0x00,
 ];
 
+/** Value of control id as text, for the display. */
 export const slMk3ValueText = (id) => {
   const k = knobRegistry[id];
   return k ? k.o.fmt(k.o.get()) : "";
 };
 
+/** Value of control id as 0–127, for the knob rings of the SL. */
 export const slMk3Value127 = (id) => {
   const k = knobRegistry[id];
   return k ? Math.round(Math.min(1, Math.max(0, k.toN(k.o.get()))) * 127) : 0;
 };
 
+/** Sends bytes b to the SL MkIII, when its display is on. */
 export function sendToSlMk3(b) {
   if (!slDisplayOn) return;
   slMk3LastOut = Date.now();
@@ -220,6 +229,7 @@ export function sendToSlMk3(b) {
   });
 }
 
+/** SysEx bytes of display column i: knob and fader names and values, colours. */
 export function writeSlMk3Column(i) {
   const m = SL_LAYOUT[currentScreen],
     kid = slMk3ControlId(21 + i),
@@ -284,6 +294,7 @@ export function slMk3CenterTexts() {
   return [l1, l2, r1, r2];
 }
 
+/** SysEx bytes of the central screen: instrument, bank and program. */
 export function writeSlMk3Center() {
   const t = slMk3CenterTexts();
   return [
@@ -294,6 +305,7 @@ export function writeSlMk3Center() {
   ];
 }
 
+/** Rewrites the whole SL MkIII display. */
 export function writeSlMk3Display() {
   if (!slMk3Active || !slMk3Outputs().length) return;
   let b = writeSlMk3Center();
@@ -301,11 +313,13 @@ export function writeSlMk3Display() {
   sendToSlMk3([...SL_MK3_SYSEX_HEADER, 0x02, ...b, 0xf7]);
 }
 
+/** Shows the two lines a and b2 as a notification on the SL MkIII. */
 export function slMk3NoteLight(a, b2) {
   const l = (t) => [...[...toSlAscii(t).toUpperCase().slice(0, 18)].map((c) => c.charCodeAt(0)), 0x00];
   sendToSlMk3([...SL_MK3_SYSEX_HEADER, 0x04, ...l(a), ...l(b2), 0xf7]);
 }
 
+/** Bank ◀ ▶ from the SL (d = -1 or 1) on the instrument on screen. */
 export function bankStep(d) {
   if (currentScreen === 3) {
     loadBassPreset(bassState.cur + d);
@@ -316,6 +330,7 @@ export function bankStep(d) {
   else if (currentScreen === 1) setProg((drumPrograms.cur + d + 10) % 10);
 }
 
+/** Shows the current program as a notification on the SL MkIII. */
 export function slMk3ProgramLights() {
   if (currentScreen === 2)
     slMk3NoteLight("BANCO " + polyProgramLabel(polyState.cur), polyProgramName(polyState.cur));
@@ -323,6 +338,7 @@ export function slMk3ProgramLights() {
     slMk3NoteLight("PROGRAMMA " + (drumPrograms.cur + 1), drumPrograms.progs[drumPrograms.cur].name);
 }
 
+/** Puts the SL MkIII in Volante mode and writes the whole display. */
 export function startSlMk3() {
   sendToSlMk3([...SL_MK3_SYSEX_HEADER, 0x01, 0x01, 0xf7]);
   writeSlMk3Display();
@@ -416,6 +432,10 @@ export function replaceSetSlDisplay(fn) {
   setSlDisplay = fn;
 }
 
+/**
+ * At start: rewrites the SL display every 3 seconds of silence, because the SL does not tell when
+ * you enter InControl.
+ */
 export function init() {
   // La SL non avvisa quando entri in InControl: se per 3 secondi non è stato mandato niente,
   // riscrive i display (poche centinaia di byte), così Volante compare poco dopo aver premuto InControl.

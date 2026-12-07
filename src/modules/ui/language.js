@@ -7,6 +7,10 @@ import { $ } from "./dom.js";
 
 export let vLang;
 
+/**
+ * At start: translates the page into the chosen language and keeps translating what appears, and
+ * adds the language picker under POWER ON.
+ */
 export function init() {
   const SKIP = "#bpresets,#bGiroSel,[data-noi18n]";
   const ATTRS = ["aria-label", "title", "placeholder"];

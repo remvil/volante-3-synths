@@ -8,6 +8,10 @@ import { askLearnConfirm } from "../midi/learn.js";
 import { learnMode } from "../midi/map.js";
 import { toast } from "../ui/toast.js";
 
+/**
+ * At start: lets programs and banks of the Synth and of the Poli 8 be moved or copied by dragging
+ * them.
+ */
 export function init() {
   const css = document.createElement("style");
   css.textContent =

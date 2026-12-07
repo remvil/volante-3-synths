@@ -22,6 +22,7 @@ import { BASS_DEFAULTS, BASS_PRESETS } from "./presets.js";
 import { regWheel } from "../synth/wheels.js";
 import { $ } from "../../ui/dom.js";
 
+/** Adds a knob for bassParams[key] to the bass panel. */
 export const addBassKnob = (label, key, o) =>
   knob(
     $("#bknobs"),
@@ -39,6 +40,7 @@ export const addBassKnob = (label, key, o) =>
     ),
   );
 
+/** Draws the list of the 20 bass presets, with the current one lit. */
 export function renderBassPresets() {
   const g = $("#bpresets");
   g.innerHTML = "";
@@ -60,19 +62,24 @@ export let bassKeyboardEl;
 
 export let bOct = 0;
 
+/** How many keys the bass keyboard shows on this screen. */
 export const bassVisibleKeyCount = () =>
   innerWidth >= 1200 ? 49 : matchMedia("(orientation:landscape)").matches ? 37 : 25;
 
+/** Lowest note of the bass keyboard, with the octave shift. */
 export const bassLowestKeyNote = () => 24 + bOct * 12;
 
 export let bassKeyboard;
 
+/** Draws the bass on-screen keyboard. */
 export const buildBassKeyboard = () => bassKeyboard.build();
 
+/** Lights or turns off key n of the bass keyboard. */
 export const markBassKey = (n, on) => bassKeyboard.mark(n, on);
 
 export let bLastNK;
 
+/** Shows the bass octave and redraws the keyboard. */
 export const renderBassOctave = () => {
   $("#bOctV").textContent = (bOct > 0 ? "+" : "") + bOct;
   buildBassKeyboard();
@@ -92,6 +99,7 @@ export const DEFAULT_CC_BASS = {
   7: "bknobs:Volume:0",
 };
 
+/** At start: builds the bass panel, the keyboard, the octave buttons and the pitch wheel. */
 export function init() {
   addBassKnob("Taglio", "cut", { min: 40, max: 4000, exp: 1, fmt: formatHz });
   addBassKnob("Risonanza", "res", { min: 0, max: 20, fmt: (v) => v.toFixed(1) });

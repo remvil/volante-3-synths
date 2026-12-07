@@ -37,6 +37,10 @@ const CX = 74,
   N = 190,
   PAN = ["SX", "C", "DX"];
 
+/**
+ * Builds the ENSEMBLE dashboard inside host; opts.title changes the title, opts.power adds the
+ * on/off switch, opts.sends the ECO 1 and ECO 2 sends. Returns { el, refresh }.
+ */
 export function mountEnsemblePanel(host, ctx, opts = {}) {
   injectPanelCss();
   const root = document.createElement("section");

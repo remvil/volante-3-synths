@@ -9,6 +9,10 @@ import { synthParams } from "./state.js";
 import { now } from "./voice.js";
 import { $, knobRegistry } from "../../ui/dom.js";
 
+/**
+ * Registers wheel el in knobRegistry as id, so MIDI Learn and the LIVE page can use it; f(x) moves
+ * it (-1…1).
+ */
 export function regWheel(id, label, el, f) {
   el.dataset.kid = id;
   knobRegistry[id] = {
@@ -32,6 +36,7 @@ export let pitchWheel;
 
 export let filterWheel;
 
+/** At start: builds the Synth pitch and filter wheels. */
 export function init() {
   pitchWheel = wheel($("#wPitch"), true, (v) => {
     if (audioCtx) pitchBendSource.offset.setTargetAtTime(v * synthParams.bendR * 100, now(), 0.008);

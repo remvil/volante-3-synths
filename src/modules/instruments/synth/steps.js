@@ -12,6 +12,7 @@ import { $ } from "../../ui/dom.js";
 
 export const pads = [];
 
+/** Draws the 8 sequencer steps: note, accent, slide, selected, current, out of length. */
 export function renderPads() {
   pads.forEach((p, i) => {
     const s = steps[i];
@@ -33,6 +34,7 @@ export function renderPads() {
 
 export let curStep = -1;
 
+/** Lights step i while it plays (-1: none). */
 export function highlightStep(i) {
   if (i === curStep) return;
   curStep = i;
@@ -51,6 +53,7 @@ export function replaceHighlightStep(fn) {
   highlightStep = fn;
 }
 
+/** At start: builds the 8 steps (tap to edit with the chosen tool) and wires RND, CLR and DEF. */
 export function init() {
   for (let i = 0; i < 8; i++) {
     const p = document.createElement("button");

@@ -11,8 +11,10 @@ import { PAD_FX_DEFAULTS, drumPrograms, saveDrumPrograms } from "./programs.js";
 import { renderScenes } from "./scenes.js";
 import { $, renders } from "../../ui/dom.js";
 
+/** Lights the ON switch of the drumpad effects (set at start). */
 export let renderPadFxSwitch = () => {};
 
+/** Adds a knob for drumPrograms.fx[key] to the effects view; moving it leaves the scene. */
 export const addPadFxKnob = (par, label, key, o) =>
   knob(
     $(par),
@@ -37,6 +39,10 @@ export const addPadFxKnob = (par, label, key, o) =>
     ),
   );
 
+/**
+ * At start: builds the drumpad effects view: filter type, knobs of filter, echo and reverb, ON
+ * switch.
+ */
 export function init() {
   seg(
     $("#fxType"),

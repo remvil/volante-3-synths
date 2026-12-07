@@ -9,8 +9,6 @@
 //     after a redraw.
 //   kb.build() draws the keys again (after a resize or an octave change); kb.mark(n, on) shows
 //   or hides the pressed look of the note n.
-//
-// Uses from the code not yet in modules (at call time only): initAudio.
 // ------------------------------------------------------------------------------------------------
 
 import { initAudio } from "../audio/engine.js";
