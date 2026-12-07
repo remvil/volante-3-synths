@@ -5584,6 +5584,71 @@ registerProcessor("volante-rec", VolanteRec);
     });
   }
 
+  // src/modules/components/keyboard.js
+  var BLACK = [1, 3, 6, 8, 10];
+  function keyboard(el, { count, lowest, on, off, held }) {
+    let keys = {};
+    const pointers = /* @__PURE__ */ new Map();
+    function build() {
+      el.innerHTML = "";
+      keys = {};
+      const n = count(), whites = [];
+      for (let i = 0; i < n; i++) if (!BLACK.includes(i % 12)) whites.push(i);
+      const w = 100 / whites.length;
+      whites.forEach((i) => {
+        const d = document.createElement("div");
+        d.className = "w";
+        d.dataset.i = i;
+        if (i % 12 === 0) d.textContent = "C" + (Math.floor((lowest() + i) / 12) - 1);
+        el.appendChild(d);
+        keys[i] = d;
+      });
+      for (let i = 0; i < n; i++)
+        if (BLACK.includes(i % 12)) {
+          const d = document.createElement("div");
+          d.className = "b";
+          d.dataset.i = i;
+          d.style.left = (whites.indexOf(i - 1) + 1) * w - w * 0.31 + "%";
+          d.style.width = w * 0.62 + "%";
+          el.appendChild(d);
+          keys[i] = d;
+        }
+      if (held) held().forEach((note2) => mark(note2, true));
+    }
+    function mark(note2, isOn) {
+      const k = keys[note2 - lowest()];
+      if (k) k.classList.toggle("down", isOn);
+    }
+    function track(e) {
+      const t2 = document.elementFromPoint(e.clientX, e.clientY), k = t2 && t2.closest && t2.closest(".w,.b"), n = k && el.contains(k) ? lowest() + +k.dataset.i : null, prev = pointers.get(e.pointerId);
+      if (prev === n) return;
+      if (prev != null) off(prev);
+      if (n != null) on(n);
+      pointers.set(e.pointerId, n);
+    }
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      initAudio();
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch (_) {
+      }
+      pointers.set(e.pointerId, null);
+      track(e);
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (pointers.has(e.pointerId)) track(e);
+    });
+    const up = (e) => {
+      const p = pointers.get(e.pointerId);
+      if (p != null) off(p);
+      pointers.delete(e.pointerId);
+    };
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    return { build, mark };
+  }
+
   // src/modules/core/storage.js
   var storage_exports = {};
   __export(storage_exports, {
@@ -8352,6 +8417,7 @@ registerProcessor("volante-rec", VolanteRec);
     wheel,
     fader,
     renderFader,
+    keyboard,
     i18n: i18n_exports,
     volanteFx
   });
@@ -8937,8 +9003,8 @@ function arpList() {
 //   envAfter, addClockKnob, drawEnv, tabs, curTab, setTab, renderPlayMode, renderPlayButton,
 //   renderBpm, setBpm, repeatTimer, onPressRepeat, tapTimes, renderMonoButton, renderOctave,
 //   renderTranspose, pads, renderPads, curStep, highlightStep, MINOR, regWheel, pitchWheel,
-//   filterWheel, keyboardEl, keyElements, isDesk, visibleKeyCount, lowestKeyNote, buildKbd,
-//   markKey, keyboardPointers, trackKeyboardPointer, onKeyboardPointerUp, PC_KEYBOARD_LAYOUT,
+//   filterWheel, keyboardEl, isDesk, visibleKeyCount, lowestKeyNote, buildKbd,
+//   markKey, PC_KEYBOARD_LAYOUT,
 //   pcKeysHeld, dock, locked, updateBodyPadding, renderDockLock, drawScope, ledT, lastSave.
 //
 // Usa da altri file:
@@ -9518,73 +9584,18 @@ regWheel("perf:Ruota filtro:0", "Ruota filtro", $("#wFilt"), filterWheel);
 
 // tastiera
 const keyboardEl = $("#kbd");
-let keyElements = {};
 const isDesk = () => matchMedia("(pointer:fine)").matches && innerWidth >= 900;
 const visibleKeyCount = () => (innerWidth >= 1200 ? 49 : innerWidth >= 900 ? 37 : 25);
 const lowestKeyNote = () => (visibleKeyCount() > 25 ? 36 : 48) + octaveShift * 12;
-function buildKbd() {
-  keyboardEl.innerHTML = "";
-  keyElements = {};
-  const blk = [1, 3, 6, 8, 10],
-    whites = [],
-    NK = visibleKeyCount();
-  for (let i = 0; i < NK; i++) if (!blk.includes(i % 12)) whites.push(i);
-  const W = 100 / whites.length;
-  whites.forEach((i) => {
-    const d = document.createElement("div");
-    d.className = "w";
-    d.dataset.i = i;
-    if (i % 12 === 0) d.textContent = "C" + (Math.floor((lowestKeyNote() + i) / 12) - 1);
-    keyboardEl.appendChild(d);
-    keyElements[i] = d;
-  });
-  for (let i = 0; i < NK; i++)
-    if (blk.includes(i % 12)) {
-      const wi = whites.indexOf(i - 1),
-        d = document.createElement("div");
-      d.className = "b";
-      d.dataset.i = i;
-      d.style.left = (wi + 1) * W - W * 0.31 + "%";
-      d.style.width = W * 0.62 + "%";
-      keyboardEl.appendChild(d);
-      keyElements[i] = d;
-    }
-  heldNotes.forEach((n) => markKey(n, true));
-}
-function markKey(n, on) {
-  const k = keyElements[n - lowestKeyNote()];
-  if (k) k.classList.toggle("down", on);
-}
-const keyboardPointers = new Map();
-function trackKeyboardPointer(e) {
-  const t = document.elementFromPoint(e.clientX, e.clientY),
-    k = t && t.closest && t.closest(".w,.b");
-  const n = k && keyboardEl.contains(k) ? lowestKeyNote() + +k.dataset.i : null,
-    prev = keyboardPointers.get(e.pointerId);
-  if (prev === n) return;
-  if (prev != null) keyOff(prev);
-  if (n != null) keyOn(n);
-  keyboardPointers.set(e.pointerId, n);
-}
-keyboardEl.addEventListener("pointerdown", (e) => {
-  e.preventDefault();
-  initAudio();
-  try {
-    keyboardEl.setPointerCapture(e.pointerId);
-  } catch (_) {}
-  keyboardPointers.set(e.pointerId, null);
-  trackKeyboardPointer(e);
+const synthKeyboard = keyboard(keyboardEl, {
+  count: visibleKeyCount,
+  lowest: lowestKeyNote,
+  on: (n) => keyOn(n),
+  off: (n) => keyOff(n),
+  held: () => heldNotes,
 });
-keyboardEl.addEventListener("pointermove", (e) => {
-  if (keyboardPointers.has(e.pointerId)) trackKeyboardPointer(e);
-});
-const onKeyboardPointerUp = (e) => {
-  const p = keyboardPointers.get(e.pointerId);
-  if (p != null) keyOff(p);
-  keyboardPointers.delete(e.pointerId);
-};
-keyboardEl.addEventListener("pointerup", onKeyboardPointerUp);
-keyboardEl.addEventListener("pointercancel", onKeyboardPointerUp);
+const buildKbd = () => synthKeyboard.build();
+const markKey = (n, on) => synthKeyboard.mark(n, on);
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 buildKbd();
 
@@ -11908,8 +11919,8 @@ $("#midiReset").onclick = () => {
 //   polyOutput, polyEcho, polyInit, sendPolyParams, onPolyParamsChanged, loadPolyProgram,
 //   renderPolyLcd, addPolyKnob, addPolyToggle, formatSemitones, yKbdSeg, POLY_TABS, polyTab,
 //   setPolyTab, polySaveToMode, yFacArm, POLY_BANK_NAMES, polyBank, renderPolyPrograms,
-//   storePolyProgram, polyProgramSnapshot, polyKeyboardEl, yDown, yPtrs, polyKeyElements, yOct,
-//   polyLowestKeyNote, buildPolyKeyboard, markPolyKey, polyKey, trackPolyPointer, onPolyPointerUp,
+//   storePolyProgram, polyProgramSnapshot, polyKeyboardEl, yDown, yOct,
+//   polyLowestKeyNote, buildPolyKeyboard, markPolyKey, polyKey,
 //   lastNK, renderPolyOctave, polyHoldOn, setPolyHold, polyPitchWheel, polyModWheel,
 //   DEFAULT_CC_POLY, runProgramAction.
 //
@@ -13157,44 +13168,18 @@ $("#yNext").onclick = () => loadPolyProgram(polyState.cur + 1);
 
 // --- tastiera, ruote, hold ---
 const polyKeyboardEl = $("#ykbd"),
-  yDown = new Set(),
-  yPtrs = new Map();
-let polyKeyElements = {},
-  yOct = 0;
+  yDown = new Set();
+let yOct = 0;
 const polyLowestKeyNote = () => (visibleKeyCount() > 25 ? 36 : 48) + yOct * 12;
-function buildPolyKeyboard() {
-  polyKeyboardEl.innerHTML = "";
-  polyKeyElements = {};
-  const blk = [1, 3, 6, 8, 10],
-    whites = [],
-    NK = visibleKeyCount();
-  for (let i = 0; i < NK; i++) if (!blk.includes(i % 12)) whites.push(i);
-  const W = 100 / whites.length;
-  whites.forEach((i) => {
-    const d = document.createElement("div");
-    d.className = "w";
-    d.dataset.i = i;
-    if (i % 12 === 0) d.textContent = "C" + (Math.floor((polyLowestKeyNote() + i) / 12) - 1);
-    polyKeyboardEl.appendChild(d);
-    polyKeyElements[i] = d;
-  });
-  for (let i = 0; i < NK; i++)
-    if (blk.includes(i % 12)) {
-      const wi = whites.indexOf(i - 1),
-        d = document.createElement("div");
-      d.className = "b";
-      d.dataset.i = i;
-      d.style.left = (wi + 1) * W - W * 0.31 + "%";
-      d.style.width = W * 0.62 + "%";
-      polyKeyboardEl.appendChild(d);
-      polyKeyElements[i] = d;
-    }
-  yDown.forEach((n) => markPolyKey(n, true));
-}
-function markPolyKey(n, on) {
-  const k = polyKeyElements[n - polyLowestKeyNote()];
-  if (k) k.classList.toggle("down", on);
-}
+const polyKeyboard = keyboard(polyKeyboardEl, {
+  count: visibleKeyCount,
+  lowest: polyLowestKeyNote,
+  on: (n) => polyKey(n, true),
+  off: (n) => polyKey(n, false),
+  held: () => yDown,
+});
+const buildPolyKeyboard = () => polyKeyboard.build();
+const markPolyKey = (n, on) => polyKeyboard.mark(n, on);
 function polyKey(n, on, vel = 0.8) {
   if (!polyNode) {
     if (on) polyInit();
@@ -13212,35 +13197,6 @@ function polyKey(n, on, vel = 0.8) {
     polyNode.port.postMessage({ t: "off", n });
   }
 }
-function trackPolyPointer(e) {
-  const t = document.elementFromPoint(e.clientX, e.clientY),
-    k = t && t.closest && t.closest(".w,.b");
-  const n = k && polyKeyboardEl.contains(k) ? polyLowestKeyNote() + +k.dataset.i : null,
-    prev = yPtrs.get(e.pointerId);
-  if (prev === n) return;
-  if (prev != null) polyKey(prev, false);
-  if (n != null) polyKey(n, true);
-  yPtrs.set(e.pointerId, n);
-}
-polyKeyboardEl.addEventListener("pointerdown", (e) => {
-  e.preventDefault();
-  initAudio();
-  try {
-    polyKeyboardEl.setPointerCapture(e.pointerId);
-  } catch (_) {}
-  yPtrs.set(e.pointerId, null);
-  trackPolyPointer(e);
-});
-polyKeyboardEl.addEventListener("pointermove", (e) => {
-  if (yPtrs.has(e.pointerId)) trackPolyPointer(e);
-});
-const onPolyPointerUp = (e) => {
-  const p = yPtrs.get(e.pointerId);
-  if (p != null) polyKey(p, false);
-  yPtrs.delete(e.pointerId);
-};
-polyKeyboardEl.addEventListener("pointerup", onPolyPointerUp);
-polyKeyboardEl.addEventListener("pointercancel", onPolyPointerUp);
 buildPolyKeyboard();
 let lastNK = visibleKeyCount();
 addEventListener("resize", () => {
@@ -13744,9 +13700,9 @@ setInterval(() => {
 // Definisce: BASS_DEFAULTS, BASS_PRESETS, bassState, bassParams, bEdited, saveBassStateTimer,
 //   saveBassState, bassEngine, bassModWheelAmount, bLastDrive, bassNotesDown, bassInit,
 //   bassFilterHz, bassApply, bassNote, bassRelease, bassKey, setBassModWheel, onBassParamsChanged,
-//   loadBassPreset, renderBassLcd, addBassKnob, renderBassPresets, bassKeyboardEl, bPtrs,
-//   bassKeyElements, bOct, bassVisibleKeyCount, bassLowestKeyNote, buildBassKeyboard, markBassKey,
-//   trackBassPointer, onBassPointerUp, bLastNK, renderBassOctave, bassPitchWheel, DEFAULT_CC_BASS.
+//   loadBassPreset, renderBassLcd, addBassKnob, renderBassPresets, bassKeyboardEl,
+//   bOct, bassVisibleKeyCount, bassLowestKeyNote, buildBassKeyboard, markBassKey,
+//   bLastNK, renderBassOctave, bassPitchWheel, DEFAULT_CC_BASS.
 //
 // Usa da altri file:
 //   ../modules/components/knob.js: knob.
@@ -14280,75 +14236,20 @@ $("#bStop").onclick = () => {
   if (bassEngine) bassRelease();
 };
 // tastiera: 3 ottave in orizzontale sul telefono, 4 sul computer
-const bassKeyboardEl = $("#bkbd"),
-  bPtrs = new Map();
-let bassKeyElements = {},
-  bOct = 0;
+const bassKeyboardEl = $("#bkbd");
+let bOct = 0;
 const bassVisibleKeyCount = () =>
   innerWidth >= 1200 ? 49 : matchMedia("(orientation:landscape)").matches ? 37 : 25;
 const bassLowestKeyNote = () => 24 + bOct * 12;
-function buildBassKeyboard() {
-  bassKeyboardEl.innerHTML = "";
-  bassKeyElements = {};
-  const blk = [1, 3, 6, 8, 10],
-    wh = [],
-    NK = bassVisibleKeyCount();
-  for (let i = 0; i < NK; i++) if (!blk.includes(i % 12)) wh.push(i);
-  const W = 100 / wh.length;
-  wh.forEach((i) => {
-    const d = document.createElement("div");
-    d.className = "w";
-    d.dataset.i = i;
-    if (i % 12 === 0) d.textContent = "C" + (Math.floor((bassLowestKeyNote() + i) / 12) - 1);
-    bassKeyboardEl.appendChild(d);
-    bassKeyElements[i] = d;
-  });
-  for (let i = 0; i < NK; i++)
-    if (blk.includes(i % 12)) {
-      const wi = wh.indexOf(i - 1),
-        d = document.createElement("div");
-      d.className = "b";
-      d.dataset.i = i;
-      d.style.left = (wi + 1) * W - W * 0.31 + "%";
-      d.style.width = W * 0.62 + "%";
-      bassKeyboardEl.appendChild(d);
-      bassKeyElements[i] = d;
-    }
-  bassNotesDown.forEach((n) => markBassKey(n, true));
-}
-function markBassKey(n, on) {
-  const k = bassKeyElements[n - bassLowestKeyNote()];
-  if (k) k.classList.toggle("down", on);
-}
-function trackBassPointer(e) {
-  const t = document.elementFromPoint(e.clientX, e.clientY),
-    k = t && t.closest && t.closest(".w,.b"),
-    n = k && bassKeyboardEl.contains(k) ? bassLowestKeyNote() + +k.dataset.i : null,
-    prev = bPtrs.get(e.pointerId);
-  if (prev === n) return;
-  if (prev != null) bassKey(prev, false);
-  if (n != null) bassKey(n, true);
-  bPtrs.set(e.pointerId, n);
-}
-bassKeyboardEl.addEventListener("pointerdown", (e) => {
-  e.preventDefault();
-  initAudio();
-  try {
-    bassKeyboardEl.setPointerCapture(e.pointerId);
-  } catch (_) {}
-  bPtrs.set(e.pointerId, null);
-  trackBassPointer(e);
+const bassKeyboard = keyboard(bassKeyboardEl, {
+  count: bassVisibleKeyCount,
+  lowest: bassLowestKeyNote,
+  on: (n) => bassKey(n, true),
+  off: (n) => bassKey(n, false),
+  held: () => bassNotesDown,
 });
-bassKeyboardEl.addEventListener("pointermove", (e) => {
-  if (bPtrs.has(e.pointerId)) trackBassPointer(e);
-});
-const onBassPointerUp = (e) => {
-  const p = bPtrs.get(e.pointerId);
-  if (p != null) bassKey(p, false);
-  bPtrs.delete(e.pointerId);
-};
-bassKeyboardEl.addEventListener("pointerup", onBassPointerUp);
-bassKeyboardEl.addEventListener("pointercancel", onBassPointerUp);
+const buildBassKeyboard = () => bassKeyboard.build();
+const markBassKey = (n, on) => bassKeyboard.mark(n, on);
 buildBassKeyboard();
 let bLastNK = bassVisibleKeyCount();
 addEventListener("resize", () => {

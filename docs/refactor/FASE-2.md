@@ -53,7 +53,7 @@ src/
 | 2 | Servizi comuni in `modules/core/util.js`: `clamp`, `clone`, `merge`, `midiNoteToHz`, nomi delle note, formati di tempo, frequenza e percentuale | fatto |
 | 3 | Dati di fabbrica del Synth in `modules/instruments/synth/defaults.js`: valori iniziali, preset, passi del sequencer | fatto |
 | 4 | Salvataggio: `modules/core/storage.js` (`readJSON`, `writeJSON`: leggere e scrivere JSON nel browser senza errori), usato al posto di 44 `try/localStorage` ripetuti | fatto |
-| 5 | Componenti: selettore (`components/segmented.js`) e ruota (`components/wheel.js`) fatti; fader e tastiera a schermo da fare | in corso |
+| 5 | Componenti: selettore (`components/segmented.js`), ruota (`components/wheel.js`), fader del master (`components/fader.js`) e tastiera a schermo (`components/keyboard.js`, una sola per Synth, Poli 8 e Basso al posto di tre copie) | fatto |
 | 6 | Audio: contesto, master, compressore e limiter; poi registratore; eco BASE in `effects/` | da fare |
 | 7 | MIDI: ingressi, MIDI Learn, mappature, profili delle tastiere, display della SL MkIII | da fare |
 | 8 | Strumenti, uno alla volta: Basso, Synth, Poli 8, Drumpad (i più lunghi divisi in più file) | da fare |

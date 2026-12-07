@@ -9,8 +9,8 @@
 //   envAfter, addClockKnob, drawEnv, tabs, curTab, setTab, renderPlayMode, renderPlayButton,
 //   renderBpm, setBpm, repeatTimer, onPressRepeat, tapTimes, renderMonoButton, renderOctave,
 //   renderTranspose, pads, renderPads, curStep, highlightStep, MINOR, regWheel, pitchWheel,
-//   filterWheel, keyboardEl, keyElements, isDesk, visibleKeyCount, lowestKeyNote, buildKbd,
-//   markKey, keyboardPointers, trackKeyboardPointer, onKeyboardPointerUp, PC_KEYBOARD_LAYOUT,
+//   filterWheel, keyboardEl, isDesk, visibleKeyCount, lowestKeyNote, buildKbd,
+//   markKey, PC_KEYBOARD_LAYOUT,
 //   pcKeysHeld, dock, locked, updateBodyPadding, renderDockLock, drawScope, ledT, lastSave.
 //
 // Usa da altri file:
@@ -590,73 +590,18 @@ regWheel("perf:Ruota filtro:0", "Ruota filtro", $("#wFilt"), filterWheel);
 
 // tastiera
 const keyboardEl = $("#kbd");
-let keyElements = {};
 const isDesk = () => matchMedia("(pointer:fine)").matches && innerWidth >= 900;
 const visibleKeyCount = () => (innerWidth >= 1200 ? 49 : innerWidth >= 900 ? 37 : 25);
 const lowestKeyNote = () => (visibleKeyCount() > 25 ? 36 : 48) + octaveShift * 12;
-function buildKbd() {
-  keyboardEl.innerHTML = "";
-  keyElements = {};
-  const blk = [1, 3, 6, 8, 10],
-    whites = [],
-    NK = visibleKeyCount();
-  for (let i = 0; i < NK; i++) if (!blk.includes(i % 12)) whites.push(i);
-  const W = 100 / whites.length;
-  whites.forEach((i) => {
-    const d = document.createElement("div");
-    d.className = "w";
-    d.dataset.i = i;
-    if (i % 12 === 0) d.textContent = "C" + (Math.floor((lowestKeyNote() + i) / 12) - 1);
-    keyboardEl.appendChild(d);
-    keyElements[i] = d;
-  });
-  for (let i = 0; i < NK; i++)
-    if (blk.includes(i % 12)) {
-      const wi = whites.indexOf(i - 1),
-        d = document.createElement("div");
-      d.className = "b";
-      d.dataset.i = i;
-      d.style.left = (wi + 1) * W - W * 0.31 + "%";
-      d.style.width = W * 0.62 + "%";
-      keyboardEl.appendChild(d);
-      keyElements[i] = d;
-    }
-  heldNotes.forEach((n) => markKey(n, true));
-}
-function markKey(n, on) {
-  const k = keyElements[n - lowestKeyNote()];
-  if (k) k.classList.toggle("down", on);
-}
-const keyboardPointers = new Map();
-function trackKeyboardPointer(e) {
-  const t = document.elementFromPoint(e.clientX, e.clientY),
-    k = t && t.closest && t.closest(".w,.b");
-  const n = k && keyboardEl.contains(k) ? lowestKeyNote() + +k.dataset.i : null,
-    prev = keyboardPointers.get(e.pointerId);
-  if (prev === n) return;
-  if (prev != null) keyOff(prev);
-  if (n != null) keyOn(n);
-  keyboardPointers.set(e.pointerId, n);
-}
-keyboardEl.addEventListener("pointerdown", (e) => {
-  e.preventDefault();
-  initAudio();
-  try {
-    keyboardEl.setPointerCapture(e.pointerId);
-  } catch (_) {}
-  keyboardPointers.set(e.pointerId, null);
-  trackKeyboardPointer(e);
+const synthKeyboard = keyboard(keyboardEl, {
+  count: visibleKeyCount,
+  lowest: lowestKeyNote,
+  on: (n) => keyOn(n),
+  off: (n) => keyOff(n),
+  held: () => heldNotes,
 });
-keyboardEl.addEventListener("pointermove", (e) => {
-  if (keyboardPointers.has(e.pointerId)) trackKeyboardPointer(e);
-});
-const onKeyboardPointerUp = (e) => {
-  const p = keyboardPointers.get(e.pointerId);
-  if (p != null) keyOff(p);
-  keyboardPointers.delete(e.pointerId);
-};
-keyboardEl.addEventListener("pointerup", onKeyboardPointerUp);
-keyboardEl.addEventListener("pointercancel", onKeyboardPointerUp);
+const buildKbd = () => synthKeyboard.build();
+const markKey = (n, on) => synthKeyboard.mark(n, on);
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 buildKbd();
 

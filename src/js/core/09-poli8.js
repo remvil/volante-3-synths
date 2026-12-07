@@ -9,8 +9,8 @@
 //   polyOutput, polyEcho, polyInit, sendPolyParams, onPolyParamsChanged, loadPolyProgram,
 //   renderPolyLcd, addPolyKnob, addPolyToggle, formatSemitones, yKbdSeg, POLY_TABS, polyTab,
 //   setPolyTab, polySaveToMode, yFacArm, POLY_BANK_NAMES, polyBank, renderPolyPrograms,
-//   storePolyProgram, polyProgramSnapshot, polyKeyboardEl, yDown, yPtrs, polyKeyElements, yOct,
-//   polyLowestKeyNote, buildPolyKeyboard, markPolyKey, polyKey, trackPolyPointer, onPolyPointerUp,
+//   storePolyProgram, polyProgramSnapshot, polyKeyboardEl, yDown, yOct,
+//   polyLowestKeyNote, buildPolyKeyboard, markPolyKey, polyKey,
 //   lastNK, renderPolyOctave, polyHoldOn, setPolyHold, polyPitchWheel, polyModWheel,
 //   DEFAULT_CC_POLY, runProgramAction.
 //
@@ -1258,44 +1258,18 @@ $("#yNext").onclick = () => loadPolyProgram(polyState.cur + 1);
 
 // --- tastiera, ruote, hold ---
 const polyKeyboardEl = $("#ykbd"),
-  yDown = new Set(),
-  yPtrs = new Map();
-let polyKeyElements = {},
-  yOct = 0;
+  yDown = new Set();
+let yOct = 0;
 const polyLowestKeyNote = () => (visibleKeyCount() > 25 ? 36 : 48) + yOct * 12;
-function buildPolyKeyboard() {
-  polyKeyboardEl.innerHTML = "";
-  polyKeyElements = {};
-  const blk = [1, 3, 6, 8, 10],
-    whites = [],
-    NK = visibleKeyCount();
-  for (let i = 0; i < NK; i++) if (!blk.includes(i % 12)) whites.push(i);
-  const W = 100 / whites.length;
-  whites.forEach((i) => {
-    const d = document.createElement("div");
-    d.className = "w";
-    d.dataset.i = i;
-    if (i % 12 === 0) d.textContent = "C" + (Math.floor((polyLowestKeyNote() + i) / 12) - 1);
-    polyKeyboardEl.appendChild(d);
-    polyKeyElements[i] = d;
-  });
-  for (let i = 0; i < NK; i++)
-    if (blk.includes(i % 12)) {
-      const wi = whites.indexOf(i - 1),
-        d = document.createElement("div");
-      d.className = "b";
-      d.dataset.i = i;
-      d.style.left = (wi + 1) * W - W * 0.31 + "%";
-      d.style.width = W * 0.62 + "%";
-      polyKeyboardEl.appendChild(d);
-      polyKeyElements[i] = d;
-    }
-  yDown.forEach((n) => markPolyKey(n, true));
-}
-function markPolyKey(n, on) {
-  const k = polyKeyElements[n - polyLowestKeyNote()];
-  if (k) k.classList.toggle("down", on);
-}
+const polyKeyboard = keyboard(polyKeyboardEl, {
+  count: visibleKeyCount,
+  lowest: polyLowestKeyNote,
+  on: (n) => polyKey(n, true),
+  off: (n) => polyKey(n, false),
+  held: () => yDown,
+});
+const buildPolyKeyboard = () => polyKeyboard.build();
+const markPolyKey = (n, on) => polyKeyboard.mark(n, on);
 function polyKey(n, on, vel = 0.8) {
   if (!polyNode) {
     if (on) polyInit();
@@ -1313,35 +1287,6 @@ function polyKey(n, on, vel = 0.8) {
     polyNode.port.postMessage({ t: "off", n });
   }
 }
-function trackPolyPointer(e) {
-  const t = document.elementFromPoint(e.clientX, e.clientY),
-    k = t && t.closest && t.closest(".w,.b");
-  const n = k && polyKeyboardEl.contains(k) ? polyLowestKeyNote() + +k.dataset.i : null,
-    prev = yPtrs.get(e.pointerId);
-  if (prev === n) return;
-  if (prev != null) polyKey(prev, false);
-  if (n != null) polyKey(n, true);
-  yPtrs.set(e.pointerId, n);
-}
-polyKeyboardEl.addEventListener("pointerdown", (e) => {
-  e.preventDefault();
-  initAudio();
-  try {
-    polyKeyboardEl.setPointerCapture(e.pointerId);
-  } catch (_) {}
-  yPtrs.set(e.pointerId, null);
-  trackPolyPointer(e);
-});
-polyKeyboardEl.addEventListener("pointermove", (e) => {
-  if (yPtrs.has(e.pointerId)) trackPolyPointer(e);
-});
-const onPolyPointerUp = (e) => {
-  const p = yPtrs.get(e.pointerId);
-  if (p != null) polyKey(p, false);
-  yPtrs.delete(e.pointerId);
-};
-polyKeyboardEl.addEventListener("pointerup", onPolyPointerUp);
-polyKeyboardEl.addEventListener("pointercancel", onPolyPointerUp);
 buildPolyKeyboard();
 let lastNK = visibleKeyCount();
 addEventListener("resize", () => {

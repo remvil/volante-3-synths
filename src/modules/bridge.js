@@ -11,6 +11,7 @@ import { knob } from "./components/knob.js";
 import { seg } from "./components/segmented.js";
 import { wheel } from "./components/wheel.js";
 import { fader, renderFader } from "./components/fader.js";
+import { keyboard } from "./components/keyboard.js";
 import * as util from "./core/util.js";
 import * as storage from "./core/storage.js";
 import * as synthDefaults from "./instruments/synth/defaults.js";
@@ -53,6 +54,7 @@ Object.assign(globalThis, util, storage, synthDefaults, {
   wheel,
   fader,
   renderFader,
+  keyboard,
   i18n,
   volanteFx,
 });

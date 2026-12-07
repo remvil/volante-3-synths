@@ -6,9 +6,9 @@
 // Definisce: BASS_DEFAULTS, BASS_PRESETS, bassState, bassParams, bEdited, saveBassStateTimer,
 //   saveBassState, bassEngine, bassModWheelAmount, bLastDrive, bassNotesDown, bassInit,
 //   bassFilterHz, bassApply, bassNote, bassRelease, bassKey, setBassModWheel, onBassParamsChanged,
-//   loadBassPreset, renderBassLcd, addBassKnob, renderBassPresets, bassKeyboardEl, bPtrs,
-//   bassKeyElements, bOct, bassVisibleKeyCount, bassLowestKeyNote, buildBassKeyboard, markBassKey,
-//   trackBassPointer, onBassPointerUp, bLastNK, renderBassOctave, bassPitchWheel, DEFAULT_CC_BASS.
+//   loadBassPreset, renderBassLcd, addBassKnob, renderBassPresets, bassKeyboardEl,
+//   bOct, bassVisibleKeyCount, bassLowestKeyNote, buildBassKeyboard, markBassKey,
+//   bLastNK, renderBassOctave, bassPitchWheel, DEFAULT_CC_BASS.
 //
 // Usa da altri file:
 //   ../modules/components/knob.js: knob.
@@ -542,75 +542,20 @@ $("#bStop").onclick = () => {
   if (bassEngine) bassRelease();
 };
 // tastiera: 3 ottave in orizzontale sul telefono, 4 sul computer
-const bassKeyboardEl = $("#bkbd"),
-  bPtrs = new Map();
-let bassKeyElements = {},
-  bOct = 0;
+const bassKeyboardEl = $("#bkbd");
+let bOct = 0;
 const bassVisibleKeyCount = () =>
   innerWidth >= 1200 ? 49 : matchMedia("(orientation:landscape)").matches ? 37 : 25;
 const bassLowestKeyNote = () => 24 + bOct * 12;
-function buildBassKeyboard() {
-  bassKeyboardEl.innerHTML = "";
-  bassKeyElements = {};
-  const blk = [1, 3, 6, 8, 10],
-    wh = [],
-    NK = bassVisibleKeyCount();
-  for (let i = 0; i < NK; i++) if (!blk.includes(i % 12)) wh.push(i);
-  const W = 100 / wh.length;
-  wh.forEach((i) => {
-    const d = document.createElement("div");
-    d.className = "w";
-    d.dataset.i = i;
-    if (i % 12 === 0) d.textContent = "C" + (Math.floor((bassLowestKeyNote() + i) / 12) - 1);
-    bassKeyboardEl.appendChild(d);
-    bassKeyElements[i] = d;
-  });
-  for (let i = 0; i < NK; i++)
-    if (blk.includes(i % 12)) {
-      const wi = wh.indexOf(i - 1),
-        d = document.createElement("div");
-      d.className = "b";
-      d.dataset.i = i;
-      d.style.left = (wi + 1) * W - W * 0.31 + "%";
-      d.style.width = W * 0.62 + "%";
-      bassKeyboardEl.appendChild(d);
-      bassKeyElements[i] = d;
-    }
-  bassNotesDown.forEach((n) => markBassKey(n, true));
-}
-function markBassKey(n, on) {
-  const k = bassKeyElements[n - bassLowestKeyNote()];
-  if (k) k.classList.toggle("down", on);
-}
-function trackBassPointer(e) {
-  const t = document.elementFromPoint(e.clientX, e.clientY),
-    k = t && t.closest && t.closest(".w,.b"),
-    n = k && bassKeyboardEl.contains(k) ? bassLowestKeyNote() + +k.dataset.i : null,
-    prev = bPtrs.get(e.pointerId);
-  if (prev === n) return;
-  if (prev != null) bassKey(prev, false);
-  if (n != null) bassKey(n, true);
-  bPtrs.set(e.pointerId, n);
-}
-bassKeyboardEl.addEventListener("pointerdown", (e) => {
-  e.preventDefault();
-  initAudio();
-  try {
-    bassKeyboardEl.setPointerCapture(e.pointerId);
-  } catch (_) {}
-  bPtrs.set(e.pointerId, null);
-  trackBassPointer(e);
+const bassKeyboard = keyboard(bassKeyboardEl, {
+  count: bassVisibleKeyCount,
+  lowest: bassLowestKeyNote,
+  on: (n) => bassKey(n, true),
+  off: (n) => bassKey(n, false),
+  held: () => bassNotesDown,
 });
-bassKeyboardEl.addEventListener("pointermove", (e) => {
-  if (bPtrs.has(e.pointerId)) trackBassPointer(e);
-});
-const onBassPointerUp = (e) => {
-  const p = bPtrs.get(e.pointerId);
-  if (p != null) bassKey(p, false);
-  bPtrs.delete(e.pointerId);
-};
-bassKeyboardEl.addEventListener("pointerup", onBassPointerUp);
-bassKeyboardEl.addEventListener("pointercancel", onBassPointerUp);
+const buildBassKeyboard = () => bassKeyboard.build();
+const markBassKey = (n, on) => bassKeyboard.mark(n, on);
 buildBassKeyboard();
 let bLastNK = bassVisibleKeyCount();
 addEventListener("resize", () => {
