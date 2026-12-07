@@ -1,0 +1,85 @@
+// ------------------------------------------------------------------------------------------------
+// MIDI state and map: access, LEARN mode, midiMap (saved as "v3midi"), knob groups and which screen
+// a control belongs to.
+// ------------------------------------------------------------------------------------------------
+
+import { readJSON, writeJSON } from "../core/storage.js";
+import { currentScreen } from "../instruments/drumpad/programs.js";
+
+export let midiAccess = null,
+  learnMode = false,
+  learnArmedId = null,
+  padLearn = false;
+
+export let midiMap = {};
+
+export let saveMidiMap = () => {
+  try {
+    writeJSON("v3midi", midiMap);
+  } catch (_) {}
+};
+
+export const PAD_KNOB_GROUPS = ["pvolK", "pknobs", "fxF", "fxR", "fxE"],
+  POLY_KNOB_GROUPS = ["poA", "poB", "pmix", "pvcf", "pfe", "pae", "ppm", "plfo", "pvoice"];
+
+export function screenOfControl(id) {
+  if (!id || id.startsWith("act:")) return currentScreen;
+  const p = id.split(":")[0];
+  return p === "bknobs" ? 3 : PAD_KNOB_GROUPS.includes(p) ? 1 : POLY_KNOB_GROUPS.includes(p) ? 2 : 0;
+}
+
+export const isKnobCC = (c) => (c >= 21 && c <= 28) || (c >= 41 && c <= 48) || c === 7 || c === 1 || c === 64;
+
+export function midiMapLookup(ch, cc) {
+  const gm = midiMap["G|" + ch + ":" + cc];
+  if (gm) return gm;
+  const v = midiMap[currentScreen + "|" + ch + ":" + cc];
+  if (v) return v;
+  const g = midiMap[ch + ":" + cc];
+  return g && screenOfControl(g) === currentScreen && !g.startsWith("act:") ? g : null;
+}
+
+/** Sets padLearn from another module. */
+export function setPadLearn(value) {
+  return (padLearn = value);
+}
+
+/** Sets midiAccess from another module. */
+export function setMidiAccess(value) {
+  return (midiAccess = value);
+}
+
+/** Sets learnMode from another module. */
+export function setLearnMode(value) {
+  return (learnMode = value);
+}
+
+/** Sets learnArmedId from another module. */
+export function setLearnArmedId(value) {
+  return (learnArmedId = value);
+}
+
+/** Sets midiMap from another module. */
+export function setMidiMap(value) {
+  return (midiMap = value);
+}
+
+/** Replaces screenOfControl (an extension wraps it). */
+export function replaceScreenOfControl(fn) {
+  screenOfControl = fn;
+}
+
+/** Replaces saveMidiMap (an extension wraps it). */
+export function replaceSaveMidiMap(fn) {
+  saveMidiMap = fn;
+}
+
+export function init() {
+  try {
+    midiMap = readJSON("v3midi", {}) || {};
+  } catch (_) {}
+  Object.keys(midiMap).forEach((k) => {
+    if (String(midiMap[k]).startsWith("act:")) delete midiMap[k];
+  });
+  saveMidiMap();
+}

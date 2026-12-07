@@ -12,6 +12,9 @@
 // ------------------------------------------------------------------------------------------------
 
 /** Draws one fader for `value` (0..max). */
+import { initAudio } from "../audio/engine.js";
+import { learnMode } from "../midi/map.js";
+
 export function renderFader(el, value, max) {
   const p = (value / max) * 100;
   el.querySelector(".mfill").style.width = p + "%";

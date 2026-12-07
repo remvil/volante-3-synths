@@ -10,6 +10,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { clamp } from "../core/util.js";
+import { initAudio } from "../audio/engine.js";
 
 /** Makes `el` a wheel and returns its setter. */
 export function wheel(el, spring, onv) {

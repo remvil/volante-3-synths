@@ -13,6 +13,8 @@
 // Uses from the code not yet in modules (at call time only): initAudio.
 // ------------------------------------------------------------------------------------------------
 
+import { initAudio } from "../audio/engine.js";
+
 const BLACK = [1, 3, 6, 8, 10];
 
 /** Draws a keyboard in `el` and makes it playable. */

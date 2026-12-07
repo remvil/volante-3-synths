@@ -11,6 +11,10 @@
 // ------------------------------------------------------------------------------------------------
 
 /** Creates a segmented selector inside `parent`. */
+import { ICONS, WNAME } from "../instruments/synth/panel.js";
+import { initAudio } from "../audio/engine.js";
+import { renders } from "../ui/dom.js";
+
 export function seg(parent, items, get, set) {
   const s = document.createElement("div");
   s.className = "seg";

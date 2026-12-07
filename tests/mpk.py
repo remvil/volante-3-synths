@@ -19,7 +19,7 @@ import smoke  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = (ROOT / "app" / "index.html").resolve().as_uri()
-SNAP = "() => Object.fromEntries(Object.entries(knobRegistry).map(([k, v]) => { try { return [k, +v.o.get()]; } catch (e) { return [k, null]; } }))"
+SNAP = "() => Object.fromEntries(Object.entries(volante.knobRegistry).map(([k, v]) => { try { return [k, +v.o.get()]; } catch (e) { return [k, null]; } }))"
 RESULTS = []
 
 
@@ -49,7 +49,7 @@ class App:
             self.pg.wait_for_timeout(50)
 
     def screen(self):
-        return self.pg.evaluate("() => currentScreen")
+        return self.pg.evaluate("() => volante.currentScreen")
 
     def moved_by(self, cc, port="mpk"):
         """Parametri che cambiano girando la manopola che manda questo CC."""
@@ -98,12 +98,12 @@ def main() -> int:
         for cc, want in ((77, 1), (78, 2), (79, 3), (76, 0)):
             app.midi([0xB0, cc, 127], port="sl")
             check(f"49SL CC {cc} porta alla schermata {want}", app.screen() == want, f"schermata {app.screen()}")
-        app.pg.evaluate("() => { setScreen(1); selectedPad = 7; }")
+        app.pg.evaluate("() => { volante.setScreen(1); volante.selectedPad = 7; }")
         app.midi([0xB0, 51, 127], [0xB0, 51, 0], port="sl")
-        check("49SL CC 51 suona il pad 1", app.pg.evaluate("() => selectedPad") == 0)
-        app.pg.evaluate("() => { selectedPad = 7; }")
+        check("49SL CC 51 suona il pad 1", app.pg.evaluate("() => volante.selectedPad") == 0)
+        app.pg.evaluate("() => { volante.selectedPad = 7; }")
         app.midi([0xB0, 51, 127], [0xB0, 51, 0])
-        check("MPK CC 51 non suona il pad 1 se non è mappato", app.pg.evaluate("() => selectedPad") == 7)
+        check("MPK CC 51 non suona il pad 1 se non è mappato", app.pg.evaluate("() => volante.selectedPad") == 7)
         check("nessun errore JavaScript (parte 1)", not app.errors, "; ".join(app.errors))
         app.close()
 
@@ -123,12 +123,12 @@ def main() -> int:
         # 5. pad della MPK dal giro guidato: anche in modalità CC con numero 51
         app = App(p, {"v3mpk": json.dumps({"knobs": [], "pads": [{"t": "c", "ch": 1, "cc": 51},
                                                                   {"t": "n", "ch": 10, "note": 37}]})})
-        app.pg.evaluate("() => { setScreen(1); selectedPad = 7; }")
+        app.pg.evaluate("() => { volante.setScreen(1); volante.selectedPad = 7; }")
         app.midi([0xB0, 51, 127], [0xB0, 51, 0])
-        check("pad 1 della MPK (CC 51) suona il pad 1 del drumpad", app.pg.evaluate("() => selectedPad") == 0)
-        app.pg.evaluate("() => { selectedPad = 7; }")
+        check("pad 1 della MPK (CC 51) suona il pad 1 del drumpad", app.pg.evaluate("() => volante.selectedPad") == 0)
+        app.pg.evaluate("() => { volante.selectedPad = 7; }")
         app.midi([0x99, 37, 100], [0x89, 37, 0])
-        check("pad 2 della MPK (nota 37) suona il pad 2 del drumpad", app.pg.evaluate("() => selectedPad") == 1)
+        check("pad 2 della MPK (nota 37) suona il pad 2 del drumpad", app.pg.evaluate("() => volante.selectedPad") == 1)
         check("nessun errore JavaScript (parte 3)", not app.errors, "; ".join(app.errors))
         app.close()
 

@@ -62,21 +62,21 @@ def main() -> int:
         # 1. SL collegata prima di ACCENDI
         br, pg, errors = start(p, with_sl=True)
         check("nessun pulsante DISPLAY SL nella pagina", pg.query_selector("#slBtn, #slBtnY, .slb") is None)
-        check("display acceso da solo dopo ACCENDI", pg.evaluate("() => slDisplayOn && slMk3Active"))
+        check("display acceso da solo dopo ACCENDI", pg.evaluate("() => volante.slDisplayOn && volante.slMk3Active"))
         check("sul display compare VOLANTE SYNTH", any("VOLANTE.SYNTH" in t for t in sent_texts(pg)))
         n0 = len(sent_texts(pg))
         pg.wait_for_timeout(4500)
         check("il display si riscrive da solo quando la SL è ferma (per quando premi InControl)",
               len(sent_texts(pg)) > n0)
-        pg.evaluate("() => setScreen(2)")
+        pg.evaluate("() => volante.setScreen(2)")
         pg.wait_for_timeout(300)
         check("cambiando strumento il display mostra POLIFONICO", any("POLIFONICO" in t for t in sent_texts(pg)))
         check("lo schermo centrale mostra POLI 8 e il banco", any("POLI 8" in t and "BANCO 1-" in t for t in sent_texts(pg)))
         n1 = len(sent_texts(pg))
-        pg.evaluate("() => loadPolyProgram(9)")
+        pg.evaluate("() => volante.loadPolyProgram(9)")
         pg.wait_for_timeout(300)
         nuovi = sent_texts(pg)[n1:]
-        nome = pg.evaluate("() => toSlAscii(polyProgramName(9)).toUpperCase().slice(0, 4)")
+        nome = pg.evaluate("() => volante.toSlAscii(volante.polyProgramName(9)).toUpperCase().slice(0, 4)")
         check("cambiando programma lo schermo centrale si aggiorna (BANCO 2-2 e il nome)",
               any("BANCO 2-2" in t and nome in t for t in nuovi), nome)
         check("nessun errore JavaScript (SL collegata)", not errors, "; ".join(errors))
@@ -84,12 +84,12 @@ def main() -> int:
 
         # 2. nessuna SL all'avvio, collegata dopo
         br, pg, errors = start(p, with_sl=False)
-        check("senza SL il display resta spento", not pg.evaluate("() => slDisplayOn"))
+        check("senza SL il display resta spento", not pg.evaluate("() => volante.slDisplayOn"))
         check("senza SL non parte nessun messaggio", sent_texts(pg) == [])
         pg.evaluate("() => window.__plugSl()")
         pg.wait_for_timeout(800)
         check("collegando la SL dopo, il display si accende da solo",
-              pg.evaluate("() => slDisplayOn && slMk3Active") and any("VOLANTE" in t for t in sent_texts(pg)))
+              pg.evaluate("() => volante.slDisplayOn && volante.slMk3Active") and any("VOLANTE" in t for t in sent_texts(pg)))
         check("nessun errore JavaScript (SL collegata dopo)", not errors, "; ".join(errors))
         br.close()
 

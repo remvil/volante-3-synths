@@ -47,7 +47,8 @@ def make_wav(path: pathlib.Path):
 
 # Legge tutto quello che l'app ha salvato: localStorage e il database dei campioni.
 DUMP_JS = """async () => {
-  if (typeof flushSaves === 'function') flushSaves();
+  const flush = window.volante ? volante.flushSaves : window.flushSaves;
+  if (typeof flush === 'function') flush();
   const ls = Object.fromEntries(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]));
   const idb = await new Promise(res => {
     const r = indexedDB.open('volante3', 1);

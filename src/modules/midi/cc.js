@@ -1,0 +1,143 @@
+// ------------------------------------------------------------------------------------------------
+// Incoming control changes (midiCC): wheels, pedals, mapped knobs, pads.
+// ------------------------------------------------------------------------------------------------
+
+import { initAudio, setSynthModWheel } from "../audio/engine.js";
+import { setBassModWheel } from "../instruments/bass/engine.js";
+import { DEFAULT_CC_BASS } from "../instruments/bass/panel.js";
+import { padRelease, triggerPad } from "../instruments/drumpad/audio.js";
+import { renderPad } from "../instruments/drumpad/edit.js";
+import { currentScreen, selectedPad, setSelectedPad } from "../instruments/drumpad/programs.js";
+import { polyModWheel, setPolyHold } from "../instruments/poly8/keyboard.js";
+import { DEFAULT_CC_POLY, runProgramAction } from "../instruments/poly8/midi.js";
+import { releaseUnheld } from "../instruments/synth/notes.js";
+import { setMasterVolume } from "../instruments/synth/panel.js";
+import { holdOn, setHoldOn } from "../instruments/synth/state.js";
+import { DEFAULT_CC_PAD, DEFAULT_CC_SYNTH } from "./default-cc.js";
+import { isRawMpkCC } from "./dispatch.js";
+import { applyCcToKnob, markArmedKnob } from "./learn-arm.js";
+import {
+  askLearnConfirm,
+  controlName,
+  learnApply,
+  learnCurrentTarget,
+  learnPending,
+  physicalControlName,
+  setLearnPending,
+} from "./learn.js";
+import { isKnobCC, learnArmedId, learnMode, midiMapLookup, screenOfControl, setLearnArmedId } from "./map.js";
+import { $ } from "../ui/dom.js";
+import { setScreen } from "../ui/screens.js";
+import { toast } from "../ui/toast.js";
+
+export function midiCC(ch, cc, v) {
+  if (ch === 1 && cc >= 51 && cc <= 58 && !isRawMpkCC(cc)) {
+    const i = cc - 51;
+    if (learnMode && learnArmedId) {
+      if (v > 0) toast("CC 51–58 suonano i pad: sono fissi, scegli un altro controllo", 3500);
+      return;
+    }
+    if (v > 0) {
+      initAudio();
+      setSelectedPad(i);
+      triggerPad(i, 1);
+      if (currentScreen === 1) renderPad();
+    } else padRelease(i);
+    return;
+  }
+  if (cc >= 76 && cc <= 79 && !isRawMpkCC(cc)) {
+    if (v > 0) {
+      if (learnMode && learnArmedId)
+        toast("I pulsanti SYNTH / PAD / POLY sono fissi: scegli un altro controllo", 3500);
+      else setScreen(cc - 76);
+    }
+    return;
+  }
+  if (learnMode && learnArmedId && ((cc === 48 && !isRawMpkCC(cc)) || cc === 1)) {
+    toast("Fader 8 (master) e mod wheel sono fissi: scegli un altro controllo", 3500);
+    return;
+  }
+  if (learnMode && learnArmedId && learnArmedId.startsWith("act:") && (isKnobCC(cc) || v === 0)) {
+    if (v !== 0) toast("Quello è una manopola o un fader: premi un pulsante", 3000);
+    return;
+  }
+  if (learnPending) return;
+  if (learnMode && learnArmedId) {
+    if (ch === 16 && ((cc >= 21 && cc <= 28) || (cc >= 41 && cc <= 47))) ch = 1;
+    const arm = learnArmedId,
+      sc = screenOfControl(arm),
+      cur = arm === "mix:Master:0" ? null : learnCurrentTarget(sc, ch, cc);
+    const go = () => {
+      learnApply(ch, cc, arm);
+    };
+    if (cur && cur !== arm && !String(arm).startsWith("act:")) {
+      setLearnArmedId(null);
+      setLearnPending(true);
+      markArmedKnob();
+      askLearnConfirm(
+        "«" +
+          physicalControlName(ch, cc) +
+          "» comanda già " +
+          controlName(cur) +
+          ".<br>Vuoi sostituirla con " +
+          controlName(arm) +
+          "?",
+        () => {
+          setLearnPending(false);
+          go();
+        },
+        () => {
+          setLearnPending(false);
+          toast("Annullato");
+        },
+      );
+      return;
+    }
+    go();
+    return;
+  }
+  if (cc === 48) {
+    setMasterVolume((v / 127) * 1.2);
+    return;
+  }
+  if (cc === 1) {
+    if (currentScreen === 3) setBassModWheel(v / 127);
+    else if (currentScreen === 2) polyModWheel(v / 127);
+    else if (currentScreen === 0) setSynthModWheel(v / 127);
+    return;
+  }
+  if (cc === 64 && currentScreen === 2) {
+    setPolyHold(v >= 64);
+    return;
+  }
+  if (cc === 64 && currentScreen === 1) return;
+  if (cc === 64) {
+    const on = v >= 64;
+    if (on !== holdOn) {
+      setHoldOn(on);
+      $("#hold").classList.toggle("on", holdOn);
+      if (!holdOn) releaseUnheld();
+    }
+    return;
+  }
+  const id =
+    midiMapLookup(ch, cc) ||
+    (currentScreen === 3
+      ? DEFAULT_CC_BASS
+      : currentScreen === 2
+        ? DEFAULT_CC_POLY
+        : currentScreen
+          ? DEFAULT_CC_PAD
+          : DEFAULT_CC_SYNTH)[cc];
+  if (!id) return;
+  if (id.startsWith("act:")) {
+    if (v > 0) runProgramAction(id);
+    return;
+  }
+  applyCcToKnob(id, v);
+}
+
+/** Replaces midiCC (an extension wraps it). */
+export function replaceMidiCC(fn) {
+  midiCC = fn;
+}

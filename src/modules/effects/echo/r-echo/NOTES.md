@@ -20,7 +20,7 @@ Ramo `feature/r-echo`, nato da `feature/refactor-codice`. Come il refactor, non 
   - in alto: finestra del nastro con le testine nella loro posizione vera, sotto INGRESSO e USCITA; al centro il VU a lancetta e il MODO, con i dettagli passando il mouse; a destra VELOCITÀ, RIPETIZIONI con il feedback, ECO LEVEL, RIVERBERO, TAP, BYPASS, 1·2·3 / D'EPOCA;
   - in basso, cursori orizzontali: DRIVE, WOW E FLUTTER, AMPIEZZA ECO, SATURAZIONE, BASSI, ACUTI, USURA NASTRO, FRUSCIO.
 
-## Passi per portarlo dentro
+## Passi per portarlo dentro (fatti nella V2.9.0; i nomi dei file sono quelli di allora)
 
 1. `bridge.js`: importare `createREcho` e renderlo disponibile al codice vecchio.
 2. In `02-audio`: creare l'eco una volta sola, dopo l'avvio dell'audio, e collegarne l'uscita al master prima del compressore.

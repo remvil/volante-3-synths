@@ -24,6 +24,10 @@
 // ------------------------------------------------------------------------------------------------
 
 import { clamp } from "../core/util.js";
+import { initAudio } from "../audio/engine.js";
+import { learnMode } from "../midi/map.js";
+import { armKnobForLearn } from "../midi/learn-arm.js";
+import { knobRegistry, renders } from "../ui/dom.js";
 
 /**
  * Crea una manopola dentro `parent` e la registra in knobRegistry.

@@ -35,13 +35,13 @@ def main() -> int:
         pg.goto(PAGE)
         pg.wait_for_timeout(600)
 
-        for code in pg.evaluate("() => Object.keys(i18n.LANGUAGES)"):
-            c = pg.evaluate(f"() => i18n.checkLanguage('{code}')")
+        for code in pg.evaluate("() => Object.keys(volante.i18n.LANGUAGES)"):
+            c = pg.evaluate(f"() => volante.i18n.checkLanguage('{code}')")
             check(f"language '{code}' has the same keys as Italian", not c["missing"] and not c["extra"],
                   f"missing {c['missing'][:5]}, extra {c['extra'][:5]}")
         names = pg.evaluate("() => [...document.querySelectorAll('#start .lang button')].map(b => b.textContent)")
         check("one button per language under POWER ON", names == pg.evaluate(
-            "() => Object.values(i18n.LANGUAGES).map(L => L.name)"), str(names))
+            "() => Object.values(volante.i18n.LANGUAGES).map(L => L.name)"), str(names))
 
         pg.click("#start .lang button[data-l=en]")
         pg.wait_for_timeout(200)
@@ -50,18 +50,18 @@ def main() -> int:
         pg.wait_for_timeout(1000)
         check("BASSO button becomes BASS", pg.evaluate(
             "() => [...document.querySelectorAll('header .navseg button')].some(b => b.textContent === 'BASS')"))
-        pg.evaluate("() => toast('Annullato')")
+        pg.evaluate("() => volante.toast('Annullato')")
         pg.wait_for_timeout(200)
         check("a message appearing later is translated too", pg.evaluate(
             "() => document.body.innerText.includes('Cancelled')"))
-        pg.evaluate("() => setScreen(2)")
+        pg.evaluate("() => volante.setScreen(2)")
         pg.wait_for_timeout(300)
         check("Poli 8 subtitle in English", pg.evaluate(
             "() => document.body.innerText.includes('POLYPHONIC · 8 VOICES')"))
         check("text with variable parts (PROGRAM · …)", pg.evaluate(
             "() => document.body.innerText.includes('PROGRAM · ')"))
         check("effect texts follow the language", pg.evaluate(
-            "() => i18n.t('effects.rEcho.springOnly') === 'spring only'"))
+            "() => volante.i18n.t('effects.rEcho.springOnly') === 'spring only'"))
 
         pg.evaluate("() => { localStorage.setItem('v3lang', 'it'); }")
         pg.reload()

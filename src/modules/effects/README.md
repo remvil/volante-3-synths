@@ -26,8 +26,8 @@ Future categories: `eq/` for the equaliser, `reverb/` if the spring is split out
 
 ## How the effects connect (in Volante since the v2.9.0-effetti branch)
 
-`rack.js` builds the rack; `src/js/core/02-audio.js` creates it with the audio (`fxRack`) and the
-FX window is `src/js/estensioni/15-effetti.js`.
+`rack.js` builds the rack; `src/modules/audio/engine.js` creates it with the audio (`fxRack`) and
+the FX window is `fx-window.js`. `index.js` gathers what the window needs into one object (`volanteFx`).
 
 - **R-ECHO and drum echo** are shared, in parallel. Each instrument (Synth, Poli 8, Basso) has two sends, ECHO 1 and ECHO 2. Their returns enter the master before the compressor and the limiter.
 - **Ensemble** is in series on the instrument: it sits after the voice and before the echo sends. While it is on, the dry sound drops to 60%.
@@ -54,4 +54,4 @@ To add an effect:
 
 ## Not yet moved
 
-The base delay, the compressor and the limiter of the master live in `src/js/core/02-audio.js`. The drumpad effects (filter, drive, reverb, echo) live in `src/js/core/06-drumpad.js` and `src/js/core/07-drumpad-effetti.js`. They will move here one at a time, with the same tests as the other steps.
+The base delay, the compressor and the limiter of the master live in `src/modules/audio/engine.js`. The drumpad effects (filter, drive, reverb, echo) live in `src/modules/instruments/drumpad/audio.js` and `effects.js`. They will move here one at a time, with the same tests as the other steps.

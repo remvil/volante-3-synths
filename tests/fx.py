@@ -20,17 +20,17 @@ RESULTS = []
 
 # plays a synth note with the given sends and returns the average level of the tail after the note
 TAIL = """async (cfg) => {
-  synthParams = volanteFx.withStrip(synthParams, 'send1', cfg.s1);
-  synthParams = volanteFx.withStrip(synthParams, 'send2', cfg.s2);
-  synthParams.dMix = 0; applyGlobals();
-  fxRack.rEcho.setAll(Object.assign({}, vFx.shared().rEcho, {mode: 1, repeat: .5, rate: .3, spring: 0, bypass: false}));
+  volante.synthParams = volante.volanteFx.withStrip(volante.synthParams, 'send1', cfg.s1);
+  volante.synthParams = volante.volanteFx.withStrip(volante.synthParams, 'send2', cfg.s2);
+  volante.synthParams.dMix = 0; volante.applyGlobals();
+  volante.fxRack.rEcho.setAll(Object.assign({}, volante.vFx.shared().rEcho, {mode: 1, repeat: .5, rate: .3, spring: 0, bypass: false}));
   await new Promise(r => setTimeout(r, 300));
-  keyOn(60); await new Promise(r => setTimeout(r, 120)); keyOff(60);
-  const buf = new Float32Array(analyser.fftSize); let tail = 0, n = 0;
+  volante.keyOn(60); await new Promise(r => setTimeout(r, 120)); volante.keyOff(60);
+  const buf = new Float32Array(volante.analyser.fftSize); let tail = 0, n = 0;
   await new Promise(r => setTimeout(r, 700));
   const t0 = performance.now();
   while (performance.now() - t0 < 600) {
-    analyser.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x;
+    volante.analyser.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x;
     tail += Math.sqrt(s / buf.length); n++; await new Promise(r => setTimeout(r, 20));
   }
   return tail / n;
@@ -56,8 +56,8 @@ def main() -> int:
         pg.wait_for_timeout(1500)
 
         check("FX jack in the four screens, between REC and MASTER", pg.evaluate("() => [...document.querySelectorAll('.fxjack')].filter(j => j.previousElementSibling.classList.contains('recb') && j.nextElementSibling.classList.contains('mfad')).length") >= 4)
-        check("effects rack created with the audio", pg.evaluate("() => !!fxRack && !!fxRack.rEcho && !!fxRack.drum"))
-        pg.evaluate("() => vFx.open()")
+        check("effects rack created with the audio", pg.evaluate("() => !!volante.fxRack && !!volante.fxRack.rEcho && !!volante.fxRack.drum"))
+        pg.evaluate("() => volante.vFx.open()")
         pg.wait_for_timeout(200)
         check("EFFETTI window opens on the Synth strip", pg.evaluate(
             "() => document.getElementById('fxWin').classList.contains('show') && document.querySelector('#fxWin .fxtab[data-t=strip]').textContent === 'SYNTH' && !!document.querySelector('#fxWin .fx-ens')"))
@@ -66,42 +66,42 @@ def main() -> int:
         check("TAMBURO and ENSEMBLE dashboards", pg.evaluate(
             "() => !!document.querySelector('#fxWin .fx-drum .rot') && document.querySelectorAll('#fxWin .fx-drum .fx-hbtns .fx-b').length === 4 && !!document.querySelector('#fxWin .fx-ens [data-r=lines] .tr2')"))
         check("effect knobs registered for MIDI Learn", pg.evaluate(
-            "() => ['fxStrip:ECO 1 · R-ECHO:0','fxStrip:PROFONDITÀ:0','fxREcho:RIPETIZIONI:0','fxREcho:MODO:0','fxREcho:DRIVE:0','fxDrum:SWELL:0'].every(k => knobRegistry[k])"))
+            "() => ['fxStrip:ECO 1 · R-ECHO:0','fxStrip:PROFONDITÀ:0','fxREcho:RIPETIZIONI:0','fxREcho:MODO:0','fxREcho:DRIVE:0','fxDrum:SWELL:0'].every(k => volante.knobRegistry[k])"))
 
         # Synth: send saved in the params (and so in the program)
-        r = pg.evaluate("""() => { const k = knobRegistry['fxStrip:ECO 1 · R-ECHO:0']; k.o.set(0.7); k.o.after && k.o.after();
-          return synthParams.fx.send1; }""")
+        r = pg.evaluate("""() => { const k = volante.knobRegistry['fxStrip:ECO 1 · R-ECHO:0']; k.o.set(0.7); k.o.after && k.o.after();
+          return volante.synthParams.fx.send1; }""")
         check("ECO 1 of the Synth goes into its params", r == 0.7, str(r))
 
         # Poli 8: ensemble on, then another program resets it
-        pg.evaluate("() => setScreen(2)")
+        pg.evaluate("() => volante.setScreen(2)")
         pg.wait_for_timeout(1200)
         check("on Poli 8 the instrument tab is POLI 8", pg.evaluate(
             "() => document.querySelector('#fxWin .fxtab[data-t=strip]').textContent === 'POLI 8'"))
         r = pg.evaluate("""() => { document.querySelector('#fxWin .fx-ens [data-m="II"]').click();
-          return polyParams.fx; }""")
+          return volante.polyParams.fx; }""")
         check("mode II turns the ensemble on, in mode II", r and r["ens"] and r["ensP"]["mode"] == "II", str(r))
         r = pg.evaluate("""async () => {
-          const i = polyState.cur, copy = Object.assign({}, polyParams);
-          polyState.user[i] = { n: 'PROVA FX', p: copy };
-          loadPolyProgram(i + 1); await new Promise(r => setTimeout(r, 150));
-          const other = polyParams.fx || null;
-          loadPolyProgram(i); await new Promise(r => setTimeout(r, 150));
-          return { other, back: polyParams.fx, wet: fxRack.strip('poly').ensemble.params.mode };
+          const i = volante.polyState.cur, copy = Object.assign({}, volante.polyParams);
+          volante.polyState.user[i] = { n: 'PROVA FX', p: copy };
+          volante.loadPolyProgram(i + 1); await new Promise(r => setTimeout(r, 150));
+          const other = volante.polyParams.fx || null;
+          volante.loadPolyProgram(i); await new Promise(r => setTimeout(r, 150));
+          return { other, back: volante.polyParams.fx, wet: volante.fxRack.strip('poly').ensemble.params.mode };
         }""")
         check("a program without effects has sends at zero and ensemble off", r["other"] is None, str(r["other"]))
         check("going back to the saved program brings the ensemble back", r["back"] and r["back"]["ens"] and r["wet"] == "II", str(r))
 
         # shared R-ECHO settings: engine and v3fx
-        r = pg.evaluate("""async () => { const k = knobRegistry['fxREcho:RIPETIZIONI:0']; k.o.set(0.6); k.o.after && k.o.after();
+        r = pg.evaluate("""async () => { const k = volante.knobRegistry['fxREcho:RIPETIZIONI:0']; k.o.set(0.6); k.o.after && k.o.after();
           await new Promise(r => setTimeout(r, 500));
-          return { engine: fxRack.rEcho.params.repeat, saved: JSON.parse(localStorage.getItem('v3fx')).rEcho.repeat }; }""")
+          return { engine: volante.fxRack.rEcho.params.repeat, saved: JSON.parse(localStorage.getItem('v3fx')).rEcho.repeat }; }""")
         check("R-ECHO setting reaches the engine and is saved", r["engine"] == 0.6 and r["saved"] == 0.6, str(r))
         check("effects in the backup choice", pg.evaluate(
             "() => document.documentElement.innerHTML.includes('Effetti · R-ECHO e TAMBURO')"))
 
         # the echoes are heard
-        pg.evaluate("() => setScreen(0)")
+        pg.evaluate("() => volante.setScreen(0)")
         pg.wait_for_timeout(600)
         a = pg.evaluate(TAIL, {"s1": 0, "s2": 0})
         b = pg.evaluate(TAIL, {"s1": 1, "s2": 0})
@@ -109,10 +109,10 @@ def main() -> int:
         check("ECO 1: R-ECHO tail after the note", b > a * 1.8, f"without {a:.4f}, with {b:.4f}")
         check("ECO 2: drum echo tail after the note", c > a * 1.8, f"without {a:.4f}, with {c:.4f}")
         # silence at rest: with nothing playing, the effects must not add any hiss
-        pg.evaluate("() => { fxRack.rEcho.set('hiss', 1); fxRack.rEcho.set('wear', 1); fxRack.drum.set('level', 1); }")
+        pg.evaluate("() => { volante.fxRack.rEcho.set('hiss', 1); volante.fxRack.rEcho.set('wear', 1); volante.fxRack.drum.set('level', 1); }")
         pg.wait_for_timeout(3000)
-        rest = pg.evaluate("""async () => { const buf = new Float32Array(analyser.fftSize); let m = 0; const t0 = performance.now();
-          while (performance.now() - t0 < 800) { analyser.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x;
+        rest = pg.evaluate("""async () => { const buf = new Float32Array(volante.analyser.fftSize); let m = 0; const t0 = performance.now();
+          while (performance.now() - t0 < 800) { volante.analyser.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x;
             m = Math.max(m, Math.sqrt(s / buf.length)); await new Promise(r => setTimeout(r, 20)); } return m; }""")
         check("silence at rest: no hiss from the effects when nothing plays", rest < 1e-5, f"{rest:.1e}")
         check("no JavaScript errors", not errors, "; ".join(errors))

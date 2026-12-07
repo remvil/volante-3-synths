@@ -17,7 +17,7 @@ Each file has:
 ## How it works today
 
 Most of the code still writes its texts in Italian. With another language chosen,
-`src/js/estensioni/06-lingua.js` watches the page and replaces every Italian text it knows, as soon as it appears. New code can ask for a text directly with `t("key")`, as the effect engines do. During the refactor the old code will move to `t()` one piece at a time.
+`src/modules/ui/language.js` watches the page and replaces every Italian text it knows, as soon as it appears. New code can ask for a text directly with `t("key")`, as the effect engines do. During the refactor the old code will move to `t()` one piece at a time.
 
 ## Adding a text
 
