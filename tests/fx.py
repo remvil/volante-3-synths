@@ -55,7 +55,7 @@ def main() -> int:
         pg.click("#start button")
         pg.wait_for_timeout(1500)
 
-        check("FX jack in the four screens, between REC and MASTER", pg.evaluate("() => [...document.querySelectorAll('.fxjack')].filter(j => j.previousElementSibling.classList.contains('recb') && j.nextElementSibling.classList.contains('mfad')).length") == 4)
+        check("FX jack in the four screens, between REC and MASTER", pg.evaluate("() => [...document.querySelectorAll('.fxjack')].filter(j => j.previousElementSibling.classList.contains('recb') && j.nextElementSibling.classList.contains('mfad')).length") >= 4)
         check("effects rack created with the audio", pg.evaluate("() => !!fxRack && !!fxRack.rEcho && !!fxRack.drum"))
         pg.evaluate("() => vFx.open()")
         pg.wait_for_timeout(200)

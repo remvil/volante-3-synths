@@ -310,10 +310,9 @@
     jacks.push({ root, items });
     return root;
   }
-  document.querySelectorAll("header .recb").forEach((rec) => {
+  document.querySelectorAll(".recb").forEach((rec) => {
     const m = rec.nextElementSibling;
     if (m && m.classList.contains("mfad")) m.insertAdjacentElement("beforebegin", mkJack());
-    else rec.insertAdjacentElement("afterend", mkJack());
   });
   document.addEventListener("click", closeMenus);
   setInterval(updateJacks, 500);
