@@ -21218,18 +21218,26 @@ $("#start").onclick = () => {
   // connected, plugged (amber plug with cable) when ENSEMBLE or a send to R-ECHO / TAMBURO is on.
   // Click: dropdown BASE (the instrument strip) / R-ECHO / TAMBURO; each choice opens the movable window.
   const jackSvg =
-    '<svg viewBox="0 0 34 34" width="30" height="30" aria-hidden="true">' +
-    '<circle cx="17" cy="17" r="15" fill="#1c1d20" stroke="#6b6f76" stroke-width="2"/>' +
-    '<circle cx="17" cy="17" r="10" fill="#050506" stroke="#2a2c30" stroke-width="2"/>' +
-    '<circle cx="17" cy="17" r="4" class="fxj-hole" fill="#000"/>' +
-    '<g class="fxj-plug"><rect x="13" y="1" width="8" height="15" rx="2" fill="#f2b33d" stroke="#6a4a0c"/>' +
-    '<rect x="14.5" y="16" width="5" height="12" rx="2" fill="#d9d3c2" stroke="#6b6f76"/>' +
-    '<circle cx="17" cy="17" r="3" fill="#fff6d8" opacity=".85"/></g></svg>';
+    '<svg viewBox="0 0 60 44" width="54" height="40" aria-hidden="true">' +
+    '<defs><radialGradient id="fxjh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000"/><stop offset=".7" stop-color="#050506"/><stop offset="1" stop-color="#2a2c30"/></radialGradient>' +
+    '<linearGradient id="fxjm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8e9ec"/><stop offset=".5" stop-color="#9a9da4"/><stop offset="1" stop-color="#5a5d63"/></linearGradient></defs>' +
+    // hex nut + ring of the female socket
+    '<polygon points="22,3 36,3 43,22 36,41 22,41 15,22" fill="url(#fxjm)" stroke="#2a2c30" stroke-width="1.5"/>' +
+    '<circle cx="29" cy="22" r="13" fill="#3b3e44" stroke="#17181a" stroke-width="1.5"/>' +
+    // empty socket: open hole with a contact lug inside
+    '<g class="fxj-open"><circle cx="29" cy="22" r="9.5" fill="url(#fxjh)" stroke="#000" stroke-width="1"/>' +
+    '<rect x="27" y="26" width="4" height="7" rx="1" fill="#b08a3a" opacity=".8"/></g>' +
+    // plugged: the plug fills the hole, the cable leaves to the right
+    '<g class="fxj-plug"><path d="M38 22 C48 22 50 32 58 32" fill="none" stroke="#17181a" stroke-width="5" stroke-linecap="round"/>' +
+    '<path d="M38 22 C48 22 50 32 58 32" fill="none" stroke="#f2b33d" stroke-width="2" stroke-linecap="round"/>' +
+    '<circle cx="29" cy="22" r="9.5" fill="url(#fxjm)" stroke="#222" stroke-width="1"/>' +
+    '<circle cx="29" cy="22" r="6.5" fill="#d9dade" stroke="#6b6f76"/>' +
+    '<circle cx="29" cy="22" r="3.2" fill="#f2b33d" stroke="#6a4a0c"/></g></svg>';
   const jackCss = document.createElement("style");
   jackCss.textContent =
     ".fxjack{position:relative;flex:none;margin-left:6px;align-self:center}" +
-    ".fxjack>button{display:flex;align-items:center;gap:5px;min-height:40px;padding:0 8px;border-radius:6px;border:1px solid #0006;background:#2c3035;color:#d9cfb6;font:500 10px Oswald,'Arial Narrow',sans-serif;letter-spacing:.12em;cursor:pointer}" +
-    ".fxjack .fxj-plug{display:none}.fxjack.on .fxj-plug{display:block}.fxjack.on>button{box-shadow:0 0 8px #f2b33d88}" +
+    ".fxjack>button{display:flex;align-items:center;gap:5px;min-height:40px;padding:0 4px;border-radius:6px;border:1px solid #0006;background:#141210;color:#d9cfb6;font:500 10px Oswald,'Arial Narrow',sans-serif;letter-spacing:.12em;cursor:pointer}" +
+    ".fxjack .fxj-plug{display:none}.fxjack.on .fxj-plug{display:block}.fxjack.on .fxj-open{display:none}.fxjack.on>button{box-shadow:0 0 8px #f2b33d66}" +
     ".fxjack.open>button{background:#3a3e44}" +
     ".fxmenu{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:9100;min-width:190px;padding:6px;background:#141517;border:1px solid #3a3e44;border-radius:8px;box-shadow:0 10px 30px #000d}" +
     ".fxjack.open .fxmenu{display:block}" +
@@ -21257,7 +21265,7 @@ $("#start").onclick = () => {
   function mkJack() {
     const root = document.createElement("div");
     root.className = "fxjack";
-    root.innerHTML = '<button type="button" aria-haspopup="menu">' + jackSvg + "<span>FX</span></button>" + '<div class="fxmenu" role="menu"></div>';
+    root.innerHTML = '<button type="button" aria-haspopup="menu">' + jackSvg + "</button>" + '<div class="fxmenu" role="menu"></div>';
     const menu = root.querySelector(".fxmenu"),
       items = [];
     [["strip", "BASE"], ["recho", "R-ECHO"], ["drum", "TAMBURO"]].forEach(([t, label], i) => {
