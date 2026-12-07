@@ -75,10 +75,12 @@ def main():
         dark = pg.evaluate(JS, {"dur": 1, "freq": 7000, "tone": 0, "depth": 0})
         bright = pg.evaluate(JS, {"dur": 1, "freq": 7000, "tone": 1, "depth": 0})
         ok(dark["rmsL"] < .25 * bright["rmsL"], f"TONE: 7 kHz dark {dark['rmsL']:.3f}, open {bright['rmsL']:.3f}")
-        # HISS with no signal
-        z0 = pg.evaluate(JS, {"dur": 1, "amp": 0, "noise": 0})
-        z1 = pg.evaluate(JS, {"dur": 1, "amp": 0, "noise": 1})
-        ok(z0["rmsL"] < 1e-6 and 1e-4 < z1["rmsL"] < .02, f"HISS: off {z0['rmsL']:.1e}, at maximum {z1['rmsL']:.1e}")
+        # HISS: silent with no signal (even at maximum), heard with a signal
+        z1 = pg.evaluate(JS, {"dur": 2, "amp": 0, "noise": 1})
+        q0 = pg.evaluate(JS, {"dur": 2, "amp": .01, "freq": 300, "noise": 0, "depth": 0})
+        q1 = pg.evaluate(JS, {"dur": 2, "amp": .01, "freq": 300, "noise": 1, "depth": 0})
+        ok(z1["rmsL"] < 1e-5, f"HISS at maximum with no signal: silent ({z1['rmsL']:.1e})")
+        ok(q1["rmsL"] > q0["rmsL"] * 1.01, f"HISS at maximum with a signal: heard ({q0['rmsL']:.2e} → {q1['rmsL']:.2e})")
         # level at zero from the first sample (the gains must not start at 1)
         r = pg.evaluate(JS, {"dur": 1, "level": 0})
         ok(r["rmsL"] < 1e-6 and r["first"] < 1e-6, "LEVEL 0: silent from the start")

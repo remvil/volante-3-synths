@@ -20,6 +20,7 @@
 
 import { curve, slope } from "../../common/saturation.js";
 import { noiseBuf } from "../../common/noise.js";
+import { activityGate } from "../../common/gate.js";
 import { t } from "../../../../i18n/index.js";
 
 /** Active heads per mode: [T1, T2, T3, spring]. The order of modes 5–11 is a guess. */
@@ -127,9 +128,10 @@ export function createREcho(ac, initial) {
   ev.connect(sp); sp.connect(mg, 0, 0); sp.connect(haas, 1); haas.connect(mg, 0, 1);
   const output = g(); mg.connect(output);
 
-  // hiss
+  // hiss: only while there is sound in the echo (input or tail), silent otherwise
   const nz = ac.createBufferSource(); nz.buffer = noiseBuf(ac, 3); nz.loop = true;
-  const hiss = g(), hhp = f("highpass", 2500); nz.connect(hhp); hhp.connect(hiss); hiss.connect(drop);
+  const hiss = g(), hhp = f("highpass", 2500), hissGate = activityGate(ac, [preOut, heads]);
+  nz.connect(hhp); hhp.connect(hiss); hiss.connect(hissGate); hissGate.connect(drop);
   sources.push(nz);
 
   // spring: receives the direct signal and the repeats

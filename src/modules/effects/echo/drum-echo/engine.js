@@ -26,6 +26,7 @@
 
 import { curve, slope } from "../../common/saturation.js";
 import { noiseBuf } from "../../common/noise.js";
+import { activityGate } from "../../common/gate.js";
 import { t } from "../../../../i18n/index.js";
 
 /** Initial values: also what a program gets when it has no saved drum. */
@@ -123,9 +124,10 @@ export function createTamburo(ac, initial) {
   ev.connect(sp); sp.connect(mg, 0, 0); sp.connect(haas, 1); haas.connect(mg, 0, 1);
   const output = g(); mg.connect(output);
 
-  // very little hiss, dark
+  // very little hiss, dark, only while there is sound in the drum (input or tail)
   const nz = ac.createBufferSource(); nz.buffer = noiseBuf(ac, 3); nz.loop = true;
-  const hiss = g(), hbp = f("bandpass", 3000, 0.5); nz.connect(hbp); hbp.connect(hiss); hiss.connect(outLP);
+  const hiss = g(), hbp = f("bandpass", 3000, 0.5), hissGate = activityGate(ac, [preOut, all]);
+  nz.connect(hbp); hbp.connect(hiss); hiss.connect(hissGate); hissGate.connect(outLP);
   sources.push(nz);
 
   // motor wobble: a slow wave plus random drift, the same for all the heads

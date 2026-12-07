@@ -108,6 +108,13 @@ def main() -> int:
         c = pg.evaluate(TAIL, {"s1": 0, "s2": 1})
         check("ECO 1: R-ECHO tail after the note", b > a * 1.8, f"without {a:.4f}, with {b:.4f}")
         check("ECO 2: drum echo tail after the note", c > a * 1.8, f"without {a:.4f}, with {c:.4f}")
+        # silence at rest: with nothing playing, the effects must not add any hiss
+        pg.evaluate("() => { fxRack.rEcho.set('hiss', 1); fxRack.rEcho.set('wear', 1); fxRack.drum.set('level', 1); }")
+        pg.wait_for_timeout(3000)
+        rest = pg.evaluate("""async () => { const buf = new Float32Array(analyser.fftSize); let m = 0; const t0 = performance.now();
+          while (performance.now() - t0 < 800) { analyser.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x;
+            m = Math.max(m, Math.sqrt(s / buf.length)); await new Promise(r => setTimeout(r, 20)); } return m; }""")
+        check("silence at rest: no hiss from the effects when nothing plays", rest < 1e-5, f"{rest:.1e}")
         check("no JavaScript errors", not errors, "; ".join(errors))
         br.close()
 

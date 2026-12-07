@@ -6723,6 +6723,36 @@ registerProcessor("volante-rec", VolanteRec);
     return b;
   }
 
+  // src/modules/effects/common/gate.js
+  var ABS = null;
+  var CLIP = null;
+  function activityGate(ac, sources) {
+    if (!ABS) {
+      ABS = new Float32Array(1025);
+      CLIP = new Float32Array(1025);
+      for (let i = 0; i < 1025; i++) {
+        const x = i / 512 - 1;
+        ABS[i] = Math.abs(x);
+        CLIP[i] = Math.max(0, x);
+      }
+    }
+    const sum = ac.createGain(), rect = ac.createWaveShaper(), smooth = ac.createBiquadFilter(), sens = ac.createGain(), clip = ac.createWaveShaper(), gate = ac.createGain();
+    sources.forEach((s) => s.connect(sum));
+    rect.curve = ABS;
+    smooth.type = "lowpass";
+    smooth.frequency.value = 2;
+    smooth.Q.value = -3;
+    sens.gain.value = 60;
+    clip.curve = CLIP;
+    gate.gain.value = 0;
+    sum.connect(rect);
+    rect.connect(smooth);
+    smooth.connect(sens);
+    sens.connect(clip);
+    clip.connect(gate.gain);
+    return gate;
+  }
+
   // src/modules/effects/echo/r-echo/engine.js
   var MODES = [
     null,
@@ -6851,10 +6881,11 @@ registerProcessor("volante-rec", VolanteRec);
     const nz = ac.createBufferSource();
     nz.buffer = noiseBuf(ac, 3);
     nz.loop = true;
-    const hiss = g(), hhp = f("highpass", 2500);
+    const hiss = g(), hhp = f("highpass", 2500), hissGate = activityGate(ac, [preOut, heads]);
     nz.connect(hhp);
     hhp.connect(hiss);
-    hiss.connect(drop);
+    hiss.connect(hissGate);
+    hissGate.connect(drop);
     sources.push(nz);
     const sIn = g();
     sIn.gain.value = 0.6;
@@ -7090,10 +7121,11 @@ registerProcessor("volante-rec", VolanteRec);
     const nz = ac.createBufferSource();
     nz.buffer = noiseBuf(ac, 3);
     nz.loop = true;
-    const hiss = g(), hbp = f("bandpass", 3e3, 0.5);
+    const hiss = g(), hbp = f("bandpass", 3e3, 0.5), hissGate = activityGate(ac, [preOut, all]);
     nz.connect(hbp);
     hbp.connect(hiss);
-    hiss.connect(outLP);
+    hiss.connect(hissGate);
+    hissGate.connect(outLP);
     sources.push(nz);
     const motO = ac.createOscillator();
     motO.frequency.value = 0.9;
@@ -7270,10 +7302,11 @@ registerProcessor("volante-rec", VolanteRec);
     const nz = ac.createBufferSource();
     nz.buffer = noiseBuf(ac, 3);
     nz.loop = true;
-    const nhp = f("highpass", 1800), hiss = g();
+    const nhp = f("highpass", 1800), hiss = g(), hissGate = activityGate(ac, [preLP]);
     nz.connect(nhp);
     nhp.connect(hiss);
-    hiss.connect(hp);
+    hiss.connect(hissGate);
+    hissGate.connect(hp);
     sources.push(nz);
     const slow = PHASES.map((ph) => phasedSine(ac, ph)), fast = PHASES.map((ph) => phasedSine(ac, ph));
     const ms2 = [0, 1, 2].map(() => g()), mf = [0, 1, 2].map(() => g());
