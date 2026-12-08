@@ -140,7 +140,7 @@ body{background:var(--bg);color:var(--cream);font:16px/1.5 Barlow,system-ui,sans
 {
 const $=s=>document.querySelector(s);
 // the audio engine is the module src/modules/effects/echo/drum-echo/engine.js, bundled here at build time
-const {DEFAULTS,HEADS,headTime,loopGain,repeatsText,describeHeads,createTamburo}=DrumEcho;
+const {DEFAULTS,HEADS,headTime,loopGain,repeatsText,describeHeads,createDrumEcho}=DrumEcho;
 const S={...DEFAULTS,
   wave:'sawtooth',cut:.55,rel:.35,send:.6,vol:.7,oct:4};
 let ac=null,tam=null,syn={};
@@ -269,7 +269,7 @@ function build(){
   const g=()=>ac.createGain();
   const lim=ac.createDynamicsCompressor();lim.threshold.value=-3;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.15;
   const master=g();master.gain.value=.8;master.connect(lim);lim.connect(ac.destination);
-  tam=createTamburo(ac,tamParams());vuBuf=new Float32Array(tam.analyser.fftSize);
+  tam=createDrumEcho(ac,tamParams());vuBuf=new Float32Array(tam.analyser.fftSize);
   tam.output.connect(master);                                   // il ritorno entra prima del limiter, come in Volante
   syn.bus=g();syn.dry=g();syn.send=g();syn.bus.connect(syn.dry);syn.dry.connect(master);syn.bus.connect(syn.send);syn.send.connect(tam.input);
   applySynth();

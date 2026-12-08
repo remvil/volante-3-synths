@@ -16,10 +16,9 @@ import {
   startLearnArmTimeout,
 } from "./learn-arm.js";
 import { askLearnConfirm, controlName } from "./learn.js";
-import { learnArmedId, learnMode, midiMap, screenOfControl, setLearnArmedId } from "./map.js";
+import { afterMidiReset, learnArmedId, learnMode, midiMap, screenOfControl, setLearnArmedId } from "./map.js";
 import { sendToSlMk3, slDisplayOn, slMk3Active } from "./sl-mk3.js";
 import { knobRegistry } from "../ui/dom.js";
-import { currentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 
 export let __led, __sa, __tgList, __tgSupp, vTg;
@@ -629,13 +628,17 @@ export function init() {
       paint();
     }
   });
-  // RESET MIDI libera anche le rotelle (PITCH, MOD) collegate a un parametro dello strumento in cui
-  // sei: prima restavano collegate, e senza la fila della 49SL non si potevano più liberare
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest || !e.target.closest("#midiReset,#yMidiReset,.mreset")) return;
-    const freed = Object.keys(WH).filter((w) => screenOfControl(WH[w]) === currentScreen);
-    if (!freed.length) return;
-    freed.forEach((w) => delete WH[w]);
+  // RESET MIDI libera anche le rotelle (PITCH, MOD) collegate a un parametro dello strumento:
+  // prima restavano collegate, e senza la fila della 49SL non si potevano più liberare.
+  // RESET TOTALE libera tutte le rotelle e i tasti collegati agli interruttori.
+  afterMidiReset((what) => {
+    Object.keys(WH).forEach((w) => {
+      if (what.all || screenOfControl(WH[w]) === what.screen) delete WH[w];
+    });
+    if (what.all) {
+      TG = {};
+      SLT = { b: [], p: [] };
+    }
     save();
     paint();
   });

@@ -6,7 +6,7 @@ import { initAudio } from "../audio/engine.js";
 import { dispatchMidi } from "./dispatch.js";
 import { markArmedKnob, renderCcBadges } from "./learn-arm.js";
 import { learnMode, midiAccess, setLearnArmedId, setLearnMode, setMidiAccess, setPadLearn } from "./map.js";
-import { vFila } from "../ui/program-menu.js";
+import { vRow } from "../ui/program-menu.js";
 import { toast } from "../ui/toast.js";
 
 /** The MIDI inputs connected now. */
@@ -88,7 +88,7 @@ export async function toggleMidi() {
   renderCcBadges();
   midiStatus();
   try {
-    vFila && [0, 2].forEach((x) => vFila.build(x));
+    vRow && [0, 2].forEach((x) => vRow.build(x));
   } catch (_) {}
   toast(
     learnMode

@@ -13,7 +13,15 @@ import { midiNoteOn, padForMidiNote, addMidiLayer } from "./dispatch.js";
 import { vKb3Port } from "./free-mapping.js";
 import { vKbd } from "./keyboards.js";
 import { applyCcToKnob, flashMidiActivity, renderCcBadges } from "./learn-arm.js";
-import { learnArmedId, learnMode, midiMap, padLearn, saveMidiMap, screenOfControl } from "./map.js";
+import {
+  learnArmedId,
+  learnMode,
+  midiMap,
+  midiResetDone,
+  padLearn,
+  saveMidiMap,
+  screenOfControl,
+} from "./map.js";
 import { isSlMk3Port } from "./sl-mk3.js";
 import { $, knobRegistry } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
@@ -138,7 +146,7 @@ export function init() {
     }
     return next(ev);
   });
-  // RESET MIDI: azzera solo lo strumento in cui sei
+  // RESET MIDI dello strumento s: i suoi collegamenti
   function resetScr(s) {
     Object.keys(midiMap).forEach((k) => {
       const id = midiMap[k];
@@ -150,14 +158,62 @@ export function init() {
       saveDrumPrograms();
       renderPad();
     }
+    midiResetDone({ screen: s });
     renderCcBadges();
     toast("Collegamenti MIDI azzerati: " + NOMI[s]);
+  }
+  // RESET TOTALE: tutti gli strumenti, la pagina LIVE, la MPK, PITCH e MOD. Il fader 8 della 49SL
+  // resta il master: non è un collegamento, è fisso nel codice (midi/cc.js).
+  function resetAll() {
+    Object.keys(midiMap).forEach((k) => delete midiMap[k]);
+    saveMidiMap();
+    drumPrograms.padMidi = Array(8).fill(null);
+    saveDrumPrograms();
+    renderPad();
+    midiResetDone({ all: true });
+    renderCcBadges();
+    toast("Tutti i collegamenti MIDI azzerati. Il fader 8 resta il master", 3500);
+  }
+  // RESET MIDI chiede cosa azzerare: solo lo strumento in cui sei, oppure tutto
+  function askReset(s) {
+    const o = document.createElement("div");
+    o.className = "rstask";
+    o.setAttribute("role", "dialog");
+    o.setAttribute("aria-label", "RESET MIDI");
+    o.innerHTML =
+      '<div class="rstbox"><b>RESET MIDI</b>' +
+      "<p><span></span><span>Azzera i collegamenti MIDI di questo strumento.</span></p>" +
+      "<p><span>TUTTO</span><span>Azzera tutti gli strumenti, la pagina LIVE, le manopole della MPK, PITCH e MOD. Il fader 8 resta il master.</span></p>" +
+      '<div class="rstbtn"><button class="btn" data-r="no">ANNULLA</button><button class="btn" data-r="one"></button><button class="btn" data-r="all">TUTTO</button></div></div>';
+    o.querySelector("p span").textContent = "SOLO " + NOMI[s];
+    o.querySelector("[data-r=one]").textContent = "SOLO " + NOMI[s];
+    const done = (what) => {
+      o.remove();
+      removeEventListener("keydown", kd, true);
+      if (what === "one") resetScr(s);
+      else if (what === "all") resetAll();
+    };
+    const kd = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        done("no");
+      }
+    };
+    o.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-r]");
+      if (b) done(b.dataset.r);
+      else if (e.target === o) done("no");
+    });
+    addEventListener("keydown", kd, true);
+    document.body.appendChild(o);
+    o.querySelector("[data-r=no]").focus();
   }
   vMidiReset = resetScr;
   const mr = $("#midiReset"),
     yr = $("#yMidiReset");
-  if (mr) mr.onclick = () => resetScr(0);
-  if (yr) yr.onclick = () => resetScr(2);
+  if (mr) mr.onclick = () => askReset(0);
+  if (yr) yr.onclick = () => askReset(2);
   // Pad e Basso: RESET MIDI accanto al tasto MIDI, visibile durante il LEARN
   [
     ["#midiP", 1],
@@ -168,7 +224,7 @@ export function init() {
     const r = document.createElement("button");
     r.className = "btn mreset";
     r.textContent = "RESET MIDI";
-    r.onclick = () => resetScr(s);
+    r.onclick = () => askReset(s);
     m.insertAdjacentElement("afterend", r);
   });
   // quando entri in LEARN dice in quale strumento stai collegando

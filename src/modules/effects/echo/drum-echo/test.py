@@ -10,7 +10,7 @@ PAGE = pathlib.Path(__file__).resolve().parent / "prototype/index.html"
 OFF = {"h1": False, "h2": False, "h3": False, "h4": False}
 JS = r"""async (cfg) => {
   const sr = 48000, ac = new OfflineAudioContext(2, sr * 3, sr);
-  const tam = DrumEcho.createTamburo(ac, {wobble:0, width:0, drive:0, tone:.5, ...cfg});
+  const tam = DrumEcho.createDrumEcho(ac, {wobble:0, width:0, drive:0, tone:.5, ...cfg});
   const N = sr*.015, b = ac.createBuffer(1, N, sr); for (let i=0;i<N;i++) b.getChannelData(0)[i] = .3*Math.sin(i/N*Math.PI)**2*Math.sin(2*Math.PI*750*i/sr); // 15 ms burst at 750 Hz
   const s = ac.createBufferSource(); s.buffer = b; s.connect(tam.input); tam.output.connect(ac.destination); s.start(0);
   const out = (await ac.startRendering()).getChannelData(0);
@@ -21,10 +21,10 @@ JS = r"""async (cfg) => {
 }"""
 SAVE = r"""() => {
   const ac = new OfflineAudioContext(2, 4800, 48000), D = DrumEcho.DEFAULTS;
-  const a = DrumEcho.createTamburo(ac, {speed: .2, h4: true, swell: .7, nonExistent: 3});
+  const a = DrumEcho.createDrumEcho(ac, {speed: .2, h4: true, swell: .7, nonExistent: 3});
   const j = a.toJSON();
-  const b = DrumEcho.createTamburo(ac); b.setAll(j);
-  const c = DrumEcho.createTamburo(ac, j); c.setAll({repeat: .9});   // missing keys go back to their initial values
+  const b = DrumEcho.createDrumEcho(ac); b.setAll(j);
+  const c = DrumEcho.createDrumEcho(ac, j); c.setAll({repeat: .9});   // missing keys go back to their initial values
   const k = c.toJSON();
   return {
     same: JSON.stringify(b.toJSON()) === JSON.stringify(j),

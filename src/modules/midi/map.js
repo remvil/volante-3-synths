@@ -76,6 +76,24 @@ export function setMidiMap(value) {
   return (midiMap = value);
 }
 
+// RESET MIDI: who keeps links outside midiMap (wheels, the knobs of the MPK row) clears its own
+const resetHooks = [];
+/**
+ * Runs fn(what) after every RESET MIDI. what is { screen: 0–3 } for one instrument, { all: true }
+ * for RESET TOTALE.
+ */
+export function afterMidiReset(fn) {
+  resetHooks.push(fn);
+}
+/** Called by RESET MIDI once midiMap is cleared: runs the afterMidiReset hooks. */
+export function midiResetDone(what) {
+  resetHooks.forEach((fn) => {
+    try {
+      fn(what);
+    } catch (_) {}
+  });
+}
+
 /** Replaces saveMidiMap: midi/midi-log.js wraps it to log the changed links. */
 export function replaceSaveMidiMap(fn) {
   saveMidiMap = fn;

@@ -109,7 +109,19 @@ export function init() {
     box.setAttribute("aria-label", "Lingua / Language");
     box.setAttribute("data-noi18n", "");
     box.innerHTML = Object.values(i18n.LANGUAGES)
-      .map((L) => '<button type="button" data-l="' + L.code + '">' + L.name + "</button>")
+      // IT, EN…: the code of the language; the full name is in the tooltip
+      .map(
+        (L) =>
+          '<button type="button" data-l="' +
+          L.code +
+          '" title="' +
+          L.name +
+          '" aria-label="' +
+          L.name +
+          '">' +
+          L.code.toUpperCase() +
+          "</button>",
+      )
       .join("");
     st.querySelector("button").insertAdjacentElement("afterend", box);
     const mark = () =>

@@ -38,6 +38,9 @@ LEARN
 MPK
 49SL
 VOX
+# tasti della lingua sotto ACCENDI (il nome intero è nel suggerimento)
+IT
+EN
 ITALIANO
 ENGLISH
 @aria-label: Lingua / Language

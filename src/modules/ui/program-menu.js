@@ -31,7 +31,7 @@ import { currentScreen, afterScreenChange } from "./screens.js";
 import { toast } from "./toast.js";
 import { fitAll } from "./wide-view.js";
 
-export let vFila, vFilaLabels;
+export let vRow, vRowLabels;
 
 /**
  * At start: adds the program menu to the displays of Poli 8 and Pad, and shapes the live row like
@@ -701,8 +701,8 @@ export function init() {
     if (S && !document.hidden) S.renders.forEach((r) => r());
   }, 150);
   // ricostruisce quando cambia il programma (nomi dei pad) o una mappatura dalla schermata ?
-  vFila = { build: (s) => SECS[s] && build(s), form: formOf };
-  vFilaLabels = (s) =>
+  vRow = { build: (s) => SECS[s] && build(s), form: formOf };
+  vRowLabels = (s) =>
     DEFS[s]
       ? Array.from({ length: 8 }, (_, i) => {
           const id = slotId(s, 21 + i);

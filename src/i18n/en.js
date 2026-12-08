@@ -439,6 +439,10 @@ const EN = {
     "check.newPanel": "New panel",
     "check.livePage": "LIVE page",
     "check.mpkNotMapped": "MPK not mapped yet:",
+    "reset.thisInstrument": "Clears the MIDI links of this instrument.",
+    "reset.everything":
+      "Clears every instrument, the LIVE page, the MPK knobs, PITCH and MOD. Fader 8 stays the master.",
+    "reset.allDone": "All MIDI links cleared. Fader 8 stays the master",
     "detach.out": "Open in a separate window",
     "detach.back": "Put back in the main window",
     "detach.blocked": "The window did not open: allow pop-up windows for Volante",
@@ -492,6 +496,7 @@ const EN = {
     moveControlOf: "Move control $2 of $3",
     keyboard3Found: "Found $1: press ? › KEYBOARD 3 to use it",
     controlsCount: "$1 / $2 CONTROLS",
+    resetOnly: "ONLY $1",
     mappingsCleared: "MIDI mappings cleared: $1",
     learnHint: "LEARN $1: tap a knob, then move a keyboard control",
     synthSubtitle: "MONOPHONIC SYNTHESIZER · 3 VCO",

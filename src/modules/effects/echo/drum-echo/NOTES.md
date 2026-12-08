@@ -8,7 +8,7 @@ Un'eco come quelle a tamburo magnetico italiane degli anni '60: un tamburo che g
 
 | File | Cosa fa |
 |---|---|
-| `engine.js` | Il motore audio, senza grafica. `createTamburo(ac, parametri)` restituisce `input`, `output`, `analyser` (per il VU), `params`, `set`, `setAll`, `toJSON`, `headTimes`, `tap`, `dispose`. |
+| `engine.js` | Il motore audio, senza grafica. `createDrumEcho(ac, parametri)` restituisce `input`, `output`, `analyser` (per il VU), `params`, `set`, `setAll`, `toJSON`, `headTimes`, `tap`, `dispose`. |
 | `prototype/page.html` | Il prototipo: cruscotto TAMBURO e lo stesso synth di prova di R-ECHO. |
 | `scripts/build-prototype.mjs` | `npm run prototype:tamburo` crea `prototype/index.html`, una sola pagina con dentro il motore (non va nel repository). |
 | `test.py` | `npm run test:drum-echo`: tempi delle quattro testine, nessun suono prima della testina, calo delle ripetizioni (25%, 50%, 95%), SWELL che fa crescere e allungare la coda e poi la lascia spegnere, salvataggio dei parametri. |

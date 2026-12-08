@@ -1,17 +1,16 @@
 // ------------------------------------------------------------------------------------------------
-// Buttons to unlink a pad, learn a pad note and reset the MIDI map.
+// Buttons to unlink a pad and learn a pad note.
 // ------------------------------------------------------------------------------------------------
 
 import { initAudio } from "../audio/engine.js";
 import { renderPad } from "../instruments/drumpad/edit.js";
 import { drumPrograms, saveDrumPrograms, selectedPad } from "../instruments/drumpad/programs.js";
 import { midiInit } from "./input.js";
-import { renderCcBadges } from "./learn-arm.js";
-import { midiAccess, padLearn, saveMidiMap, setMidiMap, setPadLearn } from "./map.js";
+import { midiAccess, padLearn, setPadLearn } from "./map.js";
 import { $ } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
 
-/** At start: wires the buttons to unlink a pad, learn a pad note and reset the MIDI map. */
+/** At start: wires the buttons to unlink a pad and learn a pad note. */
 export function init() {
   $("#pUnlink").onclick = () => {
     const m = drumPrograms.padMidi[selectedPad];
@@ -30,14 +29,5 @@ export function init() {
       3500,
     );
   };
-  $("#yMidiReset").onclick = () => $("#midiReset").click();
-  $("#midiReset").onclick = () => {
-    setMidiMap({});
-    saveMidiMap();
-    drumPrograms.padMidi = Array(8).fill(null);
-    saveDrumPrograms();
-    renderCcBadges();
-    renderPad();
-    toast("Collegamenti MIDI azzerati");
-  };
+  // RESET MIDI (solo lo strumento o tutto) è in midi/learn-per-instrument.js
 }

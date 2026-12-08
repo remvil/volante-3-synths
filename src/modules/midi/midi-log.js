@@ -49,7 +49,7 @@ export function init() {
     }
   };
   // dove finisce un controllo: prima il collegamento della tastiera, poi quello globale, poi quello dello strumento visibile
-  function dove(p, ch, cc) {
+  function routeOf(p, ch, cc) {
     const k = ch + ":" + cc;
     const id =
       (p && midiMap["K" + p + "|" + k]) || midiMap["G|" + k] || midiMap[currentScreen + "|" + k] || null;
@@ -76,20 +76,20 @@ export function init() {
     if (!knobRegistry[id]) return id + ": controllo non presente in questo strumento";
     return "OK → " + (knobRegistry[id].o.label || id);
   }
-  function riga(src, d) {
+  function logRow(src, d) {
     const ty = d[0] & 0xf0,
       ch = (d[0] & 15) + 1,
       a = d[1],
       b = d[2],
       p = prof(src);
-    const porta = (src && src.name) || "?";
+    const port = (src && src.name) || "?";
     if (ty === 0xb0)
       return {
         t: ts(),
-        porta,
+        port,
         p,
         msg: "CC " + a + " = " + b + " (canale " + ch + ")",
-        esito: dove(p, ch, a),
+        outcome: routeOf(p, ch, a),
       };
     if (ty === 0x90 && b > 0) {
       const j =
@@ -98,20 +98,20 @@ export function init() {
           : -1;
       return {
         t: ts(),
-        porta,
+        port,
         p,
         msg: "NOTA " + a + " vel " + b + " (canale " + ch + ")",
-        esito:
+        outcome:
           j >= 0
             ? "DRUMPAD " + (j + 1) + " (pad imparato su questa nota: suona da ogni schermata)"
             : "nessun pad del drumpad su questa nota",
       };
     }
     if (ty === 0x80 || ty === 0x90)
-      return { t: ts(), porta, p, msg: "NOTA OFF " + a + " (canale " + ch + ")", esito: "" };
-    if (ty === 0xe0) return { t: ts(), porta, p, msg: "PITCH BEND (canale " + ch + ")", esito: "" };
+      return { t: ts(), port, p, msg: "NOTA OFF " + a + " (canale " + ch + ")", outcome: "" };
+    if (ty === 0xe0) return { t: ts(), port, p, msg: "PITCH BEND (canale " + ch + ")", outcome: "" };
     if (ty === 0xc0)
-      return { t: ts(), porta, p, msg: "PROGRAM CHANGE " + a + " (canale " + ch + ")", esito: "" };
+      return { t: ts(), port, p, msg: "PROGRAM CHANGE " + a + " (canale " + ch + ")", outcome: "" };
     return null;
   }
   function push(r) {
@@ -120,16 +120,16 @@ export function init() {
     if (box && box.style.display !== "none") draw();
   }
   function note(text) {
-    push({ t: ts(), porta: "", p: "", msg: text, esito: "", ev: 1 });
+    push({ t: ts(), port: "", p: "", msg: text, outcome: "", ev: 1 });
   }
-  const testo = () =>
+  const logText = () =>
     LOG.map(
       (r) =>
         r.t +
         " " +
-        (r.ev ? "● " : r.porta + (r.p ? " [" + r.p + "]" : "") + " ") +
+        (r.ev ? "● " : r.port + (r.p ? " [" + r.p + "]" : "") + " ") +
         r.msg +
-        (r.esito ? "  → " + r.esito : ""),
+        (r.outcome ? "  → " + r.outcome : ""),
     ).join("\n");
   // collegamenti creati o tolti: una riga solo quando cambiano (nessun polling)
   let snapM = JSON.stringify(midiMap),
@@ -201,7 +201,7 @@ export function init() {
               lastOut.r.msg = lastOut.base + " ×" + lastOut.n;
             } else {
               const base = "INVIO → " + o.name + " · " + t + " " + d.length + " byte: " + hex(d);
-              const r = { t: ts(), porta: "", p: "", msg: base, esito: "", ev: 1, out: 1 };
+              const r = { t: ts(), port: "", p: "", msg: base, outcome: "", ev: 1, out: 1 };
               push(r);
               lastOut = { k, r, n: 1, base };
             }
@@ -271,10 +271,10 @@ export function init() {
       const d = ev && ev.data;
       if (d && d.length && d[0] < 0xf0) {
         const src = ev.currentTarget || ev.target,
-          r = riga(src, d);
+          r = logRow(src, d);
         if (vKbd && vKbd.blocked(src, d)) {
           if (r) {
-            r.esito = "IGNORATO: hai scelto " + vKbd.route().G + " come tastiera";
+            r.outcome = "IGNORATO: hai scelto " + vKbd.route().G + " come tastiera";
             push(r);
           }
           return;
@@ -300,10 +300,10 @@ export function init() {
               "</span> " +
               (r.ev
                 ? '<span class="lg-n">● '
-                : '<span class="lg-p">' + r.porta + (r.p ? " [" + r.p + "]" : "")) +
+                : '<span class="lg-p">' + r.port + (r.p ? " [" + r.p + "]" : "")) +
               "</span> " +
               r.msg +
-              (r.esito ? '<br><span class="lg-e">   → ' + r.esito + "</span>" : "") +
+              (r.outcome ? '<br><span class="lg-e">   → ' + r.outcome + "</span>" : "") +
               "</div>",
           )
           .join("")
@@ -339,7 +339,7 @@ export function init() {
       };
       box.querySelector("#lgCopy").onclick = async () => {
         // from the document the log is in: the main page or its own window
-        const txt = testo(),
+        const txt = logText(),
           doc = box.ownerDocument;
         try {
           await doc.defaultView.navigator.clipboard.writeText(txt);
@@ -435,5 +435,5 @@ export function init() {
     if (wstop) wstop();
     wstop = animate(c, fr);
   }
-  vMidiLog = { open, lines: LOG, note, text: testo, wave: waveToggle };
+  vMidiLog = { open, lines: LOG, note, text: logText, wave: waveToggle };
 }

@@ -412,6 +412,10 @@ export default {
     "check.newPanel": "Nuovo pannello",
     "check.livePage": "Pagina LIVE",
     "check.mpkNotMapped": "MPK non ancora mappata:",
+    "reset.thisInstrument": "Azzera i collegamenti MIDI di questo strumento.",
+    "reset.everything":
+      "Azzera tutti gli strumenti, la pagina LIVE, le manopole della MPK, PITCH e MOD. Il fader 8 resta il master.",
+    "reset.allDone": "Tutti i collegamenti MIDI azzerati. Il fader 8 resta il master",
     "detach.out": "Stacca in una finestra",
     "detach.back": "Rimetti nella finestra principale",
     "detach.blocked": "La finestra non si è aperta: permetti le finestre popup per Volante",
@@ -467,6 +471,7 @@ export default {
     moveControlOf: /^Muovi (il fader|la manopola) (\d+) di (.+)$/,
     keyboard3Found: /^Trovata (.+): premi \? › TASTIERA 3 per usarla$/,
     controlsCount: /^(\d+) \/ (\d+) CONTROLLI$/,
+    resetOnly: /^SOLO (MINI|SAMP|POLI|BASS)$/,
     mappingsCleared: /^Collegamenti MIDI azzerati: (.+)$/,
     learnHint: /^LEARN (.+): tocca una manopola, poi muovi un controllo della tastiera$/,
     synthSubtitle: /^SINTETIZZATORE MONOFONICO · 3 VCO/,

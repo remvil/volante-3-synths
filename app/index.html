@@ -167,6 +167,44 @@ header {
     inset 0 1px 0 #fff2,
     0 1px 2px #0008;
 }
+/* RESET MIDI: solo lo strumento o tutto */
+.rstask {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #000a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rstbox {
+  background: #1c1814;
+  border: 1px solid #6a5a4a;
+  border-radius: 10px;
+  padding: 18px 20px;
+  max-width: 440px;
+  color: #e9e1cf;
+  font:
+    14px/1.5 "IBM Plex Mono",
+    monospace;
+  box-shadow: 0 10px 40px #000;
+}
+.rstbox b {
+  letter-spacing: 2px;
+}
+.rstbox p {
+  margin: 10px 0;
+}
+.rstbox p span:first-child {
+  display: block;
+  color: var(--amber2);
+}
+.rstbtn {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
 /* MINI: il display apre i suoni */
 .bezel[role="button"] {
   cursor: pointer;
@@ -6184,6 +6222,9 @@ registerProcessor("volante-rec", VolanteRec);
       "check.newPanel": "Nuovo pannello",
       "check.livePage": "Pagina LIVE",
       "check.mpkNotMapped": "MPK non ancora mappata:",
+      "reset.thisInstrument": "Azzera i collegamenti MIDI di questo strumento.",
+      "reset.everything": "Azzera tutti gli strumenti, la pagina LIVE, le manopole della MPK, PITCH e MOD. Il fader 8 resta il master.",
+      "reset.allDone": "Tutti i collegamenti MIDI azzerati. Il fader 8 resta il master",
       "detach.out": "Stacca in una finestra",
       "detach.back": "Rimetti nella finestra principale",
       "detach.blocked": "La finestra non si è aperta: permetti le finestre popup per Volante",
@@ -6234,6 +6275,7 @@ registerProcessor("volante-rec", VolanteRec);
       moveControlOf: /^Muovi (il fader|la manopola) (\d+) di (.+)$/,
       keyboard3Found: /^Trovata (.+): premi \? › TASTIERA 3 per usarla$/,
       controlsCount: /^(\d+) \/ (\d+) CONTROLLI$/,
+      resetOnly: /^SOLO (MINI|SAMP|POLI|BASS)$/,
       mappingsCleared: /^Collegamenti MIDI azzerati: (.+)$/,
       learnHint: /^LEARN (.+): tocca una manopola, poi muovi un controllo della tastiera$/,
       synthSubtitle: /^SINTETIZZATORE MONOFONICO · 3 VCO/,
@@ -6705,6 +6747,9 @@ registerProcessor("volante-rec", VolanteRec);
       "check.newPanel": "New panel",
       "check.livePage": "LIVE page",
       "check.mpkNotMapped": "MPK not mapped yet:",
+      "reset.thisInstrument": "Clears the MIDI links of this instrument.",
+      "reset.everything": "Clears every instrument, the LIVE page, the MPK knobs, PITCH and MOD. Fader 8 stays the master.",
+      "reset.allDone": "All MIDI links cleared. Fader 8 stays the master",
       "detach.out": "Open in a separate window",
       "detach.back": "Put back in the main window",
       "detach.blocked": "The window did not open: allow pop-up windows for Volante",
@@ -6754,6 +6799,7 @@ registerProcessor("volante-rec", VolanteRec);
       moveControlOf: "Move control $2 of $3",
       keyboard3Found: "Found $1: press ? › KEYBOARD 3 to use it",
       controlsCount: "$1 / $2 CONTROLS",
+      resetOnly: "ONLY $1",
       mappingsCleared: "MIDI mappings cleared: $1",
       learnHint: "LEARN $1: tap a knob, then move a keyboard control",
       synthSubtitle: "MONOPHONIC SYNTHESIZER · 3 VCO",
@@ -7159,7 +7205,7 @@ registerProcessor("volante-rec", VolanteRec);
   var driveK2 = (p) => 0.8 + p.drive * 5;
   var SAT_K = 1.6;
   var toneHz = (tone, lo, hi) => lo * Math.pow(hi / lo, tone);
-  function createTamburo(ac, initial) {
+  function createDrumEcho(ac, initial) {
     const clean = (k, v) => HEADS.includes(k) ? !!v : Math.min(1, Math.max(0, +v || 0));
     const p = {};
     for (const k in DEFAULTS2) p[k] = clean(k, initial && k in initial ? initial[k] : DEFAULTS2[k]);
@@ -7519,7 +7565,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   function createFxRack(ac, destination, shared) {
     const rEcho = createREcho(ac, shared && shared.rEcho);
-    const drum = createTamburo(ac, shared && shared.drum);
+    const drum = createDrumEcho(ac, shared && shared.drum);
     rEcho.output.connect(destination);
     drum.output.connect(destination);
     const strips = {};
@@ -12676,7 +12722,7 @@ registerProcessor("volante-rec", VolanteRec);
     renderCcBadges();
     toast("CC " + cc + " → " + lab.toUpperCase() + " ✓");
     try {
-      vFila && [0, 2].forEach((x) => vFila.build(x));
+      vRow && [0, 2].forEach((x) => vRow.build(x));
     } catch (_) {
     }
   }
@@ -13222,11 +13268,14 @@ registerProcessor("volante-rec", VolanteRec);
         paint();
       }
     });
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest || !e.target.closest("#midiReset,#yMidiReset,.mreset")) return;
-      const freed = Object.keys(WH).filter((w) => screenOfControl(WH[w]) === currentScreen);
-      if (!freed.length) return;
-      freed.forEach((w) => delete WH[w]);
+    afterMidiReset((what) => {
+      Object.keys(WH).forEach((w) => {
+        if (what.all || screenOfControl(WH[w]) === what.screen) delete WH[w];
+      });
+      if (what.all) {
+        TG = {};
+        SLT = { b: [], p: [] };
+      }
       save();
       paint();
     });
@@ -13300,8 +13349,8 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/ui/program-menu.js
-  var vFila;
-  var vFilaLabels;
+  var vRow;
+  var vRowLabels;
   function init17() {
     const dd = document.createElement("div");
     dd.className = "progdd";
@@ -13805,8 +13854,8 @@ registerProcessor("volante-rec", VolanteRec);
       const S = SECS[currentScreen];
       if (S && !document.hidden) S.renders.forEach((r) => r());
     }, 150);
-    vFila = { build: (s) => SECS[s] && build(s), form: formOf };
-    vFilaLabels = (s) => DEFS[s] ? Array.from({ length: 8 }, (_, i) => {
+    vRow = { build: (s) => SECS[s] && build(s), form: formOf };
+    vRowLabels = (s) => DEFS[s] ? Array.from({ length: 8 }, (_, i) => {
       const id = slotId(s, 21 + i);
       return id && knobRegistry[id] ? shortName(id) : "—";
     }) : null;
@@ -13877,7 +13926,7 @@ registerProcessor("volante-rec", VolanteRec);
     renderCcBadges();
     midiStatus();
     try {
-      vFila && [0, 2].forEach((x) => vFila.build(x));
+      vRow && [0, 2].forEach((x) => vRow.build(x));
     } catch (_) {
     }
     toast(
@@ -14126,8 +14175,8 @@ registerProcessor("volante-rec", VolanteRec);
         mpkOk = !!(m && m.knobs && m.knobs.some(Boolean));
       } catch (_) {
       }
-      const avviso = mpkOk ? "" : "<span><b>MPK non ancora mappata:</b> <span>sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola della MPK.</span></span> ";
-      $l("#lvNote").innerHTML = avviso + (empty && !comp2 ? "<span>La pagina LIVE è vuota. Premi <b>✎ COMPONI</b>: a destra compaiono i controlli di Synth, Pad, Poli 8 e Basso. Trascinali sui posti.</span>" : "<span>Ogni posto ha il colore dello strumento da cui viene. Con <b>MIDI › LEARN</b> tocchi un posto e giri un controllo: resta collegato e funziona <b>anche quando guardi un altro strumento</b>.</span>");
+      const mpkWarning = mpkOk ? "" : "<span><b>MPK non ancora mappata:</b> <span>sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola della MPK.</span></span> ";
+      $l("#lvNote").innerHTML = mpkWarning + (empty && !comp2 ? "<span>La pagina LIVE è vuota. Premi <b>✎ COMPONI</b>: a destra compaiono i controlli di Synth, Pad, Poli 8 e Basso. Trascinali sui posti.</span>" : "<span>Ogni posto ha il colore dello strumento da cui viene. Con <b>MIDI › LEARN</b> tocchi un posto e giri un controllo: resta collegato e funziona <b>anche quando guardi un altro strumento</b>.</span>");
       drawer();
       renderCcBadges();
       lcd();
@@ -15128,7 +15177,7 @@ registerProcessor("volante-rec", VolanteRec);
         return "";
       }
     };
-    function dove(p, ch, cc) {
+    function routeOf(p, ch, cc) {
       const k = ch + ":" + cc;
       const id = p && midiMap["K" + p + "|" + k] || midiMap["G|" + k] || midiMap[currentScreen + "|" + k] || null;
       if (!id) {
@@ -15147,32 +15196,32 @@ registerProcessor("volante-rec", VolanteRec);
       if (!knobRegistry[id]) return id + ": controllo non presente in questo strumento";
       return "OK → " + (knobRegistry[id].o.label || id);
     }
-    function riga(src, d) {
+    function logRow(src, d) {
       const ty = d[0] & 240, ch = (d[0] & 15) + 1, a = d[1], b = d[2], p = prof(src);
-      const porta = src && src.name || "?";
+      const port = src && src.name || "?";
       if (ty === 176)
         return {
           t: ts(),
-          porta,
+          port,
           p,
           msg: "CC " + a + " = " + b + " (canale " + ch + ")",
-          esito: dove(p, ch, a)
+          outcome: routeOf(p, ch, a)
         };
       if (ty === 144 && b > 0) {
         const j = typeof drumPrograms !== "undefined" && drumPrograms.padMidi ? drumPrograms.padMidi.findIndex((x) => x && x.ch === ch && x.note === a) : -1;
         return {
           t: ts(),
-          porta,
+          port,
           p,
           msg: "NOTA " + a + " vel " + b + " (canale " + ch + ")",
-          esito: j >= 0 ? "DRUMPAD " + (j + 1) + " (pad imparato su questa nota: suona da ogni schermata)" : "nessun pad del drumpad su questa nota"
+          outcome: j >= 0 ? "DRUMPAD " + (j + 1) + " (pad imparato su questa nota: suona da ogni schermata)" : "nessun pad del drumpad su questa nota"
         };
       }
       if (ty === 128 || ty === 144)
-        return { t: ts(), porta, p, msg: "NOTA OFF " + a + " (canale " + ch + ")", esito: "" };
-      if (ty === 224) return { t: ts(), porta, p, msg: "PITCH BEND (canale " + ch + ")", esito: "" };
+        return { t: ts(), port, p, msg: "NOTA OFF " + a + " (canale " + ch + ")", outcome: "" };
+      if (ty === 224) return { t: ts(), port, p, msg: "PITCH BEND (canale " + ch + ")", outcome: "" };
       if (ty === 192)
-        return { t: ts(), porta, p, msg: "PROGRAM CHANGE " + a + " (canale " + ch + ")", esito: "" };
+        return { t: ts(), port, p, msg: "PROGRAM CHANGE " + a + " (canale " + ch + ")", outcome: "" };
       return null;
     }
     function push(r) {
@@ -15181,10 +15230,10 @@ registerProcessor("volante-rec", VolanteRec);
       if (box && box.style.display !== "none") draw();
     }
     function note2(text) {
-      push({ t: ts(), porta: "", p: "", msg: text, esito: "", ev: 1 });
+      push({ t: ts(), port: "", p: "", msg: text, outcome: "", ev: 1 });
     }
-    const testo = () => LOG.map(
-      (r) => r.t + " " + (r.ev ? "● " : r.porta + (r.p ? " [" + r.p + "]" : "") + " ") + r.msg + (r.esito ? "  → " + r.esito : "")
+    const logText = () => LOG.map(
+      (r) => r.t + " " + (r.ev ? "● " : r.port + (r.p ? " [" + r.p + "]" : "") + " ") + r.msg + (r.outcome ? "  → " + r.outcome : "")
     ).join("\n");
     let snapM = JSON.stringify(midiMap), snapP = JSON.stringify(drumPrograms.padMidi);
     function diffM(a, b, pre) {
@@ -15245,7 +15294,7 @@ registerProcessor("volante-rec", VolanteRec);
                 lastOut.r.msg = lastOut.base + " ×" + lastOut.n;
               } else {
                 const base = "INVIO → " + o.name + " · " + t2 + " " + d.length + " byte: " + hex(d);
-                const r = { t: ts(), porta: "", p: "", msg: base, esito: "", ev: 1, out: 1 };
+                const r = { t: ts(), port: "", p: "", msg: base, outcome: "", ev: 1, out: 1 };
                 push(r);
                 lastOut = { k, r, n: 1, base };
               }
@@ -15305,10 +15354,10 @@ registerProcessor("volante-rec", VolanteRec);
       try {
         const d = ev && ev.data;
         if (d && d.length && d[0] < 240) {
-          const src = ev.currentTarget || ev.target, r = riga(src, d);
+          const src = ev.currentTarget || ev.target, r = logRow(src, d);
           if (vKbd && vKbd.blocked(src, d)) {
             if (r) {
-              r.esito = "IGNORATO: hai scelto " + vKbd.route().G + " come tastiera";
+              r.outcome = "IGNORATO: hai scelto " + vKbd.route().G + " come tastiera";
               push(r);
             }
             return;
@@ -15324,7 +15373,7 @@ registerProcessor("volante-rec", VolanteRec);
       const ins = typeof midiInputs === "function" ? midiInputs().map((i) => i.name) : [];
       box.querySelector(".lg-ports").textContent = ins.length ? "Porte collegate: " + ins.join(" · ") : "Nessuna tastiera collegata";
       box.querySelector(".lg-rows").innerHTML = LOG.length ? LOG.slice().reverse().map(
-        (r) => '<div class="lg-r"><span class="lg-t">' + r.t + "</span> " + (r.ev ? '<span class="lg-n">● ' : '<span class="lg-p">' + r.porta + (r.p ? " [" + r.p + "]" : "")) + "</span> " + r.msg + (r.esito ? '<br><span class="lg-e">   → ' + r.esito + "</span>" : "") + "</div>"
+        (r) => '<div class="lg-r"><span class="lg-t">' + r.t + "</span> " + (r.ev ? '<span class="lg-n">● ' : '<span class="lg-p">' + r.port + (r.p ? " [" + r.p + "]" : "")) + "</span> " + r.msg + (r.outcome ? '<br><span class="lg-e">   → ' + r.outcome + "</span>" : "") + "</div>"
       ).join("") : '<div class="lg-r lg-e">Muovi una manopola o premi un tasto: qui compare cosa arriva.</div>';
     }
     function open() {
@@ -15353,7 +15402,7 @@ registerProcessor("volante-rec", VolanteRec);
           draw();
         };
         box.querySelector("#lgCopy").onclick = async () => {
-          const txt = testo(), doc = box.ownerDocument;
+          const txt = logText(), doc = box.ownerDocument;
           try {
             await doc.defaultView.navigator.clipboard.writeText(txt);
           } catch (_) {
@@ -15440,7 +15489,7 @@ registerProcessor("volante-rec", VolanteRec);
       if (wstop) wstop();
       wstop = animate(c, fr);
     }
-    vMidiLog = { open, lines: LOG, note: note2, text: testo, wave: waveToggle };
+    vMidiLog = { open, lines: LOG, note: note2, text: logText, wave: waveToggle };
   }
 
   // src/modules/midi/keyboards.js
@@ -15500,7 +15549,7 @@ registerProcessor("volante-rec", VolanteRec);
           if (k >= 0) {
             flashMidiActivity();
             const s2 = t2 == null ? currentScreen : t2;
-            if ((s2 === 0 || s2 === 2) && vFila && vFila.form && vFila.form(s2) === "MPK") return;
+            if ((s2 === 0 || s2 === 2) && vRow && vRow.form && vRow.form(s2) === "MPK") return;
             withScreen(t2, () => midiCCTranslated(1, 21 + k, b));
             return;
           }
@@ -15511,7 +15560,7 @@ registerProcessor("volante-rec", VolanteRec);
             return;
           }
           const s = t2 == null ? currentScreen : t2;
-          if ((s === 0 || s === 2) && vFila && vFila.form && vFila.form(s) === "MPK" && (a >= 21 && a <= 28 || a >= 41 && a <= 48))
+          if ((s === 0 || s === 2) && vRow && vRow.form && vRow.form(s) === "MPK" && (a >= 21 && a <= 28 || a >= 41 && a <= 48))
             return;
         }
         if (ty === 144 || ty === 128) {
@@ -15607,8 +15656,8 @@ registerProcessor("volante-rec", VolanteRec);
     });
     const NAMES = { 0: "MINI", 2: "POLI", 3: "BASS" };
     function liveLabels(s) {
-      if (vFilaLabels) {
-        const v = vFilaLabels(s);
+      if (vRowLabels) {
+        const v = vRowLabels(s);
         if (v) return v;
       }
       const sel2 = s === 0 ? "#mlive .knob .kl" : s === 2 ? "#ylive .knob .kl" : s === 3 ? "#bknobs .knob .kl" : null;
@@ -15738,6 +15787,20 @@ registerProcessor("volante-rec", VolanteRec);
       } catch (_) {
       }
     };
+    afterMidiReset((what) => {
+      if (!what.all) return;
+      MPK = null;
+      clearWant();
+      try {
+        localStorage.removeItem("v3mpk");
+      } catch (_) {
+      }
+      try {
+        rowsR();
+        if (vRow) [0, 2].forEach((s) => vRow.build(s));
+      } catch (_) {
+      }
+    });
     function autoKnob(ch, a) {
       const no = { slot: -1, bound: false };
       if (a === 1 || a === 64 || a === 123) return no;
@@ -15771,7 +15834,7 @@ registerProcessor("volante-rec", VolanteRec);
       );
       try {
         rowsR();
-        if (vFila) [0, 2].forEach((s) => vFila.build(s));
+        if (vRow) [0, 2].forEach((s) => vRow.build(s));
       } catch (_) {
       }
       return { slot: i, bound: !!bind };
@@ -16957,8 +17020,17 @@ registerProcessor("volante-rec", VolanteRec);
   function setLearnArmedId(value) {
     return learnArmedId = value;
   }
-  function setMidiMap(value) {
-    return midiMap = value;
+  var resetHooks = [];
+  function afterMidiReset(fn) {
+    resetHooks.push(fn);
+  }
+  function midiResetDone(what) {
+    resetHooks.forEach((fn) => {
+      try {
+        fn(what);
+      } catch (_) {
+      }
+    });
   }
   function replaceSaveMidiMap(fn) {
     saveMidiMap = fn;
@@ -18200,16 +18272,6 @@ registerProcessor("volante-rec", VolanteRec);
         3500
       );
     };
-    $("#yMidiReset").onclick = () => $("#midiReset").click();
-    $("#midiReset").onclick = () => {
-      setMidiMap({});
-      saveMidiMap();
-      drumPrograms.padMidi = Array(8).fill(null);
-      saveDrumPrograms();
-      renderCcBadges();
-      renderPad();
-      toast("Collegamenti MIDI azzerati");
-    };
   }
 
   // src/modules/instruments/poly8/panel.js
@@ -19299,7 +19361,9 @@ registerProcessor("volante-rec", VolanteRec);
       box.setAttribute("role", "group");
       box.setAttribute("aria-label", "Lingua / Language");
       box.setAttribute("data-noi18n", "");
-      box.innerHTML = Object.values(LANGUAGES).map((L) => '<button type="button" data-l="' + L.code + '">' + L.name + "</button>").join("");
+      box.innerHTML = Object.values(LANGUAGES).map(
+        (L) => '<button type="button" data-l="' + L.code + '" title="' + L.name + '" aria-label="' + L.name + '">' + L.code.toUpperCase() + "</button>"
+      ).join("");
       st.querySelector("button").insertAdjacentElement("afterend", box);
       const mark = () => box.querySelectorAll("button").forEach((b) => {
         const on = b.dataset.l === lang;
@@ -19423,13 +19487,54 @@ registerProcessor("volante-rec", VolanteRec);
         saveDrumPrograms();
         renderPad();
       }
+      midiResetDone({ screen: s });
       renderCcBadges();
       toast("Collegamenti MIDI azzerati: " + NOMI[s]);
     }
+    function resetAll() {
+      Object.keys(midiMap).forEach((k) => delete midiMap[k]);
+      saveMidiMap();
+      drumPrograms.padMidi = Array(8).fill(null);
+      saveDrumPrograms();
+      renderPad();
+      midiResetDone({ all: true });
+      renderCcBadges();
+      toast("Tutti i collegamenti MIDI azzerati. Il fader 8 resta il master", 3500);
+    }
+    function askReset(s) {
+      const o = document.createElement("div");
+      o.className = "rstask";
+      o.setAttribute("role", "dialog");
+      o.setAttribute("aria-label", "RESET MIDI");
+      o.innerHTML = '<div class="rstbox"><b>RESET MIDI</b><p><span></span><span>Azzera i collegamenti MIDI di questo strumento.</span></p><p><span>TUTTO</span><span>Azzera tutti gli strumenti, la pagina LIVE, le manopole della MPK, PITCH e MOD. Il fader 8 resta il master.</span></p><div class="rstbtn"><button class="btn" data-r="no">ANNULLA</button><button class="btn" data-r="one"></button><button class="btn" data-r="all">TUTTO</button></div></div>';
+      o.querySelector("p span").textContent = "SOLO " + NOMI[s];
+      o.querySelector("[data-r=one]").textContent = "SOLO " + NOMI[s];
+      const done = (what) => {
+        o.remove();
+        removeEventListener("keydown", kd, true);
+        if (what === "one") resetScr(s);
+        else if (what === "all") resetAll();
+      };
+      const kd = (e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          done("no");
+        }
+      };
+      o.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-r]");
+        if (b) done(b.dataset.r);
+        else if (e.target === o) done("no");
+      });
+      addEventListener("keydown", kd, true);
+      document.body.appendChild(o);
+      o.querySelector("[data-r=no]").focus();
+    }
     vMidiReset = resetScr;
     const mr = $("#midiReset"), yr = $("#yMidiReset");
-    if (mr) mr.onclick = () => resetScr(0);
-    if (yr) yr.onclick = () => resetScr(2);
+    if (mr) mr.onclick = () => askReset(0);
+    if (yr) yr.onclick = () => askReset(2);
     [
       ["#midiP", 1],
       ["#midiB", 3]
@@ -19439,7 +19544,7 @@ registerProcessor("volante-rec", VolanteRec);
       const r = document.createElement("button");
       r.className = "btn mreset";
       r.textContent = "RESET MIDI";
-      r.onclick = () => resetScr(s);
+      r.onclick = () => askReset(s);
       m.insertAdjacentElement("afterend", r);
     });
     document.querySelectorAll(".midib").forEach(

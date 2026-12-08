@@ -200,6 +200,9 @@ def main() -> int:
               moved == (["filt:Drive:0"], ["filt:Enfasi:0"]), f"muovono {moved}")
         # RESET MIDI del Poli 8 libera anche la MOD collegata al Taglio del Poli 8
         app.pg.evaluate("() => { volante.setScreen(2); document.querySelector('#yMidiReset').click(); }")
+        check("RESET MIDI chiede cosa azzerare", app.pg.is_visible(".rstask")
+              and app.pg.inner_text(".rstask [data-r=one]") == "SOLO POLI")
+        app.pg.click(".rstask [data-r=one]")
         wh = app.pg.evaluate("() => JSON.parse(localStorage.getItem('v3wh'))")
         check("RESET MIDI del Poli 8 libera la MOD collegata al Poli 8", "mod" not in wh, str(wh))
         app.pg.evaluate("() => volante.setScreen(0)")
@@ -207,6 +210,33 @@ def main() -> int:
         check("dopo il RESET la MOD (CC 1) non muove più il Taglio del Poli 8", "pvcf:Taglio:0" not in moved,
               f"muove {moved}")
         check("nessun errore JavaScript (parte 5)", not app.errors, "; ".join(app.errors))
+        app.close()
+
+        # 8. RESET TOTALE: tutti gli strumenti, la pagina LIVE, la MPK, PITCH e MOD; il fader 8 resta il master
+        app = App(p, {
+            "v3mpk": json.dumps({"knobs": [{"ch": 1, "cc": 20 + i} for i in range(8)], "pads": []}),
+            "v3midi": json.dumps({"0|1:20": "filt:Taglio:0", "2|1:21": "pvcf:Taglio:0",
+                                  "KMPK|1:22": "live:0", "G|1:30": "mix:Master:0"}),
+            "v3wh": json.dumps({"mod": "pvcf:Taglio:0", "pitch": "pvoice:Ruota pitch:0"}),
+        })
+        links = "() => Object.keys(JSON.parse(localStorage.getItem('v3midi') || '{}')).length"
+        n0 = app.pg.evaluate(links)
+        app.pg.evaluate("() => document.querySelector('#midiReset').click()")
+        app.pg.click(".rstask [data-r=no]")
+        check("ANNULLA non azzera niente", n0 == 4 and app.pg.evaluate(links) == 4, f"{n0} → {app.pg.evaluate(links)}")
+        app.pg.evaluate("() => document.querySelector('#midiReset').click()")
+        app.pg.click(".rstask [data-r=all]")
+        app.pg.wait_for_timeout(200)
+        ls = app.pg.evaluate("() => ({ midi: JSON.parse(localStorage.getItem('v3midi')), wh: JSON.parse(localStorage.getItem('v3wh')),"
+                             " mpk: localStorage.getItem('v3mpk') })")
+        check("TUTTO azzera i collegamenti di tutti gli strumenti e della pagina LIVE", ls["midi"] == {}, str(ls["midi"]))
+        check("TUTTO libera PITCH e MOD", ls["wh"] == {}, str(ls["wh"]))
+        check("TUTTO fa dimenticare le manopole della MPK", ls["mpk"] is None, str(ls["mpk"]))
+        moved = app.moved_by(20)
+        check("dopo TUTTO la manopola della MPK non muove più niente", moved == [], f"muove {moved}")
+        moved = app.moved_by(48, port="sl")
+        check("dopo TUTTO il fader 8 della 49SL è ancora il master", moved == ["mix:Master:0"], f"muove {moved}")
+        check("nessun errore JavaScript (parte 6)", not app.errors, "; ".join(app.errors))
         app.close()
 
     ok = all(RESULTS)

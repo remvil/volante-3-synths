@@ -184,7 +184,7 @@ def main() -> int:
                   f"missing {c['missing'][:5]}, extra {c['extra'][:5]}")
         names = pg.evaluate("() => [...document.querySelectorAll('#start .lang button')].map(b => b.textContent)")
         check("one button per language under POWER ON", names == pg.evaluate(
-            "() => Object.values(volante.i18n.LANGUAGES).map(L => L.name)"), str(names))
+            "() => Object.values(volante.i18n.LANGUAGES).map(L => L.code.toUpperCase())"), str(names))
 
         pg.click("#start .lang button[data-l=en]")
         pg.wait_for_timeout(200)

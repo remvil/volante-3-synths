@@ -13,10 +13,10 @@ import { midiCCTranslated, addMidiLayer } from "./dispatch.js";
 import { vKb3Name, vKb3Port, vKmClick, vKmLab } from "./free-mapping.js";
 import { midiInit, midiInputs } from "./input.js";
 import { flashMidiActivity, renderCcBadges } from "./learn-arm.js";
-import { learnMode, midiAccess, midiMap, padLearn, saveMidiMap } from "./map.js";
+import { afterMidiReset, learnMode, midiAccess, midiMap, padLearn, saveMidiMap } from "./map.js";
 import { vMidiLog } from "./midi-log.js";
 import { $ } from "../ui/dom.js";
-import { vFila, vFilaLabels } from "../ui/program-menu.js";
+import { vRow, vRowLabels } from "../ui/program-menu.js";
 import { currentScreen, afterScreenChange, setCurrentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 
@@ -95,7 +95,7 @@ export function init() {
           // con il LEARN, già gestito prima di arrivare qui: un posto libero non muove niente.
           // Prima veniva mandato al posto k della fila della 49SL e muoveva un parametro nascosto.
           const s = t == null ? currentScreen : t;
-          if ((s === 0 || s === 2) && vFila && vFila.form && vFila.form(s) === "MPK") return;
+          if ((s === 0 || s === 2) && vRow && vRow.form && vRow.form(s) === "MPK") return;
           withScreen(t, () => midiCCTranslated(1, 21 + k, b));
           return;
         }
@@ -111,9 +111,9 @@ export function init() {
         const s = t == null ? currentScreen : t;
         if (
           (s === 0 || s === 2) &&
-          vFila &&
-          vFila.form &&
-          vFila.form(s) === "MPK" &&
+          vRow &&
+          vRow.form &&
+          vRow.form(s) === "MPK" &&
           ((a >= 21 && a <= 28) || (a >= 41 && a <= 48))
         )
           return;
@@ -257,8 +257,8 @@ export function init() {
   const NAMES = { 0: "MINI", 2: "POLI", 3: "BASS" };
   // le etichette della fila live dello strumento s
   function liveLabels(s) {
-    if (vFilaLabels) {
-      const v = vFilaLabels(s);
+    if (vRowLabels) {
+      const v = vRowLabels(s);
       if (v) return v;
     }
     const sel =
@@ -404,6 +404,19 @@ export function init() {
       writeJSON("v3mpk", MPK);
     } catch (_) {}
   };
+  // RESET TOTALE: Volante dimentica le manopole e i pad della MPK (si reimparano con LEARN)
+  afterMidiReset((what) => {
+    if (!what.all) return;
+    MPK = null;
+    clearWant();
+    try {
+      localStorage.removeItem("v3mpk");
+    } catch (_) {}
+    try {
+      rowsR();
+      if (vRow) [0, 2].forEach((s) => vRow.build(s));
+    } catch (_) {}
+  });
 
   // LEARN senza il giro guidato: la manopola mossa sulla MPK prende il posto scelto (o il primo libero)
   // della fila live. Restituisce il posto preso (-1 se nessuno) e se il parametro trascinato sul posto
@@ -444,7 +457,7 @@ export function init() {
     );
     try {
       rowsR();
-      if (vFila) [0, 2].forEach((s) => vFila.build(s));
+      if (vRow) [0, 2].forEach((s) => vRow.build(s));
     } catch (_) {}
     return { slot: i, bound: !!bind };
   }

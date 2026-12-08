@@ -308,11 +308,11 @@ export function init() {
       mpkOk = !!(m && m.knobs && m.knobs.some(Boolean));
     } catch (_) {}
     // ogni frase in un suo <span>, così il traduttore (ui/language.js) la riconosce da sola
-    const avviso = mpkOk
+    const mpkWarning = mpkOk
       ? ""
       : "<span><b>MPK non ancora mappata:</b> <span>sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola della MPK.</span></span> ";
     $l("#lvNote").innerHTML =
-      avviso +
+      mpkWarning +
       (empty && !comp
         ? "<span>La pagina LIVE è vuota. Premi <b>✎ COMPONI</b>: a destra compaiono i controlli di Synth, Pad, Poli 8 e Basso. Trascinali sui posti.</span>"
         : "<span>Ogni posto ha il colore dello strumento da cui viene. Con <b>MIDI › LEARN</b> tocchi un posto e giri un controllo: resta collegato e funziona <b>anche quando guardi un altro strumento</b>.</span>");

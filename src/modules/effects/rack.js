@@ -16,7 +16,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { createREcho, DEFAULTS as R_ECHO_DEFAULTS } from "./echo/r-echo/engine.js";
-import { createTamburo, DEFAULTS as DRUM_DEFAULTS } from "./echo/drum-echo/engine.js";
+import { createDrumEcho, DEFAULTS as DRUM_DEFAULTS } from "./echo/drum-echo/engine.js";
 import { createEnsemble, DEFAULTS as ENSEMBLE_DEFAULTS } from "./modulation/ensemble/engine.js";
 
 /** Strip settings of a program that has none. */
@@ -71,7 +71,7 @@ export function withStrip(params, key, value) {
  */
 export function createFxRack(ac, destination, shared) {
   const rEcho = createREcho(ac, shared && shared.rEcho);
-  const drum = createTamburo(ac, shared && shared.drum);
+  const drum = createDrumEcho(ac, shared && shared.drum);
   rEcho.output.connect(destination);
   drum.output.connect(destination);
   const strips = {};

@@ -8,7 +8,7 @@
 // into the drum: the repeats stack on top of each other and the tail "blooms", growing before it dies.
 //
 // How it plugs into Volante (not wired yet, see src/modules/effects/echo/drum-echo/NOTES.md), like R-ECHO:
-//   const drum = createTamburo(ac);               one shared drum
+//   const drum = createDrumEcho(ac);               one shared drum
 //   instrument.send.connect(drum.input);          each instrument has its own send knob
 //   drum.output.connect(masterInput);             the return enters before compressor and limiter
 //
@@ -92,7 +92,7 @@ const toneHz = (tone, lo, hi) => lo * Math.pow(hi / lo, tone);
  * @param {object} [initial] initial parameters (missing ones take DEFAULTS)
  * @returns the drum: { input, output, analyser, params, set, setAll, toJSON, headTimes, tap, dispose }
  */
-export function createTamburo(ac, initial) {
+export function createDrumEcho(ac, initial) {
   const clean = (k, v) => (HEADS.includes(k) ? !!v : Math.min(1, Math.max(0, +v || 0)));
   const p = {};
   for (const k in DEFAULTS) p[k] = clean(k, initial && k in initial ? initial[k] : DEFAULTS[k]);

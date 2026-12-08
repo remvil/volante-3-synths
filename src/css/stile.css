@@ -152,6 +152,44 @@ header {
     inset 0 1px 0 #fff2,
     0 1px 2px #0008;
 }
+/* RESET MIDI: solo lo strumento o tutto */
+.rstask {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #000a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rstbox {
+  background: #1c1814;
+  border: 1px solid #6a5a4a;
+  border-radius: 10px;
+  padding: 18px 20px;
+  max-width: 440px;
+  color: #e9e1cf;
+  font:
+    14px/1.5 "IBM Plex Mono",
+    monospace;
+  box-shadow: 0 10px 40px #000;
+}
+.rstbox b {
+  letter-spacing: 2px;
+}
+.rstbox p {
+  margin: 10px 0;
+}
+.rstbox p span:first-child {
+  display: block;
+  color: var(--amber2);
+}
+.rstbtn {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
 /* MINI: il display apre i suoni */
 .bezel[role="button"] {
   cursor: pointer;

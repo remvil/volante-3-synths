@@ -8,7 +8,7 @@ import { DEFAULT_CC_SYNTH } from "./default-cc.js";
 import { markArmedKnob, renderCcBadges } from "./learn-arm.js";
 import { midiMap, saveMidiMap, screenOfControl, setLearnArmedId } from "./map.js";
 import { knobRegistry } from "../ui/dom.js";
-import { vFila } from "../ui/program-menu.js";
+import { vRow } from "../ui/program-menu.js";
 import { toast } from "../ui/toast.js";
 
 export let learnPending = false;
@@ -120,7 +120,7 @@ export function learnApply(ch, cc, arm) {
   renderCcBadges();
   toast("CC " + cc + " → " + lab.toUpperCase() + " ✓");
   try {
-    vFila && [0, 2].forEach((x) => vFila.build(x));
+    vRow && [0, 2].forEach((x) => vRow.build(x));
   } catch (_) {}
 }
 
