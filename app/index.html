@@ -167,6 +167,14 @@ header {
     inset 0 1px 0 #fff2,
     0 1px 2px #0008;
 }
+/* MINI: il display apre i suoni */
+.bezel[role="button"] {
+  cursor: pointer;
+}
+.bezel[role="button"]:focus-visible {
+  outline: 2px solid var(--amber2);
+  outline-offset: 2px;
+}
 #scope {
   display: block;
   width: 100%;
@@ -4759,7 +4767,9 @@ body.learn .tgk {
   <header>
    <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
    <div class="brand"><b>VOLANTE<span>-MINI</span></b><small>SINTETIZZATORE MONOFONICO · 3 VCO · V2.8.1</small></div>
-   <div class="bezel"><canvas id="scope"></canvas></div>
+   <div class="bezel" id="sDisp" role="button" tabindex="0" aria-label="Apri i programmi"><canvas id="scope"></canvas></div>
+   <button class="btn" id="sPrev" data-act="act:prev" aria-label="Programma precedente">◀</button>
+   <button class="btn" id="sNext" data-act="act:next" aria-label="Programma successivo">▶</button>
    <div class="seg navseg scrseg"><button class="on">MINI</button><button id="hToPad">SAMP</button><button id="hToPoly">POLI</button><button id="hToBass">BASS</button></div>
    <button class="btn recb" aria-label="Registra quello che suona">REC</button><div class="mfad" role="slider" aria-label="Volume master di tutti gli strumenti" tabindex="0"><span class="mlab">MASTER</span><div class="mtrack"><div class="mfill"></div><div class="mthumb"></div></div><span class="mval">100</span></div>
   </header>
@@ -11522,6 +11532,1075 @@ registerProcessor("volante-rec", VolanteRec);
     renderPolyPrograms();
   }
 
+  // src/modules/ui/wide-view.js
+  var fitAll;
+  function init14() {
+    const deskQ = () => innerWidth >= 1e3 && innerHeight >= 520 && !matchMedia("(pointer:coarse)").matches;
+    const isD = () => document.body.classList.contains("desk");
+    const LR = { 0: [], 2: [] };
+    function liveRow(after, scr, DEF, idp) {
+      const sec = document.createElement("section");
+      sec.className = "live";
+      sec.innerHTML = '<div class="lvh"><b>SHORTCUT LIVE</b><span>= manopole 1–8 della tastiera</span></div><div class="lvk" id="' + idp + '"></div>';
+      after.insertAdjacentElement("afterend", sec);
+      const box = sec.querySelector(".lvk");
+      for (let i = 0; i < 8; i++) {
+        const cc = 21 + i, id = midiMap[scr + "|1:" + cc] || DEF[cc], t2 = knobRegistry[id];
+        const cell = document.createElement("div");
+        cell.className = "lvc";
+        cell.innerHTML = "<i>" + (i + 1) + "</i>";
+        box.appendChild(cell);
+        if (!t2) {
+          cell.classList.add("free");
+          cell.insertAdjacentHTML("beforeend", '<div class="lvfree">LIBERA</div>');
+          continue;
+        }
+        const LBL = {
+          "poB:Freq": "Freq B",
+          "poA:PW": "PW A",
+          "plfo:Velocità": "LFO vel.",
+          "ppm:Inv. filtro": "Poly-Mod",
+          "pvoice:Glide": "Glide"
+        };
+        const o = Object.assign({}, t2.o, {
+          label: LBL[id.split(":").slice(0, 2).join(":")] || t2.o.label,
+          after: () => {
+            t2.o.after && t2.o.after();
+            t2.render();
+          }
+        });
+        LR[scr].push(knob2(cell, o));
+      }
+    }
+    liveRow($("#presets"), 0, DEFAULT_CC_SYNTH, "mlive");
+    liveRow(document.querySelector("#polyScreen .ytabs"), 2, DEFAULT_CC_POLY, "ylive");
+    setInterval(() => {
+      if (!isD() || document.hidden) return;
+      (LR[currentScreen] || []).forEach((r) => r());
+    }, 120);
+    const yb = document.createElement("button");
+    yb.className = "btn";
+    yb.id = "yBanks";
+    yb.textContent = "BANCHI";
+    $("#ytabs").insertAdjacentElement("afterend", yb);
+    const showProg = (on) => {
+      polyEl.classList.toggle("showprog", on);
+      yb.classList.toggle("on", on);
+      if (on) renderPolyPrograms();
+      fitPanels();
+    };
+    yb.onclick = () => showProg(!polyEl.classList.contains("showprog"));
+    const lcdOld = $("#ylcd").onclick;
+    $("#ylcd").onclick = (e) => {
+      if (isD()) showProg(!polyEl.classList.contains("showprog"));
+      else lcdOld && lcdOld(e);
+    };
+    function fit(box, items, hz) {
+      items.forEach((e) => e.style.zoom = "");
+      if (!isD()) return;
+      const ok = (z) => {
+        items.forEach((e) => e.style.zoom = z);
+        return box.scrollHeight <= box.clientHeight + 1 && (!hz || items.every((e) => e.scrollWidth <= e.clientWidth + 2));
+      };
+      for (let z = 1; z > 0.4; z -= 0.025) if (ok(z)) return;
+      ok(0.4);
+    }
+    function fitPanels() {
+      fit($("#panel"), [...document.querySelectorAll("#panel>.mod")]);
+      const yp = $("#ypanel");
+      if (polyEl.classList.contains("showprog"))
+        [...yp.querySelectorAll(".ygrp")].forEach((e) => e.style.zoom = "");
+      else fit(yp, [...yp.querySelectorAll(".ygrp,.y8prog")], true);
+    }
+    fitAll = fitPanels;
+    const fig = document.createElement("figure");
+    fig.className = "fret";
+    const SP = (1400 - 48) / 15, STR = [
+      [43, "SOL", 16],
+      [38, "RE", 38],
+      [33, "LA", 60],
+      [28, "MI", 82]
+    ];
+    let g = '<svg viewBox="0 0 1400 96" role="img" aria-label="Corde del basso: il punto acceso indica corda e tasto della nota suonata"><rect x="48" y="6" width="1352" height="86" rx="3" fill="#2a1c12"/><line x1="48" y1="6" x2="48" y2="92" stroke="#e8dcc8" stroke-width="5"/>';
+    for (let f = 1; f <= 15; f++)
+      g += '<line x1="' + (48 + f * SP) + '" y1="6" x2="' + (48 + f * SP) + '" y2="92" stroke="#6b5640" stroke-width="2"/>';
+    [3, 5, 7, 9, 15].forEach(
+      (f) => g += '<circle cx="' + (48 + (f - 0.5) * SP) + '" cy="49" r="4" fill="#5a4838"/>'
+    );
+    g += '<circle cx="' + (48 + 11.5 * SP) + '" cy="27" r="4" fill="#5a4838"/><circle cx="' + (48 + 11.5 * SP) + '" cy="71" r="4" fill="#5a4838"/>';
+    STR.forEach(([n, l, y], i) => {
+      g += '<line x1="48" y1="' + y + '" x2="1400" y2="' + y + '" stroke="#d9d2c4" stroke-width="' + (1.4 + i * 0.5) + '"/><text x="14" y="' + (y + 4) + '" fill="#d9ccb8" font-size="11" font-family="Oswald,sans-serif" text-anchor="middle">' + l + "</text>";
+    });
+    g += '<g id="fdot" style="display:none"><circle r="11" fill="#ff8a3a" opacity=".35"/><circle r="7" fill="#ff9b4a"/></g></svg><figcaption id="fcap"></figcaption>';
+    fig.innerHTML = g;
+    $("#bpresets").insertAdjacentElement("afterend", fig);
+    const IT = ["DO", "DO#", "RE", "RE#", "MI", "FA", "FA#", "SOL", "SOL#", "LA", "LA#", "SI"];
+    const itN = (n) => IT[(n % 12 + 12) % 12] + (Math.floor(n / 12) - 1);
+    function fretR() {
+      const dot = $("#fdot"), cap = $("#fcap");
+      if (!dot) return;
+      const n = bassNotesDown.length ? bassNotesDown[bassNotesDown.length - 1] : null;
+      if (n == null) {
+        dot.style.display = "none";
+        cap.textContent = "";
+        return;
+      }
+      let best = null;
+      STR.forEach(([o, l, y]) => {
+        const f = n - o;
+        if (f >= 0 && f <= 15 && (!best || f < best.f)) best = { f, l, y };
+      });
+      if (!best) {
+        dot.style.display = "none";
+        cap.textContent = "STAI SUONANDO: " + itN(n) + (n < 28 ? " · sotto il MI basso" : " · oltre il tasto 15");
+        return;
+      }
+      const x = best.f ? 48 + (best.f - 0.5) * SP : 36;
+      dot.setAttribute("transform", "translate(" + x + " " + best.y + ")");
+      dot.style.display = "";
+      cap.textContent = "STAI SUONANDO: " + itN(n) + " · corda " + best.l + (best.f ? ", tasto " + best.f : ", a vuoto");
+    }
+    const bk0 = bassKey;
+    replaceBassKey(function(n, on, vel) {
+      bk0(n, on, vel);
+      fretR();
+    });
+    function deskSet() {
+      document.body.classList.toggle("desk", deskQ());
+      if (!isD()) polyEl.classList.remove("showprog");
+      requestAnimationFrame(fitPanels);
+    }
+    addEventListener("resize", deskSet);
+    deskSet();
+    afterScreenChange(() => setTimeout(fitPanels, 40));
+    setTimeout(fitPanels, 600);
+    document.fonts && document.fonts.ready.then(fitPanels);
+  }
+
+  // src/modules/instruments/synth/banks.js
+  var monoBank;
+  var vProgName0;
+  function init15() {
+    const BANKS = ["SIRENE E ALLARMI", "INSEGUIMENTI", "SOLISTI", "BASSI", "RUMORI E FX"];
+    const O = (wave, foot, lvl, tune = 0, on = 1) => ({ on, wave, foot, tune, lvl });
+    const OFF = { on: 0, wave: "sine", foot: 2, tune: 0, lvl: 0.3 };
+    const F = [
+      // 1 · Sirene e allarmi
+      ["Sirena", PRESETS["Sirena"]],
+      ["Allarme", PRESETS["Allarme"]],
+      [
+        "Sirena lontana",
+        {
+          osc: [O("sawtooth", 2, 0.6), O("sine", 2, 0.4), OFF],
+          cutoff: 1500,
+          res: 3,
+          famt: 0,
+          fs: 1,
+          aa: 0.3,
+          ad: 0.3,
+          as: 1,
+          ar: 1.5,
+          lfoRate: 0.3,
+          lfoWave: "triangle",
+          lfoPitch: 600,
+          dTime: 0.55,
+          dFb: 0.6,
+          dMix: 0.45
+        }
+      ],
+      [
+        "Sirena americana",
+        {
+          osc: [O("square", 2, 0.7), O("sawtooth", 2, 0.5, 0.1), OFF],
+          cutoff: 3e3,
+          res: 5,
+          famt: 0,
+          fs: 1,
+          aa: 0.02,
+          as: 1,
+          ar: 0.6,
+          lfoRate: 2.2,
+          lfoWave: "triangle",
+          lfoPitch: 800,
+          dMix: 0.2
+        }
+      ],
+      [
+        "Clacson",
+        {
+          osc: [O("square", 2, 0.8), O("square", 2, 0.7, 4), OFF],
+          cutoff: 1800,
+          res: 2,
+          drive: 2.5,
+          famt: 0.5,
+          fs: 1,
+          aa: 5e-3,
+          ad: 0.1,
+          as: 1,
+          ar: 0.08,
+          glide: 0,
+          dMix: 0.05
+        }
+      ],
+      [
+        "Allarme banca",
+        {
+          osc: [O("pulse", 3, 0.7), O("square", 4, 0.4), OFF],
+          cutoff: 4500,
+          res: 6,
+          famt: 0,
+          fs: 1,
+          aa: 1e-3,
+          ad: 0.2,
+          as: 0.8,
+          ar: 0.4,
+          lfoRate: 9,
+          lfoWave: "square",
+          lfoFilt: 3e3,
+          glide: 0,
+          dMix: 0.15
+        }
+      ],
+      [
+        "Radar",
+        {
+          osc: [O("sine", 3, 0.8), OFF, OFF],
+          cutoff: 6e3,
+          res: 0,
+          famt: 0,
+          fs: 1,
+          aa: 1e-3,
+          ad: 0.25,
+          as: 0,
+          ar: 0.3,
+          glide: 0,
+          dTime: 0.45,
+          dFb: 0.55,
+          dMix: 0.5
+        }
+      ],
+      [
+        "Segnale orario",
+        {
+          osc: [O("sine", 3, 0.8), O("sine", 4, 0.3), OFF],
+          cutoff: 8e3,
+          res: 0,
+          famt: 0,
+          fs: 1,
+          aa: 2e-3,
+          ad: 0.9,
+          as: 0,
+          ar: 0.6,
+          glide: 0,
+          dMix: 0.15
+        }
+      ],
+      // 2 · Inseguimenti
+      ["Inseguimento", PRESETS["Inseguimento"]],
+      ["Tensione", PRESETS["Tensione"]],
+      [
+        "Corsa nel tunnel",
+        {
+          osc: [O("sawtooth", 2, 0.8), O("square", 1, 0.4, 0.07), OFF],
+          glide: 0,
+          cutoff: 600,
+          res: 14,
+          drive: 2,
+          famt: 2.8,
+          kt: 0.5,
+          fa: 1e-3,
+          fd: 0.12,
+          fs: 0,
+          fr: 0.08,
+          aa: 1e-3,
+          ad: 0.15,
+          as: 0.2,
+          ar: 0.08,
+          lfoRate: 0.15,
+          lfoWave: "triangle",
+          lfoPitch: 0,
+          lfoFilt: 900,
+          dTime: 0.27,
+          dFb: 0.45,
+          dMix: 0.3,
+          mono: true
+        },
+        // sequenza originale a 8 passi, in SI minore, veloce e ipnotica
+        {
+          steps: [
+            [47, 1],
+            [50, 0],
+            [54, 0],
+            [47, 0],
+            [57, 1],
+            [54, 0],
+            [52, 0],
+            [50, 0]
+          ].map(([n, acc]) => ({ n, on: 1, acc, sl: 0 })),
+          bpm: 165,
+          rate: 3,
+          len: 8
+        }
+      ],
+      [
+        "Fuga",
+        {
+          osc: [O("sawtooth", 1, 0.9), O("sawtooth", 2, 0.6, -0.1), OFF],
+          glide: 0.03,
+          cutoff: 700,
+          res: 11,
+          drive: 2.6,
+          famt: 2.6,
+          kt: 0.6,
+          fa: 1e-3,
+          fd: 0.18,
+          fs: 0.15,
+          fr: 0.12,
+          aa: 1e-3,
+          ad: 0.2,
+          as: 0.6,
+          ar: 0.1,
+          dTime: 0.25,
+          dFb: 0.3,
+          dMix: 0.15
+        }
+      ],
+      [
+        "Motore",
+        {
+          osc: [O("sawtooth", 0, 0.8), O("square", 0, 0.6, 0.3), OFF],
+          noise: 0.1,
+          cutoff: 260,
+          res: 6,
+          drive: 3,
+          famt: 0.4,
+          fs: 1,
+          aa: 0.2,
+          ad: 0.3,
+          as: 1,
+          ar: 0.5,
+          lfoRate: 7,
+          lfoWave: "square",
+          lfoFilt: 180,
+          dMix: 0.05
+        }
+      ],
+      [
+        "Sgommata",
+        {
+          osc: [O("sawtooth", 3, 0.3), OFF, OFF],
+          noise: 0.9,
+          glide: 0.4,
+          cutoff: 2500,
+          res: 12,
+          famt: 1.5,
+          fa: 1e-3,
+          fd: 0.7,
+          fs: 0.1,
+          aa: 1e-3,
+          ad: 0.8,
+          as: 0.2,
+          ar: 0.6,
+          lfoRate: 14,
+          lfoFilt: 800,
+          dMix: 0.1
+        }
+      ],
+      [
+        "Pedinamento",
+        {
+          osc: [O("triangle", 1, 0.8), O("sine", 2, 0.4), OFF],
+          cutoff: 400,
+          res: 5,
+          famt: 1.5,
+          fa: 0.02,
+          fd: 0.3,
+          fs: 0.2,
+          fr: 0.3,
+          aa: 5e-3,
+          ad: 0.25,
+          as: 0.4,
+          ar: 0.3,
+          lfoRate: 0.2,
+          lfoFilt: 200,
+          dTime: 0.5,
+          dFb: 0.5,
+          dMix: 0.3
+        }
+      ],
+      [
+        "Ultimo giro",
+        {
+          osc: [O("sawtooth", 2, 0.8), O("sawtooth", 2, 0.5, 7), O("square", 1, 0.4)],
+          glide: 0.08,
+          cutoff: 1600,
+          res: 7,
+          drive: 2.2,
+          famt: 2,
+          kt: 0.7,
+          ad: 0.4,
+          as: 0.8,
+          ar: 0.25,
+          lfoRate: 6,
+          lfoPitch: 15,
+          dMix: 0.2
+        }
+      ],
+      // 3 · Solisti
+      ["Lead Moog", PRESETS["Lead Moog"]],
+      [
+        "Fischio",
+        {
+          osc: [O("sine", 3, 0.8), OFF, OFF],
+          noise: 0.03,
+          glide: 0.25,
+          cutoff: 5e3,
+          res: 0,
+          famt: 0,
+          fs: 1,
+          aa: 0.08,
+          ad: 0.3,
+          as: 0.9,
+          ar: 0.4,
+          lfoRate: 5.5,
+          lfoPitch: 25,
+          dMix: 0.25
+        }
+      ],
+      [
+        "Oboe sintetico",
+        {
+          osc: [O("pulse", 2, 0.8), OFF, OFF],
+          cutoff: 1300,
+          res: 6,
+          famt: 1,
+          kt: 0.8,
+          fa: 0.03,
+          fd: 0.3,
+          fs: 0.5,
+          aa: 0.04,
+          ad: 0.2,
+          as: 0.9,
+          ar: 0.2,
+          lfoRate: 5,
+          lfoPitch: 10,
+          dMix: 0.12
+        }
+      ],
+      [
+        "Tromba sintetica",
+        {
+          osc: [O("sawtooth", 2, 0.8), O("sawtooth", 2, 0.6, 0.06), OFF],
+          cutoff: 500,
+          res: 3,
+          famt: 3,
+          kt: 0.7,
+          fa: 0.06,
+          fd: 0.4,
+          fs: 0.5,
+          fr: 0.2,
+          aa: 0.05,
+          ad: 0.3,
+          as: 0.85,
+          ar: 0.2,
+          lfoRate: 5.5,
+          lfoPitch: 8,
+          dMix: 0.15
+        }
+      ],
+      [
+        "Lamento",
+        {
+          osc: [O("triangle", 2, 0.7), O("sawtooth", 2, 0.3, 0.15), OFF],
+          glide: 0.45,
+          cutoff: 1100,
+          res: 5,
+          famt: 0.6,
+          aa: 0.2,
+          ad: 0.4,
+          as: 0.9,
+          ar: 0.9,
+          lfoRate: 4.5,
+          lfoPitch: 30,
+          dTime: 0.5,
+          dFb: 0.5,
+          dMix: 0.35
+        }
+      ],
+      [
+        "Quinta",
+        {
+          osc: [O("sawtooth", 2, 0.8), O("sawtooth", 2, 0.6, 7), OFF],
+          glide: 0.1,
+          cutoff: 1400,
+          res: 8,
+          famt: 1.8,
+          kt: 0.6,
+          dMix: 0.2
+        }
+      ],
+      [
+        "Flauto",
+        {
+          osc: [O("triangle", 3, 0.7), O("sine", 3, 0.3), OFF],
+          noise: 0.08,
+          cutoff: 2500,
+          res: 2,
+          famt: 0.3,
+          aa: 0.06,
+          ad: 0.2,
+          as: 0.9,
+          ar: 0.3,
+          lfoRate: 5,
+          lfoPitch: 12,
+          dMix: 0.2
+        }
+      ],
+      [
+        "Lead acido",
+        {
+          osc: [O("square", 2, 0.9), OFF, OFF],
+          glide: 0.07,
+          cutoff: 450,
+          res: 16,
+          drive: 3,
+          famt: 3.5,
+          kt: 0.4,
+          fa: 1e-3,
+          fd: 0.2,
+          fs: 0.1,
+          fr: 0.1,
+          ad: 0.3,
+          as: 0.7,
+          ar: 0.15,
+          dMix: 0.15
+        }
+      ],
+      // 4 · Bassi
+      [
+        "Basso rotondo",
+        {
+          osc: [O("sawtooth", 1, 0.8), O("square", 0, 0.5), OFF],
+          glide: 0.02,
+          cutoff: 380,
+          res: 6,
+          drive: 1.8,
+          famt: 1.8,
+          kt: 0.3,
+          fa: 1e-3,
+          fd: 0.25,
+          fs: 0.2,
+          fr: 0.1,
+          aa: 2e-3,
+          ad: 0.35,
+          as: 0.7,
+          ar: 0.1,
+          dMix: 0
+        }
+      ],
+      [
+        "Basso acido",
+        {
+          osc: [O("sawtooth", 1, 0.9), OFF, OFF],
+          glide: 0.06,
+          cutoff: 300,
+          res: 15,
+          drive: 3,
+          famt: 3.2,
+          fa: 1e-3,
+          fd: 0.18,
+          fs: 0.05,
+          fr: 0.1,
+          ad: 0.25,
+          as: 0.6,
+          ar: 0.08,
+          dMix: 0.05
+        }
+      ],
+      [
+        "Basso funk",
+        {
+          osc: [O("square", 1, 0.8), O("sawtooth", 1, 0.4, 0.05), OFF],
+          glide: 0,
+          cutoff: 600,
+          res: 8,
+          famt: 2.4,
+          fa: 1e-3,
+          fd: 0.12,
+          fs: 0.1,
+          aa: 1e-3,
+          ad: 0.2,
+          as: 0.3,
+          ar: 0.06,
+          dMix: 0
+        }
+      ],
+      [
+        "Sub",
+        {
+          osc: [O("sine", 0, 0.9), O("triangle", 1, 0.3), OFF],
+          glide: 0.02,
+          cutoff: 800,
+          res: 0,
+          famt: 0,
+          fs: 1,
+          aa: 5e-3,
+          ad: 0.3,
+          as: 0.9,
+          ar: 0.15,
+          dMix: 0
+        }
+      ],
+      [
+        "Pizzicato",
+        {
+          osc: [O("triangle", 1, 0.8), O("sawtooth", 1, 0.3), OFF],
+          glide: 0,
+          cutoff: 900,
+          res: 4,
+          famt: 2,
+          fa: 1e-3,
+          fd: 0.1,
+          fs: 0,
+          fr: 0.1,
+          aa: 1e-3,
+          ad: 0.3,
+          as: 0,
+          ar: 0.2,
+          dMix: 0
+        }
+      ],
+      [
+        "Basso ottave",
+        {
+          osc: [O("sawtooth", 1, 0.8), O("sawtooth", 2, 0.6), OFF],
+          cutoff: 700,
+          res: 7,
+          famt: 2,
+          fa: 1e-3,
+          fd: 0.2,
+          fs: 0.2,
+          ad: 0.25,
+          as: 0.6,
+          ar: 0.1,
+          dMix: 0.05
+        }
+      ],
+      [
+        "Basso gomma",
+        {
+          osc: [O("square", 1, 0.8), O("sine", 0, 0.5), OFF],
+          glide: 0.12,
+          cutoff: 250,
+          res: 10,
+          famt: 2.8,
+          fa: 0.02,
+          fd: 0.3,
+          fs: 0.1,
+          aa: 0.01,
+          ad: 0.3,
+          as: 0.7,
+          ar: 0.15,
+          dMix: 0
+        }
+      ],
+      [
+        "Basso distorto",
+        {
+          osc: [O("sawtooth", 1, 0.9), O("square", 1, 0.7, -0.08), OFF],
+          cutoff: 900,
+          res: 5,
+          drive: 4.5,
+          famt: 1.5,
+          ad: 0.3,
+          as: 0.8,
+          ar: 0.12,
+          dMix: 0.05
+        }
+      ],
+      // 5 · Rumori e FX
+      ["Sparo", PRESETS["Sparo"]],
+      ["Elicottero", PRESETS["Elicottero"]],
+      ["Sonda", PRESETS["Sonda"]],
+      [
+        "Vento",
+        {
+          osc: [O("sine", 2, 0.3, 0, 0), OFF, OFF],
+          noise: 1,
+          cutoff: 600,
+          res: 12,
+          famt: 0,
+          kt: 0,
+          fs: 1,
+          aa: 1.2,
+          ad: 0.5,
+          as: 1,
+          ar: 2.5,
+          lfoRate: 0.15,
+          lfoFilt: 900,
+          dMix: 0.2
+        }
+      ],
+      [
+        "Onde radio",
+        {
+          osc: [O("sine", 3, 0.6), O("square", 4, 0.3, 0.3), OFF],
+          noise: 0.15,
+          cutoff: 3e3,
+          res: 8,
+          famt: 0,
+          fs: 1,
+          aa: 0.2,
+          as: 1,
+          ar: 1,
+          lfoRate: 9,
+          lfoPitch: 300,
+          lfoFilt: 1500,
+          dTime: 0.3,
+          dFb: 0.5,
+          dMix: 0.3
+        }
+      ],
+      [
+        "Gocce",
+        {
+          osc: [O("sine", 4, 0.8), OFF, OFF],
+          glide: 0.05,
+          cutoff: 4e3,
+          res: 14,
+          famt: 3,
+          fa: 1e-3,
+          fd: 0.06,
+          fs: 0,
+          aa: 1e-3,
+          ad: 0.15,
+          as: 0,
+          ar: 0.15,
+          dTime: 0.37,
+          dFb: 0.6,
+          dMix: 0.5
+        }
+      ],
+      [
+        "Esplosione",
+        {
+          osc: [O("sine", 0, 0.6), OFF, OFF],
+          noise: 1,
+          cutoff: 1800,
+          res: 3,
+          drive: 3.5,
+          famt: 2.5,
+          kt: 0,
+          fa: 1e-3,
+          fd: 1.2,
+          fs: 0,
+          fr: 1.5,
+          aa: 1e-3,
+          ad: 2,
+          as: 0,
+          ar: 2,
+          dTime: 0.6,
+          dFb: 0.4,
+          dMix: 0.3
+        }
+      ],
+      [
+        "Spazio",
+        {
+          osc: [O("sawtooth", 2, 0.6), O("sawtooth", 3, 0.4, 0.2), O("triangle", 1, 0.5)],
+          cutoff: 700,
+          res: 9,
+          famt: 1,
+          lfoRate: 0.08,
+          lfoWave: "triangle",
+          lfoFilt: 1800,
+          lfoPitch: 10,
+          aa: 1.5,
+          ad: 1,
+          as: 1,
+          ar: 3,
+          dTime: 0.7,
+          dFb: 0.65,
+          dMix: 0.45
+        }
+      ]
+    ];
+    const FACT = F.map(([n, p, s]) => ({ n, p: clone(p), s: s ? clone(s) : null }));
+    let MB = { slots: clone(FACT), cur: 8 };
+    try {
+      const s = readJSON("v3monoBanks", null);
+      if (s && s.slots && s.slots.length === 40) MB = s;
+    } catch (_) {
+    }
+    let bank = Math.floor(MB.cur / 8), armSave = false, pendName = "";
+    const saveMB = () => {
+      try {
+        writeJSON("v3monoBanks", MB);
+      } catch (_) {
+      }
+    };
+    const box = $("#presets");
+    box.innerHTML = "";
+    box.classList.add("mbank");
+    box.innerHTML = '<span class="lab">Suoni</span><div class="mbk" role="group" aria-label="Banchi"></div><span class="mbn" id="mBankName"></span><div class="msl" id="mSlots"></div><span class="msv"><input id="mName" maxlength="18" aria-label="Nome del suono"><button class="btn" id="mSave">SALVA</button><button class="btn" id="mSaveIn">SALVA IN…</button><button class="btn" id="mFact">FABBRICA</button></span>';
+    const bk = box.querySelector(".mbk"), sl = $("#mSlots");
+    BANKS.forEach((n, i) => {
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.textContent = i + 1;
+      b.title = n + " · trascina su un altro banco per copiarlo";
+      b.setAttribute("aria-label", n);
+      b.onclick = () => {
+        bank = i;
+        mbR();
+      };
+      bk.appendChild(b);
+    });
+    for (let k = 0; k < 8; k++) {
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.onclick = () => {
+        const i = bank * 8 + k;
+        if (armSave) {
+          armSave = false;
+          $("#mSaveIn").classList.remove("on");
+          store(i);
+          mbR();
+          return;
+        }
+        mLoad(i);
+      };
+      sl.appendChild(b);
+    }
+    function mbR() {
+      bk.querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === bank));
+      $("#mBankName").textContent = BANKS[bank];
+      sl.querySelectorAll("button").forEach((b, k) => {
+        const i = bank * 8 + k;
+        b.dataset.pk = "mono";
+        b.dataset.pi = i;
+        b.title = "Trascina su un altro suono per scambiarli · Alt per copiare";
+        b.textContent = MB.slots[i].n;
+        b.classList.toggle("on", i === MB.cur);
+      });
+      if (document.activeElement !== $("#mName") && !armSave) $("#mName").value = MB.slots[MB.cur].n;
+    }
+    function mLoad(i) {
+      i = (i % 40 + 40) % 40;
+      initAudio();
+      const wasPlaying = playing;
+      voices.slice().forEach((v) => v.stop());
+      const s = MB.slots[i];
+      setSynthParams(merge(SYNTH_DEFAULTS, s.p));
+      if (s.s) {
+        setSteps(clone(s.s.steps));
+        seqSettings.bpm = s.s.bpm;
+        seqSettings.rate = s.s.rate;
+        seqSettings.len = s.s.len || 8;
+        if (playMode !== "seq") {
+          panic();
+          setPlayMode("seq");
+          renderPlayMode();
+        }
+        toast(s.n + " · SEQ " + seqSettings.bpm + " BPM · ▶ / spazio", 2600);
+      }
+      MB.cur = i;
+      bank = Math.floor(i / 8);
+      renders.forEach((f) => f());
+      envAfter();
+      renderMonoButton();
+      applyGlobals();
+      try {
+        renderBpm();
+        renderPads();
+      } catch (_) {
+      }
+      if (wasPlaying) setSlidePrev(null);
+      mbR();
+      saveMB();
+    }
+    function store(i) {
+      const n = (pendName || $("#mName").value || "").trim() || MB.slots[i].n;
+      pendName = "";
+      MB.slots[i] = {
+        n,
+        p: clone(synthParams),
+        s: playMode === "seq" ? { steps: clone(steps), bpm: seqSettings.bpm, rate: seqSettings.rate, len: seqSettings.len } : null
+      };
+      MB.cur = i;
+      bank = Math.floor(i / 8);
+      saveMB();
+      mbR();
+      toast("Suono " + (bank + 1) + "·" + (i % 8 + 1) + " salvato: " + n);
+    }
+    $("#mSave").onclick = () => store(MB.cur);
+    $("#mSaveIn").onclick = () => {
+      armSave = !armSave;
+      pendName = armSave ? $("#mName").value : "";
+      $("#mSaveIn").classList.toggle("on", armSave);
+      if (armSave) toast("Tocca il suono dove salvare", 3e3);
+    };
+    $("#mFact").onclick = () => {
+      MB.slots[MB.cur] = clone(FACT[MB.cur]);
+      mLoad(MB.cur);
+      toast("Ripristinato il suono di fabbrica");
+    };
+    $("#mName").addEventListener("keydown", (e) => e.stopPropagation());
+    mbR();
+    vProgName0 = () => bank + 1 + "·" + (MB.cur % 8 + 1) + "  " + (MB.slots[MB.cur].n || "").toUpperCase();
+    $("#sPrev").onclick = () => mLoad(MB.cur - 1);
+    $("#sNext").onclick = () => mLoad(MB.cur + 1);
+    const da = runProgramAction;
+    replaceRunProgramAction(function(id) {
+      if (currentScreen === 0) {
+        mLoad(MB.cur + (id === "act:prev" ? -1 : 1));
+        return;
+      }
+      da(id);
+    });
+    monoBank = {
+      load: mLoad,
+      get: () => MB,
+      ops: {
+        name: (i) => MB.slots[i].n,
+        bankName: (k) => BANKS[k],
+        swap(i, j) {
+          const t2 = MB.slots[i];
+          MB.slots[i] = MB.slots[j];
+          MB.slots[j] = t2;
+          if (MB.cur === i) MB.cur = j;
+          else if (MB.cur === j) MB.cur = i;
+          saveMB();
+          mbR();
+        },
+        copy(i, j) {
+          MB.slots[j] = clone(MB.slots[i]);
+          saveMB();
+          mbR();
+        },
+        bank(k) {
+          bank = k;
+          mbR();
+        },
+        copyBank(a, b) {
+          for (let k = 0; k < 8; k++) MB.slots[b * 8 + k] = clone(MB.slots[a * 8 + k]);
+          saveMB();
+          mbR();
+        }
+      }
+    };
+    const row = document.createElement("div");
+    row.className = "stepRow";
+    row.id = "stepRow";
+    row.innerHTML = '<span class="lab">SEQ · PASSI</span><div class="sts"></div><button class="btn" id="stPlay">▶ SEQ</button>';
+    $("#dock .tr").insertAdjacentElement("afterend", row);
+    const sts = row.querySelector(".sts");
+    for (let i = 0; i < 8; i++) {
+      const b = document.createElement("button");
+      b.className = "st";
+      b.setAttribute("aria-label", "Passo " + (i + 1));
+      b.innerHTML = "<i></i><b>" + (i + 1) + "</b><em></em>";
+      b.onclick = () => {
+        steps[i].on = steps[i].on ? 0 : 1;
+        renderPads();
+      };
+      sts.appendChild(b);
+    }
+    function stR() {
+      sts.querySelectorAll(".st").forEach((b, i) => {
+        const s = steps[i];
+        b.classList.toggle("on", !!s.on);
+        b.classList.toggle("cur", i === curStep);
+        b.classList.toggle("out", i >= seqSettings.len);
+        b.classList.toggle("acc", !!s.acc);
+        b.querySelector("em").textContent = s.on ? noteName(s.n) : "—";
+        b.setAttribute("aria-pressed", !!s.on);
+      });
+    }
+    const rp = renderPads;
+    replaceRenderPads(function() {
+      rp();
+      stR();
+    });
+    const sc = highlightStep;
+    replaceHighlightStep(function(i) {
+      sc(i);
+      stR();
+    });
+    $("#stPlay").onclick = () => {
+      if (playMode !== "seq") {
+        panic();
+        setPlayMode("seq");
+        renderPlayMode();
+      }
+      $("#play").click();
+    };
+    const playBtn = $("#play");
+    new MutationObserver(() => $("#stPlay").classList.toggle("on", playBtn.classList.contains("on"))).observe(
+      playBtn,
+      { attributes: true, attributeFilter: ["class"] }
+    );
+    stR();
+    const panel = $("#panel"), mods = [...panel.children].filter((m) => m.classList.contains("mod"));
+    ["osc", "mix", "filt", "fenv", "aenv", "lfo", "perf", "echo", "clk"].forEach(
+      (n, i) => mods[i] && mods[i].classList.add("ga-" + n)
+    );
+    ["CONTROLLI", "OSCILLATORI", "MIXER", "MODIFICATORI", "USCITA", "RITMO"].forEach((t2, i) => {
+      const c = document.createElement("div");
+      c.className = "mcap c" + (i + 1);
+      c.textContent = t2;
+      panel.appendChild(c);
+    });
+    const mixOsc = document.createElement("div");
+    mixOsc.id = "mixOsc";
+    const moved = [];
+    document.querySelectorAll("#oscs > *").forEach((r, i) => {
+      const rk = r.querySelector(".rocker"), lv = [...r.querySelectorAll(".knob")].find(
+        (k) => (k.querySelector(".kl") || {}).textContent === "Livello"
+      );
+      if (rk && lv)
+        moved.push({
+          rk,
+          lv,
+          rkP: rk.parentNode,
+          lvP: lv.parentNode,
+          rkNext: rk.nextSibling,
+          lvNext: lv.nextSibling
+        });
+    });
+    function mixLayout() {
+      const want = document.body.classList.contains("desk");
+      const sv = document.querySelector(".msv");
+      if (want && sv.parentNode !== $("#dock .tr")) $("#dock .tr").appendChild(sv);
+      else if (!want && sv.parentNode !== box) box.appendChild(sv);
+      if (want && !mixOsc.parentNode) {
+        $("#mix").insertAdjacentElement("beforebegin", mixOsc);
+        moved.forEach((m, i) => {
+          const line = document.createElement("div");
+          line.className = "mxl";
+          line.appendChild(m.rk);
+          line.appendChild(m.lv);
+          mixOsc.appendChild(line);
+        });
+        panel.classList.add("mm");
+      } else if (!want && mixOsc.parentNode) {
+        moved.forEach((m) => {
+          m.rkP.insertBefore(m.rk, m.rkNext && m.rkNext.parentNode === m.rkP ? m.rkNext : null);
+          m.lvP.insertBefore(m.lv, m.lvNext && m.lvNext.parentNode === m.lvP ? m.lvNext : null);
+        });
+        mixOsc.innerHTML = "";
+        mixOsc.remove();
+        panel.classList.remove("mm");
+      }
+    }
+    mixLayout();
+    addEventListener("resize", () => {
+      mixLayout();
+      if (fitAll) requestAnimationFrame(fitAll);
+    });
+    if (fitAll) setTimeout(fitAll, 100);
+  }
+
   // src/modules/midi/learn.js
   var learnPending = false;
   var learnCurrentTarget = (s, ch, cc) => {
@@ -11611,7 +12690,7 @@ registerProcessor("volante-rec", VolanteRec);
   var __tgList;
   var __tgSupp;
   var vTg;
-  function init14() {
+  function init16() {
     let TG = {}, SLT = { b: [], p: [] }, WH = {}, slotArm = null, pend = null, pendT = 0;
     const setPend = (v) => {
       pend = v;
@@ -12220,155 +13299,10 @@ registerProcessor("volante-rec", VolanteRec);
     }, 150);
   }
 
-  // src/modules/ui/wide-view.js
-  var fitAll;
-  function init15() {
-    const deskQ = () => innerWidth >= 1e3 && innerHeight >= 520 && !matchMedia("(pointer:coarse)").matches;
-    const isD = () => document.body.classList.contains("desk");
-    const LR = { 0: [], 2: [] };
-    function liveRow(after, scr, DEF, idp) {
-      const sec = document.createElement("section");
-      sec.className = "live";
-      sec.innerHTML = '<div class="lvh"><b>SHORTCUT LIVE</b><span>= manopole 1–8 della tastiera</span></div><div class="lvk" id="' + idp + '"></div>';
-      after.insertAdjacentElement("afterend", sec);
-      const box = sec.querySelector(".lvk");
-      for (let i = 0; i < 8; i++) {
-        const cc = 21 + i, id = midiMap[scr + "|1:" + cc] || DEF[cc], t2 = knobRegistry[id];
-        const cell = document.createElement("div");
-        cell.className = "lvc";
-        cell.innerHTML = "<i>" + (i + 1) + "</i>";
-        box.appendChild(cell);
-        if (!t2) {
-          cell.classList.add("free");
-          cell.insertAdjacentHTML("beforeend", '<div class="lvfree">LIBERA</div>');
-          continue;
-        }
-        const LBL = {
-          "poB:Freq": "Freq B",
-          "poA:PW": "PW A",
-          "plfo:Velocità": "LFO vel.",
-          "ppm:Inv. filtro": "Poly-Mod",
-          "pvoice:Glide": "Glide"
-        };
-        const o = Object.assign({}, t2.o, {
-          label: LBL[id.split(":").slice(0, 2).join(":")] || t2.o.label,
-          after: () => {
-            t2.o.after && t2.o.after();
-            t2.render();
-          }
-        });
-        LR[scr].push(knob2(cell, o));
-      }
-    }
-    liveRow($("#presets"), 0, DEFAULT_CC_SYNTH, "mlive");
-    liveRow(document.querySelector("#polyScreen .ytabs"), 2, DEFAULT_CC_POLY, "ylive");
-    setInterval(() => {
-      if (!isD() || document.hidden) return;
-      (LR[currentScreen] || []).forEach((r) => r());
-    }, 120);
-    const yb = document.createElement("button");
-    yb.className = "btn";
-    yb.id = "yBanks";
-    yb.textContent = "BANCHI";
-    $("#ytabs").insertAdjacentElement("afterend", yb);
-    const showProg = (on) => {
-      polyEl.classList.toggle("showprog", on);
-      yb.classList.toggle("on", on);
-      if (on) renderPolyPrograms();
-      fitPanels();
-    };
-    yb.onclick = () => showProg(!polyEl.classList.contains("showprog"));
-    const lcdOld = $("#ylcd").onclick;
-    $("#ylcd").onclick = (e) => {
-      if (isD()) showProg(!polyEl.classList.contains("showprog"));
-      else lcdOld && lcdOld(e);
-    };
-    function fit(box, items, hz) {
-      items.forEach((e) => e.style.zoom = "");
-      if (!isD()) return;
-      const ok = (z) => {
-        items.forEach((e) => e.style.zoom = z);
-        return box.scrollHeight <= box.clientHeight + 1 && (!hz || items.every((e) => e.scrollWidth <= e.clientWidth + 2));
-      };
-      for (let z = 1; z > 0.4; z -= 0.025) if (ok(z)) return;
-      ok(0.4);
-    }
-    function fitPanels() {
-      fit($("#panel"), [...document.querySelectorAll("#panel>.mod")]);
-      const yp = $("#ypanel");
-      if (polyEl.classList.contains("showprog"))
-        [...yp.querySelectorAll(".ygrp")].forEach((e) => e.style.zoom = "");
-      else fit(yp, [...yp.querySelectorAll(".ygrp,.y8prog")], true);
-    }
-    fitAll = fitPanels;
-    const fig = document.createElement("figure");
-    fig.className = "fret";
-    const SP = (1400 - 48) / 15, STR = [
-      [43, "SOL", 16],
-      [38, "RE", 38],
-      [33, "LA", 60],
-      [28, "MI", 82]
-    ];
-    let g = '<svg viewBox="0 0 1400 96" role="img" aria-label="Corde del basso: il punto acceso indica corda e tasto della nota suonata"><rect x="48" y="6" width="1352" height="86" rx="3" fill="#2a1c12"/><line x1="48" y1="6" x2="48" y2="92" stroke="#e8dcc8" stroke-width="5"/>';
-    for (let f = 1; f <= 15; f++)
-      g += '<line x1="' + (48 + f * SP) + '" y1="6" x2="' + (48 + f * SP) + '" y2="92" stroke="#6b5640" stroke-width="2"/>';
-    [3, 5, 7, 9, 15].forEach(
-      (f) => g += '<circle cx="' + (48 + (f - 0.5) * SP) + '" cy="49" r="4" fill="#5a4838"/>'
-    );
-    g += '<circle cx="' + (48 + 11.5 * SP) + '" cy="27" r="4" fill="#5a4838"/><circle cx="' + (48 + 11.5 * SP) + '" cy="71" r="4" fill="#5a4838"/>';
-    STR.forEach(([n, l, y], i) => {
-      g += '<line x1="48" y1="' + y + '" x2="1400" y2="' + y + '" stroke="#d9d2c4" stroke-width="' + (1.4 + i * 0.5) + '"/><text x="14" y="' + (y + 4) + '" fill="#d9ccb8" font-size="11" font-family="Oswald,sans-serif" text-anchor="middle">' + l + "</text>";
-    });
-    g += '<g id="fdot" style="display:none"><circle r="11" fill="#ff8a3a" opacity=".35"/><circle r="7" fill="#ff9b4a"/></g></svg><figcaption id="fcap"></figcaption>';
-    fig.innerHTML = g;
-    $("#bpresets").insertAdjacentElement("afterend", fig);
-    const IT = ["DO", "DO#", "RE", "RE#", "MI", "FA", "FA#", "SOL", "SOL#", "LA", "LA#", "SI"];
-    const itN = (n) => IT[(n % 12 + 12) % 12] + (Math.floor(n / 12) - 1);
-    function fretR() {
-      const dot = $("#fdot"), cap = $("#fcap");
-      if (!dot) return;
-      const n = bassNotesDown.length ? bassNotesDown[bassNotesDown.length - 1] : null;
-      if (n == null) {
-        dot.style.display = "none";
-        cap.textContent = "";
-        return;
-      }
-      let best = null;
-      STR.forEach(([o, l, y]) => {
-        const f = n - o;
-        if (f >= 0 && f <= 15 && (!best || f < best.f)) best = { f, l, y };
-      });
-      if (!best) {
-        dot.style.display = "none";
-        cap.textContent = "STAI SUONANDO: " + itN(n) + (n < 28 ? " · sotto il MI basso" : " · oltre il tasto 15");
-        return;
-      }
-      const x = best.f ? 48 + (best.f - 0.5) * SP : 36;
-      dot.setAttribute("transform", "translate(" + x + " " + best.y + ")");
-      dot.style.display = "";
-      cap.textContent = "STAI SUONANDO: " + itN(n) + " · corda " + best.l + (best.f ? ", tasto " + best.f : ", a vuoto");
-    }
-    const bk0 = bassKey;
-    replaceBassKey(function(n, on, vel) {
-      bk0(n, on, vel);
-      fretR();
-    });
-    function deskSet() {
-      document.body.classList.toggle("desk", deskQ());
-      if (!isD()) polyEl.classList.remove("showprog");
-      requestAnimationFrame(fitPanels);
-    }
-    addEventListener("resize", deskSet);
-    deskSet();
-    afterScreenChange(() => setTimeout(fitPanels, 40));
-    setTimeout(fitPanels, 600);
-    document.fonts && document.fonts.ready.then(fitPanels);
-  }
-
   // src/modules/ui/program-menu.js
   var vFila;
   var vFilaLabels;
-  function init16() {
+  function init17() {
     const dd = document.createElement("div");
     dd.className = "progdd";
     dd.setAttribute("role", "listbox");
@@ -12393,6 +13327,14 @@ registerProcessor("volante-rec", VolanteRec);
           const i = ddBank * 8 + j;
           return '<button class="pdit' + (i === polyState.cur ? " on" : "") + '" data-i="' + i + '" role="option"><b>' + polyProgramLabel(i) + "</b>" + polyProgramName(i) + "</button>";
         }).join("") + '<button class="pdall">TUTTI I PROGRAMMI ›</button>';
+      } else if (ddFor === "mono") {
+        const cur = monoBank.get().cur;
+        dd.innerHTML = '<div class="pdbk">' + [0, 1, 2, 3, 4].map(
+          (k) => '<button data-b="' + k + '" class="' + (k === ddBank ? "on" : "") + '" title="' + monoBank.ops.bankName(k) + '">BANCO ' + (k + 1) + "</button>"
+        ).join("") + "</div>" + Array.from({ length: 8 }, (_, j) => {
+          const i = ddBank * 8 + j;
+          return '<button class="pdit' + (i === cur ? " on" : "") + '" data-i="' + i + '" role="option"><b>' + (ddBank + 1) + "·" + (j + 1) + "</b>" + monoBank.ops.name(i) + "</button>";
+        }).join("");
       } else if (ddFor === "bass") {
         dd.innerHTML = BASS_PRESETS.map(
           ([n], i) => '<button class="pdit' + (i === bassState.cur ? " on" : "") + '" data-i="' + i + '" role="option"><b>' + String(i + 1).padStart(2, "0") + "</b>" + n + "</button>"
@@ -12409,7 +13351,7 @@ registerProcessor("volante-rec", VolanteRec);
         return;
       }
       ddFor = kind;
-      ddBank = kind === "poly" ? Math.floor(polyState.cur / 8) : 0;
+      ddBank = kind === "poly" ? Math.floor(polyState.cur / 8) : kind === "mono" && monoBank ? Math.floor(monoBank.get().cur / 8) : 0;
       ddR();
       ddPlace(btn);
       dd.classList.add("show");
@@ -12431,6 +13373,19 @@ registerProcessor("volante-rec", VolanteRec);
       initAudio();
       ddOpen("bass", bl);
     };
+    const sd = $("#sDisp");
+    sd.onclick = (e) => {
+      e.stopPropagation();
+      if (!monoBank) return;
+      initAudio();
+      ddOpen("mono", sd);
+    };
+    sd.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      e.stopPropagation();
+      sd.click();
+    });
     dd.addEventListener("click", (e) => {
       e.stopPropagation();
       const b = e.target.closest("button");
@@ -12455,6 +13410,7 @@ registerProcessor("volante-rec", VolanteRec);
         } catch (_) {
         }
       } else if (ddFor === "bass") loadBassPreset(i);
+      else if (ddFor === "mono") monoBank.load(i);
       else setProg(i);
       ddClose();
     });
@@ -12932,7 +13888,7 @@ registerProcessor("volante-rec", VolanteRec);
   function replaceMidiInit(fn) {
     midiInit = fn;
   }
-  function init17() {
+  function init18() {
     document.querySelectorAll(".midib").forEach((b) => b.onclick = toggleMidi);
   }
 
@@ -12941,7 +13897,7 @@ registerProcessor("volante-rec", VolanteRec);
   var vCatName;
   var vCatScr;
   var vLive;
-  function init18() {
+  function init19() {
     const STR = ["MINI", "SAMP", "POLI", "BASS"];
     const GRP = {
       oscs: "Oscillatori",
@@ -13527,7 +14483,7 @@ registerProcessor("volante-rec", VolanteRec);
   var vKb3Port;
   var vKmClick;
   var vKmLab;
-  function init19() {
+  function init20() {
     const STR = ["MINI", "SAMP", "POLI", "BASS"];
     const MODELS = [
       { id: "gen", name: "Tastiera generica", keys: 49, k: 8, f: 0, p: 8, re: null },
@@ -14158,7 +15114,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/midi/midi-log.js
   var vMidiLog;
-  function init20() {
+  function init21() {
     const LOG = [], MAX = 500;
     let box = null, sep = null;
     const ts = () => {
@@ -14489,7 +15445,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/midi/keyboards.js
   var vKbd;
-  function init21() {
+  function init22() {
     const PROFS = ["SL", "MPK", "VOX", "ALTRA"];
     const prof = (src) => {
       const n = src && src.name || "";
@@ -15448,7 +16404,7 @@ registerProcessor("volante-rec", VolanteRec);
   function replaceSetSlDisplay(fn) {
     setSlDisplay = fn;
   }
-  function init22() {
+  function init23() {
     setInterval(() => {
       if (!slDisplayOn || !slMk3Active || document.hidden || Date.now() - slMk3LastOut < 3e3) return;
       sendToSlMk3([...SL_MK3_SYSEX_HEADER, 1, 1, 247]);
@@ -15623,7 +16579,7 @@ registerProcessor("volante-rec", VolanteRec);
   function setBassParams(value) {
     return bassParams = value;
   }
-  function init23() {
+  function init24() {
     try {
       const s = readJSON("v3bass", null);
       if (s && typeof s.cur === "number") bassState = s;
@@ -15761,7 +16717,7 @@ registerProcessor("volante-rec", VolanteRec);
       renderPad();
     }, 1800);
   }
-  function init24() {
+  function init25() {
     padEl = $("#padScreen");
     for (let i = 0; i < 8; i++) {
       const b = document.createElement("button");
@@ -15920,7 +16876,7 @@ registerProcessor("volante-rec", VolanteRec);
       true
     );
   }
-  function init25() {
+  function init26() {
     polyEl = $("#polyScreen");
     SCREEN_OVERLAYS = [
       [padEl, 1],
@@ -16007,7 +16963,7 @@ registerProcessor("volante-rec", VolanteRec);
   function replaceSaveMidiMap(fn) {
     saveMidiMap = fn;
   }
-  function init26() {
+  function init27() {
     try {
       midiMap = readJSON("v3midi", {}) || {};
     } catch (_) {
@@ -16119,7 +17075,7 @@ registerProcessor("volante-rec", VolanteRec);
     });
   }
   var clearArmedAt = 0;
-  function init27() {
+  function init28() {
     $("#prLoad").onclick = () => {
       setProg(progSel);
       setView("play");
@@ -16206,7 +17162,7 @@ registerProcessor("volante-rec", VolanteRec);
       o
     )
   );
-  function init28() {
+  function init29() {
     seg(
       $("#fxType"),
       [
@@ -16277,7 +17233,7 @@ registerProcessor("volante-rec", VolanteRec);
       padBus.gain.setTargetAtTime(drumPrograms.vol, audioCtx.currentTime, 0.02);
     }
   }
-  function init29() {
+  function init30() {
     Object.keys(PAD_SCENE_DEFAULTS).forEach((n) => {
       const b = document.createElement("button");
       b.className = "btn";
@@ -16443,7 +17399,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   var sampleFileInput;
   var removeArmedAt = 0;
-  function init30() {
+  function init31() {
     knob2($("#pvolK"), {
       label: "Volume",
       min: 0,
@@ -16965,928 +17921,6 @@ registerProcessor("volante-rec", VolanteRec);
   }
   function padStopAll() {
     Object.keys(padVoices).forEach((k) => padStop(+k, 0.04));
-  }
-
-  // src/modules/instruments/synth/banks.js
-  var monoBank;
-  var vProgName0;
-  function init31() {
-    const BANKS = ["SIRENE E ALLARMI", "INSEGUIMENTI", "SOLISTI", "BASSI", "RUMORI E FX"];
-    const O = (wave, foot, lvl, tune = 0, on = 1) => ({ on, wave, foot, tune, lvl });
-    const OFF = { on: 0, wave: "sine", foot: 2, tune: 0, lvl: 0.3 };
-    const F = [
-      // 1 · Sirene e allarmi
-      ["Sirena", PRESETS["Sirena"]],
-      ["Allarme", PRESETS["Allarme"]],
-      [
-        "Sirena lontana",
-        {
-          osc: [O("sawtooth", 2, 0.6), O("sine", 2, 0.4), OFF],
-          cutoff: 1500,
-          res: 3,
-          famt: 0,
-          fs: 1,
-          aa: 0.3,
-          ad: 0.3,
-          as: 1,
-          ar: 1.5,
-          lfoRate: 0.3,
-          lfoWave: "triangle",
-          lfoPitch: 600,
-          dTime: 0.55,
-          dFb: 0.6,
-          dMix: 0.45
-        }
-      ],
-      [
-        "Sirena americana",
-        {
-          osc: [O("square", 2, 0.7), O("sawtooth", 2, 0.5, 0.1), OFF],
-          cutoff: 3e3,
-          res: 5,
-          famt: 0,
-          fs: 1,
-          aa: 0.02,
-          as: 1,
-          ar: 0.6,
-          lfoRate: 2.2,
-          lfoWave: "triangle",
-          lfoPitch: 800,
-          dMix: 0.2
-        }
-      ],
-      [
-        "Clacson",
-        {
-          osc: [O("square", 2, 0.8), O("square", 2, 0.7, 4), OFF],
-          cutoff: 1800,
-          res: 2,
-          drive: 2.5,
-          famt: 0.5,
-          fs: 1,
-          aa: 5e-3,
-          ad: 0.1,
-          as: 1,
-          ar: 0.08,
-          glide: 0,
-          dMix: 0.05
-        }
-      ],
-      [
-        "Allarme banca",
-        {
-          osc: [O("pulse", 3, 0.7), O("square", 4, 0.4), OFF],
-          cutoff: 4500,
-          res: 6,
-          famt: 0,
-          fs: 1,
-          aa: 1e-3,
-          ad: 0.2,
-          as: 0.8,
-          ar: 0.4,
-          lfoRate: 9,
-          lfoWave: "square",
-          lfoFilt: 3e3,
-          glide: 0,
-          dMix: 0.15
-        }
-      ],
-      [
-        "Radar",
-        {
-          osc: [O("sine", 3, 0.8), OFF, OFF],
-          cutoff: 6e3,
-          res: 0,
-          famt: 0,
-          fs: 1,
-          aa: 1e-3,
-          ad: 0.25,
-          as: 0,
-          ar: 0.3,
-          glide: 0,
-          dTime: 0.45,
-          dFb: 0.55,
-          dMix: 0.5
-        }
-      ],
-      [
-        "Segnale orario",
-        {
-          osc: [O("sine", 3, 0.8), O("sine", 4, 0.3), OFF],
-          cutoff: 8e3,
-          res: 0,
-          famt: 0,
-          fs: 1,
-          aa: 2e-3,
-          ad: 0.9,
-          as: 0,
-          ar: 0.6,
-          glide: 0,
-          dMix: 0.15
-        }
-      ],
-      // 2 · Inseguimenti
-      ["Inseguimento", PRESETS["Inseguimento"]],
-      ["Tensione", PRESETS["Tensione"]],
-      [
-        "Corsa nel tunnel",
-        {
-          osc: [O("sawtooth", 2, 0.8), O("square", 1, 0.4, 0.07), OFF],
-          glide: 0,
-          cutoff: 600,
-          res: 14,
-          drive: 2,
-          famt: 2.8,
-          kt: 0.5,
-          fa: 1e-3,
-          fd: 0.12,
-          fs: 0,
-          fr: 0.08,
-          aa: 1e-3,
-          ad: 0.15,
-          as: 0.2,
-          ar: 0.08,
-          lfoRate: 0.15,
-          lfoWave: "triangle",
-          lfoPitch: 0,
-          lfoFilt: 900,
-          dTime: 0.27,
-          dFb: 0.45,
-          dMix: 0.3,
-          mono: true
-        },
-        // sequenza originale a 8 passi, in SI minore, veloce e ipnotica
-        {
-          steps: [
-            [47, 1],
-            [50, 0],
-            [54, 0],
-            [47, 0],
-            [57, 1],
-            [54, 0],
-            [52, 0],
-            [50, 0]
-          ].map(([n, acc]) => ({ n, on: 1, acc, sl: 0 })),
-          bpm: 165,
-          rate: 3,
-          len: 8
-        }
-      ],
-      [
-        "Fuga",
-        {
-          osc: [O("sawtooth", 1, 0.9), O("sawtooth", 2, 0.6, -0.1), OFF],
-          glide: 0.03,
-          cutoff: 700,
-          res: 11,
-          drive: 2.6,
-          famt: 2.6,
-          kt: 0.6,
-          fa: 1e-3,
-          fd: 0.18,
-          fs: 0.15,
-          fr: 0.12,
-          aa: 1e-3,
-          ad: 0.2,
-          as: 0.6,
-          ar: 0.1,
-          dTime: 0.25,
-          dFb: 0.3,
-          dMix: 0.15
-        }
-      ],
-      [
-        "Motore",
-        {
-          osc: [O("sawtooth", 0, 0.8), O("square", 0, 0.6, 0.3), OFF],
-          noise: 0.1,
-          cutoff: 260,
-          res: 6,
-          drive: 3,
-          famt: 0.4,
-          fs: 1,
-          aa: 0.2,
-          ad: 0.3,
-          as: 1,
-          ar: 0.5,
-          lfoRate: 7,
-          lfoWave: "square",
-          lfoFilt: 180,
-          dMix: 0.05
-        }
-      ],
-      [
-        "Sgommata",
-        {
-          osc: [O("sawtooth", 3, 0.3), OFF, OFF],
-          noise: 0.9,
-          glide: 0.4,
-          cutoff: 2500,
-          res: 12,
-          famt: 1.5,
-          fa: 1e-3,
-          fd: 0.7,
-          fs: 0.1,
-          aa: 1e-3,
-          ad: 0.8,
-          as: 0.2,
-          ar: 0.6,
-          lfoRate: 14,
-          lfoFilt: 800,
-          dMix: 0.1
-        }
-      ],
-      [
-        "Pedinamento",
-        {
-          osc: [O("triangle", 1, 0.8), O("sine", 2, 0.4), OFF],
-          cutoff: 400,
-          res: 5,
-          famt: 1.5,
-          fa: 0.02,
-          fd: 0.3,
-          fs: 0.2,
-          fr: 0.3,
-          aa: 5e-3,
-          ad: 0.25,
-          as: 0.4,
-          ar: 0.3,
-          lfoRate: 0.2,
-          lfoFilt: 200,
-          dTime: 0.5,
-          dFb: 0.5,
-          dMix: 0.3
-        }
-      ],
-      [
-        "Ultimo giro",
-        {
-          osc: [O("sawtooth", 2, 0.8), O("sawtooth", 2, 0.5, 7), O("square", 1, 0.4)],
-          glide: 0.08,
-          cutoff: 1600,
-          res: 7,
-          drive: 2.2,
-          famt: 2,
-          kt: 0.7,
-          ad: 0.4,
-          as: 0.8,
-          ar: 0.25,
-          lfoRate: 6,
-          lfoPitch: 15,
-          dMix: 0.2
-        }
-      ],
-      // 3 · Solisti
-      ["Lead Moog", PRESETS["Lead Moog"]],
-      [
-        "Fischio",
-        {
-          osc: [O("sine", 3, 0.8), OFF, OFF],
-          noise: 0.03,
-          glide: 0.25,
-          cutoff: 5e3,
-          res: 0,
-          famt: 0,
-          fs: 1,
-          aa: 0.08,
-          ad: 0.3,
-          as: 0.9,
-          ar: 0.4,
-          lfoRate: 5.5,
-          lfoPitch: 25,
-          dMix: 0.25
-        }
-      ],
-      [
-        "Oboe sintetico",
-        {
-          osc: [O("pulse", 2, 0.8), OFF, OFF],
-          cutoff: 1300,
-          res: 6,
-          famt: 1,
-          kt: 0.8,
-          fa: 0.03,
-          fd: 0.3,
-          fs: 0.5,
-          aa: 0.04,
-          ad: 0.2,
-          as: 0.9,
-          ar: 0.2,
-          lfoRate: 5,
-          lfoPitch: 10,
-          dMix: 0.12
-        }
-      ],
-      [
-        "Tromba sintetica",
-        {
-          osc: [O("sawtooth", 2, 0.8), O("sawtooth", 2, 0.6, 0.06), OFF],
-          cutoff: 500,
-          res: 3,
-          famt: 3,
-          kt: 0.7,
-          fa: 0.06,
-          fd: 0.4,
-          fs: 0.5,
-          fr: 0.2,
-          aa: 0.05,
-          ad: 0.3,
-          as: 0.85,
-          ar: 0.2,
-          lfoRate: 5.5,
-          lfoPitch: 8,
-          dMix: 0.15
-        }
-      ],
-      [
-        "Lamento",
-        {
-          osc: [O("triangle", 2, 0.7), O("sawtooth", 2, 0.3, 0.15), OFF],
-          glide: 0.45,
-          cutoff: 1100,
-          res: 5,
-          famt: 0.6,
-          aa: 0.2,
-          ad: 0.4,
-          as: 0.9,
-          ar: 0.9,
-          lfoRate: 4.5,
-          lfoPitch: 30,
-          dTime: 0.5,
-          dFb: 0.5,
-          dMix: 0.35
-        }
-      ],
-      [
-        "Quinta",
-        {
-          osc: [O("sawtooth", 2, 0.8), O("sawtooth", 2, 0.6, 7), OFF],
-          glide: 0.1,
-          cutoff: 1400,
-          res: 8,
-          famt: 1.8,
-          kt: 0.6,
-          dMix: 0.2
-        }
-      ],
-      [
-        "Flauto",
-        {
-          osc: [O("triangle", 3, 0.7), O("sine", 3, 0.3), OFF],
-          noise: 0.08,
-          cutoff: 2500,
-          res: 2,
-          famt: 0.3,
-          aa: 0.06,
-          ad: 0.2,
-          as: 0.9,
-          ar: 0.3,
-          lfoRate: 5,
-          lfoPitch: 12,
-          dMix: 0.2
-        }
-      ],
-      [
-        "Lead acido",
-        {
-          osc: [O("square", 2, 0.9), OFF, OFF],
-          glide: 0.07,
-          cutoff: 450,
-          res: 16,
-          drive: 3,
-          famt: 3.5,
-          kt: 0.4,
-          fa: 1e-3,
-          fd: 0.2,
-          fs: 0.1,
-          fr: 0.1,
-          ad: 0.3,
-          as: 0.7,
-          ar: 0.15,
-          dMix: 0.15
-        }
-      ],
-      // 4 · Bassi
-      [
-        "Basso rotondo",
-        {
-          osc: [O("sawtooth", 1, 0.8), O("square", 0, 0.5), OFF],
-          glide: 0.02,
-          cutoff: 380,
-          res: 6,
-          drive: 1.8,
-          famt: 1.8,
-          kt: 0.3,
-          fa: 1e-3,
-          fd: 0.25,
-          fs: 0.2,
-          fr: 0.1,
-          aa: 2e-3,
-          ad: 0.35,
-          as: 0.7,
-          ar: 0.1,
-          dMix: 0
-        }
-      ],
-      [
-        "Basso acido",
-        {
-          osc: [O("sawtooth", 1, 0.9), OFF, OFF],
-          glide: 0.06,
-          cutoff: 300,
-          res: 15,
-          drive: 3,
-          famt: 3.2,
-          fa: 1e-3,
-          fd: 0.18,
-          fs: 0.05,
-          fr: 0.1,
-          ad: 0.25,
-          as: 0.6,
-          ar: 0.08,
-          dMix: 0.05
-        }
-      ],
-      [
-        "Basso funk",
-        {
-          osc: [O("square", 1, 0.8), O("sawtooth", 1, 0.4, 0.05), OFF],
-          glide: 0,
-          cutoff: 600,
-          res: 8,
-          famt: 2.4,
-          fa: 1e-3,
-          fd: 0.12,
-          fs: 0.1,
-          aa: 1e-3,
-          ad: 0.2,
-          as: 0.3,
-          ar: 0.06,
-          dMix: 0
-        }
-      ],
-      [
-        "Sub",
-        {
-          osc: [O("sine", 0, 0.9), O("triangle", 1, 0.3), OFF],
-          glide: 0.02,
-          cutoff: 800,
-          res: 0,
-          famt: 0,
-          fs: 1,
-          aa: 5e-3,
-          ad: 0.3,
-          as: 0.9,
-          ar: 0.15,
-          dMix: 0
-        }
-      ],
-      [
-        "Pizzicato",
-        {
-          osc: [O("triangle", 1, 0.8), O("sawtooth", 1, 0.3), OFF],
-          glide: 0,
-          cutoff: 900,
-          res: 4,
-          famt: 2,
-          fa: 1e-3,
-          fd: 0.1,
-          fs: 0,
-          fr: 0.1,
-          aa: 1e-3,
-          ad: 0.3,
-          as: 0,
-          ar: 0.2,
-          dMix: 0
-        }
-      ],
-      [
-        "Basso ottave",
-        {
-          osc: [O("sawtooth", 1, 0.8), O("sawtooth", 2, 0.6), OFF],
-          cutoff: 700,
-          res: 7,
-          famt: 2,
-          fa: 1e-3,
-          fd: 0.2,
-          fs: 0.2,
-          ad: 0.25,
-          as: 0.6,
-          ar: 0.1,
-          dMix: 0.05
-        }
-      ],
-      [
-        "Basso gomma",
-        {
-          osc: [O("square", 1, 0.8), O("sine", 0, 0.5), OFF],
-          glide: 0.12,
-          cutoff: 250,
-          res: 10,
-          famt: 2.8,
-          fa: 0.02,
-          fd: 0.3,
-          fs: 0.1,
-          aa: 0.01,
-          ad: 0.3,
-          as: 0.7,
-          ar: 0.15,
-          dMix: 0
-        }
-      ],
-      [
-        "Basso distorto",
-        {
-          osc: [O("sawtooth", 1, 0.9), O("square", 1, 0.7, -0.08), OFF],
-          cutoff: 900,
-          res: 5,
-          drive: 4.5,
-          famt: 1.5,
-          ad: 0.3,
-          as: 0.8,
-          ar: 0.12,
-          dMix: 0.05
-        }
-      ],
-      // 5 · Rumori e FX
-      ["Sparo", PRESETS["Sparo"]],
-      ["Elicottero", PRESETS["Elicottero"]],
-      ["Sonda", PRESETS["Sonda"]],
-      [
-        "Vento",
-        {
-          osc: [O("sine", 2, 0.3, 0, 0), OFF, OFF],
-          noise: 1,
-          cutoff: 600,
-          res: 12,
-          famt: 0,
-          kt: 0,
-          fs: 1,
-          aa: 1.2,
-          ad: 0.5,
-          as: 1,
-          ar: 2.5,
-          lfoRate: 0.15,
-          lfoFilt: 900,
-          dMix: 0.2
-        }
-      ],
-      [
-        "Onde radio",
-        {
-          osc: [O("sine", 3, 0.6), O("square", 4, 0.3, 0.3), OFF],
-          noise: 0.15,
-          cutoff: 3e3,
-          res: 8,
-          famt: 0,
-          fs: 1,
-          aa: 0.2,
-          as: 1,
-          ar: 1,
-          lfoRate: 9,
-          lfoPitch: 300,
-          lfoFilt: 1500,
-          dTime: 0.3,
-          dFb: 0.5,
-          dMix: 0.3
-        }
-      ],
-      [
-        "Gocce",
-        {
-          osc: [O("sine", 4, 0.8), OFF, OFF],
-          glide: 0.05,
-          cutoff: 4e3,
-          res: 14,
-          famt: 3,
-          fa: 1e-3,
-          fd: 0.06,
-          fs: 0,
-          aa: 1e-3,
-          ad: 0.15,
-          as: 0,
-          ar: 0.15,
-          dTime: 0.37,
-          dFb: 0.6,
-          dMix: 0.5
-        }
-      ],
-      [
-        "Esplosione",
-        {
-          osc: [O("sine", 0, 0.6), OFF, OFF],
-          noise: 1,
-          cutoff: 1800,
-          res: 3,
-          drive: 3.5,
-          famt: 2.5,
-          kt: 0,
-          fa: 1e-3,
-          fd: 1.2,
-          fs: 0,
-          fr: 1.5,
-          aa: 1e-3,
-          ad: 2,
-          as: 0,
-          ar: 2,
-          dTime: 0.6,
-          dFb: 0.4,
-          dMix: 0.3
-        }
-      ],
-      [
-        "Spazio",
-        {
-          osc: [O("sawtooth", 2, 0.6), O("sawtooth", 3, 0.4, 0.2), O("triangle", 1, 0.5)],
-          cutoff: 700,
-          res: 9,
-          famt: 1,
-          lfoRate: 0.08,
-          lfoWave: "triangle",
-          lfoFilt: 1800,
-          lfoPitch: 10,
-          aa: 1.5,
-          ad: 1,
-          as: 1,
-          ar: 3,
-          dTime: 0.7,
-          dFb: 0.65,
-          dMix: 0.45
-        }
-      ]
-    ];
-    const FACT = F.map(([n, p, s]) => ({ n, p: clone(p), s: s ? clone(s) : null }));
-    let MB = { slots: clone(FACT), cur: 8 };
-    try {
-      const s = readJSON("v3monoBanks", null);
-      if (s && s.slots && s.slots.length === 40) MB = s;
-    } catch (_) {
-    }
-    let bank = Math.floor(MB.cur / 8), armSave = false, pendName = "";
-    const saveMB = () => {
-      try {
-        writeJSON("v3monoBanks", MB);
-      } catch (_) {
-      }
-    };
-    const box = $("#presets");
-    box.innerHTML = "";
-    box.classList.add("mbank");
-    box.innerHTML = '<span class="lab">Suoni</span><div class="mbk" role="group" aria-label="Banchi"></div><span class="mbn" id="mBankName"></span><div class="msl" id="mSlots"></div><span class="msv"><input id="mName" maxlength="18" aria-label="Nome del suono"><button class="btn" id="mSave">SALVA</button><button class="btn" id="mSaveIn">SALVA IN…</button><button class="btn" id="mFact">FABBRICA</button></span>';
-    const bk = box.querySelector(".mbk"), sl = $("#mSlots");
-    BANKS.forEach((n, i) => {
-      const b = document.createElement("button");
-      b.className = "btn";
-      b.textContent = i + 1;
-      b.title = n + " · trascina su un altro banco per copiarlo";
-      b.setAttribute("aria-label", n);
-      b.onclick = () => {
-        bank = i;
-        mbR();
-      };
-      bk.appendChild(b);
-    });
-    for (let k = 0; k < 8; k++) {
-      const b = document.createElement("button");
-      b.className = "btn";
-      b.onclick = () => {
-        const i = bank * 8 + k;
-        if (armSave) {
-          armSave = false;
-          $("#mSaveIn").classList.remove("on");
-          store(i);
-          mbR();
-          return;
-        }
-        mLoad(i);
-      };
-      sl.appendChild(b);
-    }
-    function mbR() {
-      bk.querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === bank));
-      $("#mBankName").textContent = BANKS[bank];
-      sl.querySelectorAll("button").forEach((b, k) => {
-        const i = bank * 8 + k;
-        b.dataset.pk = "mono";
-        b.dataset.pi = i;
-        b.title = "Trascina su un altro suono per scambiarli · Alt per copiare";
-        b.textContent = MB.slots[i].n;
-        b.classList.toggle("on", i === MB.cur);
-      });
-      if (document.activeElement !== $("#mName") && !armSave) $("#mName").value = MB.slots[MB.cur].n;
-    }
-    function mLoad(i) {
-      i = (i % 40 + 40) % 40;
-      initAudio();
-      const wasPlaying = playing;
-      voices.slice().forEach((v) => v.stop());
-      const s = MB.slots[i];
-      setSynthParams(merge(SYNTH_DEFAULTS, s.p));
-      if (s.s) {
-        setSteps(clone(s.s.steps));
-        seqSettings.bpm = s.s.bpm;
-        seqSettings.rate = s.s.rate;
-        seqSettings.len = s.s.len || 8;
-        if (playMode !== "seq") {
-          panic();
-          setPlayMode("seq");
-          renderPlayMode();
-        }
-        toast(s.n + " · SEQ " + seqSettings.bpm + " BPM · ▶ / spazio", 2600);
-      }
-      MB.cur = i;
-      bank = Math.floor(i / 8);
-      renders.forEach((f) => f());
-      envAfter();
-      renderMonoButton();
-      applyGlobals();
-      try {
-        renderBpm();
-        renderPads();
-      } catch (_) {
-      }
-      if (wasPlaying) setSlidePrev(null);
-      mbR();
-      saveMB();
-    }
-    function store(i) {
-      const n = (pendName || $("#mName").value || "").trim() || MB.slots[i].n;
-      pendName = "";
-      MB.slots[i] = {
-        n,
-        p: clone(synthParams),
-        s: playMode === "seq" ? { steps: clone(steps), bpm: seqSettings.bpm, rate: seqSettings.rate, len: seqSettings.len } : null
-      };
-      MB.cur = i;
-      bank = Math.floor(i / 8);
-      saveMB();
-      mbR();
-      toast("Suono " + (bank + 1) + "·" + (i % 8 + 1) + " salvato: " + n);
-    }
-    $("#mSave").onclick = () => store(MB.cur);
-    $("#mSaveIn").onclick = () => {
-      armSave = !armSave;
-      pendName = armSave ? $("#mName").value : "";
-      $("#mSaveIn").classList.toggle("on", armSave);
-      if (armSave) toast("Tocca il suono dove salvare", 3e3);
-    };
-    $("#mFact").onclick = () => {
-      MB.slots[MB.cur] = clone(FACT[MB.cur]);
-      mLoad(MB.cur);
-      toast("Ripristinato il suono di fabbrica");
-    };
-    $("#mName").addEventListener("keydown", (e) => e.stopPropagation());
-    mbR();
-    vProgName0 = () => bank + 1 + "·" + (MB.cur % 8 + 1) + "  " + (MB.slots[MB.cur].n || "").toUpperCase();
-    const da = runProgramAction;
-    replaceRunProgramAction(function(id) {
-      if (currentScreen === 0) {
-        mLoad(MB.cur + (id === "act:prev" ? -1 : 1));
-        return;
-      }
-      da(id);
-    });
-    monoBank = {
-      load: mLoad,
-      get: () => MB,
-      ops: {
-        name: (i) => MB.slots[i].n,
-        bankName: (k) => BANKS[k],
-        swap(i, j) {
-          const t2 = MB.slots[i];
-          MB.slots[i] = MB.slots[j];
-          MB.slots[j] = t2;
-          if (MB.cur === i) MB.cur = j;
-          else if (MB.cur === j) MB.cur = i;
-          saveMB();
-          mbR();
-        },
-        copy(i, j) {
-          MB.slots[j] = clone(MB.slots[i]);
-          saveMB();
-          mbR();
-        },
-        bank(k) {
-          bank = k;
-          mbR();
-        },
-        copyBank(a, b) {
-          for (let k = 0; k < 8; k++) MB.slots[b * 8 + k] = clone(MB.slots[a * 8 + k]);
-          saveMB();
-          mbR();
-        }
-      }
-    };
-    const row = document.createElement("div");
-    row.className = "stepRow";
-    row.id = "stepRow";
-    row.innerHTML = '<span class="lab">SEQ · PASSI</span><div class="sts"></div><button class="btn" id="stPlay">▶ SEQ</button>';
-    $("#dock .tr").insertAdjacentElement("afterend", row);
-    const sts = row.querySelector(".sts");
-    for (let i = 0; i < 8; i++) {
-      const b = document.createElement("button");
-      b.className = "st";
-      b.setAttribute("aria-label", "Passo " + (i + 1));
-      b.innerHTML = "<i></i><b>" + (i + 1) + "</b><em></em>";
-      b.onclick = () => {
-        steps[i].on = steps[i].on ? 0 : 1;
-        renderPads();
-      };
-      sts.appendChild(b);
-    }
-    function stR() {
-      sts.querySelectorAll(".st").forEach((b, i) => {
-        const s = steps[i];
-        b.classList.toggle("on", !!s.on);
-        b.classList.toggle("cur", i === curStep);
-        b.classList.toggle("out", i >= seqSettings.len);
-        b.classList.toggle("acc", !!s.acc);
-        b.querySelector("em").textContent = s.on ? noteName(s.n) : "—";
-        b.setAttribute("aria-pressed", !!s.on);
-      });
-    }
-    const rp = renderPads;
-    replaceRenderPads(function() {
-      rp();
-      stR();
-    });
-    const sc = highlightStep;
-    replaceHighlightStep(function(i) {
-      sc(i);
-      stR();
-    });
-    $("#stPlay").onclick = () => {
-      if (playMode !== "seq") {
-        panic();
-        setPlayMode("seq");
-        renderPlayMode();
-      }
-      $("#play").click();
-    };
-    const playBtn = $("#play");
-    new MutationObserver(() => $("#stPlay").classList.toggle("on", playBtn.classList.contains("on"))).observe(
-      playBtn,
-      { attributes: true, attributeFilter: ["class"] }
-    );
-    stR();
-    const panel = $("#panel"), mods = [...panel.children].filter((m) => m.classList.contains("mod"));
-    ["osc", "mix", "filt", "fenv", "aenv", "lfo", "perf", "echo", "clk"].forEach(
-      (n, i) => mods[i] && mods[i].classList.add("ga-" + n)
-    );
-    ["CONTROLLI", "OSCILLATORI", "MIXER", "MODIFICATORI", "USCITA", "RITMO"].forEach((t2, i) => {
-      const c = document.createElement("div");
-      c.className = "mcap c" + (i + 1);
-      c.textContent = t2;
-      panel.appendChild(c);
-    });
-    const mixOsc = document.createElement("div");
-    mixOsc.id = "mixOsc";
-    const moved = [];
-    document.querySelectorAll("#oscs > *").forEach((r, i) => {
-      const rk = r.querySelector(".rocker"), lv = [...r.querySelectorAll(".knob")].find(
-        (k) => (k.querySelector(".kl") || {}).textContent === "Livello"
-      );
-      if (rk && lv)
-        moved.push({
-          rk,
-          lv,
-          rkP: rk.parentNode,
-          lvP: lv.parentNode,
-          rkNext: rk.nextSibling,
-          lvNext: lv.nextSibling
-        });
-    });
-    function mixLayout() {
-      const want = document.body.classList.contains("desk");
-      const sv = document.querySelector(".msv");
-      if (want && sv.parentNode !== $("#dock .tr")) $("#dock .tr").appendChild(sv);
-      else if (!want && sv.parentNode !== box) box.appendChild(sv);
-      if (want && !mixOsc.parentNode) {
-        $("#mix").insertAdjacentElement("beforebegin", mixOsc);
-        moved.forEach((m, i) => {
-          const line = document.createElement("div");
-          line.className = "mxl";
-          line.appendChild(m.rk);
-          line.appendChild(m.lv);
-          mixOsc.appendChild(line);
-        });
-        panel.classList.add("mm");
-      } else if (!want && mixOsc.parentNode) {
-        moved.forEach((m) => {
-          m.rkP.insertBefore(m.rk, m.rkNext && m.rkNext.parentNode === m.rkP ? m.rkNext : null);
-          m.lvP.insertBefore(m.lv, m.lvNext && m.lvNext.parentNode === m.lvP ? m.lvNext : null);
-        });
-        mixOsc.innerHTML = "";
-        mixOsc.remove();
-        panel.classList.remove("mm");
-      }
-    }
-    mixLayout();
-    addEventListener("resize", () => {
-      mixLayout();
-      if (fitAll) requestAnimationFrame(fitAll);
-    });
-    if (fitAll) setTimeout(fitAll, 100);
   }
 
   // src/modules/ui/scope.js
@@ -20474,38 +20508,38 @@ registerProcessor("volante-rec", VolanteRec);
   init7();
   init33();
   init4();
-  init24();
+  init25();
+  init31();
+  init28();
+  init26();
+  init29();
   init30();
   init27();
-  init25();
-  init28();
-  init29();
-  init26();
-  init17();
+  init18();
   init34();
   init12();
   init35();
   init11();
   init10();
   init13();
-  init22();
   init23();
+  init24();
   init3();
   init36();
   init37();
   init38();
-  init15();
+  init14();
   init39();
-  init31();
+  init15();
   init40();
-  init21();
+  init22();
   init41();
   init42();
-  init18();
   init19();
-  init16();
-  init14();
   init20();
+  init17();
+  init16();
+  init21();
   init43();
   init44();
   init45();

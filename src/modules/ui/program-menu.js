@@ -19,6 +19,7 @@ import {
 } from "../instruments/poly8/engine.js";
 import { DEFAULT_CC_POLY } from "../instruments/poly8/midi.js";
 import { POLY_BANK_NAMES, renderPolyPrograms } from "../instruments/poly8/programs.js";
+import { monoBank } from "../instruments/synth/banks.js";
 import { vCatName } from "../live/live-page.js";
 import { DEFAULT_CC_SYNTH } from "../midi/default-cc.js";
 import { vKbd } from "../midi/keyboards.js";
@@ -37,7 +38,7 @@ export let vFila, vFilaLabels;
  * the chosen keyboard.
  */
 export function init() {
-  // ---------- menu dei programmi (Poli 8 e Pad) ----------
+  // ---------- menu dei programmi (MINI, SAMP, POLI e BASS: clic sul display della testata) ----------
   const dd = document.createElement("div");
   dd.className = "progdd";
   dd.setAttribute("role", "listbox");
@@ -87,6 +88,42 @@ export function init() {
           );
         }).join("") +
         '<button class="pdall">TUTTI I PROGRAMMI ›</button>';
+    } else if (ddFor === "mono") {
+      // 5 banchi da 8 suoni, come i SUONI del pannello
+      const cur = monoBank.get().cur;
+      dd.innerHTML =
+        '<div class="pdbk">' +
+        [0, 1, 2, 3, 4]
+          .map(
+            (k) =>
+              '<button data-b="' +
+              k +
+              '" class="' +
+              (k === ddBank ? "on" : "") +
+              '" title="' +
+              monoBank.ops.bankName(k) +
+              '">BANCO ' +
+              (k + 1) +
+              "</button>",
+          )
+          .join("") +
+        "</div>" +
+        Array.from({ length: 8 }, (_, j) => {
+          const i = ddBank * 8 + j;
+          return (
+            '<button class="pdit' +
+            (i === cur ? " on" : "") +
+            '" data-i="' +
+            i +
+            '" role="option"><b>' +
+            (ddBank + 1) +
+            "·" +
+            (j + 1) +
+            "</b>" +
+            monoBank.ops.name(i) +
+            "</button>"
+          );
+        }).join("");
     } else if (ddFor === "bass") {
       dd.innerHTML = BASS_PRESETS.map(
         ([n], i) =>
@@ -124,7 +161,12 @@ export function init() {
       return;
     }
     ddFor = kind;
-    ddBank = kind === "poly" ? Math.floor(polyState.cur / 8) : 0;
+    ddBank =
+      kind === "poly"
+        ? Math.floor(polyState.cur / 8)
+        : kind === "mono" && monoBank
+          ? Math.floor(monoBank.get().cur / 8)
+          : 0;
     ddR();
     ddPlace(btn);
     dd.classList.add("show");
@@ -149,6 +191,20 @@ export function init() {
     initAudio();
     ddOpen("bass", bl);
   };
+  // MINI: il display con l'oscilloscopio apre i suoni (anche con Invio o spazio)
+  const sd = $("#sDisp");
+  sd.onclick = (e) => {
+    e.stopPropagation();
+    if (!monoBank) return;
+    initAudio();
+    ddOpen("mono", sd);
+  };
+  sd.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    e.stopPropagation();
+    sd.click();
+  });
   dd.addEventListener("click", (e) => {
     e.stopPropagation();
     const b = e.target.closest("button");
@@ -172,6 +228,7 @@ export function init() {
         renderPolyPrograms();
       } catch (_) {}
     } else if (ddFor === "bass") loadBassPreset(i);
+    else if (ddFor === "mono") monoBank.load(i);
     else setProg(i);
     ddClose();
   });

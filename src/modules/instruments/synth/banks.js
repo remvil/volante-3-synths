@@ -800,6 +800,9 @@ export function init() {
   $("#mName").addEventListener("keydown", (e) => e.stopPropagation());
   mbR();
   vProgName0 = () => bank + 1 + "·" + ((MB.cur % 8) + 1) + "  " + (MB.slots[MB.cur].n || "").toUpperCase();
+  // ◀ ▶ nella testata, come sugli altri strumenti
+  $("#sPrev").onclick = () => mLoad(MB.cur - 1);
+  $("#sNext").onclick = () => mLoad(MB.cur + 1);
   // ◀ ▶ del programma (tastiera MIDI) anche sul mono
   const da = runProgramAction;
   replaceRunProgramAction(function (id) {

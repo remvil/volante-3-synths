@@ -17,7 +17,9 @@
   <header>
    <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
    <div class="brand"><b>VOLANTE<span>-MINI</span></b><small>SINTETIZZATORE MONOFONICO · 3 VCO · V2.8.1</small></div>
-   <div class="bezel"><canvas id="scope"></canvas></div>
+   <div class="bezel" id="sDisp" role="button" tabindex="0" aria-label="Apri i programmi"><canvas id="scope"></canvas></div>
+   <button class="btn" id="sPrev" data-act="act:prev" aria-label="Programma precedente">◀</button>
+   <button class="btn" id="sNext" data-act="act:next" aria-label="Programma successivo">▶</button>
    <div class="seg navseg scrseg"><button class="on">MINI</button><button id="hToPad">SAMP</button><button id="hToPoly">POLI</button><button id="hToBass">BASS</button></div>
    <button class="btn recb" aria-label="Registra quello che suona">REC</button><div class="mfad" role="slider" aria-label="Volume master di tutti gli strumenti" tabindex="0"><span class="mlab">MASTER</span><div class="mtrack"><div class="mfill"></div><div class="mthumb"></div></div><span class="mval">100</span></div>
   </header>
