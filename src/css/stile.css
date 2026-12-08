@@ -122,11 +122,12 @@ header {
   white-space: nowrap;
   padding-left: 6px;
 }
+/* stessa testata per i quattro strumenti: VOLANTE-MINI, -SAMP, -POLI, -BASS (come .pbrand) */
 .brand b {
   font-family: "Bebas Neue", sans-serif;
   font-weight: 400;
-  font-size: 38px;
-  letter-spacing: 4px;
+  font-size: 26px;
+  letter-spacing: 3px;
 }
 .brand b span {
   color: #b4410e;
@@ -1602,6 +1603,15 @@ header .navseg {
 header .navseg button {
   min-height: 40px;
   padding: 0 12px;
+}
+/* MINI · SAMP · POLI · BASS · LIVE: tutti i pulsanti larghi uguali, in ogni strumento */
+.scrseg button,
+.scrseg .lvnav {
+  width: 58px;
+  min-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  text-align: center;
 }
 @media (max-width: 600px) {
   .bezel {

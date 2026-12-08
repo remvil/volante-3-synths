@@ -26,7 +26,7 @@ export let vMidiReset;
  * wires RESET MIDI.
  */
 export function init() {
-  const NOMI = { 0: "SYNTH", 1: "PAD", 2: "POLI 8", 3: "BASSO" };
+  const NOMI = { 0: "MINI", 1: "SAMP", 2: "POLI", 3: "BASS" };
   const prof = (src) => {
     const n = (src && src.name) || "";
     if (n && vKb3Port && n === vKb3Port()) return "ALTRA";

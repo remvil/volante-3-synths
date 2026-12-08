@@ -17,7 +17,7 @@ export default {
       "Su iPhone togli il silenzioso. Per suonare comodo, gira il telefono in orizzontale.",
 
     // nav
-    "nav.bass": "BASSO",
+    "nav.bass": "BASS",
     "nav.sounds": "Suoni",
     "nav.liveShortcut": "SHORTCUT LIVE",
     "nav.keyboardKnobs18": "= manopole 1–8 della tastiera",
@@ -282,7 +282,7 @@ export default {
     "msg.mappingRemoved": "Collegamento rimosso",
     "msg.cc5158Play": "CC 51–58 suonano i pad: sono fissi, scegli un altro controllo",
     "msg.fader8MasterAnd": "Fader 8 (master) e mod wheel sono fissi: scegli un altro controllo",
-    "msg.theSynthPadPoly": "I pulsanti SYNTH / PAD / POLY sono fissi: scegli un altro controllo",
+    "msg.theSynthPadPoly": "I pulsanti MINI / SAMP / POLI sono fissi: scegli un altro controllo",
     "msg.theBrowserDidNot":
       "Il browser non ha dato il permesso SysEx: senza, i display non si possono scrivere",
     "msg.theBrowserSeesNo": "Il browser non vede tastiere MIDI: ricollega la Launchkey e tocca di nuovo MIDI",

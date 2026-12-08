@@ -15,9 +15,18 @@
 # --- nomi e sigle uguali in tutte le lingue ---
 VOLANTE
 -LIVE
+# i quattro strumenti: MINI (synth mono), SAMP (drumpad), POLI (Poli 8), BASS (basso)
+MINI
+SAMP
+POLI
+BASS
+-MINI
+-SAMP
+-POLI
+-BASS
+re:^SAMPLING PAD · 8 · V[\d.]+$
 SYNTH
 PAD
-POLI
 POLI 8
 LIVE
 BACKUP
@@ -49,7 +58,6 @@ OFF
 FX
 EDIT
 re:^EDIT · PAD \d+$
-SAMPLING PAD · 8
 re:^PAD \d+$
 re:^PAD \d+ · .+$
 re:^Pad \d+: .+$

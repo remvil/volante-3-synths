@@ -59,19 +59,19 @@ export function init() {
   const INSTR = {
     0: {
       key: "synth",
-      name: "SYNTH",
+      name: "MINI",
       get: () => synthParams,
       put: (p) => (setSynthParams(p), applyGlobals()),
     },
     2: {
       key: "poly",
-      name: "POLI 8",
+      name: "POLI",
       get: () => polyParams,
       put: (p) => (setPolyParams(p), onPolyParamsChanged()),
     },
     3: {
       key: "bass",
-      name: "BASSO",
+      name: "BASS",
       get: () => bassParams,
       put: (p) => (setBassParams(p), onBassParamsChanged()),
     },

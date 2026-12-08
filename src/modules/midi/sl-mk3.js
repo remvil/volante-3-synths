@@ -267,7 +267,7 @@ export function writeSlMk3Column(i) {
 // Schermo centrale (il quinto display, colonna 8 del protocollo SL MkIII): quattro testi da 9
 // caratteri. A sinistra lo strumento e il banco, a destra il nome del programma su due righe.
 export function slMk3CenterTexts() {
-  let l1 = ["SYNTH", "DRUMPAD", "POLI 8", "BASSO"][currentScreen] || "",
+  let l1 = ["MINI", "SAMP", "POLI", "BASS"][currentScreen] || "",
     l2 = "",
     name = "";
   if (currentScreen === 2) {
@@ -342,7 +342,7 @@ export function slMk3ProgramLights() {
 export function startSlMk3() {
   sendToSlMk3([...SL_MK3_SYSEX_HEADER, 0x01, 0x01, 0xf7]);
   writeSlMk3Display();
-  slMk3NoteLight("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][currentScreen]);
+  slMk3NoteLight("VOLANTE", ["MINI", "SAMP", "POLI", "BASS"][currentScreen]);
 }
 
 export const SL3_STEP = 0.005,

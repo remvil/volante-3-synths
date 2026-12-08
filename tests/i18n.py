@@ -191,8 +191,10 @@ def main() -> int:
         check("POWER ON in English", "POWER ON" in pg.inner_text("#start"))
         pg.click("#start button")
         pg.wait_for_timeout(1000)
-        check("BASSO button becomes BASS", pg.evaluate(
-            "() => [...document.querySelectorAll('header .navseg button')].some(b => b.textContent === 'BASS')"))
+        # the instrument names (MINI, SAMP, POLI, BASS) are the same in every language: the
+        # subtitle of the header is what changes
+        check("header subtitle in English", pg.evaluate(
+            "() => document.querySelector('.brand small').textContent.startsWith('MONOPHONIC SYNTHESIZER')"))
         pg.evaluate("() => volante.toast('Annullato')")
         pg.wait_for_timeout(200)
         check("a message appearing later is translated too", pg.evaluate(
@@ -212,7 +214,7 @@ def main() -> int:
         pg.click("#start button")
         pg.wait_for_timeout(1000)
         check("back to Italian after reload", pg.evaluate(
-            "() => [...document.querySelectorAll('header .navseg button')].some(b => b.textContent === 'BASSO')"))
+            "() => document.querySelector('.brand small').textContent.startsWith('SINTETIZZATORE MONOFONICO')"))
         check("no JavaScript errors", not errors, "; ".join(errors))
         br.close()
 

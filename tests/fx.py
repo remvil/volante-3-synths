@@ -59,8 +59,8 @@ def main() -> int:
         check("effects rack created with the audio", pg.evaluate("() => !!volante.fxRack && !!volante.fxRack.rEcho && !!volante.fxRack.drum"))
         pg.evaluate("() => volante.vFx.open()")
         pg.wait_for_timeout(200)
-        check("EFFETTI window opens on the Synth strip", pg.evaluate(
-            "() => document.getElementById('fxWin').classList.contains('show') && document.querySelector('#fxWin .fxtab[data-t=strip]').textContent === 'SYNTH' && !!document.querySelector('#fxWin .fx-ens')"))
+        check("EFFETTI window opens on the MINI strip", pg.evaluate(
+            "() => document.getElementById('fxWin').classList.contains('show') && document.querySelector('#fxWin .fxtab[data-t=strip]').textContent === 'MINI' && !!document.querySelector('#fxWin .fx-ens')"))
         check("R-ECHO dashboard as designed (tape, VU, mode dial, sliders)", pg.evaluate(
             "() => { const r = document.querySelector('#fxWin .fx-recho'); return !!r && !!r.querySelector('[data-r=tape] [data-h=\"3\"]') && !!r.querySelector('.fx-ndl') && r.querySelectorAll('.fx-dial .fx-n').length === 12 && r.querySelectorAll('.fx-sl').length === 8; }"))
         check("TAMBURO and ENSEMBLE dashboards", pg.evaluate(
@@ -76,8 +76,8 @@ def main() -> int:
         # Poli 8: ensemble on, then another program resets it
         pg.evaluate("() => volante.setScreen(2)")
         pg.wait_for_timeout(1200)
-        check("on Poli 8 the instrument tab is POLI 8", pg.evaluate(
-            "() => document.querySelector('#fxWin .fxtab[data-t=strip]').textContent === 'POLI 8'"))
+        check("on POLI the instrument tab is POLI", pg.evaluate(
+            "() => document.querySelector('#fxWin .fxtab[data-t=strip]').textContent === 'POLI'"))
         r = pg.evaluate("""() => { document.querySelector('#fxWin .fx-ens [data-m="II"]').click();
           return volante.polyParams.fx; }""")
         check("mode II turns the ensemble on, in mode II", r and r["ens"] and r["ensP"]["mode"] == "II", str(r))

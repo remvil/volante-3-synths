@@ -22,7 +22,7 @@ export let vCmdName, vKb3Name, vKb3Port, vKmClick, vKmLab;
  * common keyboards.
  */
 export function init() {
-  const STR = ["SYNTH", "PAD", "POLI 8", "BASSO"];
+  const STR = ["MINI", "SAMP", "POLI", "BASS"];
   // ---------- tastiere comuni: solo la forma (tasti, manopole, fader, pad). I numeri dei controlli si prendono col learn ----------
   const MODELS = [
     { id: "gen", name: "Tastiera generica", keys: 49, k: 8, f: 0, p: 8, re: null },

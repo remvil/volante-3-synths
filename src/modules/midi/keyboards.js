@@ -248,13 +248,13 @@ export function init() {
     R8((i) => pd("sl", i)) +
     '</div></div><div class="kmcol"><div class="kmfad">' +
     R8(fd) +
-    '</div><div class="kmbtn"><span>1 · SYNTH</span><span>2 · PAD</span><span>3 · POLI 8</span><span>4 · BASSO</span></div><em class="kmnote">▲ ▼ accanto al display: programma precedente / successivo</em></div></div><div class="kmkeys"></div></section>' +
+    '</div><div class="kmbtn"><span>1 · MINI</span><span>2 · SAMP</span><span>3 · POLI</span><span>4 · BASS</span></div><em class="kmnote">▲ ▼ accanto al display: programma precedente / successivo</em></div></div><div class="kmkeys"></div></section>' +
     '<div class="kml"><span><b class="o">●</b> manopole = fila live dello strumento assegnato</span><span><b class="c">■</b> pad = drumpad, da qualunque schermata</span><span>— = libero, assegnabile con LEARN</span></div></div>';
   document.body.appendChild(ov);
   ov.querySelectorAll(".kmkeys").forEach((k, j) => {
     k.innerHTML = "<i></i>".repeat(j ? 29 : 15);
   });
-  const NAMES = { 0: "SYNTH MONO", 2: "POLI 8", 3: "BASSO" };
+  const NAMES = { 0: "MINI", 2: "POLI", 3: "BASS" };
   // le etichette della fila live dello strumento s
   function liveLabels(s) {
     if (vFilaLabels) {

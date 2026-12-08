@@ -85,7 +85,7 @@ export function setScreen(s) {
   try {
     refreshSlDisplay();
     if (slMk3Active && slDisplayOn)
-      slMk3NoteLight("VOLANTE", ["SYNTH", "DRUMPAD", "POLIFONICO", "BASSO"][currentScreen]);
+      slMk3NoteLight("VOLANTE", ["MINI", "SAMP", "POLI", "BASS"][currentScreen]);
   } catch (_) {}
   afterChange.forEach((fn) => fn(s, from));
 }

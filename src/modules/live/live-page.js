@@ -31,7 +31,7 @@ export let vCat, vCatName, vCatScr, vLive;
  * slots to drag them into and their MIDI links.
  */
 export function init() {
-  const STR = ["SYNTH", "PAD", "POLI 8", "BASSO"];
+  const STR = ["MINI", "SAMP", "POLI", "BASS"];
   // ---------- catalogo di tutti i controlli degli strumenti ----------
   const GRP = {
     oscs: "Oscillatori",
@@ -138,7 +138,7 @@ export function init() {
     '<div class="ptop" id="lvtop"><div class="pbrand"><b>VOLANTE<span>-LIVE</span></b><small>PANNELLO DEL CONCERTO · V2.8.1</small></div>' +
     '<div class="lcd" id="lvLcd"><span id="lvA"></span><span id="lvB"></span></div>' +
     '<button class="btn midib" id="midiL"><i></i><span>MIDI</span></button><button class="btn mreset" id="lvReset">RESET MIDI</button>' +
-    '<div class="seg lvnavseg"><button data-s="0">SYNTH</button><button data-s="1">PAD</button><button data-s="2">POLI 8</button><button data-s="3">BASSO</button><button class="on">LIVE</button></div></div>' +
+    '<div class="seg lvnavseg scrseg"><button data-s="0">MINI</button><button data-s="1">SAMP</button><button data-s="2">POLI</button><button data-s="3">BASS</button><button class="on">LIVE</button></div></div>' +
     '<div class="lvsub"><span class="lab">PANNELLO</span><div class="seg" id="lvPanels"></div><span class="lab">POSTI</span><div class="seg" id="lvN"><button data-n="8">8</button><button data-n="12">12</button><button data-n="16">16</button></div>' +
     '<button class="btn lvpbtn" id="lvRen">RINOMINA</button><button class="btn lvpbtn" id="lvDel">ELIMINA</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvMpk">MAPPA LA MPK SU 1–8</button><button class="btn" id="lvComp">✎ COMPONI</button></div>' +
     '<div class="lvbody"><div class="lvmain">' +
@@ -239,7 +239,7 @@ export function init() {
         setScreen(+b.dataset.s);
       }),
   );
-  // tasto LIVE accanto a SYNTH · PAD · POLI 8 · BASSO in ogni strumento
+  // tasto LIVE accanto a MINI · SAMP · POLI · BASS in ogni strumento
   ["#hToPad", "#toSynth", "#yToSynth", "#bToSynth"].forEach((s) => {
     const b0 = $(s);
     if (!b0) return;

@@ -310,7 +310,7 @@ const EN = {
     "msg.mappingRemoved": "Mapping removed",
     "msg.cc5158Play": "CC 51–58 play the pads: they are fixed, pick another control",
     "msg.fader8MasterAnd": "Fader 8 (master) and the mod wheel are fixed: pick another control",
-    "msg.theSynthPadPoly": "The SYNTH / PAD / POLY buttons are fixed: pick another control",
+    "msg.theSynthPadPoly": "The MINI / SAMP / POLI buttons are fixed: pick another control",
     "msg.theBrowserDidNot": "The browser did not allow SysEx: without it the displays cannot be written",
     "msg.theBrowserSeesNo": "The browser sees no MIDI keyboards: reconnect the keyboard and tap MIDI again",
     "msg.theBrowserSeesNo2": "The browser sees no MIDI outputs: is the SL connected and on?",

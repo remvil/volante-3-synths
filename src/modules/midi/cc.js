@@ -52,7 +52,7 @@ export function midiCC(ch, cc, v) {
   if (cc >= 76 && cc <= 79 && !isRawMpkCC(cc)) {
     if (v > 0) {
       if (learnMode && learnArmedId)
-        toast("I pulsanti SYNTH / PAD / POLY sono fissi: scegli un altro controllo", 3500);
+        toast("I pulsanti MINI / SAMP / POLI sono fissi: scegli un altro controllo", 3500);
       else setScreen(cc - 76);
     }
     return;
