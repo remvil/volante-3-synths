@@ -73,10 +73,11 @@ export function init() {
       vKbd.autoKnob &&
       (learnArmedId || vKbd.wantK() != null)
     ) {
-      vKbd.autoKnob(ch, a);
+      const r = vKbd.autoKnob(ch, a);
       if (!learnArmedId) {
         flashMidiActivity();
-        toast("Ora tocca il controllo del pannello da collegare e muovi di nuovo la manopola", 4000);
+        if (!r.bound)
+          toast("Ora tocca il controllo del pannello da collegare e muovi di nuovo la manopola", 4000);
         return;
       }
     }

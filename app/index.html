@@ -5973,7 +5973,7 @@ registerProcessor("volante-rec", VolanteRec);
       "keyboards.padsDrumPadFrom": "pad = drumpad, da qualunque schermata",
       "keyboards.freeAssignableWithLearn": "— = libero, assegnabile con LEARN",
       "keyboards.nextToTheDisplay": "▲ ▼ accanto al display: programma precedente / successivo",
-      "keyboards.mpkFoundPressTo": "MPK trovata: premi ? per mappare manopole e pad",
+      "keyboards.mpkFoundPressTo": "MPK trovata: con MIDI › LEARN trascina un controllo su un posto della fila e gira la manopola",
       // ui
       "ui.template": "TEMPLATE",
       "ui.keyboard3": "TASTIERA 3",
@@ -6026,7 +6026,7 @@ registerProcessor("volante-rec", VolanteRec);
       "live.stageKeyboard": "Tastiera del palco",
       "live.mpkKnobs18": "Manopole 1–8 della MPK collegate ai posti 1–8 della pagina LIVE",
       "live.nowTapTheSlot": "Ora tocca il posto dove metterlo",
-      "live.firstTeachVolanteThe": "Prima fai conoscere la MPK a Volante: tasto ? › MAPPA TUTTA LA MPK",
+      "live.firstTeachVolanteThe": "Prima fai conoscere la MPK a Volante: sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola",
       "live.chooseTheKeyboardMidi": "Scegli prima la porta MIDI della tastiera",
       "live.noControlReceivedTry": "Nessun controllo ricevuto: riprova",
       "live.cancelled": "Annullato",
@@ -6164,9 +6164,8 @@ registerProcessor("volante-rec", VolanteRec);
       "check.newPanel": "Nuovo pannello",
       "check.livePage": "Pagina LIVE",
       "check.mpkNotMapped": "MPK non ancora mappata:",
-      "check.press": "premi",
-      "check.andThen": "e poi",
-      "check.otherwiseKnobs": ", altrimenti le manopole non arrivano ai posti.",
+      "check.mpkLearnHow": "sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola della MPK.",
+      "check.mpkDragFirst": "Entra in MIDI › LEARN, trascina il controllo sul posto e gira la manopola della MPK",
       "check.pageEmptyPress": "La pagina LIVE è vuota. Premi",
       "check.controlsAppearRight": ": a destra compaiono i controlli di Synth, Pad, Poli 8 e Basso. Trascinali sui posti.",
       "check.slotColour": "Ogni posto ha il colore dello strumento da cui viene. Con",
@@ -6233,6 +6232,10 @@ registerProcessor("volante-rec", VolanteRec);
       visible: /^(.+) \(visibile\)$/,
       mpkMapped: /^(Manopola|Pad) (\d) della MPK mappata ✓$/,
       mpkTurnKnob: /^Gira la manopola (\d) della MPK$/,
+      mpkMoveKnob: /^Muovi la manopola (\d) della MPK$/,
+      mpkKnobLinked: /^Manopola (\d) della MPK → (.+) ✓$/,
+      mpkKnobKnown: /^Manopola (\d) della MPK riconosciuta$/,
+      mpkTurnKnobFor: /^Gira la manopola della MPK da collegare a (.+)$/,
       mpkHitPad: /^Batti il pad (\d) della MPK$/,
       keyboardPlays: /^(SL|MPK|VOX) suona (il synth mono|il Poli 8|il basso)( \(non collegata ora\))?$/,
       programCategory: /^PROGRAMMA · (.+)$/,
@@ -6484,7 +6487,7 @@ registerProcessor("volante-rec", VolanteRec);
       "keyboards.padsDrumPadFrom": "pads = drum pad, from any screen",
       "keyboards.freeAssignableWithLearn": "— = free, assignable with LEARN",
       "keyboards.nextToTheDisplay": "▲ ▼ next to the display: previous / next program",
-      "keyboards.mpkFoundPressTo": "MPK found: press ? to map knobs and pads",
+      "keyboards.mpkFoundPressTo": "MPK found: with MIDI › LEARN drag a control onto a slot of the row and turn the knob",
       // ui
       "ui.template": "TEMPLATE",
       "ui.keyboard3": "KEYBOARD 3",
@@ -6537,7 +6540,7 @@ registerProcessor("volante-rec", VolanteRec);
       "live.stageKeyboard": "Stage keyboard",
       "live.mpkKnobs18": "MPK knobs 1–8 linked to LIVE slots 1–8",
       "live.nowTapTheSlot": "Now tap the slot to put it in",
-      "live.firstTeachVolanteThe": "First teach Volante the MPK: ? button › MAP THE WHOLE MPK",
+      "live.firstTeachVolanteThe": "First teach Volante the MPK: on the Synth or the Poli 8 press MIDI › LEARN, drag a control onto a slot of the row and turn the knob",
       "live.chooseTheKeyboardMidi": "Choose the keyboard MIDI port first",
       "live.noControlReceivedTry": "No control received: try again",
       "live.cancelled": "Cancelled",
@@ -6675,9 +6678,8 @@ registerProcessor("volante-rec", VolanteRec);
       "check.newPanel": "New panel",
       "check.livePage": "LIVE page",
       "check.mpkNotMapped": "MPK not mapped yet:",
-      "check.press": "press",
-      "check.andThen": "and then",
-      "check.otherwiseKnobs": ", otherwise the knobs do not reach the slots.",
+      "check.mpkLearnHow": "on the Synth or the Poli 8 press MIDI › LEARN, drag a control onto a slot of the row and turn the MPK knob.",
+      "check.mpkDragFirst": "Enter MIDI › LEARN, drag the control onto the slot and turn the MPK knob",
       "check.pageEmptyPress": "The LIVE page is empty. Press",
       "check.controlsAppearRight": ": the controls of Synth, Pad, Poli 8 and Bass appear on the right. Drag them onto the slots.",
       "check.slotColour": "Each slot has the colour of the instrument it comes from. With",
@@ -6743,6 +6745,10 @@ registerProcessor("volante-rec", VolanteRec);
       visible: "$1 (visible)",
       mpkMapped: (m, k, n) => (k === "Pad" ? "Pad " : "Knob ") + n + " of the MPK mapped ✓",
       mpkTurnKnob: "Turn knob $1 on the MPK",
+      mpkMoveKnob: "Move knob $1 on the MPK",
+      mpkKnobLinked: (m, n, p) => "MPK knob " + n + " → " + word(p) + " ✓",
+      mpkKnobKnown: "MPK knob $1 recognised",
+      mpkTurnKnobFor: (m, p) => "Turn the MPK knob to link to " + word(p),
       mpkHitPad: "Hit pad $1 on the MPK",
       keyboardPlays: (m, k, i, n) => k + " plays " + { "il synth mono": "the mono synth", "il Poli 8": "Poli 8", "il basso": "the bass" }[i] + (n ? " (not connected now)" : ""),
       programCategory: (m, b) => "PROGRAM · " + ({ OTTONI: "BRASS", ARCHI: "STRINGS", TASTIERE: "KEYS", BASSI: "BASSES", EFFETTI: "EFFECTS" }[b] || b),
@@ -12099,6 +12105,14 @@ registerProcessor("volante-rec", VolanteRec);
         paint();
       }
     });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest || !e.target.closest("#midiReset,#yMidiReset,.mreset")) return;
+      const freed = Object.keys(WH).filter((w) => screenOfControl(WH[w]) === currentScreen);
+      if (!freed.length) return;
+      freed.forEach((w) => delete WH[w]);
+      save();
+      paint();
+    });
     document.addEventListener("dblclick", (e) => {
       const w = e.target.closest && e.target.closest(".slx [data-w]");
       if (w && learnMode) {
@@ -12635,14 +12649,22 @@ registerProcessor("volante-rec", VolanteRec);
         saveMidiMap();
       } else if (formOf(s) === "MPK") {
         const m = kind === "k" ? mpkK()[i] : null;
-        if (!m) {
-          toast("Per la MPK mappa prima le manopole dal tasto ?", 2600);
+        if (m) {
+          if (id) midiMap[s + "|" + m.ch + ":" + m.cc] = id;
+          else delete midiMap[s + "|" + m.ch + ":" + m.cc];
+          saveMidiMap();
+          renderCcBadges();
+        }
+        if (id && kind === "k" && learnMode && vKbd && vKbd.wantKnob) {
+          build(s);
+          vKbd.wantKnob(i, { s, id, name: shortName(id) });
           return;
         }
-        if (id) midiMap[s + "|" + m.ch + ":" + m.cc] = id;
-        else delete midiMap[s + "|" + m.ch + ":" + m.cc];
-        saveMidiMap();
-        renderCcBadges();
+        if (!m) {
+          if (id)
+            toast("Entra in MIDI › LEARN, trascina il controllo sul posto e gira la manopola della MPK", 3500);
+          return;
+        }
       } else setSlot(s, (kind === "k" ? 21 : 41) + i, id);
       build(s);
       if (id) toast((kind === "f" ? "Fader " : "Manopola ") + (i + 1) + " → " + shortName(id) + " ✓", 1800);
@@ -13110,7 +13132,7 @@ registerProcessor("volante-rec", VolanteRec);
         mpkOk = !!(m && m.knobs && m.knobs.some(Boolean));
       } catch (_) {
       }
-      const avviso = mpkOk ? "" : "<span><b>MPK non ancora mappata:</b> premi <b>?</b> e poi <b>MAPPA TUTTA LA MPK</b><span>, altrimenti le manopole non arrivano ai posti.</span></span> ";
+      const avviso = mpkOk ? "" : "<span><b>MPK non ancora mappata:</b> <span>sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola della MPK.</span></span> ";
       $l("#lvNote").innerHTML = avviso + (empty && !comp2 ? "<span>La pagina LIVE è vuota. Premi <b>✎ COMPONI</b>: a destra compaiono i controlli di Synth, Pad, Poli 8 e Basso. Trascinali sui posti.</span>" : "<span>Ogni posto ha il colore dello strumento da cui viene. Con <b>MIDI › LEARN</b> tocchi un posto e giri un controllo: resta collegato e funziona <b>anche quando guardi un altro strumento</b>.</span>");
       drawer();
       renderCcBadges();
@@ -13385,8 +13407,10 @@ registerProcessor("volante-rec", VolanteRec);
       } catch (_) {
       }
       if (!m || !m.knobs || !m.knobs.some(Boolean)) {
-        toast("Prima fai conoscere la MPK a Volante: tasto ? › MAPPA TUTTA LA MPK", 4200);
-        if (vKbd && vKbd.open) vKbd.open();
+        toast(
+          "Prima fai conoscere la MPK a Volante: sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola",
+          5e3
+        );
         return;
       }
       m.knobs.forEach((k, i) => {
@@ -14311,7 +14335,10 @@ registerProcessor("volante-rec", VolanteRec);
       }
       if (p === "MPK" && !MPK && !mpkHint) {
         mpkHint = true;
-        toast("MPK trovata: premi ? per mappare manopole e pad", 4500);
+        toast(
+          "MPK trovata: con MIDI › LEARN trascina un controllo su un posto della fila e gira la manopola",
+          5e3
+        );
       }
       const t2 = target(p);
       if (p === "MPK" && MPK) {
@@ -14319,8 +14346,8 @@ registerProcessor("volante-rec", VolanteRec);
           const k = MPK.knobs.findIndex((x) => x && x.ch === ch && x.cc === a);
           if (k >= 0) {
             flashMidiActivity();
-            const s = t2 == null ? currentScreen : t2;
-            if ((s === 0 || s === 2) && vFila && vFila.form && vFila.form(s) === "MPK") return;
+            const s2 = t2 == null ? currentScreen : t2;
+            if ((s2 === 0 || s2 === 2) && vFila && vFila.form && vFila.form(s2) === "MPK") return;
             withScreen(t2, () => midiCCTranslated(1, 21 + k, b));
             return;
           }
@@ -14330,6 +14357,9 @@ registerProcessor("volante-rec", VolanteRec);
             midiCCTranslated(1, 51 + q, b > 0 ? 127 : 0);
             return;
           }
+          const s = t2 == null ? currentScreen : t2;
+          if ((s === 0 || s === 2) && vFila && vFila.form && vFila.form(s) === "MPK" && (a >= 21 && a <= 28 || a >= 41 && a <= 48))
+            return;
         }
         if (ty === 144 || ty === 128) {
           const q = MPK.pads.findIndex((x) => x && x.t === "n" && x.ch === ch && x.note === a);
@@ -14556,14 +14586,16 @@ registerProcessor("volante-rec", VolanteRec);
       }
     };
     function autoKnob(ch, a) {
-      if (a === 1 || a === 64 || a === 123) return -1;
-      if (MPK && ((MPK.knobs || []).some((x) => x && x.ch === ch && x.cc === a) || (MPK.pads || []).some((x) => x && x.t === "c" && x.ch === ch && x.cc === a)))
-        return -1;
+      const no = { slot: -1, bound: false };
+      if (a === 1 || a === 64 || a === 123) return no;
       MPK = MPK || { knobs: [], pads: [] };
       MPK.knobs = MPK.knobs || [];
       MPK.pads = MPK.pads || [];
+      if (MPK.pads.some((x) => x && x.t === "c" && x.ch === ch && x.cc === a)) return no;
+      const known = MPK.knobs.findIndex((x) => x && x.ch === ch && x.cc === a);
       let i = wantK;
       if (i == null) {
+        if (known >= 0) return no;
         for (let j = 0; j < 8; j++) {
           if (!MPK.knobs[j]) {
             i = j;
@@ -14571,17 +14603,57 @@ registerProcessor("volante-rec", VolanteRec);
           }
         }
       }
-      if (i == null || i >= 8) return -1;
-      MPK.knobs[i] = { ch, cc: a };
-      for (let j = 0; j < 8; j++) if (MPK.knobs[j] === void 0) MPK.knobs[j] = null;
-      saveMPK();
-      wantK = null;
-      toast("Manopola " + (i + 1) + " della MPK riconosciuta", 2200);
+      if (i == null || i >= 8) return no;
+      const bind = wantBind;
+      clearWant();
+      moveKnob(i, ch, a);
+      if (bind) {
+        midiMap[bind.s + "|" + ch + ":" + a] = bind.id;
+        saveMidiMap();
+      }
+      renderCcBadges();
+      toast(
+        bind && bind.name ? "Manopola " + (i + 1) + " della MPK → " + bind.name + " ✓" : "Manopola " + (i + 1) + " della MPK riconosciuta",
+        2200
+      );
       try {
         rowsR();
+        if (vFila) [0, 2].forEach((s) => vFila.build(s));
       } catch (_) {
       }
-      return i;
+      return { slot: i, bound: !!bind };
+    }
+    function moveKnob(i, ch, a) {
+      const old = MPK.knobs[i], j = MPK.knobs.findIndex((x) => x && x.ch === ch && x.cc === a);
+      if (j !== i) {
+        MPK.knobs[i] = { ch, cc: a };
+        if (j >= 0) MPK.knobs[j] = old || null;
+        if (old) {
+          const nk = ch + ":" + a, ok = old.ch + ":" + old.cc, moved = {};
+          Object.keys(midiMap).forEach((k) => {
+            const m = /^(\d+|KMPK)\|(\d+:\d+)$/.exec(k);
+            if (!m || m[2] !== nk && m[2] !== ok) return;
+            moved[m[1] + "|" + (m[2] === nk ? ok : nk)] = midiMap[k];
+            delete midiMap[k];
+          });
+          Object.assign(midiMap, moved);
+          saveMidiMap();
+        }
+      }
+      for (let q = 0; q < 8; q++) if (MPK.knobs[q] === void 0) MPK.knobs[q] = null;
+      saveMPK();
+    }
+    let wantBind = null, wantT = 0;
+    function setWant(i, bind) {
+      wantK = i;
+      wantBind = bind || null;
+      clearTimeout(wantT);
+      wantT = setTimeout(clearWant, 15e3);
+    }
+    function clearWant() {
+      wantK = null;
+      wantBind = null;
+      clearTimeout(wantT);
     }
     function wizEnd() {
       const old = MPK || { knobs: [], pads: [] };
@@ -14627,9 +14699,14 @@ registerProcessor("volante-rec", VolanteRec);
     vKbd = {
       autoKnob,
       wantK: () => wantK,
-      wantKnob: (i) => {
-        wantK = i;
-        toast("Muovi la manopola " + (i + 1) + " della MPK", 4e3);
+      // posto i della fila: la prossima manopola girata in LEARN lo prende; con bind ({s, id, name})
+      // collega anche il parametro trascinato sul posto
+      wantKnob: (i, bind) => {
+        setWant(i, bind);
+        toast(
+          bind ? "Gira la manopola della MPK da collegare a " + bind.name : "Muovi la manopola " + (i + 1) + " della MPK",
+          4e3
+        );
       },
       blocked,
       prof,
@@ -19053,10 +19130,11 @@ registerProcessor("volante-rec", VolanteRec);
       if (!d || !d.length || d[0] >= 240) return next(ev);
       const ty = d[0] & 240, ch = (d[0] & 15) + 1, a = d[1], b = d[2], src = ev.currentTarget || ev.target;
       if (learnMode && ty === 176 && prof(src) === "MPK" && vKbd && vKbd.autoKnob && (learnArmedId || vKbd.wantK() != null)) {
-        vKbd.autoKnob(ch, a);
+        const r = vKbd.autoKnob(ch, a);
         if (!learnArmedId) {
           flashMidiActivity();
-          toast("Ora tocca il controllo del pannello da collegare e muovi di nuovo la manopola", 4e3);
+          if (!r.bound)
+            toast("Ora tocca il controllo del pannello da collegare e muovi di nuovo la manopola", 4e3);
           return;
         }
       }

@@ -472,14 +472,24 @@ export function init() {
       saveMidiMap();
     } else if (formOf(s) === "MPK") {
       const m = kind === "k" ? mpkK()[i] : null;
-      if (!m) {
-        toast("Per la MPK mappa prima le manopole dal tasto ?", 2600);
+      if (m) {
+        if (id) midiMap[s + "|" + m.ch + ":" + m.cc] = id;
+        else delete midiMap[s + "|" + m.ch + ":" + m.cc];
+        saveMidiMap();
+        renderCcBadges();
+      }
+      // In LEARN il posto aspetta la manopola girata subito dopo: se manda un altro CC (posto mai
+      // imparato, o programma della MPK cambiato) il posto passa a quella manopola.
+      if (id && kind === "k" && learnMode && vKbd && vKbd.wantKnob) {
+        build(s);
+        vKbd.wantKnob(i, { s, id, name: shortName(id) });
         return;
       }
-      if (id) midiMap[s + "|" + m.ch + ":" + m.cc] = id;
-      else delete midiMap[s + "|" + m.ch + ":" + m.cc];
-      saveMidiMap();
-      renderCcBadges();
+      if (!m) {
+        if (id)
+          toast("Entra in MIDI › LEARN, trascina il controllo sul posto e gira la manopola della MPK", 3500);
+        return;
+      }
     } else setSlot(s, (kind === "k" ? 21 : 41) + i, id);
     build(s);
     if (id) toast((kind === "f" ? "Fader " : "Manopola ") + (i + 1) + " → " + shortName(id) + " ✓", 1800);

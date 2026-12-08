@@ -53,8 +53,9 @@ class App:
 
     def moved_by(self, cc, port="mpk"):
         """Parametri che cambiano girando la manopola che manda questo CC."""
+        self.midi([0xB0, cc, 15], port=port)
         b = self.pg.evaluate(SNAP)
-        self.midi([0xB0, cc, 15], [0xB0, cc, 100], port=port)
+        self.midi([0xB0, cc, 100], port=port)
         a = self.pg.evaluate(SNAP)
         return sorted(k for k in a if k in b and a[k] != b[k] and not k.startswith("mlive:"))
 
@@ -150,6 +151,62 @@ def main() -> int:
             v = app.pg.evaluate(wheel, [kid])
             check(f"{kid}: piccola spinta oltre il centro si sente ancora", 0.05 < v < 0.1, str(v))
         check("nessun errore JavaScript (parte 4)", not app.errors, "; ".join(app.errors))
+        app.close()
+
+        # 7. programma della MPK cambiato: la fila conosce CC 1–8, le manopole ora mandano 20, 21, 22…
+        #    In LEARN si trascina un controllo su un posto e si gira la manopola: il posto la impara.
+        app = App(p, {
+            "v3mpk": json.dumps({"knobs": [{"ch": 1, "cc": 1 + i} for i in range(8)], "pads": []}),
+            "v3route": json.dumps({"G": "MPK"}),
+            "v3wh": json.dumps({"mod": "pvcf:Taglio:0"}),
+        })
+
+        def drag_to_slot(kid, slot, cc):
+            app.pg.click("#midiS")
+            app.pg.wait_for_timeout(150)
+            a = app.pg.evaluate("""([kid, n]) => {
+                const box = (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+                const k = [...document.querySelectorAll('[data-kid="' + kid + '"]')].find((e) => !e.closest('.flbox'));
+                return [box(k.firstElementChild || k), box(document.querySelector('#mlive + .flbox .flc[data-n="' + n + '"]'))];
+            }""", [kid, f"k{slot}"])
+            app.pg.mouse.move(*a[0])
+            app.pg.mouse.down()
+            app.pg.mouse.move(a[0][0] + 20, a[0][1] + 20, steps=3)
+            app.pg.mouse.move(*a[1], steps=5)
+            app.pg.mouse.up()
+            app.pg.wait_for_timeout(150)
+            app.midi([0xB0, cc, 60], [0xB0, cc, 70])
+            app.pg.click("#midiS")
+            app.pg.wait_for_timeout(150)
+
+        def row():
+            return [k and k["cc"] for k in app.pg.evaluate("() => JSON.parse(localStorage.getItem('v3mpk'))")["knobs"]]
+
+        drag_to_slot("filt:Taglio:0", 0, 20)
+        drag_to_slot("filt:Enfasi:0", 1, 21)
+        check("i posti 1 e 2 imparano i CC 20 e 21", row()[:3] == [20, 21, 3], str(row()))
+        moved = app.moved_by(20)
+        check("CC 20 muove il Taglio", moved == ["filt:Taglio:0"], f"muove {moved}")
+        moved = app.moved_by(21)
+        check("CC 21 muove l'Enfasi (e non il Taglio)", moved == ["filt:Enfasi:0"], f"muove {moved}")
+        moved = app.moved_by(23)
+        check("una manopola che la fila non conosce (CC 23) non muove niente", moved == [], f"muove {moved}")
+        # la manopola di un altro posto: i due posti si scambiano, ognuno con il suo collegamento
+        drag_to_slot("filt:Drive:0", 0, 21)
+        check("trascinando sul posto 1 e girando la manopola del posto 2 i posti si scambiano",
+              row()[:2] == [21, 20], str(row()))
+        moved = app.moved_by(21), app.moved_by(20)
+        check("dopo lo scambio CC 21 → Drive, CC 20 → Enfasi",
+              moved == (["filt:Drive:0"], ["filt:Enfasi:0"]), f"muovono {moved}")
+        # RESET MIDI del Poli 8 libera anche la MOD collegata al Taglio del Poli 8
+        app.pg.evaluate("() => { volante.setScreen(2); document.querySelector('#yMidiReset').click(); }")
+        wh = app.pg.evaluate("() => JSON.parse(localStorage.getItem('v3wh'))")
+        check("RESET MIDI del Poli 8 libera la MOD collegata al Poli 8", "mod" not in wh, str(wh))
+        app.pg.evaluate("() => volante.setScreen(0)")
+        moved = app.moved_by(1)
+        check("dopo il RESET la MOD (CC 1) non muove più il Taglio del Poli 8", "pvcf:Taglio:0" not in moved,
+              f"muove {moved}")
+        check("nessun errore JavaScript (parte 5)", not app.errors, "; ".join(app.errors))
         app.close()
 
     ok = all(RESULTS)

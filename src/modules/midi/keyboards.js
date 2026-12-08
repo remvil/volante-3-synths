@@ -12,8 +12,8 @@ import { heldNotes, keyOff } from "../instruments/synth/notes.js";
 import { midiCCTranslated, addMidiLayer } from "./dispatch.js";
 import { vKb3Name, vKb3Port, vKmClick, vKmLab } from "./free-mapping.js";
 import { midiInit, midiInputs } from "./input.js";
-import { flashMidiActivity } from "./learn-arm.js";
-import { learnMode, midiAccess, padLearn } from "./map.js";
+import { flashMidiActivity, renderCcBadges } from "./learn-arm.js";
+import { learnMode, midiAccess, midiMap, padLearn, saveMidiMap } from "./map.js";
 import { vMidiLog } from "./midi-log.js";
 import { $ } from "../ui/dom.js";
 import { vFila, vFilaLabels } from "../ui/program-menu.js";
@@ -79,7 +79,10 @@ export function init() {
     }
     if (p === "MPK" && !MPK && !mpkHint) {
       mpkHint = true;
-      toast("MPK trovata: premi ? per mappare manopole e pad", 4500);
+      toast(
+        "MPK trovata: con MIDI › LEARN trascina un controllo su un posto della fila e gira la manopola",
+        5000,
+      );
     }
     const t = target(p);
     // MPK mappata: manopole = fila live (1–8) dello strumento, pad = 8 pad del drumpad
@@ -102,6 +105,18 @@ export function init() {
           midiCCTranslated(1, 51 + q, b > 0 ? 127 : 0);
           return;
         }
+        // Una manopola che la fila non conosce (per esempio dopo un cambio di programma sulla MPK)
+        // non muove il posto della 49SL con lo stesso numero: il CC 21 muoveva il Taglio di nascosto.
+        // I collegamenti imparati con LEARN sono già passati prima di qui.
+        const s = t == null ? currentScreen : t;
+        if (
+          (s === 0 || s === 2) &&
+          vFila &&
+          vFila.form &&
+          vFila.form(s) === "MPK" &&
+          ((a >= 21 && a <= 28) || (a >= 41 && a <= 48))
+        )
+          return;
       }
       if (ty === 0x90 || ty === 0x80) {
         const q = MPK.pads.findIndex((x) => x && x.t === "n" && x.ch === ch && x.note === a);
@@ -390,21 +405,21 @@ export function init() {
     } catch (_) {}
   };
 
-  // LEARN senza il giro guidato: la manopola mossa sulla MPK prende il posto scelto (o il primo libero) della fila live
+  // LEARN senza il giro guidato: la manopola mossa sulla MPK prende il posto scelto (o il primo libero)
+  // della fila live. Restituisce il posto preso (-1 se nessuno) e se il parametro trascinato sul posto
+  // è stato collegato (bound).
   function autoKnob(ch, a) {
+    const no = { slot: -1, bound: false };
     // mod, sustain e «all notes off» non sono manopole; i CC riservati della 49SL (48, 76–79) sulla MPK sì
-    if (a === 1 || a === 64 || a === 123) return -1;
-    if (
-      MPK &&
-      ((MPK.knobs || []).some((x) => x && x.ch === ch && x.cc === a) ||
-        (MPK.pads || []).some((x) => x && x.t === "c" && x.ch === ch && x.cc === a))
-    )
-      return -1;
+    if (a === 1 || a === 64 || a === 123) return no;
     MPK = MPK || { knobs: [], pads: [] };
     MPK.knobs = MPK.knobs || [];
     MPK.pads = MPK.pads || [];
+    if (MPK.pads.some((x) => x && x.t === "c" && x.ch === ch && x.cc === a)) return no;
+    const known = MPK.knobs.findIndex((x) => x && x.ch === ch && x.cc === a);
     let i = wantK;
     if (i == null) {
+      if (known >= 0) return no;
       for (let j = 0; j < 8; j++) {
         if (!MPK.knobs[j]) {
           i = j;
@@ -412,16 +427,67 @@ export function init() {
         }
       }
     }
-    if (i == null || i >= 8) return -1;
-    MPK.knobs[i] = { ch, cc: a };
-    for (let j = 0; j < 8; j++) if (MPK.knobs[j] === undefined) MPK.knobs[j] = null;
-    saveMPK();
-    wantK = null;
-    toast("Manopola " + (i + 1) + " della MPK riconosciuta", 2200);
+    if (i == null || i >= 8) return no;
+    const bind = wantBind;
+    clearWant();
+    moveKnob(i, ch, a);
+    if (bind) {
+      midiMap[bind.s + "|" + ch + ":" + a] = bind.id;
+      saveMidiMap();
+    }
+    renderCcBadges();
+    toast(
+      bind && bind.name
+        ? "Manopola " + (i + 1) + " della MPK → " + bind.name + " ✓"
+        : "Manopola " + (i + 1) + " della MPK riconosciuta",
+      2200,
+    );
     try {
       rowsR();
+      if (vFila) [0, 2].forEach((s) => vFila.build(s));
     } catch (_) {}
-    return i;
+    return { slot: i, bound: !!bind };
+  }
+  // Il posto i della fila passa alla manopola (ch, a). Se la manopola era su un altro posto, i due
+  // posti si scambiano; i collegamenti seguono il posto. Serve quando sulla MPK si cambia programma:
+  // le stesse manopole mandano altri CC e la fila li impara di nuovo, senza perdere i collegamenti.
+  function moveKnob(i, ch, a) {
+    const old = MPK.knobs[i],
+      j = MPK.knobs.findIndex((x) => x && x.ch === ch && x.cc === a);
+    if (j !== i) {
+      MPK.knobs[i] = { ch, cc: a };
+      if (j >= 0) MPK.knobs[j] = old || null;
+      if (old) {
+        // collegamenti per strumento ("0|1:20") e della mappa ? ("KMPK|1:20")
+        const nk = ch + ":" + a,
+          ok = old.ch + ":" + old.cc,
+          moved = {};
+        Object.keys(midiMap).forEach((k) => {
+          const m = /^(\d+|KMPK)\|(\d+:\d+)$/.exec(k);
+          if (!m || (m[2] !== nk && m[2] !== ok)) return;
+          moved[m[1] + "|" + (m[2] === nk ? ok : nk)] = midiMap[k];
+          delete midiMap[k];
+        });
+        Object.assign(midiMap, moved);
+        saveMidiMap();
+      }
+    }
+    for (let q = 0; q < 8; q++) if (MPK.knobs[q] === undefined) MPK.knobs[q] = null;
+    saveMPK();
+  }
+  // posto scelto per la prossima manopola girata in LEARN, con il parametro trascinato lì sopra
+  let wantBind = null,
+    wantT = 0;
+  function setWant(i, bind) {
+    wantK = i;
+    wantBind = bind || null;
+    clearTimeout(wantT);
+    wantT = setTimeout(clearWant, 15000);
+  }
+  function clearWant() {
+    wantK = null;
+    wantBind = null;
+    clearTimeout(wantT);
   }
   function wizEnd() {
     const old = MPK || { knobs: [], pads: [] };
@@ -469,9 +535,16 @@ export function init() {
   vKbd = {
     autoKnob,
     wantK: () => wantK,
-    wantKnob: (i) => {
-      wantK = i;
-      toast("Muovi la manopola " + (i + 1) + " della MPK", 4000);
+    // posto i della fila: la prossima manopola girata in LEARN lo prende; con bind ({s, id, name})
+    // collega anche il parametro trascinato sul posto
+    wantKnob: (i, bind) => {
+      setWant(i, bind);
+      toast(
+        bind
+          ? "Gira la manopola della MPK da collegare a " + bind.name
+          : "Muovi la manopola " + (i + 1) + " della MPK",
+        4000,
+      );
     },
     blocked,
     prof,

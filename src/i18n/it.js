@@ -208,7 +208,8 @@ export default {
     "keyboards.padsDrumPadFrom": "pad = drumpad, da qualunque schermata",
     "keyboards.freeAssignableWithLearn": "— = libero, assegnabile con LEARN",
     "keyboards.nextToTheDisplay": "▲ ▼ accanto al display: programma precedente / successivo",
-    "keyboards.mpkFoundPressTo": "MPK trovata: premi ? per mappare manopole e pad",
+    "keyboards.mpkFoundPressTo":
+      "MPK trovata: con MIDI › LEARN trascina un controllo su un posto della fila e gira la manopola",
 
     // ui
     "ui.template": "TEMPLATE",
@@ -263,7 +264,8 @@ export default {
     "live.stageKeyboard": "Tastiera del palco",
     "live.mpkKnobs18": "Manopole 1–8 della MPK collegate ai posti 1–8 della pagina LIVE",
     "live.nowTapTheSlot": "Ora tocca il posto dove metterlo",
-    "live.firstTeachVolanteThe": "Prima fai conoscere la MPK a Volante: tasto ? › MAPPA TUTTA LA MPK",
+    "live.firstTeachVolanteThe":
+      "Prima fai conoscere la MPK a Volante: sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola",
     "live.chooseTheKeyboardMidi": "Scegli prima la porta MIDI della tastiera",
     "live.noControlReceivedTry": "Nessun controllo ricevuto: riprova",
     "live.cancelled": "Annullato",
@@ -410,9 +412,10 @@ export default {
     "check.newPanel": "Nuovo pannello",
     "check.livePage": "Pagina LIVE",
     "check.mpkNotMapped": "MPK non ancora mappata:",
-    "check.press": "premi",
-    "check.andThen": "e poi",
-    "check.otherwiseKnobs": ", altrimenti le manopole non arrivano ai posti.",
+    "check.mpkLearnHow":
+      "sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola della MPK.",
+    "check.mpkDragFirst":
+      "Entra in MIDI › LEARN, trascina il controllo sul posto e gira la manopola della MPK",
     "check.pageEmptyPress": "La pagina LIVE è vuota. Premi",
     "check.controlsAppearRight":
       ": a destra compaiono i controlli di Synth, Pad, Poli 8 e Basso. Trascinali sui posti.",
@@ -482,6 +485,10 @@ export default {
     visible: /^(.+) \(visibile\)$/,
     mpkMapped: /^(Manopola|Pad) (\d) della MPK mappata ✓$/,
     mpkTurnKnob: /^Gira la manopola (\d) della MPK$/,
+    mpkMoveKnob: /^Muovi la manopola (\d) della MPK$/,
+    mpkKnobLinked: /^Manopola (\d) della MPK → (.+) ✓$/,
+    mpkKnobKnown: /^Manopola (\d) della MPK riconosciuta$/,
+    mpkTurnKnobFor: /^Gira la manopola della MPK da collegare a (.+)$/,
     mpkHitPad: /^Batti il pad (\d) della MPK$/,
     keyboardPlays: /^(SL|MPK|VOX) suona (il synth mono|il Poli 8|il basso)( \(non collegata ora\))?$/,
     programCategory: /^PROGRAMMA · (.+)$/,

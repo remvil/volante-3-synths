@@ -16,9 +16,10 @@ import {
   startLearnArmTimeout,
 } from "./learn-arm.js";
 import { askLearnConfirm, controlName } from "./learn.js";
-import { learnArmedId, learnMode, midiMap, setLearnArmedId } from "./map.js";
+import { learnArmedId, learnMode, midiMap, screenOfControl, setLearnArmedId } from "./map.js";
 import { sendToSlMk3, slDisplayOn, slMk3Active } from "./sl-mk3.js";
 import { knobRegistry } from "../ui/dom.js";
+import { currentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 
 export let __led, __sa, __tgList, __tgSupp, vTg;
@@ -627,6 +628,16 @@ export function init() {
       m.el.click();
       paint();
     }
+  });
+  // RESET MIDI libera anche le rotelle (PITCH, MOD) collegate a un parametro dello strumento in cui
+  // sei: prima restavano collegate, e senza la fila della 49SL non si potevano più liberare
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest || !e.target.closest("#midiReset,#yMidiReset,.mreset")) return;
+    const freed = Object.keys(WH).filter((w) => screenOfControl(WH[w]) === currentScreen);
+    if (!freed.length) return;
+    freed.forEach((w) => delete WH[w]);
+    save();
+    paint();
   });
   document.addEventListener("dblclick", (e) => {
     const w = e.target.closest && e.target.closest(".slx [data-w]");

@@ -237,7 +237,8 @@ const EN = {
     "keyboards.padsDrumPadFrom": "pads = drum pad, from any screen",
     "keyboards.freeAssignableWithLearn": "— = free, assignable with LEARN",
     "keyboards.nextToTheDisplay": "▲ ▼ next to the display: previous / next program",
-    "keyboards.mpkFoundPressTo": "MPK found: press ? to map knobs and pads",
+    "keyboards.mpkFoundPressTo":
+      "MPK found: with MIDI › LEARN drag a control onto a slot of the row and turn the knob",
 
     // ui
     "ui.template": "TEMPLATE",
@@ -292,7 +293,8 @@ const EN = {
     "live.stageKeyboard": "Stage keyboard",
     "live.mpkKnobs18": "MPK knobs 1–8 linked to LIVE slots 1–8",
     "live.nowTapTheSlot": "Now tap the slot to put it in",
-    "live.firstTeachVolanteThe": "First teach Volante the MPK: ? button › MAP THE WHOLE MPK",
+    "live.firstTeachVolanteThe":
+      "First teach Volante the MPK: on the Synth or the Poli 8 press MIDI › LEARN, drag a control onto a slot of the row and turn the knob",
     "live.chooseTheKeyboardMidi": "Choose the keyboard MIDI port first",
     "live.noControlReceivedTry": "No control received: try again",
     "live.cancelled": "Cancelled",
@@ -437,9 +439,9 @@ const EN = {
     "check.newPanel": "New panel",
     "check.livePage": "LIVE page",
     "check.mpkNotMapped": "MPK not mapped yet:",
-    "check.press": "press",
-    "check.andThen": "and then",
-    "check.otherwiseKnobs": ", otherwise the knobs do not reach the slots.",
+    "check.mpkLearnHow":
+      "on the Synth or the Poli 8 press MIDI › LEARN, drag a control onto a slot of the row and turn the MPK knob.",
+    "check.mpkDragFirst": "Enter MIDI › LEARN, drag the control onto the slot and turn the MPK knob",
     "check.pageEmptyPress": "The LIVE page is empty. Press",
     "check.controlsAppearRight":
       ": the controls of Synth, Pad, Poli 8 and Bass appear on the right. Drag them onto the slots.",
@@ -508,6 +510,10 @@ const EN = {
     visible: "$1 (visible)",
     mpkMapped: (m, k, n) => (k === "Pad" ? "Pad " : "Knob ") + n + " of the MPK mapped ✓",
     mpkTurnKnob: "Turn knob $1 on the MPK",
+    mpkMoveKnob: "Move knob $1 on the MPK",
+    mpkKnobLinked: (m, n, p) => "MPK knob " + n + " → " + word(p) + " ✓",
+    mpkKnobKnown: "MPK knob $1 recognised",
+    mpkTurnKnobFor: (m, p) => "Turn the MPK knob to link to " + word(p),
     mpkHitPad: "Hit pad $1 on the MPK",
     keyboardPlays: (m, k, i, n) =>
       k +

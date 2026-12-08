@@ -11,7 +11,6 @@ import { clamp } from "../core/util.js";
 import { renderMasterFaders, setMasterVolume } from "../instruments/synth/panel.js";
 import { midiCC, replaceMidiCC } from "../midi/cc.js";
 import { toggleMidi } from "../midi/input.js";
-import { vKbd } from "../midi/keyboards.js";
 import { armKnobForLearn, markArmedKnob, renderCcBadges } from "../midi/learn-arm.js";
 import {
   askLearnConfirm,
@@ -311,7 +310,7 @@ export function init() {
     // ogni frase in un suo <span>, così il traduttore (ui/language.js) la riconosce da sola
     const avviso = mpkOk
       ? ""
-      : "<span><b>MPK non ancora mappata:</b> premi <b>?</b> e poi <b>MAPPA TUTTA LA MPK</b><span>, altrimenti le manopole non arrivano ai posti.</span></span> ";
+      : "<span><b>MPK non ancora mappata:</b> <span>sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola della MPK.</span></span> ";
     $l("#lvNote").innerHTML =
       avviso +
       (empty && !comp
@@ -628,8 +627,10 @@ export function init() {
       m = readJSON("v3mpk", null);
     } catch (_) {}
     if (!m || !m.knobs || !m.knobs.some(Boolean)) {
-      toast("Prima fai conoscere la MPK a Volante: tasto ? › MAPPA TUTTA LA MPK", 4200);
-      if (vKbd && vKbd.open) vKbd.open();
+      toast(
+        "Prima fai conoscere la MPK a Volante: sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola",
+        5000,
+      );
       return;
     }
     m.knobs.forEach((k, i) => {
