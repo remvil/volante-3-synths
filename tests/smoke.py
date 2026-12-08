@@ -22,6 +22,7 @@ Uso (dalla cartella del repository):
     pip install playwright && python -m playwright install chromium
     python tests/smoke.py
     python tests/smoke.py --confronta /percorso/di/main/app/index.html
+    python tests/smoke.py --lingua en --confronta ...   (gli stessi passi in inglese)
 """
 import json
 import math
@@ -110,6 +111,9 @@ PRELOAD_JS = """(data) => {
 }"""
 
 
+LANG = None  # --lingua en: la lingua scelta prima del caricamento (v3lang)
+
+
 def run(html_path: pathlib.Path, actions=True, preload=None):
     errors = []
     with sync_playwright() as p:
@@ -117,6 +121,8 @@ def run(html_path: pathlib.Path, actions=True, preload=None):
         ctx = browser.new_context(viewport={"width": 1440, "height": 900})
         ctx.add_init_script("Math.random = () => 0.42;")
         ctx.add_init_script(FAKE_MIDI_JS)
+        if LANG:
+            ctx.add_init_script(f"localStorage.getItem('v3lang') || localStorage.setItem('v3lang', {json.dumps(LANG)});")
         if preload is not None:
             ctx.add_init_script(f"({PRELOAD_JS})({json.dumps(preload)});")
         page = ctx.new_page()
@@ -278,7 +284,10 @@ def report(title, errors):
 
 
 def main() -> int:
+    global LANG
     args = sys.argv[1:]
+    if "--lingua" in args:
+        LANG = args[args.index("--lingua") + 1]
     here = ROOT / "app" / "index.html"
     errors, missing, data = run(here)
     if missing:

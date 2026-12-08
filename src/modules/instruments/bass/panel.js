@@ -21,6 +21,7 @@ import {
 import { BASS_DEFAULTS, BASS_PRESETS } from "./presets.js";
 import { regWheel } from "../synth/wheels.js";
 import { $ } from "../../ui/dom.js";
+import { t } from "../../../i18n/index.js";
 
 /** Adds a knob for bassParams[key] to the bass panel. */
 export const addBassKnob = (label, key, o) =>
@@ -101,10 +102,10 @@ export const DEFAULT_CC_BASS = {
 
 /** At start: builds the bass panel, the keyboard, the octave buttons and the pitch wheel. */
 export function init() {
-  addBassKnob("Taglio", "cut", { min: 40, max: 4000, exp: 1, fmt: formatHz });
-  addBassKnob("Risonanza", "res", { min: 0, max: 20, fmt: (v) => v.toFixed(1) });
-  addBassKnob("Inviluppo", "env", { min: 0, max: 5, fmt: (v) => v.toFixed(1) + "ott" });
-  addBassKnob("Decad.", "dec", { min: 0.03, max: 2, pow: 2, fmt: formatTime });
+  addBassKnob(t("synth.cutoff"), "cut", { min: 40, max: 4000, exp: 1, fmt: formatHz });
+  addBassKnob(t("poly.resonance"), "res", { min: 0, max: 20, fmt: (v) => v.toFixed(1) });
+  addBassKnob(t("synth.envelope"), "env", { min: 0, max: 5, fmt: (v) => t("fmt.octaves", v.toFixed(1)) });
+  addBassKnob(t("synth.decay"), "dec", { min: 0.03, max: 2, pow: 2, fmt: formatTime });
   addBassKnob("Glide", "glide", { min: 0, max: 0.5, pow: 2, fmt: formatTime });
   addBassKnob("Drive", "drive", { min: 0, max: 1, fmt: formatPercent });
   addBassKnob("Volume", "vol", { min: 0, max: 1, fmt: formatPercent });

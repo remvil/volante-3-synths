@@ -42,7 +42,7 @@ import { init as bassDemoRiffs } from "./instruments/bass/demo-riffs.js";
 import { init as synthBanks } from "./instruments/synth/banks.js";
 import { init as poly8Views } from "./instruments/poly8/views.js";
 import { init as midiKeyboards } from "./midi/keyboards.js";
-import { init as uiLanguage } from "./ui/language.js";
+import { init as uiLanguage, staticTexts } from "./ui/language.js";
 import { init as midiLearnPerInstrument } from "./midi/learn-per-instrument.js";
 import { init as liveLivePage } from "./live/live-page.js";
 import { init as midiFreeMapping } from "./midi/free-mapping.js";
@@ -58,6 +58,7 @@ import { init as storageProgramDrag } from "./storage/program-drag.js";
 import { init as effectsFxWindow } from "./effects/fx-window.js";
 import { exposeConsole } from "./console.js";
 
+staticTexts(); // the texts of index.html in the chosen language, before the panels are built
 synthState();
 audioEngine();
 synthPanel();

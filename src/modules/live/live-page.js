@@ -23,6 +23,7 @@ import { learnArmedId, learnMode, midiMap, saveMidiMap, setLearnArmedId } from "
 import { $, knobRegistry, renders } from "../ui/dom.js";
 import { currentScreen, setScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
 
 export let vCat, vCatName, vCatScr, vLive;
 
@@ -34,30 +35,30 @@ export function init() {
   const STR = ["MINI", "SAMP", "POLI", "BASS"];
   // ---------- catalogo di tutti i controlli degli strumenti ----------
   const GRP = {
-    oscs: "Oscillatori",
+    oscs: t("synth.oscillators"),
     mix: "Mixer",
-    filt: "Filtro",
-    fenv: "Inviluppo filtro",
-    aenv: "Inviluppo volume",
+    filt: t("live.filter"),
+    fenv: t("synth.filterEnvelope"),
+    aenv: t("synth.ampEnvelope"),
     lfo: "LFO",
-    perf: "Esecuzione",
-    echo: "Eco a nastro",
+    perf: t("synth.performance"),
+    echo: t("synth.tapeEcho"),
     clk: "Clock · Arp",
-    pvolK: "Generale",
-    pknobs: "Pad selezionato",
-    fxF: "Filtro FX",
-    fxE: "Eco FX",
-    fxR: "Riverbero FX",
-    poA: "Oscillatore A",
-    poB: "Oscillatore B",
+    pvolK: t("live.general"),
+    pknobs: t("live.selectedPad"),
+    fxF: t("live.fxFilter"),
+    fxE: t("live.fxEcho"),
+    fxR: t("live.fxReverb"),
+    poA: t("live.oscillatorA"),
+    poB: t("live.oscillatorB"),
     pmix: "Mixer",
-    pvcf: "Filtro",
-    pfe: "Inviluppo filtro",
-    pae: "Amplificatore",
+    pvcf: t("live.filter"),
+    pfe: t("synth.filterEnvelope"),
+    pae: t("live.amplifier"),
     ppm: "Poly-Mod",
     plfo: "LFO",
-    pvoice: "Voce",
-    bknobs: "Controlli",
+    pvoice: t("live.voice"),
+    bknobs: t("live.controls"),
   };
   const scrOf = (id) => {
     const p = id.split(":")[0];
@@ -74,13 +75,13 @@ export function init() {
     const k = knobRegistry[id];
     const lab = k ? k.o.label : l;
     if (p === "oscs") return lab + " " + (+n + 1);
-    if (p === "pmix" && lab === "Rumore") return "Rumore";
+    if (p === "pmix" && l === "Rumore") return t("synth.noise");
     if (p === "fenv" || p === "pfe") return lab + " F";
-    if (p === "aenv") return lab + " V";
+    if (p === "aenv") return t("fmt.labelEnvV", lab);
     if (p === "fxF" || p === "fxE" || p === "fxR")
-      return lab + " " + { fxF: "Filtro", fxE: "Eco", fxR: "Riv." }[p];
+      return lab + " " + { fxF: t("live.filter"), fxE: t("poly.echo"), fxR: t("live.revShort") }[p];
     if (p === "pknobs") return lab + " pad";
-    if (p === "echo") return "Eco " + lab.toLowerCase();
+    if (p === "echo") return t("fmt.labelEcho", lab.toLowerCase());
     if (p === "lfo" || p === "plfo") return "LFO " + lab.toLowerCase();
     if (p === "clk") return lab + " clock";
     if (p === "poA" || p === "poB") return lab + " " + p.slice(2);
@@ -95,7 +96,7 @@ export function init() {
       out.push({
         id,
         s: scrOf(id),
-        grp: p === "oscs" && knobRegistry[id].o.label === "Livello" ? "Mixer" : GRP[p],
+        grp: p === "oscs" && id.split(":")[1] === "Livello" ? "Mixer" : GRP[p],
         name: nameOf(id),
       });
     });
@@ -132,20 +133,48 @@ export function init() {
   const el = document.createElement("div");
   el.id = "liveScreen";
   el.setAttribute("role", "region");
-  el.setAttribute("aria-label", "Pagina LIVE");
+  el.setAttribute("aria-label", t("check.livePage"));
   el.innerHTML =
     '<div class="cheek"></div><div class="pbody">' +
-    '<div class="ptop" id="lvtop"><div class="pbrand"><b>VOLANTE<span>-LIVE</span></b><small>PANNELLO DEL CONCERTO · V2.8.1</small></div>' +
+    '<div class="ptop" id="lvtop"><div class="pbrand"><b>VOLANTE<span>-LIVE</span></b><small><span>' +
+    t("head.concertPanel") +
+    "</span> · V2.8.1</small></div>" +
     '<div class="lcd" id="lvLcd"><span id="lvA"></span><span id="lvB"></span></div>' +
-    '<button class="btn midib" id="midiL"><i></i><span>MIDI</span></button><button class="btn mreset" id="lvReset">RESET MIDI</button>' +
-    '<div class="seg lvnavseg scrseg"><button data-s="0">MINI</button><button data-s="1">SAMP</button><button data-s="2">POLI</button><button data-s="3">BASS</button><button class="on">LIVE</button></div></div>' +
-    '<div class="lvsub"><span class="lab">PANNELLO</span><div class="seg" id="lvPanels"></div><span class="lab">POSTI</span><div class="seg" id="lvN"><button data-n="8">8</button><button data-n="12">12</button><button data-n="16">16</button></div>' +
-    '<button class="btn lvpbtn" id="lvRen">RINOMINA</button><button class="btn lvpbtn" id="lvDel">ELIMINA</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvMpk">MAPPA LA MPK SU 1–8</button><button class="btn" id="lvComp">✎ COMPONI</button></div>' +
+    '<button class="btn midib" id="midiL"><i></i><span>MIDI</span></button><button class="btn mreset" id="lvReset">' +
+    t("msg.resetMidi") +
+    "</button>" +
+    '<div class="seg lvnavseg scrseg"><button data-s="0">MINI</button><button data-s="1">SAMP</button><button data-s="2">POLI</button><button data-s="3">' +
+    t("nav.bass") +
+    '</button><button class="on">LIVE</button></div></div>' +
+    '<div class="lvsub"><span class="lab">' +
+    t("live.panel") +
+    '</span><div class="seg" id="lvPanels"></div><span class="lab">' +
+    t("live.slots") +
+    '</span><div class="seg" id="lvN"><button data-n="8">8</button><button data-n="12">12</button><button data-n="16">16</button></div>' +
+    '<button class="btn lvpbtn" id="lvRen">' +
+    t("pad.rename") +
+    '</button><button class="btn lvpbtn" id="lvDel">' +
+    t("live.delete") +
+    '</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvMpk">' +
+    t("live.mapMpkTo1") +
+    '</button><button class="btn" id="lvComp">' +
+    t("live.build") +
+    "</button></div>" +
     '<div class="lvbody"><div class="lvmain">' +
-    '<div class="lvpanel"><div class="lvrt"><b>MANOPOLE 1–8</b><span>= le 8 manopole della MPK Mini, nell\'ordine</span></div><div class="lvgrid" id="lvRow1"></div></div>' +
-    '<div class="lvpanel" id="lvP2"><div class="lvrt"><b>FILA 9–16</b><span>slider o manopole · per una seconda tastiera o per il mouse</span></div><div class="lvgrid" id="lvRow2"></div></div>' +
+    '<div class="lvpanel"><div class="lvrt"><b>' +
+    t("live.knobs18") +
+    "</b><span>" +
+    t("live.the8MpkMini") +
+    '</span></div><div class="lvgrid" id="lvRow1"></div></div>' +
+    '<div class="lvpanel" id="lvP2"><div class="lvrt"><b>' +
+    t("live.row916") +
+    "</b><span>" +
+    t("live.slidersOrKnobsFor") +
+    '</span></div><div class="lvgrid" id="lvRow2"></div></div>' +
     '<p class="lvnote" id="lvNote"></p></div>' +
-    '<aside class="lvdrawer" id="lvDrawer"><div class="lvrt"><b>CONTROLLI DEGLI STRUMENTI</b></div><div class="seg lvtabs" id="lvTabs">' +
+    '<aside class="lvdrawer" id="lvDrawer"><div class="lvrt"><b>' +
+    t("live.instrumentControls") +
+    '</b></div><div class="seg lvtabs" id="lvTabs">' +
     STR.map((t, i) => '<button data-s="' + i + '">' + t + "</button>").join("") +
     '</div><div class="lvcat" id="lvCat"></div>' +
     '<p class="lvnote">Trascina una voce su un posto, oppure toccala e poi tocca il posto. <b>MANOPOLA / SLIDER</b> cambia il tipo, <b>✕</b> lo toglie.</p></aside>' +
@@ -255,19 +284,15 @@ export function init() {
   });
   $l("#midiL").onclick = async () => {
     await toggleMidi();
-    if (learnMode)
-      toast(
-        "LEARN LIVE: tocca un posto, poi muovi un controllo della tastiera. Vale da qualunque schermata",
-        4200,
-      );
+    if (learnMode) toast(t("live.learnLiveTapA"), 4200);
   };
 
   function lcd() {
     const p = PN(),
       n = p.slots.slice(0, p.n).filter(Boolean).length;
     $l("#lvA").textContent = p.name;
-    $l("#lvB").textContent = n + "/" + p.n + " · TASTI → " + STR[currentScreen];
-    $l("#lvCount").textContent = n + " / " + p.n + " CONTROLLI";
+    $l("#lvB").textContent = t("fmt.liveKeysTo", n + "/" + p.n, STR[currentScreen]);
+    $l("#lvCount").textContent = t("fmt.controlsCount", n, p.n);
   }
 
   // ---------- costruzione dei posti ----------
@@ -279,7 +304,10 @@ export function init() {
           (q, i) =>
             '<button data-i="' + i + '" class="' + (i === L.cur ? "on" : "") + '">' + q.name + "</button>",
         )
-        .join("") + '<button data-i="+" aria-label="Nuovo pannello">+</button>';
+        .join("") +
+      '<button data-i="+" aria-label="' +
+      t("check.newPanel") +
+      '">+</button>';
     $l("#lvN")
       .querySelectorAll("button")
       .forEach((b) => b.classList.toggle("on", +b.dataset.n === p.n));
@@ -307,15 +335,27 @@ export function init() {
       const m = readJSON("v3mpk", null);
       mpkOk = !!(m && m.knobs && m.knobs.some(Boolean));
     } catch (_) {}
-    // ogni frase in un suo <span>, così il traduttore (ui/language.js) la riconosce da sola
+    // ogni frase in un suo <span>
     const mpkWarning = mpkOk
       ? ""
-      : "<span><b>MPK non ancora mappata:</b> <span>sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola della MPK.</span></span> ";
+      : "<span><b>" + t("check.mpkNotMapped") + "</b> <span>" + t("check.mpkLearnHow") + "</span></span> ";
     $l("#lvNote").innerHTML =
       mpkWarning +
       (empty && !comp
-        ? "<span>La pagina LIVE è vuota. Premi <b>✎ COMPONI</b>: a destra compaiono i controlli di Synth, Pad, Poli 8 e Basso. Trascinali sui posti.</span>"
-        : "<span>Ogni posto ha il colore dello strumento da cui viene. Con <b>MIDI › LEARN</b> tocchi un posto e giri un controllo: resta collegato e funziona <b>anche quando guardi un altro strumento</b>.</span>");
+        ? "<span>" +
+          t("check.pageEmptyPress") +
+          " <b>" +
+          t("live.build") +
+          "</b>" +
+          t("check.controlsAppearRight") +
+          "</span>"
+        : "<span>" +
+          t("check.slotColour") +
+          " <b>MIDI › LEARN</b> " +
+          t("check.tapSlotTurnControl") +
+          " <b>" +
+          t("check.evenOtherInstrument") +
+          "</b>.</span>");
     drawer();
     renderCcBadges();
     lcd();
@@ -332,7 +372,7 @@ export function init() {
       s.classList.add("empty");
       s.insertAdjacentHTML(
         "beforeend",
-        '<span class="lvadd">+<br>' + (comp ? "trascina qui" : "vuoto") + "</span>",
+        '<span class="lvadd">+<br>' + (comp ? t("live.dropHere") : t("live.empty")) + "</span>",
       );
       if (d) {
         p.slots[i] = null;
@@ -376,7 +416,7 @@ export function init() {
       s.insertAdjacentHTML(
         "beforeend",
         '<button class="lvx" aria-label="Togli dal posto">✕</button><button class="lvty">' +
-          (d.type === "s" ? "SLIDER" : "MANOPOLA") +
+          (d.type === "s" ? "SLIDER" : t("live.knob")) +
           "</button>",
       );
       s.querySelector(".lvx").onclick = (e) => {
@@ -528,7 +568,7 @@ export function init() {
         b.onclick = () => {
           pick = pick === b.dataset.id ? null : b.dataset.id;
           drawer();
-          if (pick) toast("Ora tocca il posto dove metterlo", 2000);
+          if (pick) toast(t("live.nowTapTheSlot"), 2000);
         };
       });
   }
@@ -595,18 +635,18 @@ export function init() {
   $l("#lvDel").onclick = () => {
     const b = $l("#lvDel");
     if (!delT) {
-      b.textContent = "SICURO? ELIMINA";
+      b.textContent = t("live.sureDelete");
       b.classList.add("warn");
       delT = setTimeout(() => {
         delT = null;
-        b.textContent = "ELIMINA";
+        b.textContent = t("live.delete");
         b.classList.remove("warn");
       }, 3000);
       return;
     }
     clearTimeout(delT);
     delT = null;
-    b.textContent = "ELIMINA";
+    b.textContent = t("live.delete");
     b.classList.remove("warn");
     const nm = PN().name;
     if (L.panels.length === 1) {
@@ -618,7 +658,7 @@ export function init() {
     }
     save();
     build();
-    toast("Pannello " + nm + " eliminato", 2200);
+    toast(t("fmt.panelDeleted", nm), 2200);
   };
   // MAPPA LA MPK SU 1–8: le manopole della MPK vanno sui posti 1–8, da qualunque schermata
   $l("#lvMpk").onclick = () => {
@@ -627,10 +667,7 @@ export function init() {
       m = readJSON("v3mpk", null);
     } catch (_) {}
     if (!m || !m.knobs || !m.knobs.some(Boolean)) {
-      toast(
-        "Prima fai conoscere la MPK a Volante: sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola",
-        5000,
-      );
+      toast(t("live.firstTeachVolanteThe"), 5000);
       return;
     }
     m.knobs.forEach((k, i) => {
@@ -643,7 +680,7 @@ export function init() {
     });
     saveMidiMap();
     renderCcBadges();
-    toast("Manopole 1–8 della MPK collegate ai posti 1–8 della pagina LIVE");
+    toast(t("live.mpkKnobs18"));
   };
   $l("#lvReset").onclick = () => {
     Object.keys(midiMap).forEach((k) => {
@@ -651,7 +688,7 @@ export function init() {
     });
     saveMidiMap();
     renderCcBadges();
-    toast("Collegamenti MIDI azzerati: LIVE");
+    toast(t("fmt.mappingsCleared", "LIVE"));
   };
 
   // un posto LIVE preso col learn sostituisce il collegamento precedente di quel posto
@@ -698,7 +735,7 @@ export function init() {
           },
           () => {
             liveAsk = false;
-            toast("Annullato");
+            toast(t("live.cancelled"));
           },
         );
         return;

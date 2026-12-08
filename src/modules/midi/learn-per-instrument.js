@@ -26,6 +26,7 @@ import { isSlMk3Port } from "./sl-mk3.js";
 import { $, knobRegistry } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
 import { currentScreen, setCurrentScreen } from "../ui/screens.js";
+import { t } from "../../i18n/index.js";
 
 export let vMidiReset;
 
@@ -160,7 +161,7 @@ export function init() {
     }
     midiResetDone({ screen: s });
     renderCcBadges();
-    toast("Collegamenti MIDI azzerati: " + NOMI[s]);
+    toast(t("fmt.mappingsCleared", NOMI[s]));
   }
   // RESET TOTALE: tutti gli strumenti, la pagina LIVE, la MPK, PITCH e MOD. Il fader 8 della 49SL
   // resta il master: non è un collegamento, è fisso nel codice (midi/cc.js).
@@ -172,21 +173,33 @@ export function init() {
     renderPad();
     midiResetDone({ all: true });
     renderCcBadges();
-    toast("Tutti i collegamenti MIDI azzerati. Il fader 8 resta il master", 3500);
+    toast(t("reset.allDone"), 3500);
   }
   // RESET MIDI chiede cosa azzerare: solo lo strumento in cui sei, oppure tutto
   function askReset(s) {
     const o = document.createElement("div");
     o.className = "rstask";
     o.setAttribute("role", "dialog");
-    o.setAttribute("aria-label", "RESET MIDI");
+    o.setAttribute("aria-label", t("msg.resetMidi"));
     o.innerHTML =
-      '<div class="rstbox"><b>RESET MIDI</b>' +
-      "<p><span></span><span>Azzera i collegamenti MIDI di questo strumento.</span></p>" +
-      "<p><span>TUTTO</span><span>Azzera tutti gli strumenti, la pagina LIVE, le manopole della MPK, PITCH e MOD. Il fader 8 resta il master.</span></p>" +
-      '<div class="rstbtn"><button class="btn" data-r="no">ANNULLA</button><button class="btn" data-r="one"></button><button class="btn" data-r="all">TUTTO</button></div></div>';
-    o.querySelector("p span").textContent = "SOLO " + NOMI[s];
-    o.querySelector("[data-r=one]").textContent = "SOLO " + NOMI[s];
+      '<div class="rstbox"><b>' +
+      t("msg.resetMidi") +
+      "</b>" +
+      "<p><span></span><span>" +
+      t("reset.thisInstrument") +
+      "</span></p>" +
+      "<p><span>" +
+      t("check.all") +
+      "</span><span>" +
+      t("reset.everything") +
+      "</span></p>" +
+      '<div class="rstbtn"><button class="btn" data-r="no">' +
+      t("keyboards.cancel") +
+      '</button><button class="btn" data-r="one"></button><button class="btn" data-r="all">' +
+      t("check.all") +
+      "</button></div></div>";
+    o.querySelector("p span").textContent = t("fmt.resetOnly", NOMI[s]);
+    o.querySelector("[data-r=one]").textContent = t("fmt.resetOnly", NOMI[s]);
     const done = (what) => {
       o.remove();
       removeEventListener("keydown", kd, true);
@@ -223,7 +236,7 @@ export function init() {
     if (!m) return;
     const r = document.createElement("button");
     r.className = "btn mreset";
-    r.textContent = "RESET MIDI";
+    r.textContent = t("msg.resetMidi");
     r.onclick = () => askReset(s);
     m.insertAdjacentElement("afterend", r);
   });
@@ -231,11 +244,7 @@ export function init() {
   document.querySelectorAll(".midib").forEach((b) =>
     b.addEventListener("click", () =>
       setTimeout(() => {
-        if (learnMode)
-          toast(
-            "LEARN " + NOMI[currentScreen] + ": tocca una manopola, poi muovi un controllo della tastiera",
-            4000,
-          );
+        if (learnMode) toast(t("fmt.learnHint", NOMI[currentScreen]), 4000);
       }, 0),
     ),
   );

@@ -10,6 +10,7 @@ import { BASS_DEFAULTS, BASS_PRESETS } from "./presets.js";
 import { setWave } from "../synth/voice.js";
 import { refreshSlDisplay } from "../../midi/sl-mk3.js";
 import { $, renders } from "../../ui/dom.js";
+import { tName } from "../../../i18n/index.js";
 
 export let bassState = { cur: 0 };
 
@@ -214,7 +215,7 @@ export function loadBassPreset(i) {
 /** Writes number, name and MOD of the current preset on the bass LCD. */
 export function renderBassLcd() {
   $("#blA").textContent = String(bassState.cur + 1).padStart(2, "0");
-  $("#blB").textContent = BASS_PRESETS[bassState.cur][0];
+  $("#blB").textContent = tName(BASS_PRESETS[bassState.cur][0]);
   $("#blC").textContent = bEdited ? "MOD" : "";
 }
 

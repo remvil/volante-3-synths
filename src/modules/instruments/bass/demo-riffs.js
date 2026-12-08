@@ -8,6 +8,7 @@ import { bOct } from "./panel.js";
 import { $ } from "../../ui/dom.js";
 import { beforeScreenChange } from "../../ui/screens.js";
 import { toast } from "../../ui/toast.js";
+import { t } from "../../../i18n/index.js";
 
 /** At start: adds the GIRO menu and button with the 30 demo riffs to the bass screen. */
 export function init() {
@@ -187,7 +188,9 @@ export function init() {
   const wrap = document.createElement("div");
   wrap.className = "giro";
   wrap.innerHTML =
-    '<label class="lab" for="bGiroSel">GIRO</label><select id="bGiroSel"></select><button class="btn" id="bGiro">▶ PLAY</button>';
+    '<label class="lab" for="bGiroSel">' +
+    t("nav.groove") +
+    '</label><select id="bGiroSel"></select><button class="btn" id="bGiro">▶ PLAY</button>';
   $("#bStop").insertAdjacentElement("beforebegin", wrap);
   const S = $("#bGiroSel"),
     btn = $("#bGiro");
@@ -247,7 +250,7 @@ export function init() {
     on = true;
     step = 0;
     t0 = performance.now() + 40;
-    btn.textContent = "■ FERMA";
+    btn.textContent = t("nav.stop");
     btn.classList.add("on");
     tick();
   }

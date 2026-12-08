@@ -19,6 +19,7 @@ import {
 } from "./programs.js";
 import { padBufferKey, padBuffers, sampleDbDelete, sampleDbGet, sampleDbPut } from "./samples.js";
 import { $ } from "../../ui/dom.js";
+import { t } from "../../../i18n/index.js";
 
 /** Short description of program pr for the list: how many pads have a sound, or VUOTO. */
 export function progInfo(pr) {
@@ -105,11 +106,11 @@ export function init() {
     if (Date.now() - clearArmedAt > 2500) {
       clearArmedAt = Date.now();
       $("#prClr").textContent = "CONFERMA?";
-      setTimeout(() => ($("#prClr").textContent = "SVUOTA"), 2500);
+      setTimeout(() => ($("#prClr").textContent = t("pad.empty")), 2500);
       return;
     }
     clearArmedAt = 0;
-    $("#prClr").textContent = "SVUOTA";
+    $("#prClr").textContent = t("pad.empty");
     if (progSel === drumPrograms.cur) padStopAll();
     for (let i = 0; i < 8; i++) {
       delete padBuffers[padBufferKey(progSel, i)];

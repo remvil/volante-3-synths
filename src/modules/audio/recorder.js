@@ -6,6 +6,7 @@
 import { audioCtx, initAudio, limiter, masterVolumeGain } from "./engine.js";
 import { polyInit } from "../instruments/poly8/engine.js";
 import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
 
 export let recNode = null,
   recOn = false,
@@ -19,11 +20,11 @@ export const REC_MAX = 10 * 60;
 /** Draws every REC button: off, or the recording time. */
 export function renderRecButton() {
   const sec = recOn ? Math.floor((performance.now() - recT0) / 1000) : 0,
-    t = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+    clock = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
   document.querySelectorAll(".recb").forEach((b) => {
     b.classList.toggle("on", recOn);
-    b.textContent = recOn ? t : "REC";
-    b.setAttribute("aria-label", recOn ? "Ferma la registrazione" : "Registra quello che suona");
+    b.textContent = recOn ? clock : "REC";
+    b.setAttribute("aria-label", recOn ? t("aria.stopRecording") : t("aria.recordWhatIsPlaying"));
   });
   if (recOn && sec >= REC_MAX) recStop();
 }
@@ -55,7 +56,7 @@ export async function recStart() {
       };
     } catch (e) {
       console.warn(e);
-      toast("Il registratore non può partire in questo browser", 4000);
+      toast(t("msg.theRecorderCannotStart"), 4000);
       return;
     }
   }
@@ -66,7 +67,7 @@ export async function recStart() {
   recNode.port.postMessage({ on: true });
   renderRecButton();
   recTimer = setInterval(renderRecButton, 250);
-  toast("Registrazione avviata: tocca di nuovo per fermare (massimo 10 minuti)", 3000);
+  toast(t("msg.recordingStartedTapAgain"), 3000);
 }
 
 /** Stops the recording; the worklet then sends the last data and recFinish saves. */
@@ -169,7 +170,7 @@ export function zipOne(name, data) {
 /** Saves the recording as WAV (in the Mac app in Music/Volante, in the browser as a download). */
 export async function recFinish() {
   if (!recLen) {
-    toast("Registrazione vuota", 2500);
+    toast(t("msg.emptyRecording"), 2500);
     return;
   }
   const D = new Date(),
@@ -195,12 +196,10 @@ export async function recFinish() {
   if (dl) {
     try {
       await dl.save({ filename: base + ".zip", data: zipOne(base + ".wav", wav) });
-      toast("Registrazione salvata (" + secs + " s, WAV dentro uno zip)", 4000);
+      toast(t("fmt.recordingSavedZip", secs), 4000);
     } catch (e) {
       toast(
-        e && e.code === "declined"
-          ? "Download annullato: la registrazione è stata scartata"
-          : "Non posso scaricare da qui: usa il file in Chrome",
+        e && e.code === "declined" ? t("msg.downloadCancelledTheRecording") : t("msg.cannotDownloadHereUse"),
         4500,
       );
     }
@@ -214,7 +213,7 @@ export async function recFinish() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
-  toast("Registrazione scaricata: " + secs + " s, WAV", 4000);
+  toast(t("fmt.recordingDownloaded", secs), 4000);
 }
 
 /** At start: wires the REC buttons. */

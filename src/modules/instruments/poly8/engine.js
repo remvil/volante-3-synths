@@ -12,6 +12,7 @@ import { renderPolyPrograms, setPolyBank } from "./programs.js";
 import { refreshSlDisplay } from "../../midi/sl-mk3.js";
 import { $, renders } from "../../ui/dom.js";
 import { toast } from "../../ui/toast.js";
+import { t, tName } from "../../../i18n/index.js";
 
 export let polyState = { cur: 0, user: {} };
 
@@ -86,7 +87,7 @@ export async function polyInit() {
     sendPolyParams();
   } catch (e) {
     console.warn(e);
-    toast("Il polifonico non può partire in questo browser", 4500);
+    toast(t("msg.thePolysynthCannotStart"), 4500);
   }
   polyInit.busy = false;
 }
@@ -136,7 +137,7 @@ export function loadPolyProgram(i) {
 /** Writes number, name, MOD and UNI of the current program on the Poli 8 LCD. */
 export function renderPolyLcd() {
   $("#ylA").textContent = polyProgramLabel(polyState.cur);
-  $("#ylB").textContent = polyProgramName(polyState.cur);
+  $("#ylB").textContent = tName(polyProgramName(polyState.cur));
   $("#ylC").textContent = [yEdited ? "MOD" : "", polyParams.uni ? "UNI" : ""].filter(Boolean).join(" · ");
 }
 

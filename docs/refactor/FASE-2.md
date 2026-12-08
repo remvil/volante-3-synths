@@ -64,27 +64,30 @@ e del `localStorage` dopo l'avvio, dopo ACCENDI e su ognuna delle quattro scherm
 | 8 | Strumenti in `instruments/`: Synth (12 moduli), Poli 8 (8), Basso (4), Drumpad (9) | fatto |
 | 9 | Pagina LIVE, SHORTCUT LIVE, menu dei programmi, backup (`live/`, `ui/`, `storage/`) | fatto |
 | 10 | `setScreen` e `onMidi` in un punto solo, con agganci espliciti (`afterScreenChange`, `addMidiLayer`); `currentScreen` in `ui/screens.js` | fatto |
-| 11 | Testi tramite `t("chiave")` al posto della traduzione al volo dei testi italiani | non fatto: vedi sotto |
+| 11 | Testi tramite `t("chiave")` al posto della traduzione al volo dei testi italiani | fatto: vedi sotto |
 | 12 | Svuotare il ponte: i moduli si importano tra loro, niente più variabili globali | fatto |
 | — | Un commento su ogni funzione esportata (352) | fatto |
 
-### Passo 11: perché non è fatto
+### Passo 11: come è stato fatto
 
-Passare da "il codice scrive in italiano e `ui/language.js` traduce la pagina" a `t("chiave")` non
-è una sostituzione meccanica, per due motivi:
+Il codice chiede ogni testo con `t("chiave")`; le frasi con parti variabili hanno `{1}`, `{2}`…
+(`t("fmt.programSaved", "1·2", nome)`). I testi fissi di `src/index.html` portano la chiave in
+`data-i18n` e vengono scritti nella lingua scelta una volta sola, all'avvio. Il traduttore che
+guardava la pagina e sostituiva i testi italiani non c'è più. I due problemi che lo bloccavano:
 
-1. **Le etichette sono anche nomi.** L'identificatore di una manopola è fatto con la sua etichetta
-   italiana (`mix:Rumore:0`), e finisce nei collegamenti MIDI salvati (`v3midi`), nella pagina LIVE
-   (`v3live`) e nel display della 49SL. Se l'etichetta passasse da `t()`, in inglese diventerebbe
-   `mix:Noise:0` e i collegamenti salvati non funzionerebbero più. Prima bisogna separare, controllo
-   per controllo, l'identificatore (fisso) dall'etichetta (tradotta).
-2. **La lingua cambia senza ricaricare.** Si sceglie sotto ACCENDI, quando il pannello è già
-   costruito: un testo scritto una volta con `t()` resterebbe nella lingua di prima. Servirebbe
-   ridisegnare i pannelli al cambio di lingua, oppure ricaricare la pagina.
+1. **Le etichette sono anche nomi.** L'id di una manopola resta fatto con l'etichetta italiana
+   (`filt:Taglio:0`) in ogni lingua: la manopola e la finestra EFFETTI lo costruiscono con
+   `sourceText(etichetta)`. I collegamenti MIDI e la pagina LIVE salvati restano validi;
+   `tests/i18n.py` controlla che i 144 id siano uguali in italiano e in inglese. Anche i nomi di
+   fabbrica (MOTORE, OTTONI 5, le scene) restano italiani nei dati salvati e si traducono solo quando
+   si mostrano (`tName`).
+2. **La lingua cambia ricaricando la pagina.** Si sceglie sotto ACCENDI (IT, EN); la scelta viene
+   salvata e la pagina ricaricata, così ogni pannello nasce nella lingua giusta.
 
-Oggi la traduzione al volo funziona (11 controlli in `tests/i18n.py`). Il passo ha senso solo
-insieme a una delle due scelte sopra; fino ad allora il codice nuovo può già usare `t("chiave")`
-per i testi che non fanno da nome, come fanno gli effetti.
+Verificato con il giro di `tests/i18n.py` in italiano e in inglese confrontato con la versione di
+prima: stessi testi visibili, salvo i titoli dei banchi e i nomi di fabbrica, che prima restavano in
+italiano. `tests/smoke.py --confronta` dà gli stessi dati salvati in tutte e due le lingue
+(`--lingua en`).
 
 ## Cosa resta per dopo
 

@@ -28,6 +28,7 @@ import {
 import { renderPads } from "./steps.js";
 import { updateBodyPadding } from "../../ui/dock.js";
 import { $, renders } from "../../ui/dom.js";
+import { t } from "../../../i18n/index.js";
 
 /**
  * Shows the row of the play mode (steps for SEQ, settings for ARP) and the PLAY button only in SEQ.
@@ -105,7 +106,7 @@ export function init() {
   seg(
     $("#modeSeg"),
     [
-      ["keys", "TASTI"],
+      ["keys", t("nav.keys")],
       ["arp", "ARP"],
       ["seq", "SEQ"],
     ],
@@ -180,7 +181,7 @@ export function init() {
   seg(
     $("#toolSeg"),
     [
-      ["sel", "NOTA"],
+      ["sel", t("nav.note")],
       ["on", "ON"],
       ["acc", "ACC"],
       ["sl", "SLIDE"],

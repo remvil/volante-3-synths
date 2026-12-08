@@ -18,6 +18,7 @@ import { $, renders } from "../../ui/dom.js";
 import { toast } from "../../ui/toast.js";
 import { fitAll } from "../../ui/wide-view.js";
 import { currentScreen } from "../../ui/screens.js";
+import { t, tName } from "../../../i18n/index.js";
 
 export let monoBank, vProgName0;
 
@@ -27,7 +28,13 @@ export let monoBank, vProgName0;
  */
 export function init() {
   // ---------- banchi: 5 × 8 suoni ----------
-  const BANKS = ["SIRENE E ALLARMI", "INSEGUIMENTI", "SOLISTI", "BASSI", "RUMORI E FX"];
+  const BANKS = [
+    t("synth.sirensAlarms"),
+    t("synth.chases"),
+    t("synth.leads"),
+    t("synth.basses"),
+    t("synth.noisesFx"),
+  ];
   const O = (wave, foot, lvl, tune = 0, on = 1) => ({ on, wave, foot, tune, lvl });
   const OFF = { on: 0, wave: "sine", foot: 2, tune: 0, lvl: 0.3 };
   const F = [
@@ -690,15 +697,27 @@ export function init() {
   box.innerHTML = "";
   box.classList.add("mbank");
   box.innerHTML =
-    '<span class="lab">Suoni</span><div class="mbk" role="group" aria-label="Banchi"></div><span class="mbn" id="mBankName"></span><div class="msl" id="mSlots"></div>' +
-    '<span class="msv"><input id="mName" maxlength="18" aria-label="Nome del suono"><button class="btn" id="mSave">SALVA</button><button class="btn" id="mSaveIn">SALVA IN…</button><button class="btn" id="mFact">FABBRICA</button></span>';
+    '<span class="lab">' +
+    t("nav.sounds") +
+    '</span><div class="mbk" role="group" aria-label="' +
+    t("synth.banks") +
+    '"></div><span class="mbn" id="mBankName"></span><div class="msl" id="mSlots"></div>' +
+    '<span class="msv"><input id="mName" maxlength="18" aria-label="' +
+    t("synth.soundName") +
+    '"><button class="btn" id="mSave">' +
+    t("poly.save") +
+    '</button><button class="btn" id="mSaveIn">' +
+    t("poly.saveTo") +
+    '</button><button class="btn" id="mFact">' +
+    t("poly.factory") +
+    "</button></span>";
   const bk = box.querySelector(".mbk"),
     sl = $("#mSlots");
   BANKS.forEach((n, i) => {
     const b = document.createElement("button");
     b.className = "btn";
     b.textContent = i + 1;
-    b.title = n + " · trascina su un altro banco per copiarlo";
+    b.title = t("fmt.bankDragTitle", n);
     b.setAttribute("aria-label", n);
     b.onclick = () => {
       bank = i;
@@ -729,7 +748,7 @@ export function init() {
       const i = bank * 8 + k;
       b.dataset.pk = "mono";
       b.dataset.pi = i;
-      b.title = "Trascina su un altro suono per scambiarli · Alt per copiare";
+      b.title = t("check.dragSoundToSwap");
       b.textContent = MB.slots[i].n;
       b.classList.toggle("on", i === MB.cur);
     });
@@ -752,7 +771,7 @@ export function init() {
         setPlayMode("seq");
         renderPlayMode();
       }
-      toast(s.n + " · SEQ " + seqSettings.bpm + " BPM · ▶ / spazio", 2600);
+      toast(t("fmt.seqBpm", tName(s.n), seqSettings.bpm), 2600);
     }
     MB.cur = i;
     bank = Math.floor(i / 8);
@@ -783,19 +802,19 @@ export function init() {
     bank = Math.floor(i / 8);
     saveMB();
     mbR();
-    toast("Suono " + (bank + 1) + "·" + ((i % 8) + 1) + " salvato: " + n);
+    toast(t("fmt.soundSaved", bank + 1, (i % 8) + 1, n));
   }
   $("#mSave").onclick = () => store(MB.cur);
   $("#mSaveIn").onclick = () => {
     armSave = !armSave;
     pendName = armSave ? $("#mName").value : "";
     $("#mSaveIn").classList.toggle("on", armSave);
-    if (armSave) toast("Tocca il suono dove salvare", 3000);
+    if (armSave) toast(t("synth.tapTheSoundSlot"), 3000);
   };
   $("#mFact").onclick = () => {
     MB.slots[MB.cur] = clone(FACT[MB.cur]);
     mLoad(MB.cur);
-    toast("Ripristinato il suono di fabbrica");
+    toast(t("msg.factorySoundRestored"));
   };
   $("#mName").addEventListener("keydown", (e) => e.stopPropagation());
   mbR();
@@ -849,13 +868,15 @@ export function init() {
   row.className = "stepRow";
   row.id = "stepRow";
   row.innerHTML =
-    '<span class="lab">SEQ · PASSI</span><div class="sts"></div><button class="btn" id="stPlay">▶ SEQ</button>';
+    '<span class="lab">' +
+    t("synth.seqSteps") +
+    '</span><div class="sts"></div><button class="btn" id="stPlay">▶ SEQ</button>';
   $("#dock .tr").insertAdjacentElement("afterend", row);
   const sts = row.querySelector(".sts");
   for (let i = 0; i < 8; i++) {
     const b = document.createElement("button");
     b.className = "st";
-    b.setAttribute("aria-label", "Passo " + (i + 1));
+    b.setAttribute("aria-label", t("fmt.step", i + 1));
     b.innerHTML = "<i></i><b>" + (i + 1) + "</b><em></em>";
     b.onclick = () => {
       steps[i].on = steps[i].on ? 0 : 1;
@@ -905,7 +926,14 @@ export function init() {
   ["osc", "mix", "filt", "fenv", "aenv", "lfo", "perf", "echo", "clk"].forEach(
     (n, i) => mods[i] && mods[i].classList.add("ga-" + n),
   );
-  ["CONTROLLI", "OSCILLATORI", "MIXER", "MODIFICATORI", "USCITA", "RITMO"].forEach((t, i) => {
+  [
+    t("synth.controllers"),
+    t("synth.oscillators2"),
+    t("synth.mixer"),
+    t("synth.modifiers"),
+    t("synth.output"),
+    t("synth.rhythm"),
+  ].forEach((t, i) => {
     const c = document.createElement("div");
     c.className = "mcap c" + (i + 1);
     c.textContent = t;
@@ -918,7 +946,7 @@ export function init() {
   document.querySelectorAll("#oscs > *").forEach((r, i) => {
     const rk = r.querySelector(".rocker"),
       lv = [...r.querySelectorAll(".knob")].find(
-        (k) => (k.querySelector(".kl") || {}).textContent === "Livello",
+        (k) => (k.querySelector(".kl") || {}).textContent === t("synth.level"),
       );
     if (rk && lv)
       moved.push({

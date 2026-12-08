@@ -10,6 +10,7 @@ import { midiMap, saveMidiMap, screenOfControl, setLearnArmedId } from "./map.js
 import { knobRegistry } from "../ui/dom.js";
 import { vRow } from "../ui/program-menu.js";
 import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
 
 export let learnPending = false;
 
@@ -54,7 +55,9 @@ export function askLearnConfirm(msg, yes, no) {
   o.innerHTML =
     '<div style="background:#1c1814;border:1px solid #6a5a4a;border-radius:10px;padding:18px 20px;max-width:380px;color:#e9e1cf;font:14px/1.5 \'IBM Plex Mono\',monospace;box-shadow:0 10px 40px #000"><div style="margin-bottom:14px">' +
     msg +
-    '</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-n>ANNULLA</button><button class="btn on" data-y>CONFERMA</button></div></div>';
+    '</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-n>' +
+    t("keyboards.cancel") +
+    '</button><button class="btn on" data-y>CONFERMA</button></div></div>';
   const done = (f) => {
     o.remove();
     removeEventListener("keydown", kd, true);

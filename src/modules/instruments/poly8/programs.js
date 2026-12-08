@@ -16,13 +16,20 @@ import {
 } from "./engine.js";
 import { $ } from "../../ui/dom.js";
 import { toast } from "../../ui/toast.js";
+import { t, tName } from "../../../i18n/index.js";
 
 export let yProgOps;
 
 export let polySaveToMode = false,
   yFacArm = 0;
 
-export const POLY_BANK_NAMES = ["OTTONI", "ARCHI", "TASTIERE", "BASSI", "EFFETTI"];
+export const POLY_BANK_NAMES = [
+  t("poly.brass"),
+  t("poly.strings"),
+  t("poly.keys"),
+  t("synth.basses"),
+  t("pad.effects"),
+];
 
 export let polyBank;
 
@@ -51,7 +58,7 @@ export function renderPolyPrograms() {
     b.dataset.pi = i;
     b.title = "Trascina su un altro programma per scambiarli · Alt per copiare";
     b.innerHTML = "<i>" + polyProgramLabel(i) + "</i>";
-    b.appendChild(document.createTextNode(polyProgramName(i)));
+    b.appendChild(document.createTextNode(tName(polyProgramName(i))));
     b.onclick = () => {
       initAudio();
       if (polySaveToMode) {
@@ -78,7 +85,7 @@ export function storePolyProgram(i) {
   savePolyState();
   renderPolyLcd();
   renderPolyPrograms();
-  toast("Programma " + polyProgramLabel(i) + " salvato: " + n);
+  toast(t("fmt.programSaved", polyProgramLabel(i), n));
 }
 
 // spostare e copiare programmi (trascinando): vedi vPD in fondo
@@ -144,20 +151,20 @@ export function init() {
     polySaveToMode = !polySaveToMode;
     $("#ySaveTo").classList.toggle("on", polySaveToMode);
     renderPolyPrograms();
-    if (polySaveToMode) toast("Tocca il programma dove salvare", 3000);
+    if (polySaveToMode) toast(t("msg.tapTheProgramTo"), 3000);
   };
   $("#yFactory").onclick = () => {
     if (Date.now() - yFacArm > 2500) {
       yFacArm = Date.now();
       $("#yFactory").textContent = "CONFERMA?";
-      setTimeout(() => ($("#yFactory").textContent = "FABBRICA"), 2500);
+      setTimeout(() => ($("#yFactory").textContent = t("poly.factory")), 2500);
       return;
     }
     yFacArm = 0;
-    $("#yFactory").textContent = "FABBRICA";
+    $("#yFactory").textContent = t("poly.factory");
     delete polyState.user[polyState.cur];
     loadPolyProgram(polyState.cur);
-    toast("Ripristinato il suono di fabbrica");
+    toast(t("msg.factorySoundRestored"));
   };
   $("#yPrev").onclick = () => loadPolyProgram(polyState.cur - 1);
   $("#yNext").onclick = () => loadPolyProgram(polyState.cur + 1);

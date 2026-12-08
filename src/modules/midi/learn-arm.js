@@ -7,6 +7,7 @@ import { setMasterVolume } from "../instruments/synth/panel.js";
 import { learnArmedId, midiMap, saveMidiMap, setLearnArmedId } from "./map.js";
 import { knobRegistry } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
 
 /**
  * LEARN on control id: waits for a knob or fader of the keyboard; on the control already waiting,
@@ -21,13 +22,13 @@ export function armKnobForLearn(id) {
     setLearnArmedId(null);
     markArmedKnob();
     renderCcBadges();
-    toast("Collegamento rimosso");
+    toast(t("msg.mappingRemoved"));
     return;
   }
   setLearnArmedId(id);
   markArmedKnob();
   startLearnArmTimeout();
-  toast("Ora muovi una manopola o un fader della tastiera", 3500);
+  toast(t("msg.nowMoveAKnob"), 3500);
 }
 
 export let learnArmTimer;
@@ -39,7 +40,7 @@ export function startLearnArmTimeout() {
     if (learnArmedId) {
       setLearnArmedId(null);
       markArmedKnob();
-      toast("Learn annullato: nessun controllo ricevuto", 2500);
+      toast(t("msg.learnCancelledNoControl"), 2500);
     }
   }, 12000);
 }
@@ -87,9 +88,14 @@ export function showMidiMessage(src, d) {
   const ty = d[0] & 0xf0,
     ch = (d[0] & 15) + 1,
     T =
-      { 0x80: "NOTA OFF", 0x90: "NOTA", 0xb0: "CC", 0xc0: "PROGRAM", 0xe0: "PITCH", 0xd0: "AFTERTOUCH" }[
-        ty
-      ] || "0x" + ty.toString(16);
+      {
+        0x80: "NOTA OFF",
+        0x90: t("nav.note"),
+        0xb0: "CC",
+        0xc0: "PROGRAM",
+        0xe0: "PITCH",
+        0xd0: "AFTERTOUCH",
+      }[ty] || "0x" + ty.toString(16);
   if (ty === 0x80 || (ty === 0x90 && d[2] === 0)) return;
   toast(
     ((src && src.name) || "?").replace(/novation\s*/i, "") +

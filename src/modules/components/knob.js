@@ -28,6 +28,7 @@ import { initAudio } from "../audio/engine.js";
 import { learnMode } from "../midi/map.js";
 import { armKnobForLearn } from "../midi/learn-arm.js";
 import { knobRegistry, renders } from "../ui/dom.js";
+import { sourceText } from "../../i18n/index.js";
 
 /**
  * Crea una manopola dentro `parent` e la registra in knobRegistry.
@@ -95,7 +96,8 @@ export function knob(parent, o) {
   const end = () => w.classList.remove("act");
   wrap.addEventListener("pointerup", end);
   wrap.addEventListener("pointercancel", end);
-  const kb = ((parent.id ? parent : parent.closest("[id]")) || { id: "x" }).id + ":" + o.label;
+  // the id uses the Italian label in every language: it is saved in the MIDI links and in LIVE
+  const kb = ((parent.id ? parent : parent.closest("[id]")) || { id: "x" }).id + ":" + sourceText(o.label);
   let kid = kb + ":0",
     kd = 0;
   while (knobRegistry[kid]) kid = kb + ":" + ++kd;

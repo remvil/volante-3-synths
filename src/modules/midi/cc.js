@@ -29,6 +29,7 @@ import { isKnobCC, learnArmedId, learnMode, midiMapLookup, screenOfControl, setL
 import { $ } from "../ui/dom.js";
 import { currentScreen, setScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
 
 /**
  * Control change cc with value v on channel ch: pads (CC 51–58), instrument buttons (76–79), master
@@ -38,7 +39,7 @@ export function midiCC(ch, cc, v) {
   if (ch === 1 && cc >= 51 && cc <= 58 && !isRawMpkCC(cc)) {
     const i = cc - 51;
     if (learnMode && learnArmedId) {
-      if (v > 0) toast("CC 51–58 suonano i pad: sono fissi, scegli un altro controllo", 3500);
+      if (v > 0) toast(t("msg.cc5158Play"), 3500);
       return;
     }
     if (v > 0) {
@@ -51,18 +52,17 @@ export function midiCC(ch, cc, v) {
   }
   if (cc >= 76 && cc <= 79 && !isRawMpkCC(cc)) {
     if (v > 0) {
-      if (learnMode && learnArmedId)
-        toast("I pulsanti MINI / SAMP / POLI sono fissi: scegli un altro controllo", 3500);
+      if (learnMode && learnArmedId) toast(t("msg.theSynthPadPoly"), 3500);
       else setScreen(cc - 76);
     }
     return;
   }
   if (learnMode && learnArmedId && ((cc === 48 && !isRawMpkCC(cc)) || cc === 1)) {
-    toast("Fader 8 (master) e mod wheel sono fissi: scegli un altro controllo", 3500);
+    toast(t("msg.fader8MasterAnd"), 3500);
     return;
   }
   if (learnMode && learnArmedId && learnArmedId.startsWith("act:") && (isKnobCC(cc) || v === 0)) {
-    if (v !== 0) toast("Quello è una manopola o un fader: premi un pulsante", 3000);
+    if (v !== 0) toast(t("msg.thatIsAKnob"), 3000);
     return;
   }
   if (learnPending) return;
@@ -92,7 +92,7 @@ export function midiCC(ch, cc, v) {
         },
         () => {
           setLearnPending(false);
-          toast("Annullato");
+          toast(t("live.cancelled"));
         },
       );
       return;

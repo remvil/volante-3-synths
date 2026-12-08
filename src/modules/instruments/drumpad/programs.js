@@ -6,13 +6,14 @@
 import { readJSON, writeJSON } from "../../core/storage.js";
 import { clone } from "../../core/util.js";
 
+// [key of the name (src/i18n), colour]
 export const PAD_COLORS = [
-  ["rosso", "#ff4a3a"],
-  ["arancio", "#ff8a2a"],
-  ["giallo", "#ffd24a"],
-  ["verde acqua", "#3ad6c8"],
-  ["blu", "#4a9cff"],
-  ["crema", "#ece0c2"],
+  ["aria.red", "#ff4a3a"],
+  ["aria.orange", "#ff8a2a"],
+  ["aria.yellow", "#ffd24a"],
+  ["aria.teal", "#3ad6c8"],
+  ["aria.blue", "#4a9cff"],
+  ["aria.cream", "#ece0c2"],
 ];
 
 export const DEMO_PADS = [

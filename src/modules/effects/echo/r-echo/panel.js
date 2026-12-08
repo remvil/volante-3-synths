@@ -8,7 +8,7 @@
 //     ctx.tap()                                       one TAP hit: head 1 time in seconds, or null
 //     ctx.register / ctx.learning / ctx.arm           optional, for MIDI Learn (see panel-kit.js)
 //   returns { refresh() } to redraw after the parameters changed from outside (program, MIDI).
-// Interface texts are Italian, as everywhere in Volante; the translator handles the other languages.
+// Interface texts come from t("key") (src/i18n), as everywhere in Volante.
 // ------------------------------------------------------------------------------------------------
 
 import { MODES, RATIOS, headTime, loopGain, repeatsText, describeMode } from "./engine.js";
@@ -23,6 +23,7 @@ import {
   pct,
   ms,
 } from "../../common/panel-kit.js";
+import { t } from "../../../../i18n/index.js";
 
 addPanelCss(`
 .fx-recho .fx-row1{grid-template-columns:minmax(0,1.15fr) 200px minmax(0,1.25fr)}
@@ -52,25 +53,25 @@ export function mountREchoPanel(host, ctx) {
   root.innerHTML = `
   <div class="fx-row1">
     <div>
-      <div class="fx-brand"><b>R-ECHO</b><span>eco a nastro · tre testine · molla</span></div>
-      <div class="fx-win"><svg data-r="tape" viewBox="0 0 560 204" role="img" aria-label="Nastro e testine"></svg></div>
+      <div class="fx-brand"><b>R-ECHO</b><span>${t("fx.rEchoSub")}</span></div>
+      <div class="fx-win"><svg data-r="tape" viewBox="0 0 560 204" role="img" aria-label="${t("check.tapeAndHeads")}"></svg></div>
       <div class="fx-box fx-levels" data-r="lev"></div>
     </div>
     <div class="fx-mid">
-      <div class="fx-vum"><svg data-r="vu" viewBox="0 0 200 112" role="img" aria-label="VU meter dell'ingresso"></svg></div>
+      <div class="fx-vum"><svg data-r="vu" viewBox="0 0 200 112" role="img" aria-label="${t("check.inputVu")}"></svg></div>
       <div class="fx-box fx-mode">
-        <div class="fx-dial" data-r="dial"><div class="fx-kn" tabindex="0" role="slider" aria-label="Modo"></div></div>
+        <div class="fx-dial" data-r="dial"><div class="fx-kn" tabindex="0" role="slider" aria-label="${t("check.mode")}"></div></div>
         <div class="fx-mdesc" data-r="mdesc"></div>
       </div>
     </div>
     <div class="fx-box fx-main">
-      <h2>TEMPO, RIPETIZIONI E LIVELLI</h2>
+      <h2>${t("fx.rEchoMain")}</h2>
       <div class="fx-knobs" data-r="main"></div>
       <div class="fx-btns" data-r="btns"></div>
-      <p class="fx-note" data-r="tapInfo">TAP: batti due volte il tempo della testina 1.</p>
+      <p class="fx-note" data-r="tapInfo">${t("fx.tapHint")}</p>
     </div>
   </div>
-  <div class="fx-sliders" data-r="sl" aria-label="Regolazioni fini"></div>`;
+  <div class="fx-sliders" data-r="sl" aria-label="${t("check.fineAdjustments")}"></div>`;
   host.appendChild(root);
   const $ = (r) => root.querySelector(`[data-r="${r}"]`);
   const get = ctx.get,
@@ -98,7 +99,7 @@ export function mountREchoPanel(host, ctx) {
     h += head(1, "T1") + head(2, "T2") + head(3, "T3");
     let coil = "";
     for (let i = 0; i < 18; i++) coil += `${i ? "L" : "M"}${170 + i * 12} ${i % 2 ? 190 : 180}`;
-    h += `<text class="spT" x="96" y="191" font-family="Oswald,sans-serif" font-size="14">MOLLA</text><path class="spC" d="${coil}" fill="none" stroke-width="2"/>`;
+    h += `<text class="spT" x="96" y="191" font-family="Oswald,sans-serif" font-size="14">${t("fx.spring")}</text><path class="spC" d="${coil}" fill="none" stroke-width="2"/>`;
     tape.innerHTML = h;
   }
   function drawTape() {
@@ -143,7 +144,7 @@ export function mountREchoPanel(host, ctx) {
     b.dataset.m = i;
     const a = ((-150 + (i - 1) * (300 / 11)) * Math.PI) / 180;
     b.style.transform = `translate(${Math.sin(a) * 40}px,${-Math.cos(a) * 40}px)`;
-    b.setAttribute("aria-label", "Modo " + i);
+    b.setAttribute("aria-label", t("fmt.modeN", i));
     b.onclick = () => setMode(i);
     dial.appendChild(b);
   }
@@ -153,8 +154,8 @@ export function mountREchoPanel(host, ctx) {
     dk.setAttribute("aria-valuenow", m);
     dial.querySelectorAll(".fx-n").forEach((b) => b.classList.toggle("on", +b.dataset.m === m));
     const md = $("mdesc");
-    md.innerHTML = "<b>MODO " + m + "</b>";
-    md.title = "Modo " + m + ": " + describeMode(m);
+    md.innerHTML = "<b>" + t("fmt.fxModeN", m) + "</b>";
+    md.title = t("fmt.modeDescribed", m, describeMode(m));
     md.setAttribute("aria-label", md.title);
   }
   function setMode(m) {
@@ -165,8 +166,8 @@ export function mountREchoPanel(host, ctx) {
   draws.push(drawMode);
   // the dial is learnable as a knob from 1 to 12
   const modeId = ctx.register
-    ? ctx.register("MODO", {
-        label: "MODO",
+    ? ctx.register(t("fx.mode"), {
+        label: t("fx.mode"),
         min: 1,
         max: 12,
         step: 1,
@@ -202,42 +203,45 @@ export function mountREchoPanel(host, ctx) {
 
   // ---------- levels, tempo and repeats ----------
   const db = (v) => (v <= 0 ? "-∞ dB" : (v >= 0.5 ? "+" : "") + (20 * Math.log10(v * 2)).toFixed(1) + " dB");
-  draws.push(knob($("lev"), ctx, "inLvl", "INGRESSO", { fmt: db }).draw);
-  draws.push(knob($("lev"), ctx, "outLvl", "USCITA", { fmt: (v) => db(v * 0.625) }).draw);
+  draws.push(knob($("lev"), ctx, "inLvl", t("fx.input"), { fmt: db }).draw);
+  draws.push(knob($("lev"), ctx, "outLvl", t("synth.output"), { fmt: (v) => db(v * 0.625) }).draw);
   const main = $("main");
   draws.push(
-    knob(main, ctx, "rate", "VELOCITÀ", {
-      fmt: (v) => "nastro " + pct(v) + " · " + ms(headT()),
+    knob(main, ctx, "rate", t("fx.speed"), {
+      fmt: (v) => t("fmt.fxTapeSpeed", pct(v), ms(headT())),
       after: drawTape,
     }).draw,
   );
-  const rep = knob(main, ctx, "repeat", "RIPETIZIONI", { fmt: (v) => repeatsText(v), after: () => drawFb() });
+  const rep = knob(main, ctx, "repeat", t("fx.repeats"), {
+    fmt: (v) => repeatsText(v),
+    after: () => drawFb(),
+  });
   const fb = document.createElement("output");
   fb.style.color = "#a8c08c";
   fb.style.fontSize = "12px";
   rep.out.insertAdjacentElement("afterend", fb);
   const drawFb = () => (fb.textContent = "feedback " + pct(loopGain(get("repeat")) / 1.15));
   draws.push(rep.draw, drawFb);
-  draws.push(knob(main, ctx, "echo", "ECO LEVEL").draw);
-  draws.push(knob(main, ctx, "spring", "RIVERBERO").draw);
+  draws.push(knob(main, ctx, "echo", t("fx.echoLevel")).draw);
+  draws.push(knob(main, ctx, "spring", t("pad.reverb")).draw);
 
   // ---------- TAP, BYPASS, spacing ----------
   const btns = $("btns");
-  button(btns, "TAP", () => {
+  button(btns, t("fx.tap"), () => {
     const d = ctx.tap();
     if (d) {
-      $("tapInfo").textContent = "TAP: testina 1 a " + ms(d) + ".";
+      $("tapInfo").textContent = t("fmt.fxTapHead1", ms(d));
       refresh();
     }
   });
-  const byp = button(btns, "BYPASS", () => (ctx.set("bypass", !get("bypass")), drawBtns()), "red");
+  const byp = button(btns, t("fx.bypass"), () => (ctx.set("bypass", !get("bypass")), drawBtns()), "red");
   const seg = document.createElement("span");
   seg.className = "fx-seg";
   seg.setAttribute("role", "group");
-  seg.setAttribute("aria-label", "Distanza tra le testine");
+  seg.setAttribute("aria-label", t("check.headDistance"));
   btns.appendChild(seg);
   const r1 = button(seg, "1·2·3", () => (ctx.set("ratio", "reg"), drawBtns(), drawTape()));
-  const r2 = button(seg, "D'EPOCA", () => (ctx.set("ratio", "old"), drawBtns(), drawTape()));
+  const r2 = button(seg, t("fx.vintage"), () => (ctx.set("ratio", "old"), drawBtns(), drawTape()));
   function drawBtns() {
     byp.classList.toggle("on", !!get("bypass"));
     byp.setAttribute("aria-pressed", !!get("bypass"));
@@ -249,18 +253,18 @@ export function mountREchoPanel(host, ctx) {
   // ---------- sliders ----------
   const sl = $("sl"),
     eq = (v) => (v >= 0.5 ? "+" : "") + Math.round((v - 0.5) * 24) + " dB";
-  draws.push(slider(sl, ctx, "drive", "DRIVE").draw);
-  draws.push(slider(sl, ctx, "wow", "WOW E FLUTTER").draw);
-  draws.push(slider(sl, ctx, "width", "AMPIEZZA ECO", { fmt: (v) => (v < 0.05 ? "mono" : pct(v)) }).draw);
-  draws.push(slider(sl, ctx, "sat", "SATURAZIONE").draw);
-  draws.push(slider(sl, ctx, "bass", "EQ BASSI", { fmt: eq }).draw);
-  draws.push(slider(sl, ctx, "treble", "EQ ACUTI", { fmt: eq }).draw);
+  draws.push(slider(sl, ctx, "drive", t("fx.drive")).draw);
+  draws.push(slider(sl, ctx, "wow", t("fx.wowFlutter")).draw);
+  draws.push(slider(sl, ctx, "width", t("fx.echoWidth"), { fmt: (v) => (v < 0.05 ? "mono" : pct(v)) }).draw);
+  draws.push(slider(sl, ctx, "sat", t("fx.saturation")).draw);
+  draws.push(slider(sl, ctx, "bass", t("fx.eqBass"), { fmt: eq }).draw);
+  draws.push(slider(sl, ctx, "treble", t("fx.eqTreble"), { fmt: eq }).draw);
   draws.push(
-    slider(sl, ctx, "wear", "USURA NASTRO", {
-      fmt: (v) => (v < 0.2 ? "nuovo" : v < 0.6 ? "usato" : "consumato"),
+    slider(sl, ctx, "wear", t("fx.tapeWear"), {
+      fmt: (v) => (v < 0.2 ? t("fx.tapeNew") : v < 0.6 ? t("fx.tapeUsed") : t("fx.tapeWorn")),
     }).draw,
   );
-  draws.push(slider(sl, ctx, "hiss", "FRUSCIO").draw);
+  draws.push(slider(sl, ctx, "hiss", t("fx.hiss")).draw);
 
   function refresh() {
     draws.forEach((f) => f());

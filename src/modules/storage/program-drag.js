@@ -7,6 +7,7 @@ import { monoBank } from "../instruments/synth/banks.js";
 import { askLearnConfirm } from "../midi/learn.js";
 import { learnMode } from "../midi/map.js";
 import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
 
 /**
  * At start: lets programs and banks of the Synth and of the Poli 8 be moved or copied by dragging
@@ -167,7 +168,7 @@ export function init() {
             o.copyBank(x.i, b.k);
             toast("Banco " + (x.i + 1) + " copiato sul banco " + (b.k + 1));
           },
-          () => toast("Annullato"),
+          () => toast(t("live.cancelled")),
         );
       }
     },

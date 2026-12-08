@@ -20,6 +20,7 @@ import { afterMidiReset, learnArmedId, learnMode, midiMap, screenOfControl, setL
 import { sendToSlMk3, slDisplayOn, slMk3Active } from "./sl-mk3.js";
 import { knobRegistry } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
 
 export let __led, __sa, __tgList, __tgSupp, vTg;
 
@@ -70,7 +71,7 @@ export function init() {
       .forEach((e) => add("tg:y:" + e.textContent.trim(), e.textContent.trim().toUpperCase(), e));
     add("tg:yuni", "UNI", document.getElementById("yUni"));
     add("tg:yhold", "HOLD P", document.getElementById("yHold"));
-    add("tg:fx", "EFFETTI", document.getElementById("fxOn"));
+    add("tg:fx", t("pad.effects"), document.getElementById("fxOn"));
     // tutti gli altri bottoni di Synth, Poli 8 e Pad (non il basso)
     const NO = ".live,.progdd,#midiLog,.kbmap,.kbdrow,.flseg,.lvh,.lang,#start,.tabs,.fxbox";
     const BAD = (e) =>
@@ -107,7 +108,7 @@ export function init() {
         else if (aid === "pvcf") lab = "VCF " + lab;
         else if (aid === "ppm") lab = "MOD " + lab;
         else if (aid === "plfo") lab = "LFO " + lab;
-        else if (aid === "ybanks") lab = "BANCO " + txt.charAt(0);
+        else if (aid === "ybanks") lab = t("fmt.bankNumber", txt.charAt(0));
         else if (aid === "yprogs") lab = "PR " + txt.slice(0, 3);
         else if (e.classList.contains("st"))
           lab = "STEP " + (e.getAttribute("aria-label") || "").replace(/\D/g, "");
@@ -136,7 +137,7 @@ export function init() {
           yOctDn: "OTT −",
           yOctUp: "OTT +",
           yStop: "STOP",
-          tap: "TAP",
+          tap: t("fx.tap"),
           lock: "LOCK",
           rec: "REC",
         };
@@ -213,7 +214,7 @@ export function init() {
       },
       () => {
         busy = false;
-        toast("Annullato");
+        toast(t("live.cancelled"));
         paint();
       },
     );
@@ -392,7 +393,7 @@ export function init() {
         save();
         setLearnArmedId(null);
         markArmedKnob();
-        toast("Collegamento rimosso");
+        toast(t("msg.mappingRemoved"));
         paint();
         return;
       }

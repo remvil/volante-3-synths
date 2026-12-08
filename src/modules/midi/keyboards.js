@@ -19,6 +19,7 @@ import { $ } from "../ui/dom.js";
 import { vRow, vRowLabels } from "../ui/program-menu.js";
 import { currentScreen, afterScreenChange, setCurrentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
 
 export let vKbd;
 
@@ -79,12 +80,9 @@ export function init() {
     }
     if (p === "MPK" && !MPK && !mpkHint) {
       mpkHint = true;
-      toast(
-        "MPK trovata: con MIDI › LEARN trascina un controllo su un posto della fila e gira la manopola",
-        5000,
-      );
+      toast(t("keyboards.mpkFoundPressTo"), 5000);
     }
-    const t = target(p);
+    const tgt = target(p);
     // MPK mappata: manopole = fila live (1–8) dello strumento, pad = 8 pad del drumpad
     if (p === "MPK" && MPK) {
       if (ty === 0xb0) {
@@ -94,9 +92,9 @@ export function init() {
           // Con la fila a forma di MPK (Synth e Poli 8) il posto mostra il parametro collegato
           // con il LEARN, già gestito prima di arrivare qui: un posto libero non muove niente.
           // Prima veniva mandato al posto k della fila della 49SL e muoveva un parametro nascosto.
-          const s = t == null ? currentScreen : t;
+          const s = tgt == null ? currentScreen : tgt;
           if ((s === 0 || s === 2) && vRow && vRow.form && vRow.form(s) === "MPK") return;
-          withScreen(t, () => midiCCTranslated(1, 21 + k, b));
+          withScreen(tgt, () => midiCCTranslated(1, 21 + k, b));
           return;
         }
         const q = MPK.pads.findIndex((x) => x && x.t === "c" && x.ch === ch && x.cc === a);
@@ -108,7 +106,7 @@ export function init() {
         // Una manopola che la fila non conosce (per esempio dopo un cambio di programma sulla MPK)
         // non muove il posto della 49SL con lo stesso numero: il CC 21 muoveva il Taglio di nascosto.
         // I collegamenti imparati con LEARN sono già passati prima di qui.
-        const s = t == null ? currentScreen : t;
+        const s = tgt == null ? currentScreen : tgt;
         if (
           (s === 0 || s === 2) &&
           vRow &&
@@ -130,8 +128,8 @@ export function init() {
     // i pulsanti per cambiare strumento e il master non si spostano mai
     if (p !== "MPK" && ty === 0xb0 && (a === 48 || (a >= 76 && a <= 79) || (ch === 1 && a >= 51 && a <= 58)))
       return next(ev);
-    if (t == null) return next(ev);
-    withScreen(t, () => next(ev));
+    if (tgt == null) return next(ev);
+    withScreen(tgt, () => next(ev));
   });
   // fa elaborare il messaggio come se fosse visibile lo strumento assegnato
   function withScreen(t, fn) {
@@ -152,20 +150,30 @@ export function init() {
     r.className = "kbdrow";
     r.dataset.s = s;
     r.setAttribute("role", "group");
-    r.setAttribute("aria-label", "Suona da");
+    r.setAttribute("aria-label", t("keyboards.playFrom2"));
     r.innerHTML =
-      '<span class="lab">SUONA DA</span><div class="seg">' +
+      '<span class="lab">' +
+      t("keyboards.playFrom") +
+      '</span><div class="seg">' +
       ["TUTTE", ...PROFS]
         .map(
           (p) =>
             '<button data-p="' +
             p +
             '">' +
-            (p === "ALTRA" ? (vKb3Name && vKb3Name()) || "ALTRA" : p === "SL" ? "49SL" : p) +
+            (p === "TUTTE"
+              ? t("keyboards.all")
+              : p === "ALTRA"
+                ? (vKb3Name && vKb3Name()) || t("check.otherKeyboard")
+                : p === "SL"
+                  ? "49SL"
+                  : p) +
             "</button>",
         )
         .join("") +
-      '</div><button class="btn sm kbhelp" aria-label="Mappa delle tastiere">?</button>';
+      '</div><button class="btn sm kbhelp" aria-label="' +
+      t("keyboards.keyboardMap") +
+      '">?</button>';
     r.querySelector(".seg").onclick = (e) => {
       const b = e.target.closest("button");
       if (!b) return;
@@ -203,10 +211,10 @@ export function init() {
         b.classList.toggle("conn", p !== "TUTTE" && c.has(p));
         b.title =
           p === "TUTTE"
-            ? "Nessuna tastiera dedicata: suona lo strumento visibile"
+            ? t("keyboards.noDedicatedKeyboardPlays")
             : c.has(p)
-              ? "Collegata"
-              : "Non collegata";
+              ? t("keyboards.connected")
+              : t("keyboards.notConnected");
       });
     });
     if (ov && ov.classList.contains("show")) mapR();
@@ -223,7 +231,7 @@ export function init() {
   ov = document.createElement("div");
   ov.className = "kbmap";
   ov.setAttribute("role", "dialog");
-  ov.setAttribute("aria-label", "Mappa delle tastiere");
+  ov.setAttribute("aria-label", t("keyboards.keyboardMap"));
   const kn = (cls, i) =>
     '<button class="km-k ' + cls + '" data-i="' + i + '"><i>' + (i + 1) + "</i><span></span></button>";
   const pd = (cls, i) =>
@@ -236,8 +244,18 @@ export function init() {
     "</span></div>";
   const R8 = (a) => Array.from({ length: 8 }, (_, i) => a(i)).join("");
   ov.innerHTML =
-    '<div class="km km-hide-layouts"><div class="kmh"><b>? · MAPPA DELLE TASTIERE</b><span id="kmMsg">per assegnare un controllo usa LEARN dalla schermata principale</span><button class="btn" id="kmClose">CHIUDI</button></div>' +
-    '<section class="kms" id="kmMPK"><div class="kmt"><b>MPK MINI</b><span class="kmc"></span><span class="kma"></span></div><div class="kmb"><div class="km-j">JOYSTICK<br>pitch / mod</div><div class="kmpads">' +
+    '<div class="km km-hide-layouts"><div class="kmh"><b>' +
+    t("keyboards.keyboardMap2") +
+    '</b><span id="kmMsg">' +
+    t("keyboards.toAssignAControl") +
+    '</span><button class="btn" id="kmClose">' +
+    t("nav.close") +
+    "</button></div>" +
+    '<section class="kms" id="kmMPK"><div class="kmt"><b>MPK MINI</b><span class="kmc"></span><span class="kma"></span></div><div class="kmb"><div class="km-j">' +
+    t("keyboards.joystick") +
+    "<br>" +
+    t("keyboards.pitchMod") +
+    '</div><div class="kmpads">' +
     R8((i) => pd("mpk", i)) +
     '</div><div class="kmknobs">' +
     R8((i) => kn("mpk", i)) +
@@ -248,8 +266,16 @@ export function init() {
     R8((i) => pd("sl", i)) +
     '</div></div><div class="kmcol"><div class="kmfad">' +
     R8(fd) +
-    '</div><div class="kmbtn"><span>1 · MINI</span><span>2 · SAMP</span><span>3 · POLI</span><span>4 · BASS</span></div><em class="kmnote">▲ ▼ accanto al display: programma precedente / successivo</em></div></div><div class="kmkeys"></div></section>' +
-    '<div class="kml"><span><b class="o">●</b> manopole = fila live dello strumento assegnato</span><span><b class="c">■</b> pad = drumpad, da qualunque schermata</span><span>— = libero, assegnabile con LEARN</span></div></div>';
+    '</div><div class="kmbtn"><span>1 · MINI</span><span>2 · SAMP</span><span>3 · POLI</span><span>4 · BASS</span></div><em class="kmnote">' +
+    t("keyboards.nextToTheDisplay") +
+    '</em></div></div><div class="kmkeys"></div></section>' +
+    '<div class="kml"><span><b class="o">●</b> ' +
+    t("keyboards.knobsLiveRowOf") +
+    '</span><span><b class="c">■</b> ' +
+    t("keyboards.padsDrumPadFrom") +
+    "</span><span>" +
+    t("keyboards.freeAssignableWithLearn") +
+    "</span></div></div>";
   document.body.appendChild(ov);
   ov.querySelectorAll(".kmkeys").forEach((k, j) => {
     k.innerHTML = "<i></i>".repeat(j ? 29 : 15);
@@ -281,25 +307,32 @@ export function init() {
       ["SL", "#kmSL", ".sl"],
     ].forEach(([p, sec, cls]) => {
       const S = $(sec),
-        { t, s } = forProf(p);
-      S.querySelector(".kmc").textContent = c.has(p) ? "● collegata" : "○ non collegata";
+        { t: tgt, s } = forProf(p);
+      S.querySelector(".kmc").textContent = c.has(p)
+        ? t("keyboards.connected2")
+        : t("keyboards.notConnected2");
       S.querySelector(".kmc").classList.toggle("on", c.has(p));
       S.querySelector(".kma").innerHTML =
         "SUONA → <b>" +
-        (t != null ? NAMES[t] : s != null ? NAMES[s] + " (visibile)" : "strumento visibile") +
+        (tgt != null
+          ? NAMES[tgt]
+          : s != null
+            ? t("fmt.visible", NAMES[s])
+            : t("keyboards.visibleInstrument")) +
         "</b>";
       const L = s != null ? liveLabels(s) : R8x(() => "—");
       S.querySelectorAll(".km-k").forEach((b, i) => {
         const unm = p === "MPK" && !(MPK && MPK.knobs[i]),
           own = vKmLab && vKmLab(p, "k", i);
-        b.querySelector("span").textContent = own || (unm ? "non mappata" : L[i]);
+        b.querySelector("span").textContent = own || (unm ? t("keyboards.notMapped") : L[i]);
         b.classList.toggle("unm", unm && !own);
         b.classList.toggle("own", !!own);
       });
       S.querySelectorAll(".km-p").forEach((b, i) => {
         const unm = p === "MPK" && !(MPK && MPK.pads[i]),
           own = vKmLab && vKmLab(p, "p", i);
-        b.querySelector("span").textContent = own || (unm ? "non mappato" : pads[i].name || "VUOTO");
+        b.querySelector("span").textContent =
+          own || (unm ? t("keyboards.notMapped2") : pads[i].name || "VUOTO");
         b.classList.toggle("unm", unm && !own);
         b.classList.toggle("own", !!own);
       });
@@ -311,9 +344,9 @@ export function init() {
     });
     $("#kmMsg").textContent = wiz
       ? wiz.step < 8
-        ? "Gira la manopola " + (wiz.step + 1) + " della MPK"
-        : "Batti il pad " + (wiz.step - 7) + " della MPK"
-      : "per assegnare un controllo usa LEARN dalla schermata principale";
+        ? t("fmt.mpkTurnKnob", wiz.step + 1)
+        : t("fmt.mpkHitPad", wiz.step - 7)
+      : t("keyboards.toAssignAControl");
     $("#kmMsg").classList.toggle("learn", !!wiz);
   }
   let mapT = null;
@@ -334,7 +367,7 @@ export function init() {
   }
   function needMPK() {
     if (!connected().has("MPK")) {
-      toast("Non vedo la MPK: collegala con il cavo USB e riprova", 4000);
+      toast(t("keyboards.mpkNotFoundConnect"), 4000);
       return false;
     }
     return true;
@@ -390,7 +423,7 @@ export function init() {
     }
     if (wiz.one) {
       saveMPK();
-      toast((s < 8 ? "Manopola " + (s + 1) : "Pad " + (s - 7)) + " della MPK mappata ✓", 2000);
+      toast(s < 8 ? t("fmt.mpkKnobMapped", s + 1) : t("fmt.mpkPadMapped", s - 7), 2000);
       wiz = null;
       mapR();
       return;
@@ -449,12 +482,7 @@ export function init() {
       saveMidiMap();
     }
     renderCcBadges();
-    toast(
-      bind && bind.name
-        ? "Manopola " + (i + 1) + " della MPK → " + bind.name + " ✓"
-        : "Manopola " + (i + 1) + " della MPK riconosciuta",
-      2200,
-    );
+    toast(bind && bind.name ? t("fmt.mpkKnobLinked", i + 1, bind.name) : t("fmt.mpkKnobKnown", i + 1), 2200);
     try {
       rowsR();
       if (vRow) [0, 2].forEach((s) => vRow.build(s));
@@ -508,7 +536,7 @@ export function init() {
     saveMPK();
     wiz = null;
     mapR();
-    toast("MPK mappata: manopole → fila live, pad → drumpad", 3500);
+    toast(t("keyboards.mpkMappedKnobsLive"), 3500);
   }
   // il pulsante MAPPA TUTTA LA MPK è stato tolto (V2.8, la mappatura si fa con LEARN): la procedura resta qui
   if ($("#kmAll"))
@@ -552,12 +580,7 @@ export function init() {
     // collega anche il parametro trascinato sul posto
     wantKnob: (i, bind) => {
       setWant(i, bind);
-      toast(
-        bind
-          ? "Gira la manopola della MPK da collegare a " + bind.name
-          : "Muovi la manopola " + (i + 1) + " della MPK",
-        4000,
-      );
+      toast(bind ? t("fmt.mpkTurnKnobFor", bind.name) : t("fmt.mpkMoveKnob", i + 1), 4000);
     },
     blocked,
     prof,

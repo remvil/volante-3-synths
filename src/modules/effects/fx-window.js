@@ -12,7 +12,7 @@ import { onPolyParamsChanged, polyParams, setPolyParams } from "../instruments/p
 import { setSynthParams, synthParams } from "../instruments/synth/state.js";
 import { armKnobForLearn } from "../midi/learn-arm.js";
 import { learnMode } from "../midi/map.js";
-import { t } from "../../i18n/index.js";
+import { sourceText, t } from "../../i18n/index.js";
 import { makeDetachable } from "../ui/detach.js";
 import { $, knobRegistry, renders } from "../ui/dom.js";
 import { currentScreen, afterScreenChange } from "../ui/screens.js";
@@ -85,7 +85,7 @@ export function init() {
   // ---------- MIDI Learn: the panel controls go in knobRegistry like Volante's knobs ----------
   function register(prefix) {
     return (label, ctl) => {
-      const base = prefix + ":" + label;
+      const base = prefix + ":" + sourceText(label); // Italian in every language, like the knobs
       let kid = base + ":0",
         n = 0;
       while (knobRegistry[kid]) kid = base + ":" + ++n;
@@ -140,14 +140,24 @@ export function init() {
   const win = document.createElement("div");
   win.id = "fxWin";
   win.setAttribute("role", "dialog");
-  win.setAttribute("aria-label", "Effetti");
+  win.setAttribute("aria-label", t("fx.window"));
   win.innerHTML =
-    '<div class="fxh"><b>EFFETTI</b>' +
-    '<button type="button" class="fxtab" data-t="strip">STRUMENTO</button>' +
+    '<div class="fxh"><b>' +
+    t("pad.effects") +
+    "</b>" +
+    '<button type="button" class="fxtab" data-t="strip">' +
+    t("fx.instrument") +
+    "</button>" +
     '<button type="button" class="fxtab" data-t="recho">R-ECHO</button>' +
-    '<button type="button" class="fxtab" data-t="drum">TAMBURO</button>' +
-    '<button type="button" class="fxtab" id="fxClose">CHIUDI</button></div>' +
-    '<div class="fxp" data-p="strip"><p class="fxnote" id="fxPadNote">Il drumpad ha i suoi effetti (filtro, drive, riverbero, eco): li trovi nella sua schermata.</p></div>' +
+    '<button type="button" class="fxtab" data-t="drum">' +
+    t("fx.drum") +
+    "</button>" +
+    '<button type="button" class="fxtab" id="fxClose">' +
+    t("nav.close") +
+    "</button></div>" +
+    '<div class="fxp" data-p="strip"><p class="fxnote" id="fxPadNote">' +
+    t("fx.padNote") +
+    "</p></div>" +
     '<div class="fxp" data-p="recho"></div>' +
     '<div class="fxp" data-p="drum"></div>';
   document.body.appendChild(win);
@@ -224,9 +234,9 @@ export function init() {
     if (has) cur = s;
     stripBox.style.display = has ? "" : "none";
     win.querySelector("#fxPadNote").style.display = has ? "none" : "";
-    win.querySelector('.fxtab[data-t="strip"]').textContent = has ? INSTR[s].name : "STRUMENTO";
+    win.querySelector('.fxtab[data-t="strip"]').textContent = has ? INSTR[s].name : t("fx.instrument");
     const sub = ensPanel.el.querySelector('[data-r="sub"]');
-    if (sub) sub.textContent = "coro triplo in serie su " + I().name + " · mandate agli echi";
+    if (sub) sub.textContent = t("fmt.fxEnsOn", I().name);
     refreshAll();
   }
   function open(which) {
@@ -304,9 +314,7 @@ export function init() {
     const lit = [!!s && s.on, !!s && s.on && s.send1 > 0, !!s && s.on && s.send2 > 0];
     jacks.forEach((j) => {
       j.root.classList.toggle("on", connected);
-      j.root.querySelector("button").title = connected
-        ? "Effetti collegati: clic per il menu"
-        : "Nessun effetto collegato: clic per il menu";
+      j.root.querySelector("button").title = connected ? t("check.jackSome") : t("check.jackNone");
       j.items.forEach((it, i) => it.classList.toggle("on", lit[i]));
     });
   }
@@ -324,17 +332,20 @@ export function init() {
     [
       ["strip", "BASE"],
       ["recho", "R-ECHO"],
-      ["drum", "TAMBURO"],
-    ].forEach(([t, label], i) => {
+      ["drum", t("fx.drum")],
+    ].forEach(([tab, label], i) => {
       if (i === 1) menu.appendChild(document.createElement("hr"));
       const b = document.createElement("button");
       b.type = "button";
       b.setAttribute("role", "menuitem");
       b.innerHTML =
-        "<i></i><span>" + label + "</span>" + (t === "strip" ? '<em title="Apri il pannello">⚙</em>' : "");
+        "<i></i><span>" +
+        label +
+        "</span>" +
+        (tab === "strip" ? '<em title="' + t("check.openPanel") + '">⚙</em>' : "");
       b.onclick = (e) => {
         e.stopPropagation();
-        if (t === "strip") {
+        if (tab === "strip") {
           // BASE: click is the gate of the instrument on screen: off = no ensemble and no sends (the gear opens its panel)
           if (e.target.closest("em")) {
             closeMenus();
@@ -348,7 +359,7 @@ export function init() {
           return;
         }
         closeMenus();
-        open(t);
+        open(tab);
       };
       menu.appendChild(b);
       items.push(b);

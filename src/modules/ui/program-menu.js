@@ -30,6 +30,7 @@ import { $, knobRegistry } from "./dom.js";
 import { currentScreen, afterScreenChange } from "./screens.js";
 import { toast } from "./toast.js";
 import { fitAll } from "./wide-view.js";
+import { t, tName } from "../../i18n/index.js";
 
 export let vRow, vRowLabels;
 
@@ -68,8 +69,8 @@ export function init() {
             (k === ddBank ? "on" : "") +
             '" title="' +
             n +
-            '">BANCO ' +
-            (k + 1) +
+            '">' +
+            t("fmt.bankNumber", k + 1) +
             "</button>",
         ).join("") +
         "</div>" +
@@ -83,11 +84,13 @@ export function init() {
             '" role="option"><b>' +
             polyProgramLabel(i) +
             "</b>" +
-            polyProgramName(i) +
+            tName(polyProgramName(i)) +
             "</button>"
           );
         }).join("") +
-        '<button class="pdall">TUTTI I PROGRAMMI ›</button>';
+        '<button class="pdall">' +
+        t("ui.allPrograms") +
+        "</button>";
     } else if (ddFor === "mono") {
       // 5 banchi da 8 suoni, come i SUONI del pannello
       const cur = monoBank.get().cur;
@@ -102,8 +105,8 @@ export function init() {
               (k === ddBank ? "on" : "") +
               '" title="' +
               monoBank.ops.bankName(k) +
-              '">BANCO ' +
-              (k + 1) +
+              '">' +
+              t("fmt.bankNumber", k + 1) +
               "</button>",
           )
           .join("") +
@@ -152,7 +155,10 @@ export function init() {
               p.name +
               "</button>",
           )
-          .join("") + '<button class="pdall">TUTTI I PROGRAMMI ›</button>';
+          .join("") +
+        '<button class="pdall">' +
+        t("ui.allPrograms") +
+        "</button>";
     }
   }
   function ddOpen(kind, btn) {
@@ -400,7 +406,9 @@ export function init() {
     let h = "";
     if (f === "MPK") {
       h =
-        '<div class="fljoy">JOYSTICK<br>bend · mod</div><div class="flpads">' +
+        '<div class="fljoy">' +
+        t("keyboards.joystick") +
+        '<br>bend · mod</div><div class="flpads">' +
         Array.from(
           { length: 8 },
           (_, i) =>
@@ -452,11 +460,11 @@ export function init() {
       h +
       '<div class="flnote">' +
       (comp[s]
-        ? "Trascina una manopola dal pannello su un posto. Doppio clic su un posto = libero."
+        ? t("ui.dragAKnobFrom")
         : learnMode
           ? f === "MPK"
             ? "LEARN: tocca un controllo sul pannello e muovi una manopola della MPK (va al primo posto libero), oppure clicca prima il posto. Per un pulsante: clicca un PAD qui e battilo sulla MPK, poi clicca l'interruttore (o trascinalo sul PAD). Doppio clic su un posto = libero."
-            : "LEARN: tocca un controllo e muovi quello della tastiera. Doppio clic su un posto = libero."
+            : t("check.learnTapAControl")
           : "") +
       "</div>";
     box.querySelectorAll(".flc").forEach((c) => {
@@ -475,7 +483,7 @@ export function init() {
       c.dataset.id = id || "";
       if (!id || !knobRegistry[id]) {
         c.classList.add("free");
-        c.insertAdjacentHTML("beforeend", '<div class="flfree"></div><span>libera</span>');
+        c.insertAdjacentHTML("beforeend", '<div class="flfree"></div><span>' + t("ui.free") + "</span>");
       } else if (kind === "f") slotFader(c, s, id);
       else slotKnob(c, s, id);
       c.addEventListener("dblclick", () => {
@@ -543,13 +551,12 @@ export function init() {
         return;
       }
       if (!m) {
-        if (id)
-          toast("Entra in MIDI › LEARN, trascina il controllo sul posto e gira la manopola della MPK", 3500);
+        if (id) toast(t("check.mpkDragFirst"), 3500);
         return;
       }
     } else setSlot(s, (kind === "k" ? 21 : 41) + i, id);
     build(s);
-    if (id) toast((kind === "f" ? "Fader " : "Manopola ") + (i + 1) + " → " + shortName(id) + " ✓", 1800);
+    if (id) toast(t(kind === "f" ? "fmt.faderLinked" : "fmt.knobLinked", i + 1, shortName(id)), 1800);
   }
   function mark(s) {
     document.querySelectorAll(".knob.flpick").forEach((k) => k.classList.remove("flpick"));
@@ -639,7 +646,7 @@ export function init() {
         } else {
           pickId[d.s] = pickId[d.s] === d.id ? null : d.id;
           mark(d.s);
-          if (pickId[d.s]) toast("Ora tocca il posto sulla fila live", 1800);
+          if (pickId[d.s]) toast(t("ui.nowTapTheSlot"), 1800);
         }
       }
     },
@@ -659,7 +666,7 @@ export function init() {
     seg.innerHTML = "" + FORMS.map((f) => '<span data-f="' + f + '">' + FNAME[f] + "</span>").join("");
     const cb = document.createElement("button");
     cb.className = "btn sm flcbtn";
-    cb.textContent = "✎ COMPONI";
+    cb.textContent = t("live.build");
     cb.style.display = "none"; // COMPONI sulla fila non serve più: si fa con LEARN
     const box = document.createElement("div");
     box.className = "flbox";

@@ -315,7 +315,11 @@ export function init() {
       box.id = "midiLog";
       box.innerHTML =
         '<style>#midiLog{position:fixed;right:14px;bottom:14px;width:min(640px,calc(100vw - 28px));max-height:62vh;z-index:9100;background:#0f0a06;color:#ffb35a;border:2px solid #ff9a3a;border-radius:6px;box-shadow:0 14px 40px #000c;font:13px/1.45 "IBM Plex Mono",monospace;display:flex;flex-direction:column}#midiLog .lg-h{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #5a3a1a}#midiLog .lg-h b{flex:1;letter-spacing:2px}#midiLog .lg-h button{background:#2a1a0c;color:#ffb35a;border:1px solid #ff9a3a;border-radius:4px;padding:4px 10px;font:inherit;cursor:pointer}#midiLog .lg-ports{padding:6px 10px;color:#c9a27a;border-bottom:1px solid #3a2410}#midiLog .lg-rows{overflow:auto;padding:6px 10px}#midiLog .lg-r{padding:3px 0;border-bottom:1px dotted #3a2410}#midiLog .lg-t{color:#7a6a58}#midiLog .lg-p{color:#7fd3ff}#midiLog .lg-n{color:#9dff8a}#midiLog .lg-e{color:#e9e0cf}</style>' +
-        '<div class="lg-h"><b>REGISTRO MIDI</b><button id="lgWave">ONDA</button><button id="lgCopy">COPIA</button><button id="lgClr">CANCELLA</button><button id="lgX">CHIUDI</button></div><div class="lg-ports"></div><div class="lg-rows"></div>';
+        '<div class="lg-h"><b>REGISTRO MIDI</b><button id="lgWave">ONDA</button><button id="lgCopy">COPIA</button><button id="lgClr">' +
+        t("synth.clear") +
+        '</button><button id="lgX">' +
+        t("nav.close") +
+        '</button></div><div class="lg-ports"></div><div class="lg-rows"></div>';
       document.body.appendChild(box);
       // CHIUDI: if the log is in its own window, the window closes too
       box.querySelector("#lgX").onclick = () => {
@@ -385,7 +389,9 @@ export function init() {
       wbox = document.createElement("div");
       wbox.id = "waveBox";
       wbox.innerHTML =
-        '<style>#waveBox{position:fixed;left:14px;bottom:14px;width:min(520px,calc(100vw - 28px));z-index:9100;background:#0a0f0a;border:2px solid #5dff9a;border-radius:6px;box-shadow:0 14px 40px #000c;font:12px "IBM Plex Mono",monospace;color:#5dff9a}#waveBox .wh{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid #1d4a2c}#waveBox .wh b{flex:1;letter-spacing:2px}#waveBox button{background:#0f2417;color:#5dff9a;border:1px solid #5dff9a;border-radius:4px;padding:3px 10px;font:inherit;cursor:pointer}#waveBox canvas{display:block;width:100%;height:200px}#waveBox.vdetached{display:flex!important;flex-direction:column}#waveBox.vdetached canvas{flex:1;height:auto;min-height:0}</style><div class="wh"><b>ONDA REALE IN USCITA</b><button id="wvX">CHIUDI</button></div><canvas></canvas>';
+        '<style>#waveBox{position:fixed;left:14px;bottom:14px;width:min(520px,calc(100vw - 28px));z-index:9100;background:#0a0f0a;border:2px solid #5dff9a;border-radius:6px;box-shadow:0 14px 40px #000c;font:12px "IBM Plex Mono",monospace;color:#5dff9a}#waveBox .wh{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid #1d4a2c}#waveBox .wh b{flex:1;letter-spacing:2px}#waveBox button{background:#0f2417;color:#5dff9a;border:1px solid #5dff9a;border-radius:4px;padding:3px 10px;font:inherit;cursor:pointer}#waveBox canvas{display:block;width:100%;height:200px}#waveBox.vdetached{display:flex!important;flex-direction:column}#waveBox.vdetached canvas{flex:1;height:auto;min-height:0}</style><div class="wh"><b>ONDA REALE IN USCITA</b><button id="wvX">' +
+        t("nav.close") +
+        "</button></div><canvas></canvas>";
       document.body.appendChild(wbox);
       wbox.querySelector("#wvX").onclick = waveToggle;
       wsep = makeDetachable(wbox, wbox.querySelector(".wh"), {

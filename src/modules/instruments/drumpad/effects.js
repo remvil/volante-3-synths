@@ -10,6 +10,7 @@ import { setView } from "./edit.js";
 import { PAD_FX_DEFAULTS, drumPrograms, saveDrumPrograms } from "./programs.js";
 import { renderScenes } from "./scenes.js";
 import { $, renders } from "../../ui/dom.js";
+import { t } from "../../../i18n/index.js";
 
 /** Lights the ON switch of the drumpad effects (set at start). */
 export let renderPadFxSwitch = () => {};
@@ -60,19 +61,19 @@ export function init() {
       renders.forEach((f) => f());
     },
   );
-  addPadFxKnob("#fxF", "Taglio", "fcut", { min: 30, max: 20000, exp: 1, fmt: formatHz });
-  addPadFxKnob("#fxF", "Enfasi", "fres", { min: 0.3, max: 18, pow: 2, fmt: (v) => v.toFixed(1) });
+  addPadFxKnob("#fxF", t("synth.cutoff"), "fcut", { min: 30, max: 20000, exp: 1, fmt: formatHz });
+  addPadFxKnob("#fxF", t("synth.emphasis"), "fres", { min: 0.3, max: 18, pow: 2, fmt: (v) => v.toFixed(1) });
   addPadFxKnob("#fxF", "Drive", "drive", { min: 0, max: 1, pow: 2, fmt: formatPercent });
   addPadFxKnob("#fxE", "Mix", "emix", { min: 0, max: 1, fmt: formatPercent });
   addPadFxKnob("#fxE", "Tempo", "etime", { min: 0.04, max: 1.2, fmt: formatTime });
-  addPadFxKnob("#fxE", "Ripetiz.", "efb", { min: 0, max: 0.9, fmt: formatPercent });
+  addPadFxKnob("#fxE", t("synth.repeats"), "efb", { min: 0, max: 0.9, fmt: formatPercent });
   addPadFxKnob("#fxR", "Mix", "rmix", { min: 0, max: 1, fmt: formatPercent });
-  addPadFxKnob("#fxR", "Durata", "rdec", { min: 0.3, max: 8, pow: 2, fmt: (v) => v.toFixed(1) + "s" });
-  addPadFxKnob("#fxR", "Tono", "rtone", { min: 800, max: 14000, exp: 1, fmt: formatHz });
+  addPadFxKnob("#fxR", t("pad.time"), "rdec", { min: 0.3, max: 8, pow: 2, fmt: (v) => v.toFixed(1) + "s" });
+  addPadFxKnob("#fxR", t("pad.tone"), "rtone", { min: 800, max: 14000, exp: 1, fmt: formatHz });
   addPadFxKnob("#fxR", "Pre-del.", "rpre", { min: 0, max: 0.25, fmt: formatTime });
   renderPadFxSwitch = () => {
     $("#fxOn").classList.toggle("on", !!drumPrograms.fx.on);
-    $("#fxOn").textContent = drumPrograms.fx.on ? "EFFETTI ON" : "EFFETTI OFF";
+    $("#fxOn").textContent = drumPrograms.fx.on ? t("pad.effectsOn") : "EFFETTI OFF";
   };
   $("#fxOn").onclick = () => {
     drumPrograms.fx.on = drumPrograms.fx.on ? 0 : 1;

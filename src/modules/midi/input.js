@@ -8,6 +8,7 @@ import { markArmedKnob, renderCcBadges } from "./learn-arm.js";
 import { learnMode, midiAccess, setLearnArmedId, setLearnMode, setMidiAccess, setPadLearn } from "./map.js";
 import { vRow } from "../ui/program-menu.js";
 import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
 
 /** The MIDI inputs connected now. */
 export const midiInputs = () =>
@@ -28,13 +29,13 @@ export function midiStatus() {
 export async function midiInit(silent) {
   if (midiAccess) return true;
   if (!navigator.requestMIDIAccess) {
-    if (!silent) toast("Questo browser non supporta il MIDI: serve Chrome (Android o computer)", 4500);
+    if (!silent) toast(t("msg.thisBrowserDoesNot2"), 4500);
     return false;
   }
   try {
     setMidiAccess(await navigator.requestMIDIAccess({ sysex: false }));
   } catch (e) {
-    if (!silent) toast("MIDI bloccato qui: apri il file volante3.html in Chrome", 4500);
+    if (!silent) toast(t("msg.midiIsBlockedHere"), 4500);
     return false;
   }
   const hook = () => {
@@ -51,18 +52,20 @@ export async function midiInit(silent) {
             midiInputs()
               .map((i) => i.name)
               .join(", ")
-        : "MIDI: nessuna tastiera collegata",
+        : t("msg.midiNoKeyboardConnected"),
     );
   };
   const n = hook();
   if (!silent || n)
     toast(
       n
-        ? "MIDI collegato: " +
+        ? t(
+            "fmt.midiConnected",
             midiInputs()
               .map((i) => i.name)
-              .join(", ")
-        : "MIDI attivo, ma nessuna tastiera trovata",
+              .join(", "),
+          )
+        : t("msg.midiOnButNo"),
       3200,
     );
   return true;
@@ -77,7 +80,7 @@ export async function toggleMidi() {
   }
   if (!learnMode && !midiInputs().length) {
     midiStatus();
-    toast("Il browser non vede tastiere MIDI: ricollega la Launchkey e tocca di nuovo MIDI", 4500);
+    toast(t("msg.theBrowserSeesNo"), 4500);
     return;
   }
   setLearnMode(!learnMode);
@@ -92,11 +95,13 @@ export async function toggleMidi() {
   } catch (_) {}
   toast(
     learnMode
-      ? "LEARN: tocca una manopola sullo schermo, poi muovi un controllo. Ogni controllo della tastiera viene mostrato qui"
-      : "Collegato: " +
+      ? t("msg.learnTapAKnob")
+      : t(
+          "fmt.connected",
           midiInputs()
             .map((i) => i.name)
             .join(", "),
+        ),
     learnMode ? 3800 : 2500,
   );
 }

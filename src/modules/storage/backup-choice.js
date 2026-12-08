@@ -5,26 +5,27 @@
 import { openSampleDb } from "../instruments/drumpad/samples.js";
 import { b64dec, b64enc, flushSaves, idbAll } from "./backup.js";
 import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
 
 export let vBackup;
 
 /** At start: replaces BACKUP and IMPORTA with a window to choose what to export or import. */
 export function init() {
   const GR = [
-    ["synth", "Synth · suono, sequencer, banchi mono", ["v3state", "v3monoBanks", "v3giro"]],
-    ["poly", "Poli 8 · programmi e banchi", ["v3poly", "v3polyView"]],
-    ["pads", "Drumpad · pad e programmi", ["v3pads"]],
-    ["bass", "Basso", ["v3bass"]],
-    ["fx", "Effetti · R-ECHO e TAMBURO", ["v3fx"]],
-    ["live", "LIVE · pannelli e posti", ["v3live", "v3lock", "v3lvShow"]],
+    ["synth", t("check.groupSynth"), ["v3state", "v3monoBanks", "v3giro"]],
+    ["poly", t("check.groupPoly"), ["v3poly", "v3polyView"]],
+    ["pads", t("check.groupPads"), ["v3pads"]],
+    ["bass", t("check.groupBass"), ["v3bass"]],
+    ["fx", t("fx.backupGroup"), ["v3fx"]],
+    ["live", t("check.groupLive"), ["v3live", "v3lock", "v3lvShow"]],
     [
       "midi",
-      "MIDI · mappature, tastiere, SL 49, tasti e ruote",
+      t("check.groupMidi"),
       ["v3midi", "v3mpk", "v3kb3", "v3route", "v3slk", "v3slt", "v3tg", "v3wh", "v3flt"],
     ],
-    ["set", "Impostazioni · lingua, volume master, posizione finestre", ["v3lang", "v3mv", "v3winpos"]],
+    ["set", t("check.groupSettings"), ["v3lang", "v3mv", "v3winpos"]],
   ];
-  const OTHER = ["other", "Altro (dati non classificati)"];
+  const OTHER = ["other", t("check.groupOther")];
   const css = document.createElement("style");
   css.textContent =
     "#bkOv{position:fixed;inset:0;z-index:99999;background:#000b;display:flex;align-items:center;justify-content:center;font-family:Oswald,sans-serif}" +
@@ -62,7 +63,7 @@ export function init() {
     });
     const idbK = Object.keys(data).filter((k) => k.indexOf("idb:") === 0);
     idbK.forEach((k) => used.add(k));
-    if (idbK.length) res.push({ id: "idb", name: "Campioni audio · suoni caricati nei pad", keys: idbK });
+    if (idbK.length) res.push({ id: "idb", name: t("check.groupSamples"), keys: idbK });
     const rest = Object.keys(data).filter((k) => !used.has(k));
     if (rest.length) res.push({ id: OTHER[0], name: OTHER[1], keys: rest });
     return res;
@@ -71,7 +72,13 @@ export function init() {
     const ov = document.createElement("div");
     ov.id = "bkOv";
     ov.innerHTML =
-      '<div class="bk"><h3></h3><p></p><div class="lst"></div><div class="row"><button class="btn" data-a="all">TUTTO</button><button class="btn" data-a="none">NIENTE</button><button class="btn" data-a="x">ANNULLA</button><button class="btn" data-a="ok"></button></div></div>';
+      '<div class="bk"><h3></h3><p></p><div class="lst"></div><div class="row"><button class="btn" data-a="all">' +
+      t("check.all") +
+      '</button><button class="btn" data-a="none">' +
+      t("check.none") +
+      '</button><button class="btn" data-a="x">' +
+      t("keyboards.cancel") +
+      '</button><button class="btn" data-a="ok"></button></div></div>';
     ov.querySelector("h3").textContent = title;
     ov.querySelector("p").textContent = sub;
     ov.querySelector("[data-a=ok]").textContent = okLabel;
@@ -97,7 +104,7 @@ export function init() {
           .filter((c) => c.checked)
           .map((c) => gs[+c.dataset.i]);
         if (!sel.length) {
-          toast("Seleziona almeno una voce", 1800);
+          toast(t("check.selectAtLeastOne"), 1800);
           return;
         }
         ov.remove();
@@ -110,10 +117,10 @@ export function init() {
     const data = await all();
     const gs = groups(data);
     if (!gs.length) {
-      toast("Nessuna impostazione da esportare", 2200);
+      toast(t("check.nothingToExport"), 2200);
       return;
     }
-    dlg("ESPORTA BACKUP", "Scegli cosa salvare nel file.", gs, "ESPORTA", (sel) => {
+    dlg(t("check.exportBackup"), t("check.chooseWhatToSave"), gs, t("check.export"), (sel) => {
       const out = {};
       sel.forEach((g) => g.keys.forEach((k) => (out[k] = data[k])));
       const d = new Date(),
@@ -134,7 +141,7 @@ export function init() {
         a.remove();
         URL.revokeObjectURL(a.href);
       }, 1500);
-      toast("Backup esportato: " + name, 3000);
+      toast(t("fmt.backupExported", name), 3000);
     });
   }
   function importar() {
@@ -150,7 +157,7 @@ export function init() {
         try {
           j = JSON.parse(r.result);
         } catch (_) {
-          toast("File non valido", 3000);
+          toast(t("check.invalidFile"), 3000);
           return;
         }
         // accetta sia il formato del backup sia un semplice oggetto chiave/valore (esportato da console)
@@ -169,45 +176,39 @@ export function init() {
           });
         const gs = groups(clean);
         if (!gs.length) {
-          toast("Nessuna impostazione di Volante nel file", 3200);
+          toast(t("check.noVolanteSettings"), 3200);
           return;
         }
-        dlg(
-          "IMPORTA BACKUP",
-          "Scegli cosa ripristinare: le voci scelte sostituiscono quelle attuali. L’app si ricarica.",
-          gs,
-          "IMPORTA",
-          async (sel) => {
-            try {
-              const ls = [],
-                ib = [];
-              sel.forEach((g) => g.keys.forEach((k) => (k.indexOf("idb:") === 0 ? ib : ls).push(k)));
-              ls.forEach((k) => localStorage.setItem(k, clean[k]));
-              if (ib.length) {
-                const d = await openSampleDb();
-                await new Promise((res, rej) => {
-                  const tx = d.transaction("s", "readwrite"),
-                    st = tx.objectStore("s");
-                  ib.forEach((k) => st.put(b64dec(clean[k]), k.slice(4)));
-                  tx.oncomplete = res;
-                  tx.onerror = () => rej(tx.error);
-                });
-              }
-              // da qui in poi l'app non deve riscrivere i vecchi dati prima del ricaricamento
-              const orig = Storage.prototype.setItem;
-              Storage.prototype.setItem = function (k, v) {
-                if (String(k).indexOf("v3") === 0) return;
-                return orig.call(this, k, v);
-              };
-            } catch (e) {
-              console.warn(e);
-              toast("Importazione non riuscita: " + ((e && e.message) || e), 5000);
-              return;
+        dlg(t("check.importBackup"), t("check.chooseWhatToRestore"), gs, t("check.import"), async (sel) => {
+          try {
+            const ls = [],
+              ib = [];
+            sel.forEach((g) => g.keys.forEach((k) => (k.indexOf("idb:") === 0 ? ib : ls).push(k)));
+            ls.forEach((k) => localStorage.setItem(k, clean[k]));
+            if (ib.length) {
+              const d = await openSampleDb();
+              await new Promise((res, rej) => {
+                const tx = d.transaction("s", "readwrite"),
+                  st = tx.objectStore("s");
+                ib.forEach((k) => st.put(b64dec(clean[k]), k.slice(4)));
+                tx.oncomplete = res;
+                tx.onerror = () => rej(tx.error);
+              });
             }
-            toast("Importato. Ricarico…", 1500);
-            setTimeout(() => location.reload(), 700);
-          },
-        );
+            // da qui in poi l'app non deve riscrivere i vecchi dati prima del ricaricamento
+            const orig = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (k, v) {
+              if (String(k).indexOf("v3") === 0) return;
+              return orig.call(this, k, v);
+            };
+          } catch (e) {
+            console.warn(e);
+            toast("Importazione non riuscita: " + ((e && e.message) || e), 5000);
+            return;
+          }
+          toast(t("check.importedReloading"), 1500);
+          setTimeout(() => location.reload(), 700);
+        });
       };
       r.readAsText(f);
     };
@@ -242,9 +243,9 @@ export function init() {
     ov.innerHTML = '<div class="bk"><h3>BACKUP</h3><div class="row"></div></div>';
     const row = ov.querySelector(".row"),
       close = () => ov.remove();
-    row.appendChild(mk("⬇ ESPORTA", () => (close(), exportar())));
-    row.appendChild(mk("⬆ IMPORTA", () => (close(), importar())));
-    row.appendChild(mk("CHIUDI", close));
+    row.appendChild(mk(t("synth.export"), () => (close(), exportar())));
+    row.appendChild(mk(t("synth.import"), () => (close(), importar())));
+    row.appendChild(mk(t("nav.close"), close));
     ov.onclick = (e) => {
       if (e.target === ov) close();
     };
@@ -265,12 +266,12 @@ export function init() {
   if (oldImp) oldImp.onclick = importar;
   // pulsanti nel pannello ? e nella schermata iniziale
   let n = 0;
-  const t = setInterval(() => {
+  const timer = setInterval(() => {
     n++;
     const c = document.getElementById("kmClose");
     if (c && !document.getElementById("bkxA")) {
       const a = mk("BACKUP", exportar),
-        b = mk("IMPORTA", importar);
+        b = mk(t("check.import"), importar);
       a.id = "bkxA";
       b.id = "bkxB";
       c.insertAdjacentElement("beforebegin", b);
@@ -281,12 +282,12 @@ export function init() {
       const w = document.createElement("div");
       w.style.cssText = "display:flex;gap:8px;margin-top:10px;justify-content:center";
       const a = mk("BACKUP", exportar),
-        b = mk("IMPORTA", importar);
+        b = mk(t("check.import"), importar);
       a.id = "bkxC";
       w.appendChild(a);
       w.appendChild(b);
       st.insertAdjacentElement("afterend", w);
     }
-    if ((document.getElementById("bkxA") && document.getElementById("bkxC")) || n > 100) clearInterval(t);
+    if ((document.getElementById("bkxA") && document.getElementById("bkxC")) || n > 100) clearInterval(timer);
   }, 300);
 }

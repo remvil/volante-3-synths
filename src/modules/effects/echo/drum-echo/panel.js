@@ -19,6 +19,7 @@ import {
   pct,
   ms,
 } from "../../common/panel-kit.js";
+import { t } from "../../../../i18n/index.js";
 
 addPanelCss(`
 .fx-drum .fx-row1{grid-template-columns:minmax(0,1.3fr) 200px minmax(0,1fr)}
@@ -47,28 +48,28 @@ export function mountDrumPanel(host, ctx) {
   injectPanelCss();
   const root = document.createElement("section");
   root.className = "fx-k fx-panel fx-drum";
-  root.setAttribute("aria-label", "TAMBURO");
+  root.setAttribute("aria-label", t("fx.drum"));
   root.innerHTML = `
   <div class="fx-row1">
     <div>
-      <div class="fx-brand"><b>TAMBURO</b><span>eco a tamburo magnetico · quattro testine · swell</span></div>
-      <div class="fx-win"><svg data-r="drum" viewBox="0 0 440 180" role="img" aria-label="Il tamburo visto dall'alto"></svg></div>
+      <div class="fx-brand"><b>${t("fx.drum")}</b><span>${t("fx.drumSub")}</span></div>
+      <div class="fx-win"><svg data-r="drum" viewBox="0 0 440 180" role="img" aria-label="${t("check.drumFromAbove")}"></svg></div>
     </div>
     <div class="fx-mid">
-      <div class="fx-vum"><svg data-r="vu" viewBox="0 0 200 112" role="img" aria-label="VU meter dell'ingresso"></svg></div>
+      <div class="fx-vum"><svg data-r="vu" viewBox="0 0 200 112" role="img" aria-label="${t("check.inputVu")}"></svg></div>
       <div class="fx-box fx-hbox">
-        <h2>TESTINE</h2>
-        <div class="fx-hbtns" data-r="hb" role="group" aria-label="Testine di lettura accese"></div>
+        <h2>${t("fx.heads")}</h2>
+        <div class="fx-hbtns" data-r="hb" role="group" aria-label="${t("check.headsOn")}"></div>
         <p class="fx-hdesc" data-r="hdesc"></p>
       </div>
     </div>
     <div class="fx-box fx-main">
-      <h2>VELOCITÀ, RIPETIZIONI E SWELL</h2>
+      <h2>${t("fx.drumMain")}</h2>
       <div class="fx-knobs" data-r="main"></div>
       <div class="fx-btns" data-r="btns"></div>
     </div>
   </div>
-  <div class="fx-sliders" data-r="sl" aria-label="Regolazioni fini"></div>`;
+  <div class="fx-sliders" data-r="sl" aria-label="${t("check.fineAdjustments")}"></div>`;
   host.appendChild(root);
   const $ = (r) => root.querySelector(`[data-r="${r}"]`);
   const get = ctx.get,
@@ -101,7 +102,9 @@ export function mountDrumPanel(host, ctx) {
       h += `<text class="lb" x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}" text-anchor="middle" font-family="Oswald,sans-serif" font-size="14" fill="#e9e4d4">${k ? k : "R"}</text></g>`;
     }
     h +=
-      '<text x="222" y="24" font-family="Oswald,sans-serif" font-size="12" letter-spacing="2" fill="#a9a28f">TESTINA · RITARDO</text>';
+      '<text x="222" y="24" font-family="Oswald,sans-serif" font-size="12" letter-spacing="2" fill="#a9a28f">' +
+      t("fx.headDelay") +
+      "</text>";
     for (let k = 1; k <= 4; k++) {
       const y = 24 + k * 26;
       h += `<g class="tr${k}" data-h="${k}"><text class="lb" x="222" y="${y + 5}" font-family="Oswald,sans-serif" font-size="14">T${k}</text><text class="ms" x="298" y="${y + 5}" text-anchor="end" font-family="Barlow,sans-serif" font-size="13"></text>`;
@@ -127,7 +130,7 @@ export function mountDrumPanel(host, ctx) {
       t.setAttribute("fill", on ? "#cfc6ad" : "#5f5b50");
       r.querySelector(".bar").setAttribute("fill", on ? "#f2b33d" : "#3a3e44");
     }
-    drum.querySelector(".giro").textContent = "un giro del tamburo: " + ms(T * 5);
+    drum.querySelector(".giro").textContent = t("fmt.fxDrumTurn", ms(T * 5));
   }
   drum.addEventListener("click", (e) => {
     const g = e.target.closest("[data-h]");
@@ -149,7 +152,7 @@ export function mountDrumPanel(host, ctx) {
   for (let k = 1; k <= 4; k++) {
     const b = button(hb, String(k), () => toggleHead(k));
     b.dataset.h = k;
-    b.setAttribute("aria-label", "Testina " + k);
+    b.setAttribute("aria-label", t("fmt.drumHead", k));
   }
   function drawHeads() {
     hb.querySelectorAll("[data-h]").forEach((b) => {
@@ -169,39 +172,48 @@ export function mountDrumPanel(host, ctx) {
   // ---------- controls ----------
   const main = $("main");
   draws.push(
-    knob(main, ctx, "speed", "VELOCITÀ", { fmt: (v) => pct(v) + " · " + ms(headT()), after: drawDrum }).draw,
+    knob(main, ctx, "speed", t("fx.speed"), { fmt: (v) => pct(v) + " · " + ms(headT()), after: drawDrum })
+      .draw,
   );
-  const rep = knob(main, ctx, "repeat", "RIPETIZIONI", { fmt: (v) => repeatsText(v), after: () => drawFb() });
+  const rep = knob(main, ctx, "repeat", t("fx.repeats"), {
+    fmt: (v) => repeatsText(v),
+    after: () => drawFb(),
+  });
   const fb = document.createElement("output");
   fb.style.color = "#a8c08c";
   fb.style.fontSize = "12px";
   rep.out.insertAdjacentElement("afterend", fb);
   const drawFb = () => (fb.textContent = "feedback " + pct(loopGain(get("repeat")) / 1.15));
   draws.push(rep.draw, drawFb);
-  draws.push(knob(main, ctx, "swell", "SWELL", { fmt: (v) => (v < 0.02 ? "spento" : pct(v)) }).draw);
-  draws.push(knob(main, ctx, "level", "LIVELLO").draw);
+  draws.push(
+    knob(main, ctx, "swell", t("fx.swell"), { fmt: (v) => (v < 0.02 ? t("fx.offLower") : pct(v)) }).draw,
+  );
+  draws.push(knob(main, ctx, "level", t("fx.level")).draw);
   const btns = $("btns");
   const info = document.createElement("p");
   info.className = "fx-note";
-  info.textContent = "batti due volte il tempo della testina 1";
-  button(btns, "TAP", () => {
+  info.textContent = t("fx.drumTapHint");
+  button(btns, t("fx.tap"), () => {
     const d = ctx.tap();
     if (d) {
-      info.textContent = "testina 1 a " + ms(d);
+      info.textContent = t("fmt.fxDrumTapHead1", ms(d));
       refresh();
     }
   });
   btns.appendChild(info);
 
   const sl = $("sl");
-  draws.push(slider(sl, ctx, "drive", "DRIVE").draw);
+  draws.push(slider(sl, ctx, "drive", t("fx.drive")).draw);
   draws.push(
-    slider(sl, ctx, "tone", "TONO", { fmt: (v) => (v < 0.3 ? "scuro" : v < 0.7 ? "medio" : "chiaro") }).draw,
+    slider(sl, ctx, "tone", t("fx.tone"), {
+      fmt: (v) => (v < 0.3 ? t("fx.dark") : v < 0.7 ? t("fx.mid") : t("fx.bright")),
+    }).draw,
   );
   draws.push(
-    slider(sl, ctx, "wobble", "OSCILLAZIONE MOTORE", { fmt: (v) => (v < 0.02 ? "ferma" : pct(v)) }).draw,
+    slider(sl, ctx, "wobble", t("fx.motorWobble"), { fmt: (v) => (v < 0.02 ? t("fx.stopped") : pct(v)) })
+      .draw,
   );
-  draws.push(slider(sl, ctx, "width", "AMPIEZZA", { fmt: (v) => (v < 0.05 ? "mono" : pct(v)) }).draw);
+  draws.push(slider(sl, ctx, "width", t("fx.width"), { fmt: (v) => (v < 0.05 ? "mono" : pct(v)) }).draw);
 
   function refresh() {
     draws.forEach((f) => f());

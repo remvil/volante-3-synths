@@ -39,12 +39,13 @@ import { now } from "../synth/voice.js";
 import { setPadLearn } from "../../midi/map.js";
 import { refreshSlDisplay } from "../../midi/sl-mk3.js";
 import { $ } from "../../ui/dom.js";
+import { t, tName } from "../../../i18n/index.js";
 
 export const PAD_FOOTER_HINTS = {
-  play: "TOCCA IL DISPLAY PER I PROGRAMMI · SCORRI SULLA BARRA IN ALTO PER IL SYNTH",
-  edit: "TOCCA UN PAD PER MODIFICARLO · TRASCINALO SU UN ALTRO PER SCAMBIARLI",
+  play: t("pad.tapTheDisplayFor"),
+  edit: t("check.tapPadToEdit"),
   progs: "SCEGLI UN PROGRAMMA E TOCCA CARICA",
-  fx: "I PAD A SINISTRA SUONANO · EFFETTI SU TUTTO IL DRUMPAD",
+  fx: t("check.leftPadsPlay"),
 };
 
 /**
@@ -58,19 +59,19 @@ export function renderPad() {
   if (!lcdHold)
     $("#lcdC").textContent =
       view === "fx"
-        ? "EFFETTI"
+        ? t("pad.effects")
         : view === "edit"
           ? "EDIT · PAD " + (selectedPad + 1)
-          : "PAD " + (selectedPad + 1) + " · " + (curPad().name || "VUOTO");
+          : t("fmt.padTitle", selectedPad + 1, tName(curPad().name) || t("pad.emptyName"));
   padEls.forEach((b, i) => {
     const p = pr.pads[i],
       h = hasSound(p);
     b.style.setProperty("--c", p.color);
-    b.querySelector(".plab").textContent = p.name || "VUOTO";
+    b.querySelector(".plab").textContent = tName(p.name) || t("pad.emptyName");
     b.classList.toggle("empty", !h);
     b.classList.toggle("sel", i === selectedPad);
     b.querySelector(".pm").textContent = h ? PAD_MODE_ICONS[p.mode] : "";
-    b.setAttribute("aria-label", "Pad " + (i + 1) + ": " + (p.name || "vuoto"));
+    b.setAttribute("aria-label", "Pad " + (i + 1) + ": " + (tName(p.name) || t("live.empty")));
   });
   $("#pfootTxt").textContent = PAD_FOOTER_HINTS[view];
   try {
@@ -140,11 +141,11 @@ export function renderEdit() {
     .forEach((b) => b.classList.toggle("on", b.dataset.c === p.color));
   const b = audioCtx ? getPadBuffer(drumPrograms.cur, selectedPad, false) : null;
   $("#pfile").textContent = p.emb
-    ? "trivella (registrazione)" + (b ? " · " + b.duration.toFixed(1) + " s" : "")
+    ? t("pad.drillRecording") + (b ? " · " + b.duration.toFixed(1) + " s" : "")
     : p.demo
-      ? "suono di prova (sintetizzato)" + (b ? " · " + b.duration.toFixed(1) + " s" : "")
+      ? t("pad.demoSound") + (b ? " · " + b.duration.toFixed(1) + " s" : "")
       : p.file
-        ? p.file + (b ? " · " + b.duration.toFixed(1) + " s" : " · caricamento…")
+        ? p.file + (b ? " · " + b.duration.toFixed(1) + " s" : t("pad.loading"))
         : "nessun campione: tocca CARICA";
   $("#pRev").classList.toggle("on", !!p.rev);
   {
@@ -208,15 +209,15 @@ export function init() {
     },
   });
   addPadKnob("Volume", "vol", { min: 0, max: 1.5, def: 0.8, fmt: formatPercent });
-  addPadKnob("Intonaz.", "tune", {
+  addPadKnob(t("synth.tune"), "tune", {
     min: -24,
     max: 24,
     step: 1,
     def: 0,
     fmt: (v) => (v > 0 ? "+" : "") + v + " st",
   });
-  addPadKnob("Attacco", "att", { min: 0, max: 2, pow: 3, def: 0, fmt: formatTime });
-  addPadKnob("Rilascio", "rel", { min: 0.005, max: 4, pow: 3, def: 0.15, fmt: formatTime });
+  addPadKnob(t("synth.attack"), "att", { min: 0, max: 2, pow: 3, def: 0, fmt: formatTime });
+  addPadKnob(t("synth.release"), "rel", { min: 0.005, max: 4, pow: 3, def: 0.15, fmt: formatTime });
   addPadKnob("Pan", "pan", {
     min: -1,
     max: 1,
@@ -260,7 +261,7 @@ export function init() {
     const b = document.createElement("button");
     b.style.background = hex;
     b.dataset.c = hex;
-    b.setAttribute("aria-label", "Colore " + n);
+    b.setAttribute("aria-label", t(n));
     b.onclick = () => {
       curPad().color = hex;
       saveDrumPrograms();

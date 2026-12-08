@@ -27,6 +27,7 @@ import { learnArmedId, learnMode, midiAccess, midiMapLookup, setMidiAccess } fro
 import { knobRegistry } from "../ui/dom.js";
 import { currentScreen, setScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
 
 export let slDisplayOn = false,
   slMidiAccess = null,
@@ -104,7 +105,7 @@ export async function setSlDisplay(on, quiet) {
       slMk3Active = slAllOutputs().some(isSlMk3Port);
       if (slMk3Active && !was) {
         startSlMk3();
-        toast("SL MkIII collegata: premi InControl sulla tastiera per vedere Volante sui display", 5000);
+        toast(t("check.slMk3PressIncontrol"), 5000);
       } else if (!slMk3Active && was) toast("SL MkIII scollegata", 2500);
       else if (!slMk3Active)
         toast(
@@ -113,7 +114,7 @@ export async function setSlDisplay(on, quiet) {
                 midiInputs()
                   .map((i) => i.name)
                   .join(", ")
-            : "MIDI: nessuna tastiera collegata",
+            : t("msg.midiNoKeyboardConnected"),
         );
     };
   } catch (e) {
@@ -132,8 +133,8 @@ export async function setSlDisplay(on, quiet) {
     if (!quiet)
       toast(
         slMk3Outputs().some((o) => /incontrol/i.test(o.name))
-          ? "SL MkIII collegata: premi InControl sulla tastiera per vedere Volante sui display"
-          : "Non vedo la porta InControl: collega la SL MkIII col cavo USB",
+          ? t("check.slMk3PressIncontrol")
+          : t("msg.noIncontrolPortFound"),
         6000,
       );
   }

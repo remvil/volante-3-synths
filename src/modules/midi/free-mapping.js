@@ -14,6 +14,7 @@ import { flashMidiActivity, renderCcBadges } from "./learn-arm.js";
 import { midiAccess, midiMap, saveMidiMap } from "./map.js";
 import { knobRegistry } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
 
 export let vCmdName, vKb3Name, vKb3Port, vKmClick, vKmLab;
 
@@ -25,7 +26,7 @@ export function init() {
   const STR = ["MINI", "SAMP", "POLI", "BASS"];
   // ---------- tastiere comuni: solo la forma (tasti, manopole, fader, pad). I numeri dei controlli si prendono col learn ----------
   const MODELS = [
-    { id: "gen", name: "Tastiera generica", keys: 49, k: 8, f: 0, p: 8, re: null },
+    { id: "gen", name: t("live.genericKeyboard"), keys: 49, k: 8, f: 0, p: 8, re: null },
     { id: "minilab3", name: "Arturia MiniLab 3", keys: 25, k: 8, f: 4, p: 8, re: /minilab/i },
     { id: "keylabe49", name: "Arturia KeyLab Essential 49", keys: 49, k: 9, f: 9, p: 8, re: /keylab/i },
     {
@@ -102,7 +103,9 @@ export function init() {
   pk.setAttribute("role", "dialog");
   pk.setAttribute("aria-label", "Scegli il comando");
   pk.innerHTML =
-    '<div class="cpbox"><div class="cph"><b id="cpT"></b><span id="cpS"></span><button class="btn" id="cpX">ANNULLA</button></div><div class="seg cptabs" id="cpTabs"></div><div class="cpbody" id="cpBody"></div><div class="cpf" id="cpF"></div></div>';
+    '<div class="cpbox"><div class="cph"><b id="cpT"></b><span id="cpS"></span><button class="btn" id="cpX">' +
+    t("keyboards.cancel") +
+    '</button></div><div class="seg cptabs" id="cpTabs"></div><div class="cpbody" id="cpBody"></div><div class="cpf" id="cpF"></div></div>';
   document.body.appendChild(pk);
   let pkCb = null,
     pkTab = 0;
@@ -152,7 +155,9 @@ export function init() {
         .join("");
     } else if (pkTab === 4) {
       h =
-        '<div class="lvgrp">Posti della pagina LIVE</div><div class="lvchips">' +
+        '<div class="lvgrp">' +
+        t("live.livePageSlots") +
+        '</div><div class="lvchips">' +
         Array.from(
           { length: 16 },
           (_, i) => '<button class="lvchip" data-id="live:' + i + '">' + cmdName("live:" + i) + "</button>",
@@ -160,7 +165,9 @@ export function init() {
         "</div>";
     } else
       h =
-        '<div class="lvgrp">Generale</div><div class="lvchips"><button class="lvchip" data-id="mix:Master:0">MASTER</button><button class="lvchip" data-id="act:prev">PROGRAMMA ◀</button><button class="lvchip" data-id="act:next">PROGRAMMA ▶</button></div>';
+        '<div class="lvgrp">' +
+        t("live.general") +
+        '</div><div class="lvchips"><button class="lvchip" data-id="mix:Master:0">MASTER</button><button class="lvchip" data-id="act:prev">PROGRAMMA ◀</button><button class="lvchip" data-id="act:next">PROGRAMMA ▶</button></div>';
     pk.querySelector("#cpBody").innerHTML = h;
   }
   pk.querySelector("#cpTabs").onclick = (e) => {
@@ -190,7 +197,7 @@ export function init() {
     waitT = setTimeout(() => {
       if (wait) {
         wait = null;
-        toast("Nessun controllo ricevuto: riprova", 2500);
+        toast(t("live.noControlReceivedTry"), 2500);
         refresh();
       }
     }, 15000);
@@ -209,7 +216,7 @@ export function init() {
       if (!wait.prof || wait.prof === p) {
         if (wait.kind === "cc" && ty === 0xb0) {
           if (p !== "MPK" && ((ch === 1 && a >= 51 && a <= 58) || (a >= 76 && a <= 79) || a === 48)) {
-            toast("Questo controllo è fisso: muovine un altro", 3000);
+            toast(t("live.thisControlIsFixed"), 3000);
             return;
           }
           const w = wait;
@@ -238,7 +245,7 @@ export function init() {
       if (pk.classList.contains("show")) pkClose();
       else if (wait) {
         wait = null;
-        toast("Annullato", 1500);
+        toast(t("live.cancelled"), 1500);
         refresh();
       }
     }
@@ -285,7 +292,7 @@ export function init() {
       pickPad(
         "PAD " + (i + 1) + " DELLA MPK",
         q && q.t === "n" ? q : null,
-        [["↺ RIFAI IL LEARN DEL PAD", () => vKbd.relearn(false, i)]],
+        [[t("live.reLearnThisPad"), () => vKbd.relearn(false, i)]],
         null,
       );
       return true;
@@ -294,7 +301,7 @@ export function init() {
     const phys = isMPK ? mpkMap() && mpkMap().knobs[i] : SLK[i];
     const extra = [
       [
-        "SHORTCUT LIVE (NORMALE)",
+        t("live.liveShortcutDefault"),
         () => {
           if (phys) setG(phys.ch, phys.cc, null, isMPK ? "MPK" : "SL");
           toast(name + ": torna alla fila live", 2200);
@@ -302,8 +309,8 @@ export function init() {
         },
       ],
     ];
-    if (isMPK) extra.push(["↺ RIFAI IL LEARN DELLA MANOPOLA", () => vKbd.relearn(true, i)]);
-    pick(name, "cosa deve fare? vale da qualunque schermata", extra, (id) => {
+    if (isMPK) extra.push([t("live.reLearnThisKnob"), () => vKbd.relearn(true, i)]);
+    pick(name, t("live.whatShouldItDo"), extra, (id) => {
       if (phys) {
         setG(phys.ch, phys.cc, id, isMPK ? "MPK" : "SL");
         toast(name + " → " + cmdName(id) + " ✓", 2500);
@@ -313,7 +320,7 @@ export function init() {
       listen({
         kind: "cc",
         prof: isMPK ? "MPK" : "SL",
-        msg: "Gira la " + name.toLowerCase() + " sulla tastiera",
+        msg: t("fmt.turnOnKeyboard", name.toLowerCase()),
         done: (ch, cc) => {
           if (!isMPK) {
             SLK[i] = { ch, cc };
@@ -330,10 +337,12 @@ export function init() {
   };
   // scelta del pad del drumpad per un pad fisico
   function pickPad(title, known, extra, onSet) {
-    pick(title, "quale pad del drumpad deve suonare?", extra, null);
+    pick(title, t("live.whichDrumPadShould"), extra, null);
     pk.querySelector("#cpTabs").innerHTML = "";
     pk.querySelector("#cpBody").innerHTML =
-      '<div class="lvgrp">Pad del drumpad</div><div class="lvchips">' +
+      '<div class="lvgrp">' +
+      t("live.drumPads") +
+      '</div><div class="lvchips">' +
       Array.from(
         { length: 8 },
         (_, j) =>
@@ -357,8 +366,7 @@ export function init() {
         refresh();
       };
       if (known) set(known.ch, known.note);
-      else
-        listen({ kind: "note", prof: onSet ? "ALTRA" : null, msg: "Batti il pad sulla tastiera", done: set });
+      else listen({ kind: "note", prof: onSet ? "ALTRA" : null, msg: t("live.hitThePadOn"), done: set });
     };
   }
   function curProgName(j) {
@@ -381,10 +389,10 @@ export function init() {
     const m = model(),
       ins = midiInputs().map((x) => x.name),
       c = K3 && K3.port && ins.includes(K3.port);
-    const nm = (K3 && K3.name) || "TASTIERA 3",
+    const nm = (K3 && K3.name) || t("ui.keyboard3"),
       rt = vKbd ? vKbd.route() : {};
-    let t = null;
-    for (const s of [0, 2, 3]) if (rt[s] === "ALTRA") t = s;
+    let dest = null;
+    for (const s of [0, 2, 3]) if (rt[s] === "ALTRA") dest = s;
     const slots = (n, kind) =>
       Array.from({ length: n }, (_, i) => {
         const c = K3 && K3.ctl && K3.ctl[kind + i];
@@ -425,31 +433,54 @@ export function init() {
       '</b><span class="kmc ' +
       (c ? "on" : "") +
       '">' +
-      (K3 && K3.port ? (c ? "● collegata" : "○ non collegata") : "○ nessuna porta scelta") +
-      '</span><span class="kma">SUONA → <b>' +
-      (t != null ? STR[t] : "strumento visibile") +
+      (K3 && K3.port
+        ? c
+          ? t("keyboards.connected2")
+          : t("keyboards.notConnected2")
+        : t("live.noPortChosen")) +
+      '</span><span class="kma">' +
+      t("keyboards.plays") +
+      " <b>" +
+      (dest != null ? STR[dest] : t("keyboards.visibleInstrument")) +
       "</b></span></div>" +
-      '<div class="k3f"><label>NOME<input id="k3Name" maxlength="18" value="' +
+      '<div class="k3f"><label>' +
+      t("live.name") +
+      '<input id="k3Name" maxlength="18" value="' +
       ((K3 && K3.name) || "") +
-      '" placeholder="Tastiera del palco"></label>' +
-      '<label>PORTA MIDI<select id="k3Port"><option value="">— scegli —</option>' +
+      '" placeholder="' +
+      t("live.stageKeyboard") +
+      '"></label>' +
+      "<label>" +
+      t("live.midiPort") +
+      '<select id="k3Port"><option value="">' +
+      t("live.choose") +
+      "</option>" +
       [...new Set([...(K3 && K3.port ? [K3.port] : []), ...ins])]
         .map((n) => "<option" + (K3 && K3.port === n ? " selected" : "") + ">" + n + "</option>")
         .join("") +
       "</select></label>" +
-      '<label>MODELLO<select id="k3Model">' +
+      "<label>" +
+      t("live.model") +
+      '<select id="k3Model">' +
       MODELS.map(
         (x) =>
           '<option value="' + x.id + '"' + (x.id === m.id ? " selected" : "") + ">" + x.name + "</option>",
       ).join("") +
       "</select></label>" +
       '<span class="k3info">' +
-      (m.keys ? m.keys + " tasti · " : "") +
-      m.k +
-      " manopole" +
-      (m.f ? " · " + m.f + " fader" : "") +
-      (m.p ? " · " + m.p + " pad" : "") +
-      '</span><button class="btn" id="k3All">MAPPA TUTTA</button><button class="btn" id="k3Clr">AZZERA</button></div>' +
+      [
+        m.keys && t("fmt.keysCount", m.keys),
+        t("fmt.knobsCount", m.k),
+        m.f && t("fmt.fadersCount", m.f),
+        m.p && t("fmt.padsCount", m.p),
+      ]
+        .filter(Boolean)
+        .join(" · ") +
+      '</span><button class="btn" id="k3All">' +
+      t("live.mapAll") +
+      '</button><button class="btn" id="k3Clr">' +
+      t("live.clear") +
+      "</button></div>" +
       '<div class="kmb">' +
       (m.p ? '<div class="kmpads">' + slots(Math.min(8, m.p), "p") + "</div>" : "") +
       (m.k
@@ -510,13 +541,13 @@ export function init() {
     if (!vKbd) return;
     vKbd.rows().forEach((r) => {
       const b = r.querySelector('[data-p="ALTRA"]');
-      if (b) b.textContent = vKb3Name() || "ALTRA";
+      if (b) b.textContent = vKb3Name() || t("check.otherKeyboard");
     });
     vKbd.refresh();
   }
   function needPort() {
     if (!K3 || !K3.port) {
-      toast("Scegli prima la porta MIDI della tastiera", 3000);
+      toast(t("live.chooseTheKeyboardMidi"), 3000);
       return false;
     }
     return true;
@@ -530,7 +561,7 @@ export function init() {
     k3Slot(kind, i);
   });
   function k3Slot(kind, i, then) {
-    const nm = (K3.name || "TASTIERA 3").toUpperCase(),
+    const nm = (K3.name || t("ui.keyboard3")).toUpperCase(),
       lab = (kind === "p" ? "PAD " : kind === "f" ? "FADER " : "MANOPOLA ") + (i + 1);
     K3.ctl = K3.ctl || {};
     if (kind === "p") {
@@ -540,7 +571,7 @@ export function init() {
         kn || null,
         [
           [
-            "TOGLI",
+            t("live.remove"),
             () => {
               if (kn) {
                 const j = drumPrograms.padMidi.findIndex((x) => x && x.ch === kn.ch && x.note === kn.note);
@@ -565,10 +596,10 @@ export function init() {
     const phys = K3.ctl[kind + i];
     pick(
       nm + " · " + lab,
-      "cosa deve fare? vale da qualunque schermata",
+      t("live.whatShouldItDo"),
       [
         [
-          "TOGLI",
+          t("live.remove"),
           () => {
             if (phys) setG(phys.ch, phys.cc, null, "ALTRA");
             delete K3.ctl[kind + i];
@@ -587,7 +618,7 @@ export function init() {
         listen({
           kind: "cc",
           prof: "ALTRA",
-          msg: "Muovi " + (kind === "f" ? "il fader " : "la manopola ") + (i + 1) + " di " + nm,
+          msg: t(kind === "f" ? "fmt.moveFaderOf" : "fmt.moveKnobOf", i + 1, nm),
           done: (ch, cc) => {
             K3.ctl[kind + i] = { ch, cc };
             saveK3();
@@ -611,7 +642,7 @@ export function init() {
     let n = 0;
     const step = () => {
       if (n >= list.length) {
-        toast("Mappa completa ✓", 2500);
+        toast(t("live.mapComplete"), 2500);
         return;
       }
       const [k, i] = list[n++];
@@ -637,7 +668,7 @@ export function init() {
     if (n) {
       hinted = true;
       const m = MODELS.find((m) => m.re && m.re.test(n));
-      toast("Trovata " + m.name + ": premi ? › TASTIERA 3 per usarla", 5000);
+      toast(t("fmt.keyboard3Found", m.name), 5000);
     }
   }, 3000);
   renameRows();

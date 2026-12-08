@@ -13,6 +13,7 @@ import { seqSettings, steps, synthParams } from "../instruments/synth/state.js";
 import { midiMap } from "../midi/map.js";
 import { $ } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
 
 /** Saves right away everything that is saved with a delay. */
 export function flushSaves() {
@@ -91,14 +92,9 @@ export async function backupExport() {
   if (dl) {
     try {
       await dl.save({ filename: name, data: blob });
-      toast("Backup salvato: " + info, 4000);
+      toast(t("fmt.backupSaved", info), 4000);
     } catch (e) {
-      toast(
-        e && e.code === "declined"
-          ? "Backup annullato"
-          : "Il backup non si può scaricare da qui: usa il file in Chrome",
-        4500,
-      );
+      toast(e && e.code === "declined" ? t("msg.backupCancelled") : t("msg.theBackupCannotBe"), 4500);
     }
     return;
   }
@@ -109,7 +105,7 @@ export async function backupExport() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  toast("Backup scaricato: " + info, 4000);
+  toast(t("fmt.backupDownloaded", info), 4000);
 }
 
 export let bkIn;
@@ -149,11 +145,11 @@ export function init() {
         if (String(k).startsWith("v3")) return;
         return orig.call(this, k, v);
       };
-      toast("Backup importato: ricarico Volante…", 2000);
+      toast(t("msg.backupImportedReloadingVolante"), 2000);
       setTimeout(() => location.reload(), 600);
     } catch (e) {
       console.warn(e);
-      toast("Questo file non è un backup di Volante", 4000);
+      toast(t("msg.thisFileIsNot"), 4000);
     }
   };
   $("#bkExp").onclick = backupExport;

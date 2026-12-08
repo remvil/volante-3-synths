@@ -15,6 +15,7 @@ import { octaveShift, playMode } from "./state.js";
 import { $ } from "../../ui/dom.js";
 import { currentScreen, setScreen } from "../../ui/screens.js";
 import { toast } from "../../ui/toast.js";
+import { t } from "../../../i18n/index.js";
 
 export let keyboardEl;
 
@@ -86,18 +87,17 @@ export function init() {
         $(id).click();
         const v = currentScreen === 3 ? bOct : currentScreen === 2 ? yOct : octaveShift;
         toast(
-          "Tastiera del computer: A = " +
+          t(
+            "fmt.computerKeyboardOctave",
             noteName(
               (currentScreen === 3
                 ? bassLowestKeyNote()
                 : currentScreen === 2
                   ? polyLowestKeyNote()
                   : lowestKeyNote()) + 12,
-            ) +
-            " (ottava " +
-            (v > 0 ? "+" : "") +
-            v +
-            ")",
+            ),
+            (v > 0 ? "+" : "") + v,
+          ),
           1400,
         );
       }

@@ -18,6 +18,7 @@ import {
 } from "./programs.js";
 import { $, knobRegistry } from "../../ui/dom.js";
 import { fitAll } from "../../ui/wide-view.js";
+import { t, tName } from "../../../i18n/index.js";
 
 export let polyView;
 
@@ -70,7 +71,7 @@ export function init() {
       .querySelectorAll(".knob")
       .forEach((k) => {
         const l = (k.querySelector(".kl") || {}).textContent;
-        k.dataset.lbl = l === "Osc A" || l === "Osc B" ? "Livello" : l;
+        k.dataset.lbl = l === "Osc A" || l === "Osc B" ? t("synth.level") : l;
       }),
   );
   const H = {};
@@ -91,13 +92,21 @@ export function init() {
   row5.className = "yp5";
   row5.id = "yP5";
   row5.innerHTML =
-    '<div class="yp5b"><span class="lab">BANCO</span><div class="yp5bk"></div></div><div class="yp5b"><span class="lab" id="yP5bn"></span><div class="yp5p"></div></div><div class="yp5s"></div>';
+    '<div class="yp5b"><span class="lab">' +
+    t("poly.bank") +
+    '</span><div class="yp5bk"></div></div><div class="yp5b"><span class="lab" id="yP5bn"></span><div class="yp5p"></div></div><div class="yp5s"></div>';
   const blk8 = document.createElement("div");
   blk8.className = "y8prog";
   blk8.id = "y8prog";
   blk8.innerHTML =
-    '<span class="lab">PROGRAMMA</span><div class="seg7" id="y8seg"></div><div class="y8nm" id="y8nm"></div>' +
-    '<div class="y8keys"></div><div class="y8bk"><button class="btn" id="y8bDn">BANCO ◀</button><button class="btn" id="y8bUp">BANCO ▶</button></div><div class="y8s"></div>';
+    '<span class="lab">' +
+    t("poly.program") +
+    '</span><div class="seg7" id="y8seg"></div><div class="y8nm" id="y8nm"></div>' +
+    '<div class="y8keys"></div><div class="y8bk"><button class="btn" id="y8bDn">' +
+    t("poly.bank2") +
+    '</button><button class="btn" id="y8bUp">' +
+    t("poly.bank3") +
+    '</button></div><div class="y8s"></div>';
   const progBtns = [],
     keyBtns = [];
   function clickProg(k) {
@@ -115,7 +124,7 @@ export function init() {
     const b = document.createElement("button");
     b.className = "btn";
     b.textContent = k + 1;
-    b.title = n + " · trascina su un altro banco per copiarlo";
+    b.title = t("fmt.bankDragTitle", n);
     b.setAttribute("aria-label", n);
     b.onclick = () => {
       setPolyBank(k);
@@ -147,13 +156,13 @@ export function init() {
   };
   function progR() {
     row5.querySelectorAll(".yp5bk .btn").forEach((b, k) => b.classList.toggle("on", k === polyBank));
-    row5.querySelector("#yP5bn").textContent = "PROGRAMMA · " + POLY_BANK_NAMES[polyBank];
+    row5.querySelector("#yP5bn").textContent = t("fmt.programCategory", POLY_BANK_NAMES[polyBank]);
     progBtns.forEach((b, k) => {
       const i = polyBank * 8 + k;
       b.dataset.pk = "poly";
       b.dataset.pi = i;
       b.classList.toggle("on", i === polyState.cur);
-      b.querySelector("span").textContent = polyProgramName(i);
+      b.querySelector("span").textContent = tName(polyProgramName(i));
     });
     keyBtns.forEach((b, k) => {
       b.dataset.pk = "poly";
@@ -164,7 +173,8 @@ export function init() {
       cp = polyState.cur % 8;
     blk8.querySelector("#y8seg").textContent =
       polyBank === cb ? L5[cb] + "-" + (cp + 1) : L5[polyBank] + "-·";
-    blk8.querySelector("#y8nm").textContent = polyProgramName(polyState.cur) + " · " + POLY_BANK_NAMES[cb];
+    blk8.querySelector("#y8nm").textContent =
+      tName(polyProgramName(polyState.cur)) + " · " + POLY_BANK_NAMES[cb];
   }
   const ypr = renderPolyPrograms;
   replaceRenderPolyPrograms(function () {
@@ -180,8 +190,13 @@ export function init() {
   const sw = document.createElement("div");
   sw.className = "seg yview";
   sw.setAttribute("role", "group");
-  sw.setAttribute("aria-label", "Vista del pannello");
-  sw.innerHTML = '<button data-v="5">STILE V</button><button data-v="800">STILE 800</button>';
+  sw.setAttribute("aria-label", t("poly.panelView"));
+  sw.innerHTML =
+    '<button data-v="5">' +
+    t("check.styleV") +
+    '</button><button data-v="800">' +
+    t("check.style800") +
+    "</button>";
   $("#yNext").insertAdjacentElement("afterend", sw);
   sw.onclick = (e) => {
     const b = e.target.closest("button");
@@ -208,7 +223,7 @@ export function init() {
   const MOVES = [
     [knobOf("#pmix", "Osc A"), "#poA", "#poA"],
     [knobOf("#pmix", "Osc B"), "#poB", "#poB"],
-    [knobOf("#pmix", "Rumore"), "#pvcf", null],
+    [knobOf("#pmix", t("synth.noise")), "#pvcf", null],
     [knobOf("#pvoice", "Volume"), "#pae", "#pvol"],
     [knobOf("#pvoice", "Glide"), null, "#pglide"],
   ].filter((x) => x[0]);
@@ -261,12 +276,12 @@ export function init() {
     } else if (pfeRow.parentNode !== pfeHome.p)
       pfeHome.p.insertBefore(pfeRow, pfeHome.n && pfeHome.n.parentNode === pfeHome.p ? pfeHome.n : null);
     resetH();
-    if (d) setH("pae", "AMPLIFICATORE");
+    if (d) setH("pae", t("poly.amplifier"));
     if (v8) {
-      setH("pmix", "RUMORE");
+      setH("pmix", t("poly.noise"));
       setH("plfo", "LFO-MOD");
-      setH("pvoice", "VOCE");
-      setH("pvcf", "FILTRO");
+      setH("pvoice", t("nav.voice"));
+      setH("pvcf", t("synth.filter"));
     }
     progR();
     if (fitAll) requestAnimationFrame(fitAll);

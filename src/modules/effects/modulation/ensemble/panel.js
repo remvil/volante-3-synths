@@ -13,6 +13,7 @@
 
 import { MODES, PHASES, lfoHz, sweep, toneHz, describeMode } from "./engine.js";
 import { injectPanelCss, addPanelCss, knob, slider, button, animate, pct } from "../../common/panel-kit.js";
+import { t } from "../../../../i18n/index.js";
 
 addPanelCss(`
 .fx-ens .fx-row1{grid-template-columns:minmax(0,1.35fr) 190px minmax(0,1fr)}
@@ -35,7 +36,7 @@ const CX = 74,
   X1 = 548,
   LANE = [32, 75, 118],
   N = 190,
-  PAN = ["SX", "C", "DX"];
+  PAN = [t("fx.panLeft"), "C", t("fx.panRight")];
 
 /**
  * Builds the ENSEMBLE dashboard inside host; opts.title changes the title, opts.power adds the
@@ -45,26 +46,26 @@ export function mountEnsemblePanel(host, ctx, opts = {}) {
   injectPanelCss();
   const root = document.createElement("section");
   root.className = "fx-k fx-panel fx-ens";
-  root.setAttribute("aria-label", "ENSEMBLE");
+  root.setAttribute("aria-label", t("fx.ensemble"));
   root.innerHTML = `
   <div class="fx-row1">
     <div class="fx-col1">
-      <div class="fx-brand"><b>ENSEMBLE</b><span data-r="sub">coro triplo · tre linee a 120° · lento e veloce</span></div>
-      <div class="fx-win"><svg data-r="lines" viewBox="0 0 560 150" role="img" aria-label="I tre LFO sfasati di 120° e il ritardo delle tre linee"></svg></div>
+      <div class="fx-brand"><b>${t("fx.ensemble")}</b><span data-r="sub">${t("fx.ensSub")}</span></div>
+      <div class="fx-win"><svg data-r="lines" viewBox="0 0 560 150" role="img" aria-label="${t("check.ensembleLfos")}"></svg></div>
     </div>
     <div class="fx-mid">
-      <div class="fx-box fx-emode" data-r="mode" role="group" aria-label="Modo">
-        <h2>MODO</h2>
+      <div class="fx-box fx-emode" data-r="mode" role="group" aria-label="${t("check.mode")}">
+        <h2>${t("fx.mode")}</h2>
         <p class="fx-mdesc2" data-r="mdesc"></p>
       </div>
     </div>
     <div class="fx-box fx-main">
-      <h2>CORO E LIVELLO</h2>
+      <h2>${t("fx.ensMain")}</h2>
       <div class="fx-knobs" data-r="main"></div>
       <p class="fx-note" data-r="hz"></p>
     </div>
   </div>
-  <div class="fx-sliders" data-r="sl" aria-label="Regolazioni fini"></div>`;
+  <div class="fx-sliders" data-r="sl" aria-label="${t("check.fineAdjustments")}"></div>`;
   host.appendChild(root);
   const $ = (r) => root.querySelector(`[data-r="${r}"]`);
   const get = ctx.get,
@@ -162,14 +163,14 @@ export function mountEnsemblePanel(host, ctx, opts = {}) {
     desc = $("mdesc");
   let pw = null;
   if (opts.power) {
-    pw = button(box, "ACCESO", () => (opts.power.set(!opts.power.get()), drawMode()));
+    pw = button(box, t("fx.on"), () => (opts.power.set(!opts.power.get()), drawMode()));
     pw.classList.add("red");
     box.insertBefore(pw, box.children[1]);
   }
   const modeBtns = [
-    ["I", "lento"],
-    ["II", "veloce"],
-    ["I+II", "insieme"],
+    ["I", t("fx.slow")],
+    ["II", t("fx.fast")],
+    ["I+II", t("fx.together")],
   ].map(([m, s]) => {
     const b = button(box, "", () => {
       ctx.set("mode", m);
@@ -185,7 +186,7 @@ export function mountEnsemblePanel(host, ctx, opts = {}) {
     const on = !opts.power || opts.power.get();
     if (pw) {
       pw.classList.toggle("on", on);
-      pw.textContent = on ? "ACCESO" : "SPENTO";
+      pw.textContent = on ? t("fx.on") : t("fx.off");
       pw.setAttribute("aria-pressed", on);
     }
     root.classList.toggle("fx-off", !on);
@@ -194,20 +195,15 @@ export function mountEnsemblePanel(host, ctx, opts = {}) {
       b.classList.toggle("on", sel);
       b.setAttribute("aria-pressed", sel);
     });
-    desc.textContent = on ? describeMode(get("mode")) : "ensemble spento";
+    desc.textContent = on ? describeMode(get("mode")) : t("fx.ensOff");
     drawHz();
   }
   const hzT = (v) => v.toFixed(v < 1 ? 2 : 1).replace(".", ",") + " Hz";
   function drawHz() {
     const hz = lfoHz(get("rate")),
       m = MODES[get("mode")] || [0, 0];
-    $("hz").textContent =
-      "LFO lento " +
-      hzT(hz.slow) +
-      (m[0] ? "" : " (spento)") +
-      " · veloce " +
-      hzT(hz.fast) +
-      (m[1] ? "" : " (spento)");
+    const off = (on, s) => (on ? s : t("fmt.offParen", s));
+    $("hz").textContent = t("fmt.fxLfo", off(m[0], hzT(hz.slow)), off(m[1], hzT(hz.fast)));
   }
   draws.push(drawMode);
 
@@ -216,12 +212,12 @@ export function mountEnsemblePanel(host, ctx, opts = {}) {
   const db = (v) =>
     v <= 0 ? "-∞ dB" : (v >= 0.8 ? "+" : "") + (20 * Math.log10(v * 1.25)).toFixed(1) + " dB";
   draws.push(
-    knob(main, ctx, "depth", "PROFONDITÀ", {
+    knob(main, ctx, "depth", t("fx.depth"), {
       fmt: (v) => pct(v) + " · ±" + (v * 4).toFixed(1).replace(".", ",") + " ms",
     }).draw,
   );
   draws.push(
-    knob(main, ctx, "rate", "VELOCITÀ", {
+    knob(main, ctx, "rate", t("fx.speed"), {
       fmt: (v) =>
         "×" +
         Math.pow(2, (v - 0.5) * 1.5)
@@ -230,23 +226,28 @@ export function mountEnsemblePanel(host, ctx, opts = {}) {
       after: drawHz,
     }).draw,
   );
-  draws.push(knob(main, ctx, "level", "LIVELLO", { fmt: db }).draw);
+  draws.push(knob(main, ctx, "level", t("fx.level"), { fmt: db }).draw);
   if (opts.sends) {
     const sb = document.createElement("div");
     sb.className = "fx-box fx-sends";
-    sb.innerHTML = '<h2>MANDATE AGLI ECHI</h2><div class="fx-knobs" data-r="sends"></div>';
+    sb.innerHTML = "<h2>" + t("fx.sends") + '</h2><div class="fx-knobs" data-r="sends"></div>';
     main.parentElement.appendChild(sb);
     const sk = sb.querySelector(".fx-knobs");
-    draws.push(knob(sk, ctx, "send1", "ECO 1 · R-ECHO", { def: 0 }).draw);
-    draws.push(knob(sk, ctx, "send2", "ECO 2 · TAMBURO", { def: 0 }).draw);
+    draws.push(knob(sk, ctx, "send1", t("fx.send1"), { def: 0 }).draw);
+    draws.push(knob(sk, ctx, "send2", t("fx.send2"), { def: 0 }).draw);
   }
   const sl = $("sl");
-  draws.push(slider(sl, ctx, "width", "AMPIEZZA STEREO", { fmt: (v) => (v < 0.05 ? "mono" : pct(v)) }).draw);
   draws.push(
-    slider(sl, ctx, "tone", "TONO", { fmt: (v) => (toneHz(v) / 1000).toFixed(1).replace(".", ",") + " kHz" })
-      .draw,
+    slider(sl, ctx, "width", t("fx.stereoWidth"), { fmt: (v) => (v < 0.05 ? "mono" : pct(v)) }).draw,
   );
-  draws.push(slider(sl, ctx, "noise", "FRUSCIO", { fmt: (v) => (v < 0.02 ? "spento" : pct(v)) }).draw);
+  draws.push(
+    slider(sl, ctx, "tone", t("fx.tone"), {
+      fmt: (v) => (toneHz(v) / 1000).toFixed(1).replace(".", ",") + " kHz",
+    }).draw,
+  );
+  draws.push(
+    slider(sl, ctx, "noise", t("fx.hiss"), { fmt: (v) => (v < 0.02 ? t("fx.offLower") : pct(v)) }).draw,
+  );
 
   function refresh() {
     draws.forEach((f) => f());

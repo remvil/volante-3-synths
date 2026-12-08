@@ -11,6 +11,7 @@ import { DEFAULT_CC_SYNTH } from "../midi/default-cc.js";
 import { midiMap } from "../midi/map.js";
 import { $, knobRegistry } from "./dom.js";
 import { currentScreen, polyEl, afterScreenChange } from "./screens.js";
+import { t } from "../../i18n/index.js";
 
 export let fitAll;
 
@@ -25,7 +26,11 @@ export function init() {
     const sec = document.createElement("section");
     sec.className = "live";
     sec.innerHTML =
-      '<div class="lvh"><b>SHORTCUT LIVE</b><span>= manopole 1–8 della tastiera</span></div><div class="lvk" id="' +
+      '<div class="lvh"><b>' +
+      t("nav.liveShortcut") +
+      "</b><span>" +
+      t("nav.keyboardKnobs18") +
+      '</span></div><div class="lvk" id="' +
       idp +
       '"></div>';
     after.insertAdjacentElement("afterend", sec);
@@ -33,12 +38,12 @@ export function init() {
     for (let i = 0; i < 8; i++) {
       const cc = 21 + i,
         id = midiMap[scr + "|1:" + cc] || DEF[cc],
-        t = knobRegistry[id];
+        reg = knobRegistry[id];
       const cell = document.createElement("div");
       cell.className = "lvc";
       cell.innerHTML = "<i>" + (i + 1) + "</i>";
       box.appendChild(cell);
-      if (!t) {
+      if (!reg) {
         cell.classList.add("free");
         cell.insertAdjacentHTML("beforeend", '<div class="lvfree">LIBERA</div>');
         continue;
@@ -46,15 +51,15 @@ export function init() {
       const LBL = {
         "poB:Freq": "Freq B",
         "poA:PW": "PW A",
-        "plfo:Velocità": "LFO vel.",
+        "plfo:Velocità": t("poly.lfoRate"),
         "ppm:Inv. filtro": "Poly-Mod",
         "pvoice:Glide": "Glide",
       };
-      const o = Object.assign({}, t.o, {
-        label: LBL[id.split(":").slice(0, 2).join(":")] || t.o.label,
+      const o = Object.assign({}, reg.o, {
+        label: LBL[id.split(":").slice(0, 2).join(":")] || reg.o.label,
         after: () => {
-          t.o.after && t.o.after();
-          t.render();
+          reg.o.after && reg.o.after();
+          reg.render();
         },
       });
       LR[scr].push(knob(cell, o));
@@ -70,7 +75,7 @@ export function init() {
   const yb = document.createElement("button");
   yb.className = "btn";
   yb.id = "yBanks";
-  yb.textContent = "BANCHI";
+  yb.textContent = t("nav.banks");
   $("#ytabs").insertAdjacentElement("afterend", yb);
   const showProg = (on) => {
     polyEl.classList.toggle("showprog", on);
@@ -111,13 +116,15 @@ export function init() {
   fig.className = "fret";
   const SP = (1400 - 48) / 15,
     STR = [
-      [43, "SOL", 16],
-      [38, "RE", 38],
-      [33, "LA", 60],
-      [28, "MI", 82],
+      [43, t("bass.g"), 16],
+      [38, t("bass.d"), 38],
+      [33, t("bass.a"), 60],
+      [28, t("bass.e"), 82],
     ];
   let g =
-    '<svg viewBox="0 0 1400 96" role="img" aria-label="Corde del basso: il punto acceso indica corda e tasto della nota suonata"><rect x="48" y="6" width="1352" height="86" rx="3" fill="#2a1c12"/><line x1="48" y1="6" x2="48" y2="92" stroke="#e8dcc8" stroke-width="5"/>';
+    '<svg viewBox="0 0 1400 96" role="img" aria-label="' +
+    t("aria.bassStringsTheLit") +
+    '"><rect x="48" y="6" width="1352" height="86" rx="3" fill="#2a1c12"/><line x1="48" y1="6" x2="48" y2="92" stroke="#e8dcc8" stroke-width="5"/>';
   for (let f = 1; f <= 15; f++)
     g +=
       '<line x1="' +
@@ -152,8 +159,8 @@ export function init() {
     '<g id="fdot" style="display:none"><circle r="11" fill="#ff8a3a" opacity=".35"/><circle r="7" fill="#ff9b4a"/></g></svg><figcaption id="fcap"></figcaption>';
   fig.innerHTML = g;
   $("#bpresets").insertAdjacentElement("afterend", fig);
-  const IT = ["DO", "DO#", "RE", "RE#", "MI", "FA", "FA#", "SOL", "SOL#", "LA", "LA#", "SI"];
-  const itN = (n) => IT[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
+  const NOTES = t("notes.names").split(" ");
+  const itN = (n) => NOTES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
   function fretR() {
     const dot = $("#fdot"),
       cap = $("#fcap");
@@ -171,15 +178,15 @@ export function init() {
     });
     if (!best) {
       dot.style.display = "none";
-      cap.textContent =
-        "STAI SUONANDO: " + itN(n) + (n < 28 ? " · sotto il MI basso" : " · oltre il tasto 15");
+      cap.textContent = t(n < 28 ? "fmt.nowPlayingBelowLowE" : "fmt.nowPlayingAboveFret15", itN(n));
       return;
     }
     const x = best.f ? 48 + (best.f - 0.5) * SP : 36;
     dot.setAttribute("transform", "translate(" + x + " " + best.y + ")");
     dot.style.display = "";
-    cap.textContent =
-      "STAI SUONANDO: " + itN(n) + " · corda " + best.l + (best.f ? ", tasto " + best.f : ", a vuoto");
+    cap.textContent = best.f
+      ? t("fmt.nowPlayingFret", itN(n), best.l, best.f)
+      : t("fmt.nowPlayingOpen", itN(n), best.l);
   }
   const bk0 = bassKey;
   replaceBassKey(function (n, on, vel) {

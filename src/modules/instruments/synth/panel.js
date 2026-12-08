@@ -25,6 +25,7 @@ import { renderBpm, renderMonoButton } from "./transport.js";
 import { now } from "./voice.js";
 import { armKnobForLearn } from "../../midi/learn-arm.js";
 import { $, knobRegistry, renders } from "../../ui/dom.js";
+import { t } from "../../../i18n/index.js";
 
 export const ICONS = {
   sine: "M1 6 Q6.5 -4 12 6 T23 6",
@@ -36,12 +37,12 @@ export const ICONS = {
 };
 
 export const WNAME = {
-  sine: "Sinusoide",
-  triangle: "Triangolo",
+  sine: t("aria.sine"),
+  triangle: t("aria.triangle"),
   shark: "Sharktooth",
-  sawtooth: "Dente di sega",
-  square: "Quadra",
-  pulse: "Impulso stretto",
+  sawtooth: t("aria.sawtooth"),
+  square: t("aria.square"),
+  pulse: t("aria.narrowPulse"),
 };
 
 // seg (il selettore a pulsanti) è in src/modules/components/segmented.js
@@ -168,7 +169,7 @@ export function init() {
       },
     );
     knob(row, {
-      label: "Piedi",
+      label: t("synth.range"),
       min: 0,
       max: 4,
       step: 1,
@@ -183,7 +184,7 @@ export function init() {
       },
     });
     knob(row, {
-      label: "Intonaz.",
+      label: t("synth.tune"),
       min: -12,
       max: 12,
       def: 0,
@@ -195,7 +196,7 @@ export function init() {
       after: applyGlobals,
     });
     knob(row, {
-      label: "Livello",
+      label: t("synth.level"),
       min: 0,
       max: 1,
       def: 0.6,
@@ -205,7 +206,7 @@ export function init() {
       after: applyGlobals,
     });
   });
-  addSynthKnob("#mix", "Rumore", "noise", { min: 0, max: 1, fmt: formatPercent });
+  addSynthKnob("#mix", t("synth.noise"), "noise", { min: 0, max: 1, fmt: formatPercent });
   addSynthKnob("#mix", "Volume", "vol", { min: 0, max: 1, fmt: formatPercent });
   knob(Object.assign(document.createElement("div"), { id: "mix" }), {
     label: "Master",
@@ -235,16 +236,20 @@ export function init() {
     }),
   );
   renderMasterFaders();
-  addSynthKnob("#filt", "Taglio", "cutoff", { min: 40, max: 16000, exp: 1, fmt: formatHz });
-  addSynthKnob("#filt", "Enfasi", "res", { min: 0, max: 22, fmt: (v) => v.toFixed(1) });
+  addSynthKnob("#filt", t("synth.cutoff"), "cutoff", { min: 40, max: 16000, exp: 1, fmt: formatHz });
+  addSynthKnob("#filt", t("synth.emphasis"), "res", { min: 0, max: 22, fmt: (v) => v.toFixed(1) });
   addSynthKnob("#filt", "Drive", "drive", { min: 1, max: 8, pow: 1.6, fmt: (v) => v.toFixed(1) });
-  addSynthKnob("#filt", "Inviluppo", "famt", { min: 0, max: 5, fmt: (v) => v.toFixed(1) + "ott" });
-  addSynthKnob("#filt", "Tastiera", "kt", { min: 0, max: 1, fmt: formatPercent });
+  addSynthKnob("#filt", t("synth.envelope"), "famt", {
+    min: 0,
+    max: 5,
+    fmt: (v) => t("fmt.octaves", v.toFixed(1)),
+  });
+  addSynthKnob("#filt", t("synth.keyboard"), "kt", { min: 0, max: 1, fmt: formatPercent });
   [
-    ["fa", "Attacco"],
-    ["fd", "Decad."],
-    ["fs", "Sostegno"],
-    ["fr", "Rilascio"],
+    ["fa", t("synth.attack")],
+    ["fd", t("synth.decay")],
+    ["fs", t("synth.sustain")],
+    ["fr", t("synth.release")],
   ].forEach(([k, l]) =>
     addSynthKnob(
       "#fenv",
@@ -256,10 +261,10 @@ export function init() {
     ),
   );
   [
-    ["aa", "Attacco"],
-    ["ad", "Decad."],
-    ["as", "Sostegno"],
-    ["ar", "Rilascio"],
+    ["aa", t("synth.attack")],
+    ["ad", t("synth.decay")],
+    ["as", t("synth.sustain")],
+    ["ar", t("synth.release")],
   ].forEach(([k, l]) =>
     addSynthKnob(
       "#aenv",
@@ -270,7 +275,7 @@ export function init() {
         : { min: 0.001, max: 6, pow: 3, fmt: formatTime, after: envAfter },
     ),
   );
-  addSynthKnob("#lfo", "Velocità", "lfoRate", {
+  addSynthKnob("#lfo", t("synth.rate"), "lfoRate", {
     min: 0.05,
     max: 25,
     exp: 1,
@@ -282,7 +287,7 @@ export function init() {
     pow: 2,
     fmt: (v) => Math.round(v) + "ct",
   });
-  addSynthKnob("#lfo", "→ Filtro", "lfoFilt", {
+  addSynthKnob("#lfo", t("synth.filter2"), "lfoFilt", {
     min: 0,
     max: 4800,
     pow: 2,
@@ -304,7 +309,7 @@ export function init() {
   // old saves but make no sound any more.
   [
     ["R-ECHO", "send1"],
-    ["TAMBURO", "send2"],
+    [t("fx.drum"), "send2"],
   ].forEach(([label, k]) =>
     knob($("#echo"), {
       label,
@@ -322,8 +327,8 @@ export function init() {
   addClockKnob("Tempo", "bpm", { min: 40, max: 240, step: 1, fmt: (v) => v + " bpm" });
   addClockKnob("Swing", "swing", { min: 0, max: 0.5, fmt: (v) => Math.round(50 + v * 50) + "%" });
   addClockKnob("Gate", "gate", { min: 0.05, max: 1, fmt: formatPercent });
-  addClockKnob("Divisione", "rate", { min: 0, max: 5, step: 1, fmt: (v) => STEP_RATES[v][0] });
-  addClockKnob("Passi", "len", {
+  addClockKnob(t("synth.division"), "rate", { min: 0, max: 5, step: 1, fmt: (v) => STEP_RATES[v][0] });
+  addClockKnob(t("synth.steps"), "len", {
     min: 1,
     max: 8,
     step: 1,

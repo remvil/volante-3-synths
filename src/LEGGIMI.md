@@ -22,7 +22,7 @@ Electron e Chrome aprono l'app come file locale (`file://`). Da lì il browser n
 | `assets/campioni.json` | I campioni audio incorporati (per ora la trivella), in base64. Pesa circa 570 KB |
 | `audio/poli8-worklet.js` | Il motore del Poli 8 e il registratore. Gira nel thread audio, con nomi suoi |
 | `modules/` | Tutto il codice dell'app, in moduli JavaScript (`import` / `export`), una cartella per funzionalità. Vedi sotto |
-| `i18n/` | I testi dell'interfaccia, un file per lingua (`it.js`, `en.js`) con le stesse chiavi. Il traduttore è `modules/ui/language.js`. Vedi `i18n/README.md` |
+| `i18n/` | I testi dell'interfaccia, un file per lingua (`it.js`, `en.js`) con le stesse chiavi. Il codice li chiede con `t("chiave")`; la lingua si sceglie sotto ACCENDI e ricarica la pagina. Vedi `i18n/README.md` |
 
 ## I moduli
 

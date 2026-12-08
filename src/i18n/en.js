@@ -1,39 +1,8 @@
 // ------------------------------------------------------------------------------------------------
-// English. Same keys as it.js: each text here replaces the Italian text with the same key.
+// English. Same keys as it.js, the same {1}, {2}… in the texts with variable parts.
 // To add a language, copy this file (for example to fr.js), translate the values, change `code`
 // and `name`, and add it to LANGUAGES in src/i18n/index.js.
 // ------------------------------------------------------------------------------------------------
-
-import it from "./it.js";
-
-// note names: DO RE MI… → C D E…
-const NOTE = { DO: "C", RE: "D", MI: "E", FA: "F", SOL: "G", LA: "A", SI: "B" };
-const note = (s) => s.replace(/^(DO|RE|MI|FA|SOL|LA|SI)(#?)(-?\d)$/, (m, a, b, c) => NOTE[a] + b + c);
-
-// an Italian label (for example "Velocità" or "attacco") in English, through the keys of it.js. The
-// same text with the same capitals wins; otherwise the first key with that word, in the case of the
-// Italian text. Used for the labels the code composes, such as "LFO velocità" or "Livello 1".
-let EXACT, LOWER;
-function word(s) {
-  if (!EXACT) {
-    EXACT = new Map();
-    LOWER = new Map();
-    for (const [k, v] of Object.entries(it.strings)) {
-      if (!EXACT.has(v)) EXACT.set(v, k);
-      if (!LOWER.has(v.toLowerCase())) LOWER.set(v.toLowerCase(), k);
-    }
-  }
-  const exact = EXACT.get(s);
-  if (exact && EN.strings[exact]) return EN.strings[exact];
-  const k = LOWER.get(s.toLowerCase()),
-    v = k && EN.strings[k];
-  if (!v) return s;
-  if (s === s.toLowerCase()) return v.toLowerCase();
-  if (s === s.toUpperCase()) return v.toUpperCase();
-  return v[0].toUpperCase() + v.slice(1).toLowerCase();
-}
-const PAN = { SX: "L", DX: "R" };
-const FX_PART = { Filtro: "Filter", Eco: "Echo", "Riv.": "Rev." };
 
 const EN = {
   code: "en",
@@ -482,88 +451,87 @@ const EN = {
     "check.invalidFile": "Invalid file",
     "check.noVolanteSettings": "No Volante settings in the file",
     "check.importedReloading": "Imported. Reloading…",
-  },
 
-  // Replacements for the texts with variable parts (the Italian patterns are in it.js).
-  patterns: {
-    bankNumber: "BANK $1",
-    controlLinked: "$1 $2 → $3 ✓",
-    panelDeleted: "Panel $1 deleted",
-    concertPanel: "CONCERT PANEL",
-    mappingsClearedLive: "MIDI mappings cleared: LIVE",
-    linked: "$1 → $2 ✓",
-    turnKnobOnKeyboard: "Turn knob $1 on the keyboard",
-    moveControlOf: "Move control $2 of $3",
-    keyboard3Found: "Found $1: press ? › KEYBOARD 3 to use it",
-    controlsCount: "$1 / $2 CONTROLS",
-    resetOnly: "ONLY $1",
-    mappingsCleared: "MIDI mappings cleared: $1",
-    learnHint: "LEARN $1: tap a knob, then move a keyboard control",
-    synthSubtitle: "MONOPHONIC SYNTHESIZER · 3 VCO",
-    polySubtitle: "POLYPHONIC · 8 VOICES",
-    bassSubtitle: "BASS SYNTH · MONO",
-    backupSaved: "Backup saved: ",
-    pressProgramButton: "Now press the keyboard button for program $1",
-    padLinkedToNote: "PAD $1 ← note $2 (channel $3) ✓",
-    programSaved: "Program $1 saved: $2",
-    recordingSavedZip: "Recording saved ($1 s, WAV inside a zip)",
-    recordingDownloaded: "Recording downloaded: $1 s, WAV",
-    sceneSaved: "Scene $1 saved with the current effects",
-    fxHeadTimes: "heads $1 ms",
-    fxTapeSpeed: "tape $1 · $2",
-    fxDrumTurn: "one turn of the drum: $1",
-    fxTapHead1: "TAP: head 1 at $1.",
-    fxDrumTapHead1: "head 1 at $1",
-    fxModeN: "MODE $1",
-    fxEnsOn: "triple chorus in series on $1 · sends to the echoes",
-    fxLfo: "slow LFO $1 · fast $2",
-    computerKeyboardOctave: "Computer keyboard: A = $1 (octave $2)",
-    connected: "Connected: ",
-    visible: "$1 (visible)",
-    mpkMapped: (m, k, n) => (k === "Pad" ? "Pad " : "Knob ") + n + " of the MPK mapped ✓",
-    mpkTurnKnob: "Turn knob $1 on the MPK",
-    mpkMoveKnob: "Move knob $1 on the MPK",
-    mpkKnobLinked: (m, n, p) => "MPK knob " + n + " → " + word(p) + " ✓",
-    mpkKnobKnown: "MPK knob $1 recognised",
-    mpkTurnKnobFor: (m, p) => "Turn the MPK knob to link to " + word(p),
-    mpkHitPad: "Hit pad $1 on the MPK",
-    keyboardPlays: (m, k, i, n) =>
-      k +
-      " plays " +
-      { "il synth mono": "the mono synth", "il Poli 8": "Poli 8", "il basso": "the bass" }[i] +
-      (n ? " (not connected now)" : ""),
-    programCategory: (m, b) =>
-      "PROGRAM · " +
-      ({ OTTONI: "BRASS", ARCHI: "STRINGS", TASTIERE: "KEYS", BASSI: "BASSES", EFFETTI: "EFFECTS" }[b] || b),
-    soundSaved: "Sound $1·$2 saved: $3",
-    step: "Step $1",
-    seqBpm: "$1 · SEQ $2 BPM · ▶ / space",
-    midiConnected: "MIDI connected: ",
-    slNotRecognised: "SL not recognised by name, trying: ",
-    padLinkPrompt: "Play the keyboard pad to link to PAD $1",
-    padEmpty: "PAD $1 · EMPTY",
-    drillRecording: "trivella (recording)",
-    demoSound: "demo sound (synthesized)",
-    nowPlayingString: (m, n, c, _x, f) =>
-      "NOW PLAYING: " + note(n) + " · " + NOTE[c] + " string" + (f ? ", fret " + f : ", open"),
-    nowPlayingBelowLowE: (m, n) => "NOW PLAYING: " + note(n) + " · below low E",
-    nowPlayingAboveFret15: (m, n) => "NOW PLAYING: " + note(n) + " · above fret 15",
-    backupExported: "Backup exported: $1",
-    octaves: "$1oct",
-    panSide: (m, a, b) => a + " · " + PAN[b],
-    modeN: (m, n, rest) => "Mode " + n + (rest || ""),
-    drumHead: "Head $1",
-    bankDragTitle: "$1 · drag onto another bank to copy it",
-    liveKeysTo: (m, n, s) => n + " · KEYS → " + word(s),
-    labelFx: (m, a, b) => word(a) + " " + FX_PART[b],
-    labelEcho: (m, a) => "Echo " + word(a),
-    labelLfo: (m, a) => "LFO " + word(a),
-    labelPMod: (m, a) => "P-Mod " + word(a),
-    labelPad: (m, a) => word(a) + " pad",
-    labelClock: (m, a) => word(a) + " clock",
-    labelEnvF: (m, a) => word(a) + " F",
-    labelEnvV: (m, a) => word(a) + " A",
-    labelNumbered: (m, a, n) => word(a) + " " + n,
+    // texts with variable parts: t("fmt.x", a, b) fills {1}, {2}…
+    "fmt.bankNumber": "BANK {1}",
+    "fmt.knobLinked": "Knob {1} → {2} ✓",
+    "fmt.faderLinked": "Fader {1} → {2} ✓",
+    "fmt.panelDeleted": "Panel {1} deleted",
+    "fmt.mappingsCleared": "MIDI mappings cleared: {1}",
+    "fmt.turnOnKeyboard": "Turn {1} on the keyboard",
+    "fmt.moveFaderOf": "Move fader {1} of {2}",
+    "fmt.moveKnobOf": "Move knob {1} of {2}",
+    "fmt.keyboard3Found": "Found {1}: press ? › KEYBOARD 3 to use it",
+    "fmt.controlsCount": "{1} / {2} CONTROLS",
+    "fmt.resetOnly": "ONLY {1}",
+    "fmt.learnHint": "LEARN {1}: tap a knob, then move a keyboard control",
+    "fmt.backupSaved": "Backup saved: {1}",
+    "fmt.backupDownloaded": "Backup downloaded: {1}",
+    "fmt.pressPrevButton": "Now press the keyboard button for program ◀",
+    "fmt.pressNextButton": "Now press the keyboard button for program ▶",
+    "fmt.padLinkedToNote": "PAD {1} ← note {2} (channel {3}) ✓",
+    "fmt.programSaved": "Program {1} saved: {2}",
+    "fmt.recordingSavedZip": "Recording saved ({1} s, WAV inside a zip)",
+    "fmt.recordingDownloaded": "Recording downloaded: {1} s, WAV",
+    "fmt.sceneSaved": "Scene {1} saved with the current effects",
+    "fmt.fxTapeSpeed": "tape {1} · {2}",
+    "fmt.fxDrumTurn": "one turn of the drum: {1}",
+    "fmt.fxTapHead1": "TAP: head 1 at {1}.",
+    "fmt.fxDrumTapHead1": "head 1 at {1}",
+    "fmt.fxModeN": "MODE {1}",
+    "fmt.modeN": "Mode {1}",
+    "fmt.modeDescribed": "Mode {1}: {2}",
+    "fmt.fxEnsOn": "triple chorus in series on {1} · sends to the echoes",
+    "fmt.fxLfo": "slow LFO {1} · fast {2}",
+    "fmt.offParen": "{1} (off)",
+    "fmt.computerKeyboardOctave": "Computer keyboard: A = {1} (octave {2})",
+    "fmt.connected": "Connected: {1}",
+    "fmt.midiConnected": "MIDI connected: {1}",
+    "fmt.visible": "{1} (visible)",
+    "fmt.mpkKnobMapped": "Knob {1} of the MPK mapped ✓",
+    "fmt.mpkPadMapped": "Pad {1} of the MPK mapped ✓",
+    "fmt.mpkTurnKnob": "Turn knob {1} on the MPK",
+    "fmt.mpkMoveKnob": "Move knob {1} on the MPK",
+    "fmt.mpkKnobLinked": "MPK knob {1} → {2} ✓",
+    "fmt.mpkKnobKnown": "MPK knob {1} recognised",
+    "fmt.mpkTurnKnobFor": "Turn the MPK knob to link to {1}",
+    "fmt.mpkHitPad": "Hit pad {1} on the MPK",
+    "fmt.programCategory": "PROGRAM · {1}",
+    "fmt.soundSaved": "Sound {1}·{2} saved: {3}",
+    "fmt.step": "Step {1}",
+    "fmt.seqBpm": "{1} · SEQ {2} BPM · ▶ / space",
+    "fmt.padLinkPrompt": "Play the keyboard pad to link to PAD {1}",
+    "fmt.padTitle": "PAD {1} · {2}",
+    "fmt.nowPlayingFret": "NOW PLAYING: {1} · {2} string, fret {3}",
+    "fmt.nowPlayingOpen": "NOW PLAYING: {1} · {2} string, open",
+    "fmt.nowPlayingBelowLowE": "NOW PLAYING: {1} · below low E",
+    "fmt.nowPlayingAboveFret15": "NOW PLAYING: {1} · above fret 15",
+    "fmt.backupExported": "Backup exported: {1}",
+    "fmt.octaves": "{1}oct",
+    "fmt.drumHead": "Head {1}",
+    "fmt.bankDragTitle": "{1} · drag onto another bank to copy it",
+    "fmt.liveKeysTo": "{1} · KEYS → {2}",
+    "fmt.keysCount": "{1} keys",
+    "fmt.knobsCount": "{1} knobs",
+    "fmt.fadersCount": "{1} faders",
+    "fmt.padsCount": "{1} pads",
+    "fmt.labelEcho": "Echo {1}",
+    "fmt.labelEnvV": "{1} A",
+
+    // headers, names and short words
+    "head.synthSubtitle": "MONOPHONIC SYNTHESIZER · 3 VCO",
+    "head.polySubtitle": "POLYPHONIC · 8 VOICES",
+    "head.bassSubtitle": "BASS SYNTH · MONO",
+    "head.concertPanel": "CONCERT PANEL",
+    "pad.emptyName": "EMPTY",
+    "pad.drillRecording": "trivella (recording)",
+    "pad.demoSound": "demo sound (synthesized)",
+    "pad.loading": " · loading…",
+    "live.revShort": "Rev.",
+    "fx.panLeft": "L",
+    "fx.panRight": "R",
+    "aria.stopRecording": "Stop recording",
+    "notes.names": "C C# D D# E F F# G G# A A# B",
   },
 };
 

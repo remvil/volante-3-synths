@@ -9,6 +9,7 @@ import { midiInit } from "./input.js";
 import { midiAccess, padLearn, setPadLearn } from "./map.js";
 import { $ } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
 
 /** At start: wires the buttons to unlink a pad and learn a pad note. */
 export function init() {
@@ -24,10 +25,7 @@ export function init() {
     initAudio();
     if (!midiAccess && !(await midiInit(false))) return;
     setPadLearn(!padLearn);
-    toast(
-      padLearn ? "Suona sulla tastiera il pad da collegare al PAD " + (selectedPad + 1) : "Annullato",
-      3500,
-    );
+    toast(padLearn ? t("fmt.padLinkPrompt", selectedPad + 1) : t("live.cancelled"), 3500);
   };
   // RESET MIDI (solo lo strumento o tutto) è in midi/learn-per-instrument.js
 }

@@ -13,6 +13,7 @@ import { setSelectedPad } from "../instruments/drumpad/programs.js";
 import { polyInit, renderPolyLcd } from "../instruments/poly8/engine.js";
 import { refreshSlDisplay, slDisplayOn, slMk3Active, slMk3NoteLight } from "../midi/sl-mk3.js";
 import { $ } from "./dom.js";
+import { t } from "../../i18n/index.js";
 
 /** The instrument on screen: 0 Synth, 1 Pad, 2 Poli 8, 3 Bass. */
 export let currentScreen = 0;

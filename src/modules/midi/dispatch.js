@@ -25,6 +25,7 @@ import { learnArmedId, learnMode, padLearn, setPadLearn } from "./map.js";
 import { isSlMk3Port, onSlMk3Message } from "./sl-mk3.js";
 import { toast } from "../ui/toast.js";
 import { currentScreen } from "../ui/screens.js";
+import { t } from "../../i18n/index.js";
 
 export let midiRaw = null;
 
@@ -156,7 +157,7 @@ export function midiNoteOn(ch, n, vel) {
     drumPrograms.padMidi[selectedPad] = { ch, note: n };
     saveDrumPrograms();
     setPadLearn(false);
-    toast("PAD " + (selectedPad + 1) + " ← nota " + n + " (canale " + ch + ") ✓");
+    toast(t("fmt.padLinkedToNote", selectedPad + 1, n, ch));
     renderPad();
     return;
   }

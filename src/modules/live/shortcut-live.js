@@ -3,6 +3,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { fitAll } from "../ui/wide-view.js";
+import { t } from "../../i18n/index.js";
 
 /** At start: adds the button that shows or hides the SHORTCUT LIVE bars ("v3lvShow"). */
 export function init() {
@@ -33,7 +34,7 @@ export function init() {
     const b = document.createElement("button");
     b.className = "btn lvtog";
     b.textContent = "DASHBOARD LIVE";
-    b.title = "Mostra o nascondi lo SHORTCUT LIVE (manopole 1–8 e fader)";
+    b.title = t("check.showHideShortcut");
     b.onclick = () => {
       on = !on;
       try {

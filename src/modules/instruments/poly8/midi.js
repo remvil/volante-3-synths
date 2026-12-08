@@ -12,6 +12,7 @@ import { markArmedKnob, startLearnArmTimeout } from "../../midi/learn-arm.js";
 import { learnArmedId, learnMode, setLearnArmedId } from "../../midi/map.js";
 import { toast } from "../../ui/toast.js";
 import { currentScreen } from "../../ui/screens.js";
+import { t } from "../../../i18n/index.js";
 
 export const DEFAULT_CC_POLY = {
   21: "pvcf:Taglio:0",
@@ -71,11 +72,7 @@ export function init() {
       setLearnArmedId(b.dataset.act);
       markArmedKnob();
       startLearnArmTimeout();
-      toast(
-        "Ora premi il pulsante della tastiera per " +
-          (learnArmedId === "act:prev" ? "programma ◀" : "programma ▶"),
-        3500,
-      );
+      toast(t(learnArmedId === "act:prev" ? "fmt.pressPrevButton" : "fmt.pressNextButton"), 3500);
     },
     true,
   );

@@ -10,6 +10,7 @@ import { lcdMsg } from "./pads.js";
 import { PAD_SCENE_DEFAULTS, curProg, drumPrograms, padBus, saveDrumPrograms } from "./programs.js";
 import { $, renders } from "../../ui/dom.js";
 import { toast } from "../../ui/toast.js";
+import { t, tName } from "../../../i18n/index.js";
 
 export const sceneEls = {};
 
@@ -54,7 +55,7 @@ export function init() {
   Object.keys(PAD_SCENE_DEFAULTS).forEach((n) => {
     const b = document.createElement("button");
     b.className = "btn";
-    b.textContent = n;
+    b.textContent = tName(n);
     sceneEls[n] = b;
     $("#sceneBtns").appendChild(b);
     let lp,
@@ -70,7 +71,7 @@ export function init() {
         drumPrograms.fx.scene = n;
         renderScenes();
         saveDrumPrograms();
-        toast("Scena " + n + " salvata con gli effetti attuali");
+        toast(t("fmt.sceneSaved", tName(n)));
       }, 800);
     });
     ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>

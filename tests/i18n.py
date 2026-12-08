@@ -1,11 +1,12 @@
 """Test of the interface languages (src/i18n/).
 
-Checks that every language has the same keys as Italian, that choosing English translates the
-interface, that the texts appearing later are translated too, and that going back to Italian
-restores the original texts. Then it takes the same tour of the app in Italian and in English
+Checks that every language has the same keys (and the same {1}, {2}… in the texts with variable
+parts) as Italian, that choosing English reloads the page in English, and that going back to
+Italian works. Then it takes the same tour of the app in Italian and in English
 (screens, drumpad EDIT and FX, LEARN, ?, the FX jack menu, the EFFETTI window, BACKUP, SALVA IN,
 the LIVE page) and reports every visible text that stays the same in both languages, unless it is
-listed in tests/i18n-uguali.txt (names and abbreviations that are right as they are).
+listed in tests/i18n-uguali.txt (names and abbreviations that are right as they are). At the end of
+the tour the knob ids must be the same in both languages: they are saved in the MIDI links.
 
 Usage (from the repository folder):
     python tests/i18n.py
@@ -124,6 +125,8 @@ def tour(p, lang):
     if click(".lvnav"):
         grab("pagina LIVE")
     out["(errori)"] = errors
+    out["(ids)"] = pg.evaluate("""() => [...new Set([...Object.keys(volante.knobRegistry),
+      ...[...document.querySelectorAll('[data-kid]')].map((e) => e.dataset.kid)])].sort()""")
     br.close()
     return out
 
@@ -182,23 +185,29 @@ def main() -> int:
             c = pg.evaluate(f"() => volante.i18n.checkLanguage('{code}')")
             check(f"language '{code}' has the same keys as Italian", not c["missing"] and not c["extra"],
                   f"missing {c['missing'][:5]}, extra {c['extra'][:5]}")
+            bad = pg.evaluate(f"() => volante.i18n.checkPlaceholders('{code}')")
+            check(f"language '{code}' has the same {{1}}, {{2}}… as Italian", not bad, ", ".join(bad[:5]))
         names = pg.evaluate("() => [...document.querySelectorAll('#start .lang button')].map(b => b.textContent)")
         check("one button per language under POWER ON", names == pg.evaluate(
             "() => Object.values(volante.i18n.LANGUAGES).map(L => L.code.toUpperCase())"), str(names))
 
-        pg.click("#start .lang button[data-l=en]")
-        pg.wait_for_timeout(200)
-        check("POWER ON in English", "POWER ON" in pg.inner_text("#start"))
+        with pg.expect_navigation():
+            pg.click("#start .lang button[data-l=en]")
+        pg.wait_for_timeout(600)
+        check("choosing English reloads the page in English", "POWER ON" in pg.inner_text("#start"))
+        check("the EN button is lit", pg.evaluate(
+            "() => document.querySelector('#start .lang button[data-l=en]').classList.contains('on')"))
         pg.click("#start button")
         pg.wait_for_timeout(1000)
         # the instrument names (MINI, SAMP, POLI, BASS) are the same in every language: the
         # subtitle of the header is what changes
         check("header subtitle in English", pg.evaluate(
             "() => document.querySelector('.brand small').textContent.startsWith('MONOPHONIC SYNTHESIZER')"))
-        pg.evaluate("() => volante.toast('Annullato')")
-        pg.wait_for_timeout(200)
-        check("a message appearing later is translated too", pg.evaluate(
-            "() => document.body.innerText.includes('Cancelled')"))
+        check("text with variable parts from t()", pg.evaluate(
+            "() => volante.i18n.t('fmt.programSaved', '1·2', 'X') === 'Program 1·2 saved: X'"))
+        check("factory names shown in English (MOTORE, OTTONI 5)", pg.evaluate(
+            "() => volante.i18n.tName('MOTORE') === 'MOTOR' && volante.i18n.tName('OTTONI 5') === 'BRASS 5'"
+            " && volante.i18n.tName('MIO SUONO') === 'MIO SUONO'"))
         pg.evaluate("() => volante.setScreen(2)")
         pg.wait_for_timeout(300)
         check("Poli 8 subtitle in English", pg.evaluate(
@@ -224,6 +233,9 @@ def main() -> int:
         check("the tour reaches every place", not missing, ", ".join(missing))
         check("no JavaScript errors during the tour", not it["(errori)"] and not en["(errori)"],
               "; ".join(it["(errori)"] + en["(errori)"]))
+        diff = sorted(set(it["(ids)"]) ^ set(en["(ids)"]))
+        check(f"the same knob ids in Italian and in English ({len(it['(ids)'])})", it["(ids)"] and not diff,
+              ", ".join(diff[:8]))
         left = untranslated(it, en)
         check(f"no Italian text left in English ({sum(len(v) for k, v in en.items() if not k.startswith('('))} texts seen)",
               not left, "\n    " + "\n    ".join(f"[{p_}] {t}" for t, p_ in sorted(left.items(), key=lambda x: x[1])))
