@@ -308,14 +308,15 @@ export function init() {
       const m = readJSON("v3mpk", null);
       mpkOk = !!(m && m.knobs && m.knobs.some(Boolean));
     } catch (_) {}
+    // ogni frase in un suo <span>, così il traduttore (ui/language.js) la riconosce da sola
     const avviso = mpkOk
       ? ""
-      : "<b>MPK non ancora mappata:</b> premi <b>?</b> e poi <b>MAPPA TUTTA LA MPK</b>, altrimenti le manopole non arrivano ai posti. ";
+      : "<span><b>MPK non ancora mappata:</b> premi <b>?</b> e poi <b>MAPPA TUTTA LA MPK</b><span>, altrimenti le manopole non arrivano ai posti.</span></span> ";
     $l("#lvNote").innerHTML =
       avviso +
       (empty && !comp
-        ? "La pagina LIVE è vuota. Premi <b>✎ COMPONI</b>: a destra compaiono i controlli di Synth, Pad, Poli 8 e Basso. Trascinali sui posti."
-        : "Ogni posto ha il colore dello strumento da cui viene. Con <b>MIDI › LEARN</b> tocchi un posto e giri un controllo: resta collegato e funziona <b>anche quando guardi un altro strumento</b>.");
+        ? "<span>La pagina LIVE è vuota. Premi <b>✎ COMPONI</b>: a destra compaiono i controlli di Synth, Pad, Poli 8 e Basso. Trascinali sui posti.</span>"
+        : "<span>Ogni posto ha il colore dello strumento da cui viene. Con <b>MIDI › LEARN</b> tocchi un posto e giri un controllo: resta collegato e funziona <b>anche quando guardi un altro strumento</b>.</span>");
     drawer();
     renderCcBadges();
     lcd();

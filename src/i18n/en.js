@@ -4,11 +4,38 @@
 // and `name`, and add it to LANGUAGES in src/i18n/index.js.
 // ------------------------------------------------------------------------------------------------
 
+import it from "./it.js";
+
 // note names: DO RE MI… → C D E…
 const NOTE = { DO: "C", RE: "D", MI: "E", FA: "F", SOL: "G", LA: "A", SI: "B" };
 const note = (s) => s.replace(/^(DO|RE|MI|FA|SOL|LA|SI)(#?)(-?\d)$/, (m, a, b, c) => NOTE[a] + b + c);
 
-export default {
+// an Italian label (for example "Velocità" or "attacco") in English, through the keys of it.js. The
+// same text with the same capitals wins; otherwise the first key with that word, in the case of the
+// Italian text. Used for the labels the code composes, such as "LFO velocità" or "Livello 1".
+let EXACT, LOWER;
+function word(s) {
+  if (!EXACT) {
+    EXACT = new Map();
+    LOWER = new Map();
+    for (const [k, v] of Object.entries(it.strings)) {
+      if (!EXACT.has(v)) EXACT.set(v, k);
+      if (!LOWER.has(v.toLowerCase())) LOWER.set(v.toLowerCase(), k);
+    }
+  }
+  const exact = EXACT.get(s);
+  if (exact && EN.strings[exact]) return EN.strings[exact];
+  const k = LOWER.get(s.toLowerCase()),
+    v = k && EN.strings[k];
+  if (!v) return s;
+  if (s === s.toLowerCase()) return v.toLowerCase();
+  if (s === s.toUpperCase()) return v.toUpperCase();
+  return v[0].toUpperCase() + v.slice(1).toLowerCase();
+}
+const PAN = { SX: "L", DX: "R" };
+const FX_PART = { Filtro: "Filter", Eco: "Echo", "Riv.": "Rev." };
+
+const EN = {
   code: "en",
   name: "ENGLISH",
 
@@ -381,6 +408,67 @@ export default {
     "effects.ensemble.modeSlow": "slow: wide chorus",
     "effects.ensemble.modeFast": "fast: tremolo",
     "effects.ensemble.modeBoth": "slow and fast together",
+    // texts found by the check of tests/i18n.py (screens, EDIT, FX, LEARN, ?, EFFETTI, BACKUP, LIVE)
+    "check.learnTapAControl":
+      "LEARN: tap a control and move the one on the keyboard. Double-click a slot = free.",
+    "check.showHideShortcut": "Show or hide the LIVE SHORTCUT (knobs 1–8 and faders)",
+    "check.dragSoundToSwap": "Drag onto another sound to swap them · Alt to copy",
+    "check.sl49Summary": "49 keys · 8 knobs · 8 pads",
+    "check.otherKeyboard": "OTHER",
+    "check.slMk3PressIncontrol":
+      "SL MkIII connected: press InControl on the keyboard to see Volante on the displays",
+    "check.tapPadToEdit": "TAP A PAD TO EDIT IT · DRAG IT ONTO ANOTHER TO SWAP THEM",
+    "check.leftPadsPlay": "THE PADS ON THE LEFT PLAY · EFFECTS ON THE WHOLE DRUMPAD",
+    "check.styleV": "STYLE V",
+    "check.style800": "STYLE 800",
+    "check.echoREcho": "Echo R-ECHO",
+    "check.echoDrum": "Drum echo",
+    "check.jackNone": "No effect connected: click for the menu",
+    "check.jackSome": "Effects connected: click for the menu",
+    "check.openPanel": "Open the panel",
+    "check.headDistance": "Distance between the heads",
+    "check.ensembleLfos": "The three LFOs 120° apart and the delay of the three lines",
+    "check.drumFromAbove": "The drum seen from above",
+    "check.mode": "Mode",
+    "check.tapeAndHeads": "Tape and heads",
+    "check.fineAdjustments": "Fine adjustments",
+    "check.headsOn": "Playback heads on",
+    "check.inputVu": "Input VU meter",
+    "check.newPanel": "New panel",
+    "check.livePage": "LIVE page",
+    "check.mpkNotMapped": "MPK not mapped yet:",
+    "check.press": "press",
+    "check.andThen": "and then",
+    "check.otherwiseKnobs": ", otherwise the knobs do not reach the slots.",
+    "check.pageEmptyPress": "The LIVE page is empty. Press",
+    "check.controlsAppearRight":
+      ": the controls of Synth, Pad, Poli 8 and Bass appear on the right. Drag them onto the slots.",
+    "check.slotColour": "Each slot has the colour of the instrument it comes from. With",
+    "check.tapSlotTurnControl": "you tap a slot and turn a control: it stays linked and works",
+    "check.evenOtherInstrument": "even when you look at another instrument",
+    "check.export": "EXPORT",
+    "check.import": "IMPORT",
+    "check.exportBackup": "EXPORT BACKUP",
+    "check.importBackup": "IMPORT BACKUP",
+    "check.all": "ALL",
+    "check.none": "NONE",
+    "check.chooseWhatToSave": "Choose what to save in the file.",
+    "check.chooseWhatToRestore":
+      "Choose what to restore: the items chosen replace the current ones. The app reloads.",
+    "check.groupSynth": "Synth · sound, sequencer, mono banks",
+    "check.groupPoly": "Poli 8 · programs and banks",
+    "check.groupPads": "Drumpad · pads and programs",
+    "check.groupBass": "Bass",
+    "check.groupLive": "LIVE · panels and slots",
+    "check.groupMidi": "MIDI · mappings, keyboards, SL 49, buttons and wheels",
+    "check.groupSettings": "Settings · language, master volume, window positions",
+    "check.groupSamples": "Audio samples · sounds loaded into the pads",
+    "check.groupOther": "Other (unclassified data)",
+    "check.selectAtLeastOne": "Select at least one item",
+    "check.nothingToExport": "No settings to export",
+    "check.invalidFile": "Invalid file",
+    "check.noVolanteSettings": "No Volante settings in the file",
+    "check.importedReloading": "Imported. Reloading…",
   },
 
   // Replacements for the texts with variable parts (the Italian patterns are in it.js).
@@ -442,5 +530,23 @@ export default {
       "NOW PLAYING: " + note(n) + " · " + NOTE[c] + " string" + (f ? ", fret " + f : ", open"),
     nowPlayingBelowLowE: (m, n) => "NOW PLAYING: " + note(n) + " · below low E",
     nowPlayingAboveFret15: (m, n) => "NOW PLAYING: " + note(n) + " · above fret 15",
+    backupExported: "Backup exported: $1",
+    octaves: "$1oct",
+    panSide: (m, a, b) => a + " · " + PAN[b],
+    modeN: (m, n, rest) => "Mode " + n + (rest || ""),
+    drumHead: "Head $1",
+    bankDragTitle: "$1 · drag onto another bank to copy it",
+    liveKeysTo: (m, n, s) => n + " · KEYS → " + word(s),
+    labelFx: (m, a, b) => word(a) + " " + FX_PART[b],
+    labelEcho: (m, a) => "Echo " + word(a),
+    labelLfo: (m, a) => "LFO " + word(a),
+    labelPMod: (m, a) => "P-Mod " + word(a),
+    labelPad: (m, a) => word(a) + " pad",
+    labelClock: (m, a) => word(a) + " clock",
+    labelEnvF: (m, a) => word(a) + " F",
+    labelEnvV: (m, a) => word(a) + " A",
+    labelNumbered: (m, a, n) => word(a) + " " + n,
   },
 };
+
+export default EN;

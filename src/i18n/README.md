@@ -23,6 +23,10 @@ Most of the code still writes its texts in Italian. With another language chosen
 
 Add the key to `it.js` and to every other language file. `npm test` (tests/i18n.py) fails if a language has missing or extra keys.
 
+`npm test` also opens the app in Italian and in English, takes the same tour (screens, drumpad EDIT and FX, LEARN, ?, the EFFETTI window, BACKUP, SALVA IN, the LIVE page) and fails on any visible text that stays the same in both languages. If it reports a text: translate it here, or, if it is right as it is (an abbreviation, the name of a sound), add it to `tests/i18n-uguali.txt`.
+
+Labels that the code composes from a knob label (`LFO velocità`, `Attacco V`, `Livello 1` on the LIVE page and in the SHORTCUT LIVE) are translated by the patterns at the end of `it.js`: `en.js` translates the knob label part through the keys of `it.js`.
+
 ## Adding a language
 
 1. Copy `en.js` to, for example, `fr.js`, and translate the values. Change `code` and `name`.
