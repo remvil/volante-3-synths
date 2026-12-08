@@ -1,9 +1,10 @@
 // ------------------------------------------------------------------------------------------------
-// Audio chain shared by the whole app: AudioContext, master volume, compressor, limiter, tape
-// delay, LFO and wheels. initAudio builds it at the first touch.
+// Audio chain shared by the whole app: AudioContext, master, effects rack, compressor and limiter
+// (src/modules/effects/dynamics), LFO and wheels. initAudio builds it at the first touch.
 // ------------------------------------------------------------------------------------------------
 
 import { readJSON } from "../core/storage.js";
+import { createMasterDynamics } from "../effects/dynamics/engine.js";
 import { volanteFx } from "../effects/index.js";
 import { padAudioInit } from "../instruments/drumpad/audio.js";
 import { synthParams } from "../instruments/synth/state.js";
@@ -30,9 +31,6 @@ export let audioCtx,
   master,
   bus,
   comp,
-  delay,
-  delayFeedback,
-  delayWet,
   lfo,
   lfoToPitch,
   lfoToFilter,
@@ -79,56 +77,20 @@ export function initAudio() {
     return;
   }
   audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
-  comp = audioCtx.createDynamicsCompressor();
-  comp.threshold.value = -10;
-  comp.ratio.value = 12;
-  comp.attack.value = 0.002;
-  comp.release.value = 0.2;
   master = audioCtx.createGain();
   bus = audioCtx.createGain();
-  delay = audioCtx.createDelay(2);
-  delayFeedback = audioCtx.createGain();
-  delayWet = audioCtx.createGain();
-  const tape = audioCtx.createBiquadFilter();
-  tape.type = "lowpass";
-  tape.frequency.value = 2600;
-  const hp = audioCtx.createBiquadFilter();
-  hp.type = "highpass";
-  hp.frequency.value = 180;
   bus.connect(master);
-  bus.connect(delay);
-  delay.connect(tape);
-  tape.connect(hp);
-  hp.connect(delayFeedback);
-  delayFeedback.connect(delay);
-  hp.connect(delayWet);
-  delayWet.connect(master);
-  const wow = audioCtx.createOscillator(),
-    wowG = audioCtx.createGain();
-  wow.frequency.value = 0.6;
-  wowG.gain.value = 0.0025;
-  wow.connect(wowG);
-  wowG.connect(delay.delayTime);
-  wow.start();
   analyser = audioCtx.createAnalyser();
   analyser.fftSize = 1024;
-  // uscita più alta: guadagno fisso dopo il compressore (+4 dB) e limitatore finale a -1,5 dB che impedisce di saturare l'impianto
-  makeupGain = audioCtx.createGain();
-  makeupGain.gain.value = 1.6;
-  limiter = audioCtx.createDynamicsCompressor();
-  limiter.threshold.value = -1.5;
-  limiter.knee.value = 0;
-  limiter.ratio.value = 20;
-  limiter.attack.value = 0.001;
-  limiter.release.value = 0.12;
-  masterVolumeGain = audioCtx.createGain();
-  masterVolumeGain.gain.value = masterVolume;
+  // the old tape echo of the Synth is gone since 2.9.0: dTime and dFb stay in the saved programs
+  const dyn = createMasterDynamics(audioCtx, masterVolume);
+  comp = dyn.comp;
+  makeupGain = dyn.makeup;
+  masterVolumeGain = dyn.volume;
+  limiter = dyn.limiter;
   fxRack = volanteFx.createFxRack(audioCtx, comp, fxSharedSettings());
   master.connect(fxRack.strip("synth").input);
-  comp.connect(makeupGain);
-  makeupGain.connect(masterVolumeGain);
-  masterVolumeGain.connect(limiter);
-  limiter.connect(analyser);
+  dyn.output.connect(analyser);
   analyser.connect(audioCtx.destination);
   lfo = audioCtx.createOscillator();
   lfoToPitch = audioCtx.createGain();
@@ -174,9 +136,6 @@ export function applyGlobals() {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
   master.gain.setTargetAtTime(synthParams.vol, t, 0.02);
-  delay.delayTime.setTargetAtTime(synthParams.dTime, t, 0.08);
-  delayFeedback.gain.setTargetAtTime(synthParams.dFb, t, 0.02);
-  delayWet.gain.setTargetAtTime(0, t, 0.02); // old tape echo, deprecated (see the effects rack)
   lfo.frequency.setTargetAtTime(synthParams.lfoRate, t, 0.02);
   if (lfo.type !== synthParams.lfoWave) lfo.type = synthParams.lfoWave;
   lfoToPitch.gain.setTargetAtTime(synthParams.lfoPitch + synthModWheelAmount * 60, t, 0.02);

@@ -3,7 +3,7 @@
 // loading programs and the LCD.
 // ------------------------------------------------------------------------------------------------
 
-import { audioCtx, comp, delay, fxRack, initAudio } from "../../audio/engine.js";
+import { audioCtx, comp, fxRack, initAudio } from "../../audio/engine.js";
 import { readJSON, writeJSON } from "../../core/storage.js";
 import { POLY_DEFAULTS } from "./defaults.js";
 import { POLY_FACTORY_PROGRAMS } from "./factory-programs.js";
@@ -45,8 +45,7 @@ export let yEdited = !!polyState.edit;
 export let polyParams;
 
 export let polyNode = null,
-  polyOutput = null,
-  polyEcho = null;
+  polyOutput = null;
 
 /**
  * Starts the Poli 8 engine (AudioWorklet from src/audio/poli8-worklet.js) the first time it is
@@ -82,11 +81,8 @@ export async function polyInit() {
       outputChannelCount: [2],
     });
     polyOutput = audioCtx.createGain();
-    polyEcho = audioCtx.createGain();
     polyNode.connect(polyOutput);
     polyOutput.connect(fxRack ? fxRack.strip("poly").input : comp);
-    polyOutput.connect(polyEcho);
-    polyEcho.connect(delay);
     sendPolyParams();
   } catch (e) {
     console.warn(e);
@@ -104,7 +100,6 @@ export function sendPolyParams() {
   polyNode.port.postMessage({ t: "p", p: Object.assign({}, polyParams) });
   const t = audioCtx.currentTime;
   polyOutput.gain.setTargetAtTime(polyParams.vol, t, 0.02);
-  polyEcho.gain.setTargetAtTime(0, t, 0.02); // old tape echo, deprecated
   if (fxRack) fxRack.strip("poly").apply(polyParams);
 }
 

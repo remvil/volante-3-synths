@@ -22,13 +22,13 @@ src/modules/
 ├── console.js      window.volante: l'unico accesso dalla console e dai test
 ├── core/           servizi comuni: numeri, note, formati, JSON nel browser
 ├── components/     manopola, selettore, ruota, fader, tastiera
-├── audio/          contesto, master, compressore, limiter, registratore
+├── audio/          contesto, master, registratore
 ├── instruments/    synth/, poly8/, bass/, drumpad/
 ├── midi/           ingressi, smistamento, mappa e LEARN, tastiere, display della SL MkIII
 ├── live/           pagina LIVE, SHORTCUT LIVE
 ├── storage/        backup, backup scegliendo cosa, programmi trascinabili
 ├── ui/             schermate, dock, oscilloscopio, lingua, vista larga, menu, finestre
-└── effects/        echo/, modulation/, common/, la finestra EFFETTI
+└── effects/        echo/, modulation/, dynamics/, drumpad/, common/, la finestra EFFETTI
 ```
 
 ### Come è stato fatto il passaggio
@@ -59,7 +59,7 @@ e del `localStorage` dopo l'avvio, dopo ACCENDI e su ognuna delle quattro scherm
 | 3 | Dati di fabbrica del Synth in `modules/instruments/synth/defaults.js`: valori iniziali, preset, passi del sequencer | fatto |
 | 4 | Salvataggio: `modules/core/storage.js` (`readJSON`, `writeJSON`), usato al posto di 44 `try/localStorage` ripetuti | fatto |
 | 5 | Componenti: selettore, ruota, fader del master e tastiera a schermo (una sola per Synth, Poli 8 e Basso al posto di tre copie) | fatto |
-| 6 | Audio: contesto, master, compressore e limiter (`audio/engine.js`), registratore (`audio/recorder.js`) | fatto |
+| 6 | Audio: contesto e master (`audio/engine.js`), registratore (`audio/recorder.js`); compressore e limiter in `effects/dynamics/`, effetti del SAMP in `effects/drumpad/`, vecchio eco a nastro tolto | fatto |
 | 7 | MIDI: ingressi, smistamento, mappa, LEARN, profili delle tastiere, display della SL MkIII (`midi/`, 14 moduli) | fatto |
 | 8 | Strumenti in `instruments/`: Synth (12 moduli), Poli 8 (8), Basso (4), Drumpad (9) | fatto |
 | 9 | Pagina LIVE, SHORTCUT LIVE, menu dei programmi, backup (`live/`, `ui/`, `storage/`) | fatto |
