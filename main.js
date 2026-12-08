@@ -36,11 +36,29 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
 
   // I link esterni si aprono nel browser, non dentro Volante.
-  win.webContents.setWindowOpenHandler(({ url }) => {
+  // Fanno eccezione i pannelli staccati (registro MIDI…, src/modules/ui/detach.js): una pagina
+  // vuota che la finestra principale riempie con il pannello.
+  win.webContents.setWindowOpenHandler(({ url, frameName }) => {
+    if (url === 'about:blank' && /^volante-/.test(frameName)) {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          backgroundColor: '#080706',
+          minWidth: 360,
+          minHeight: 240,
+          autoHideMenuBar: true,
+          webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false }
+        }
+      };
+    }
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
-  win.on('closed', () => { win = null; });
+  // chiusa Volante, si chiudono anche i pannelli staccati
+  win.on('closed', () => {
+    win = null;
+    BrowserWindow.getAllWindows().forEach((w) => w.close());
+  });
 }
 
 function setupSession() {

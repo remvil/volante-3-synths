@@ -412,6 +412,10 @@ export default {
     "check.newPanel": "Nuovo pannello",
     "check.livePage": "Pagina LIVE",
     "check.mpkNotMapped": "MPK non ancora mappata:",
+    "detach.out": "Stacca in una finestra",
+    "detach.back": "Rimetti nella finestra principale",
+    "detach.blocked": "La finestra non si è aperta: permetti le finestre popup per Volante",
+    "detach.midiLogTitle": "Registro MIDI · Volante",
     "check.mpkLearnHow":
       "sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola della MPK.",
     "check.mpkDragFirst":

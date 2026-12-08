@@ -64,6 +64,21 @@ Le due funzioni che più parti dell'app vogliono estendere hanno agganci esplici
 - **Cambio di schermata.** `setScreen(s)` in `ui/screens.js` cambia lo strumento visibile (`currentScreen`: 0 Synth, 1 Pad, 2 Poli 8, 3 Basso). Chi deve fare qualcosa a ogni cambio usa `beforeScreenChange(fn)` o `afterScreenChange((s, from) => ...)`. Oggi lo fanno i giri di basso (si fermano), la vista larga, le tastiere (rilasciano le note dello strumento lasciato), il menu dei programmi e la finestra degli effetti.
 - **Messaggi MIDI.** Ogni porta MIDI chiama `dispatchMidi` (in `midi/dispatch.js`), che ricorda da quale porta arriva il messaggio e chiama `onMidi`. Il messaggio passa poi da una catena di strati aggiunti con `addMidiLayer((ev, next) => ...)`: ogni strato lo gestisce oppure lo passa avanti con `next(ev)`. Alla fine della catena c'è `handleMidiMessage`, che manda note, controlli e pitch bend allo strumento visibile. Il primo strato a vedere un messaggio è l'ultimo aggiunto: registro MIDI, interruttori con LEARN, mappatura libera, collegamenti imparati, tastiere (a quale strumento è assegnata ognuna).
 
+### Pannelli che si staccano
+
+`makeDetachable(pannello, barra, opzioni)` in `ui/detach.js` mette in fondo alla barra del titolo il
+tasto con i due quadrati: sposta il pannello in una finestra sua e lo rimette al suo posto. È sempre la
+stessa pagina: il pannello viene spostato, non copiato, quindi i suoi pulsanti continuano a
+funzionare. Cose da sapere per il codice di un pannello che si stacca:
+
+- i suoi elementi si cercano dentro il pannello (`box.querySelector`), non con `$()` o `document`,
+  che guardano solo la finestra principale;
+- per scrivere negli appunti, creare elementi o leggere la selezione si usa `box.ownerDocument`;
+- i tasti premuti nella finestra staccata arrivano comunque alla pagina principale;
+- nell'app per Mac le finestre si aprono solo se il nome comincia con `volante-` (`main.js`).
+
+Oggi si stacca il registro MIDI.
+
 ## I prefissi dei nomi
 
 | Prefisso | Strumento o area |

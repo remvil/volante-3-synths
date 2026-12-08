@@ -19,6 +19,8 @@ import {
   slMk3Active,
   slMk3Outputs,
 } from "./sl-mk3.js";
+import { t } from "../../i18n/index.js";
+import { makeDetachable } from "../ui/detach.js";
 import { knobRegistry } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
 import { currentScreen } from "../ui/screens.js";
@@ -32,7 +34,8 @@ export let vMidiLog;
 export function init() {
   const LOG = [],
     MAX = 500;
-  let box = null;
+  let box = null,
+    sep = null; // the log in a window of its own (ui/detach.js)
   const ts = () => {
     const d = new Date();
     return d.toTimeString().slice(0, 8) + "." + String(d.getMilliseconds()).padStart(3, "0");
@@ -313,24 +316,38 @@ export function init() {
         '<style>#midiLog{position:fixed;right:14px;bottom:14px;width:min(640px,calc(100vw - 28px));max-height:62vh;z-index:9100;background:#0f0a06;color:#ffb35a;border:2px solid #ff9a3a;border-radius:6px;box-shadow:0 14px 40px #000c;font:13px/1.45 "IBM Plex Mono",monospace;display:flex;flex-direction:column}#midiLog .lg-h{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #5a3a1a}#midiLog .lg-h b{flex:1;letter-spacing:2px}#midiLog .lg-h button{background:#2a1a0c;color:#ffb35a;border:1px solid #ff9a3a;border-radius:4px;padding:4px 10px;font:inherit;cursor:pointer}#midiLog .lg-ports{padding:6px 10px;color:#c9a27a;border-bottom:1px solid #3a2410}#midiLog .lg-rows{overflow:auto;padding:6px 10px}#midiLog .lg-r{padding:3px 0;border-bottom:1px dotted #3a2410}#midiLog .lg-t{color:#7a6a58}#midiLog .lg-p{color:#7fd3ff}#midiLog .lg-n{color:#9dff8a}#midiLog .lg-e{color:#e9e0cf}</style>' +
         '<div class="lg-h"><b>REGISTRO MIDI</b><button id="lgWave">ONDA</button><button id="lgCopy">COPIA</button><button id="lgClr">CANCELLA</button><button id="lgX">CHIUDI</button></div><div class="lg-ports"></div><div class="lg-rows"></div>';
       document.body.appendChild(box);
+      // CHIUDI: if the log is in its own window, the window closes too
       box.querySelector("#lgX").onclick = () => {
+        if (sep.detached()) sep.attach();
         box.style.display = "none";
       };
+      sep = makeDetachable(box, box.querySelector(".lg-h"), {
+        name: "midilog",
+        title: t("detach.midiLogTitle"),
+        width: 720,
+        height: 560,
+        onAttach: (closedByUser) => {
+          box.style.display = closedByUser ? "none" : "flex";
+          draw();
+        },
+      });
       box.querySelector("#lgClr").onclick = () => {
         LOG.length = 0;
         draw();
       };
       box.querySelector("#lgCopy").onclick = async () => {
-        const t = testo();
+        // from the document the log is in: the main page or its own window
+        const txt = testo(),
+          doc = box.ownerDocument;
         try {
-          await navigator.clipboard.writeText(t);
+          await doc.defaultView.navigator.clipboard.writeText(txt);
         } catch (_) {
-          const a = document.createElement("textarea");
-          a.value = t;
-          document.body.appendChild(a);
+          const a = doc.createElement("textarea");
+          a.value = txt;
+          doc.body.appendChild(a);
           a.select();
           try {
-            document.execCommand("copy");
+            doc.execCommand("copy");
           } catch (_) {}
           a.remove();
         }
@@ -340,6 +357,7 @@ export function init() {
     }
     box.style.display = "flex";
     draw();
+    if (sep.detached()) sep.focus();
   }
   document.addEventListener("click", (e) => {
     const t = e.target.closest && e.target.closest(".brand small,.pbrand small");

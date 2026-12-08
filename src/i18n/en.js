@@ -439,6 +439,10 @@ const EN = {
     "check.newPanel": "New panel",
     "check.livePage": "LIVE page",
     "check.mpkNotMapped": "MPK not mapped yet:",
+    "detach.out": "Open in a separate window",
+    "detach.back": "Put back in the main window",
+    "detach.blocked": "The window did not open: allow pop-up windows for Volante",
+    "detach.midiLogTitle": "MIDI log · Volante",
     "check.mpkLearnHow":
       "on the Synth or the Poli 8 press MIDI › LEARN, drag a control onto a slot of the row and turn the MPK knob.",
     "check.mpkDragFirst": "Enter MIDI › LEARN, drag the control onto the slot and turn the MPK knob",

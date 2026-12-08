@@ -42,7 +42,8 @@ export function init() {
       el.style.zIndex = vZ;
     });
     h.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button")) return;
+      // in a window of its own (ui/detach.js) the panel fills the window: nothing to drag
+      if (e.target.closest("button") || el.classList.contains("vdetached")) return;
       e.preventDefault();
       const r = el.getBoundingClientRect(),
         sx = e.clientX,
@@ -64,7 +65,7 @@ export function init() {
       h.addEventListener("pointercancel", up);
     });
     h.addEventListener("dblclick", (e) => {
-      if (e.target.closest("button")) return;
+      if (e.target.closest("button") || el.classList.contains("vdetached")) return;
       delete POS[id];
       save();
       el.style.left = el.style.top = el.style.right = el.style.bottom = "";

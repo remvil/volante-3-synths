@@ -6164,6 +6164,10 @@ registerProcessor("volante-rec", VolanteRec);
       "check.newPanel": "Nuovo pannello",
       "check.livePage": "Pagina LIVE",
       "check.mpkNotMapped": "MPK non ancora mappata:",
+      "detach.out": "Stacca in una finestra",
+      "detach.back": "Rimetti nella finestra principale",
+      "detach.blocked": "La finestra non si è aperta: permetti le finestre popup per Volante",
+      "detach.midiLogTitle": "Registro MIDI · Volante",
       "check.mpkLearnHow": "sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola della MPK.",
       "check.mpkDragFirst": "Entra in MIDI › LEARN, trascina il controllo sul posto e gira la manopola della MPK",
       "check.pageEmptyPress": "La pagina LIVE è vuota. Premi",
@@ -6678,6 +6682,10 @@ registerProcessor("volante-rec", VolanteRec);
       "check.newPanel": "New panel",
       "check.livePage": "LIVE page",
       "check.mpkNotMapped": "MPK not mapped yet:",
+      "detach.out": "Open in a separate window",
+      "detach.back": "Put back in the main window",
+      "detach.blocked": "The window did not open: allow pop-up windows for Volante",
+      "detach.midiLogTitle": "MIDI log · Volante",
       "check.mpkLearnHow": "on the Synth or the Poli 8 press MIDI › LEARN, drag a control onto a slot of the row and turn the MPK knob.",
       "check.mpkDragFirst": "Enter MIDI › LEARN, drag the control onto the slot and turn the MPK knob",
       "check.pageEmptyPress": "The LIVE page is empty. Press",
@@ -13984,11 +13992,132 @@ registerProcessor("volante-rec", VolanteRec);
     k3R();
   }
 
+  // src/modules/ui/detach.js
+  var KEY = "v3detach";
+  var ICON = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="5.5" width="9" height="9" rx="1"/><path d="M5.5 5.5v-3a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3"/></svg>';
+  var WINDOW_CSS = "html,body{margin:0;height:100%;background:#080706;overflow:hidden}.vdetached{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important}";
+  var windows = /* @__PURE__ */ new Set();
+  var ready = false;
+  function setup() {
+    if (ready) return;
+    ready = true;
+    const s = document.createElement("style");
+    s.textContent = ".vdetach{display:inline-flex;align-items:center;justify-content:center;line-height:1}.vdetach[aria-pressed=true]{background:currentColor!important}.vdetach[aria-pressed=true] svg{color:#1b1407}";
+    document.head.appendChild(s);
+    addEventListener("pagehide", () => windows.forEach((w) => w.close()));
+  }
+  function makeDetachable(panel, bar, opt) {
+    setup();
+    let win = null, mark = null, geomT = 0;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "vdetach";
+    b.innerHTML = ICON;
+    bar.appendChild(b);
+    function label() {
+      const s = t(win ? "detach.back" : "detach.out");
+      b.title = s;
+      b.setAttribute("aria-label", s);
+      b.setAttribute("aria-pressed", win ? "true" : "false");
+    }
+    label();
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (win) back(false);
+      else out();
+    });
+    function saveGeom(w) {
+      try {
+        const all = readJSON(KEY, {}) || {};
+        all[opt.name] = { w: w.outerWidth, h: w.outerHeight, x: w.screenX, y: w.screenY };
+        writeJSON(KEY, all);
+      } catch (_) {
+      }
+    }
+    function out() {
+      const g = (readJSON(KEY, {}) || {})[opt.name] || {};
+      let feat = "popup=yes,width=" + (g.w || opt.width || 680) + ",height=" + (g.h || opt.height || 520);
+      if (g.x != null) feat += ",left=" + g.x + ",top=" + g.y;
+      const w = window.open("", "volante-" + opt.name, feat);
+      if (!w) {
+        toast(t("detach.blocked"), 4500);
+        return;
+      }
+      const d = w.document;
+      d.open();
+      d.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title></title></head><body></body></html>');
+      d.close();
+      d.documentElement.lang = document.documentElement.lang;
+      d.title = opt.title;
+      document.head.querySelectorAll("style").forEach((s) => d.head.appendChild(d.importNode(s, true)));
+      const st = d.createElement("style");
+      st.textContent = WINDOW_CSS;
+      d.head.appendChild(st);
+      mark = document.createComment("detached: " + opt.name);
+      panel.parentNode.insertBefore(mark, panel);
+      panel.classList.add("vdetached");
+      d.body.appendChild(panel);
+      win = w;
+      windows.add(w);
+      ["keydown", "keyup"].forEach(
+        (ty) => w.addEventListener(ty, (e) => {
+          if (e.target.closest && e.target.closest("input,textarea,select,[contenteditable]")) return;
+          const c = new KeyboardEvent(ty, {
+            key: e.key,
+            code: e.code,
+            repeat: e.repeat,
+            shiftKey: e.shiftKey,
+            ctrlKey: e.ctrlKey,
+            altKey: e.altKey,
+            metaKey: e.metaKey,
+            bubbles: true,
+            cancelable: true
+          });
+          document.body.dispatchEvent(c);
+          if (c.defaultPrevented) e.preventDefault();
+        })
+      );
+      w.addEventListener("resize", () => {
+        clearTimeout(geomT);
+        geomT = setTimeout(() => saveGeom(w), 400);
+      });
+      w.addEventListener("pagehide", () => {
+        if (win === w) back(true);
+      });
+      label();
+      w.focus();
+      if (opt.onDetach) opt.onDetach();
+    }
+    function back(closedByUser) {
+      const w = win;
+      win = null;
+      windows.delete(w);
+      clearTimeout(geomT);
+      saveGeom(w);
+      panel.classList.remove("vdetached");
+      if (mark && mark.parentNode) mark.parentNode.replaceChild(panel, mark);
+      else document.body.appendChild(panel);
+      mark = null;
+      if (!closedByUser)
+        try {
+          w.close();
+        } catch (_) {
+        }
+      label();
+      if (opt.onAttach) opt.onAttach(closedByUser);
+    }
+    return {
+      detached: () => !!win,
+      attach: () => win && back(false),
+      focus: () => win && win.focus()
+    };
+  }
+
   // src/modules/midi/midi-log.js
   var vMidiLog;
   function init20() {
     const LOG = [], MAX = 500;
-    let box = null;
+    let box = null, sep = null;
     const ts = () => {
       const d = /* @__PURE__ */ new Date();
       return d.toTimeString().slice(0, 8) + "." + String(d.getMilliseconds()).padStart(3, "0");
@@ -14206,23 +14335,34 @@ registerProcessor("volante-rec", VolanteRec);
         box.innerHTML = '<style>#midiLog{position:fixed;right:14px;bottom:14px;width:min(640px,calc(100vw - 28px));max-height:62vh;z-index:9100;background:#0f0a06;color:#ffb35a;border:2px solid #ff9a3a;border-radius:6px;box-shadow:0 14px 40px #000c;font:13px/1.45 "IBM Plex Mono",monospace;display:flex;flex-direction:column}#midiLog .lg-h{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #5a3a1a}#midiLog .lg-h b{flex:1;letter-spacing:2px}#midiLog .lg-h button{background:#2a1a0c;color:#ffb35a;border:1px solid #ff9a3a;border-radius:4px;padding:4px 10px;font:inherit;cursor:pointer}#midiLog .lg-ports{padding:6px 10px;color:#c9a27a;border-bottom:1px solid #3a2410}#midiLog .lg-rows{overflow:auto;padding:6px 10px}#midiLog .lg-r{padding:3px 0;border-bottom:1px dotted #3a2410}#midiLog .lg-t{color:#7a6a58}#midiLog .lg-p{color:#7fd3ff}#midiLog .lg-n{color:#9dff8a}#midiLog .lg-e{color:#e9e0cf}</style><div class="lg-h"><b>REGISTRO MIDI</b><button id="lgWave">ONDA</button><button id="lgCopy">COPIA</button><button id="lgClr">CANCELLA</button><button id="lgX">CHIUDI</button></div><div class="lg-ports"></div><div class="lg-rows"></div>';
         document.body.appendChild(box);
         box.querySelector("#lgX").onclick = () => {
+          if (sep.detached()) sep.attach();
           box.style.display = "none";
         };
+        sep = makeDetachable(box, box.querySelector(".lg-h"), {
+          name: "midilog",
+          title: t("detach.midiLogTitle"),
+          width: 720,
+          height: 560,
+          onAttach: (closedByUser) => {
+            box.style.display = closedByUser ? "none" : "flex";
+            draw();
+          }
+        });
         box.querySelector("#lgClr").onclick = () => {
           LOG.length = 0;
           draw();
         };
         box.querySelector("#lgCopy").onclick = async () => {
-          const t2 = testo();
+          const txt = testo(), doc = box.ownerDocument;
           try {
-            await navigator.clipboard.writeText(t2);
+            await doc.defaultView.navigator.clipboard.writeText(txt);
           } catch (_) {
-            const a = document.createElement("textarea");
-            a.value = t2;
-            document.body.appendChild(a);
+            const a = doc.createElement("textarea");
+            a.value = txt;
+            doc.body.appendChild(a);
             a.select();
             try {
-              document.execCommand("copy");
+              doc.execCommand("copy");
             } catch (_2) {
             }
             a.remove();
@@ -14233,6 +14373,7 @@ registerProcessor("volante-rec", VolanteRec);
       }
       box.style.display = "flex";
       draw();
+      if (sep.detached()) sep.focus();
     }
     document.addEventListener("click", (e) => {
       const t2 = e.target.closest && e.target.closest(".brand small,.pbrand small");
@@ -19415,15 +19556,15 @@ registerProcessor("volante-rec", VolanteRec);
   // src/modules/ui/windows.js
   var vZ;
   function init46() {
-    const KEY = "v3winpos";
+    const KEY2 = "v3winpos";
     let POS = {};
     try {
-      POS = readJSON(KEY, {}) || {};
+      POS = readJSON(KEY2, {}) || {};
     } catch (_) {
     }
     const save = () => {
       try {
-        writeJSON(KEY, POS);
+        writeJSON(KEY2, POS);
       } catch (_) {
       }
     };
@@ -19447,7 +19588,7 @@ registerProcessor("volante-rec", VolanteRec);
         el.style.zIndex = vZ;
       });
       h.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("button")) return;
+        if (e.target.closest("button") || el.classList.contains("vdetached")) return;
         e.preventDefault();
         const r = el.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, ox = r.left, oy = r.top;
         put(el, ox, oy);
@@ -19465,7 +19606,7 @@ registerProcessor("volante-rec", VolanteRec);
         h.addEventListener("pointercancel", up);
       });
       h.addEventListener("dblclick", (e) => {
-        if (e.target.closest("button")) return;
+        if (e.target.closest("button") || el.classList.contains("vdetached")) return;
         delete POS[id];
         save();
         el.style.left = el.style.top = el.style.right = el.style.bottom = "";
