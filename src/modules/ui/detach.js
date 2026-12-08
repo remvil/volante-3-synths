@@ -1,6 +1,7 @@
 // ------------------------------------------------------------------------------------------------
-// Panels that can leave the main window. A button at the top right of the panel moves it into a
-// window of its own; the same button, or closing that window, brings it back. It stays the same
+// Panels that can leave the main window. A button at the top right of the panel, next to the ✕
+// that closes it, moves it into a window of its own; the same button, or closing that window,
+// brings it back. It stays the same
 // page: same audio, same MIDI, same saved data. Size and position of each window are kept
 // ("v3detach"). At start every panel is in the main window.
 // ------------------------------------------------------------------------------------------------
@@ -14,6 +15,10 @@ const KEY = "v3detach";
 const ICON =
   '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">' +
   '<rect x="1.5" y="5.5" width="9" height="9" rx="1"/><path d="M5.5 5.5v-3a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3"/></svg>';
+// ✕: close
+const CLOSE_ICON =
+  '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' +
+  '<path d="M3 3l10 10M13 3L3 13"/></svg>';
 // inside the window the panel fills it, whatever its position and size in the main window
 const WINDOW_CSS =
   "html,body{margin:0;height:100%;background:#080706;overflow:hidden}" +
@@ -29,18 +34,29 @@ function setup() {
   ready = true;
   const s = document.createElement("style");
   s.textContent =
-    ".vdetach{display:inline-flex;align-items:center;justify-content:center;line-height:1}" +
+    ".vdetach,.vclose{display:inline-flex;align-items:center;justify-content:center;line-height:1;min-width:36px}" +
     ".vdetach[aria-pressed=true]{background:currentColor!important}" +
     ".vdetach[aria-pressed=true] svg{color:#1b1407}";
   document.head.appendChild(s);
   addEventListener("pagehide", () => windows.forEach((w) => w.close()));
 }
 
+/** Turns a panel's close button into the ✕ icon (the button keeps its id and its click). */
+export function makeCloseButton(b) {
+  setup();
+  b.classList.add("vclose");
+  b.innerHTML = CLOSE_ICON;
+  const s = t("detach.close");
+  b.title = s;
+  b.setAttribute("aria-label", s);
+}
+
 /**
- * Makes a panel detachable: adds the button at the end of its title bar. Options: name (window
- * name, key of the saved size), title (window title), width and height (first size), onDetach(),
- * onAttach(closedByUser) (closedByUser: the window was closed, not the button). Returns
- * { detached(), attach(), focus() }.
+ * Makes a panel detachable. Options: close (the ✕ button: it goes last in the title bar, the
+ * detach button just before it), className (classes for the detach button, to look like the other
+ * buttons of the bar), name (window name, key of the saved size), title (window title), width and
+ * height (first size), onDetach(), onAttach(closedByUser) (closedByUser: the window was closed, not
+ * the button). Returns { detached(), attach(), focus() }.
  */
 export function makeDetachable(panel, bar, opt) {
   setup();
@@ -49,9 +65,13 @@ export function makeDetachable(panel, bar, opt) {
     geomT = 0;
   const b = document.createElement("button");
   b.type = "button";
-  b.className = "vdetach";
+  b.className = "vdetach" + (opt.className ? " " + opt.className : "");
   b.innerHTML = ICON;
-  bar.appendChild(b);
+  if (opt.close) {
+    makeCloseButton(opt.close);
+    bar.appendChild(opt.close);
+    bar.insertBefore(b, opt.close);
+  } else bar.appendChild(b);
   function label() {
     const s = t(win ? "detach.back" : "detach.out");
     b.title = s;

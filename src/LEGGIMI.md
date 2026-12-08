@@ -66,8 +66,10 @@ Le due funzioni che più parti dell'app vogliono estendere hanno agganci esplici
 
 ### Pannelli che si staccano
 
-`makeDetachable(pannello, barra, opzioni)` in `ui/detach.js` mette in fondo alla barra del titolo il
-tasto con i due quadrati: sposta il pannello in una finestra sua e lo rimette al suo posto. È sempre la
+`makeDetachable(pannello, barra, opzioni)` in `ui/detach.js` mette in alto a destra, nella barra
+del titolo, il tasto con i due quadrati e subito dopo la ✕ che chiude (`opzioni.close`, il pulsante
+di chiusura del pannello, diventa l'icona). Il tasto sposta il pannello in una finestra sua e lo
+rimette al suo posto. È sempre la
 stessa pagina: il pannello viene spostato, non copiato, quindi i suoi pulsanti continuano a
 funzionare. Cose da sapere per il codice di un pannello che si stacca:
 
@@ -75,9 +77,12 @@ funzionare. Cose da sapere per il codice di un pannello che si stacca:
   che guardano solo la finestra principale;
 - per scrivere negli appunti, creare elementi o leggere la selezione si usa `box.ownerDocument`;
 - i tasti premuti nella finestra staccata arrivano comunque alla pagina principale;
+- le animazioni usano `animate(el, fn)` di `effects/common/panel-kit.js`, che prende i fotogrammi
+  dalla finestra in cui si trova l'elemento: un pannello staccato si muove anche se Volante è
+  nascosta;
 - nell'app per Mac le finestre si aprono solo se il nome comincia con `volante-` (`main.js`).
 
-Oggi si stacca il registro MIDI.
+Oggi si staccano il registro MIDI, ONDA ed EFFETTI.
 
 ## I prefissi dei nomi
 

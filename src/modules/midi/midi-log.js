@@ -20,6 +20,7 @@ import {
   slMk3Outputs,
 } from "./sl-mk3.js";
 import { t } from "../../i18n/index.js";
+import { animate } from "../effects/common/panel-kit.js";
 import { makeDetachable } from "../ui/detach.js";
 import { knobRegistry } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
@@ -324,6 +325,7 @@ export function init() {
       sep = makeDetachable(box, box.querySelector(".lg-h"), {
         name: "midilog",
         title: t("detach.midiLogTitle"),
+        close: box.querySelector("#lgX"),
         width: 720,
         height: 560,
         onAttach: (closedByUser) => {
@@ -365,30 +367,44 @@ export function init() {
   });
   // ---------- finestra con la forma d'onda reale in uscita (si disegna solo mentre è aperta) ----------
   let wbox = null,
-    wraf = 0;
+    wsep = null,
+    wstop = null;
+  function waveHide() {
+    wbox.style.display = "none";
+    if (wstop) wstop();
+    wstop = null;
+  }
   function waveToggle() {
     if (wbox && wbox.style.display !== "none") {
-      wbox.style.display = "none";
-      cancelAnimationFrame(wraf);
+      // CHIUDI (✕): if the wave is in a window of its own, that window closes too
+      if (wsep.detached()) wsep.attach();
+      waveHide();
       return;
     }
     if (!wbox) {
       wbox = document.createElement("div");
       wbox.id = "waveBox";
       wbox.innerHTML =
-        '<style>#waveBox{position:fixed;left:14px;bottom:14px;width:min(520px,calc(100vw - 28px));z-index:9100;background:#0a0f0a;border:2px solid #5dff9a;border-radius:6px;box-shadow:0 14px 40px #000c;font:12px "IBM Plex Mono",monospace;color:#5dff9a}#waveBox .wh{display:flex;align-items:center;padding:6px 10px;border-bottom:1px solid #1d4a2c}#waveBox .wh b{flex:1;letter-spacing:2px}#waveBox button{background:#0f2417;color:#5dff9a;border:1px solid #5dff9a;border-radius:4px;padding:3px 10px;font:inherit;cursor:pointer}#waveBox canvas{display:block;width:100%;height:200px}</style><div class="wh"><b>ONDA REALE IN USCITA</b><button>CHIUDI</button></div><canvas></canvas>';
+        '<style>#waveBox{position:fixed;left:14px;bottom:14px;width:min(520px,calc(100vw - 28px));z-index:9100;background:#0a0f0a;border:2px solid #5dff9a;border-radius:6px;box-shadow:0 14px 40px #000c;font:12px "IBM Plex Mono",monospace;color:#5dff9a}#waveBox .wh{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid #1d4a2c}#waveBox .wh b{flex:1;letter-spacing:2px}#waveBox button{background:#0f2417;color:#5dff9a;border:1px solid #5dff9a;border-radius:4px;padding:3px 10px;font:inherit;cursor:pointer}#waveBox canvas{display:block;width:100%;height:200px}#waveBox.vdetached{display:flex!important;flex-direction:column}#waveBox.vdetached canvas{flex:1;height:auto;min-height:0}</style><div class="wh"><b>ONDA REALE IN USCITA</b><button id="wvX">CHIUDI</button></div><canvas></canvas>';
       document.body.appendChild(wbox);
-      wbox.querySelector("button").onclick = waveToggle;
+      wbox.querySelector("#wvX").onclick = waveToggle;
+      wsep = makeDetachable(wbox, wbox.querySelector(".wh"), {
+        name: "wave",
+        title: t("detach.waveTitle"),
+        close: wbox.querySelector("#wvX"),
+        width: 760,
+        height: 340,
+        onAttach: (closedByUser) => {
+          if (closedByUser) waveHide();
+        },
+      });
     }
     wbox.style.display = "block";
     initAudio();
     const c = wbox.querySelector("canvas"),
       g = c.getContext("2d");
     const fr = () => {
-      if (!analyser) {
-        wraf = requestAnimationFrame(fr);
-        return;
-      }
+      if (!analyser) return;
       const w = (c.width = c.clientWidth * devicePixelRatio),
         h = (c.height = c.clientHeight * devicePixelRatio),
         buf = new Uint8Array(analyser.fftSize);
@@ -415,9 +431,9 @@ export function init() {
         i ? g.lineTo(x, y) : g.moveTo(x, y);
       }
       g.stroke();
-      wraf = requestAnimationFrame(fr);
     };
-    fr();
+    if (wstop) wstop();
+    wstop = animate(c, fr);
   }
   vMidiLog = { open, lines: LOG, note, text: testo, wave: waveToggle };
 }

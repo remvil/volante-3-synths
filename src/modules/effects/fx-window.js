@@ -12,6 +12,8 @@ import { onPolyParamsChanged, polyParams, setPolyParams } from "../instruments/p
 import { setSynthParams, synthParams } from "../instruments/synth/state.js";
 import { armKnobForLearn } from "../midi/learn-arm.js";
 import { learnMode } from "../midi/map.js";
+import { t } from "../../i18n/index.js";
+import { makeDetachable } from "../ui/detach.js";
 import { $, knobRegistry, renders } from "../ui/dom.js";
 import { currentScreen, afterScreenChange } from "../ui/screens.js";
 
@@ -126,6 +128,8 @@ export function init() {
     "#fxWin.show{display:block}" +
     "#fxWin .fxh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 2px;background:#141517;flex-wrap:wrap}" +
     "#fxWin .fxh b{font:600 15px Oswald,'Arial Narrow',sans-serif;letter-spacing:.16em;color:#e9e4d4;margin-right:auto}" +
+    // the line of .fxh (css/stile.css) between the tabs and the two buttons at the top right
+    "#fxWin .fxh::after{order:1}#fxWin .fxh .vdetach,#fxWin .fxh .vclose{order:2}" +
     "#fxWin .fxtab{min-height:36px;padding:0 14px;border-radius:6px;border:1px solid #0006;background:#2c3035;color:#e9e4d4;font:500 14px Oswald,'Arial Narrow',sans-serif;letter-spacing:.08em;cursor:pointer}" +
     "#fxWin .fxtab.on{background:#f2b33d;color:#1b1407}" +
     "#fxWin .fxp{display:none}#fxWin .fxp.show{display:block}" +
@@ -208,10 +212,10 @@ export function init() {
 
   // ---------- tabs ----------
   let tab = "strip";
-  function showTab(t) {
-    tab = t;
-    win.querySelectorAll(".fxtab[data-t]").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-    win.querySelectorAll(".fxp").forEach((p) => p.classList.toggle("show", p.dataset.p === t));
+  function showTab(which) {
+    tab = which;
+    win.querySelectorAll(".fxtab[data-t]").forEach((b) => b.classList.toggle("on", b.dataset.t === which));
+    win.querySelectorAll(".fxp").forEach((p) => p.classList.toggle("show", p.dataset.p === which));
     showStrip();
   }
   function showStrip() {
@@ -219,22 +223,40 @@ export function init() {
       has = !!INSTR[s];
     if (has) cur = s;
     stripBox.style.display = has ? "" : "none";
-    $("#fxPadNote").style.display = has ? "none" : "";
+    win.querySelector("#fxPadNote").style.display = has ? "none" : "";
     win.querySelector('.fxtab[data-t="strip"]').textContent = has ? INSTR[s].name : "STRUMENTO";
     const sub = ensPanel.el.querySelector('[data-r="sub"]');
     if (sub) sub.textContent = "coro triplo in serie su " + I().name + " · mandate agli echi";
     refreshAll();
   }
-  function open(t) {
-    showTab(t || tab);
+  function open(which) {
+    showTab(which || tab);
     win.classList.add("show");
+    if (sep.detached()) sep.focus();
   }
-  const close = () => win.classList.remove("show");
+  // CHIUDI (✕): if the window is in a window of its own, that window closes too
+  const close = () => {
+    if (sep.detached()) sep.attach();
+    win.classList.remove("show");
+  };
   win.querySelector(".fxh").onclick = (e) => {
     const b = e.target.closest(".fxtab[data-t]");
     if (b) showTab(b.dataset.t);
   };
-  $("#fxClose").onclick = close;
+  win.querySelector("#fxClose").onclick = close;
+  // the ✕ at the top right, the button to move the window out of Volante just before it
+  const sep = makeDetachable(win, win.querySelector(".fxh"), {
+    name: "effects",
+    title: t("detach.fxTitle"),
+    close: win.querySelector("#fxClose"),
+    className: "fxtab",
+    width: 1280,
+    height: 820,
+    onAttach: (closedByUser) => {
+      if (closedByUser) win.classList.remove("show");
+      refreshAll();
+    },
+  });
   addEventListener("keydown", (e) => {
     if (e.key === "Escape" && win.classList.contains("show")) close();
   });
@@ -357,7 +379,8 @@ export function init() {
       oy,
       drag = false;
     h.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button")) return;
+      // in a window of its own (ui/detach.js) it fills the window: nothing to drag
+      if (e.target.closest("button") || win.classList.contains("vdetached")) return;
       const r = win.getBoundingClientRect();
       win.style.transform = "none";
       win.style.left = r.left + "px";

@@ -442,6 +442,9 @@ const EN = {
     "detach.out": "Open in a separate window",
     "detach.back": "Put back in the main window",
     "detach.blocked": "The window did not open: allow pop-up windows for Volante",
+    "detach.close": "Close",
+    "detach.waveTitle": "Real output wave · Volante",
+    "detach.fxTitle": "Effects · Volante",
     "detach.midiLogTitle": "MIDI log · Volante",
     "check.mpkLearnHow":
       "on the Synth or the Poli 8 press MIDI › LEARN, drag a control onto a slot of the row and turn the MPK knob.",

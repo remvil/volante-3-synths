@@ -1,7 +1,8 @@
 """Test dei pannelli che si staccano dalla finestra principale (src/modules/ui/detach.js).
 
-Per ora il registro MIDI: si apre dentro la finestra principale, il tasto in alto a destra lo
-sposta in una finestra sua, lo stesso tasto (o chiudere quella finestra) lo rimette al suo posto.
+Registro MIDI, ONDA ed EFFETTI: si aprono dentro la finestra principale; il tasto in alto a destra,
+accanto alla ✕ che chiude, li sposta in una finestra loro; lo stesso tasto (o chiudere quella
+finestra) li rimette al loro posto.
 
 Uso (dalla cartella del repository):
     python tests/finestre.py
@@ -36,8 +37,11 @@ def main() -> int:
         pg.wait_for_timeout(150)
         check("il registro si apre nella finestra principale", visible_in(pg))
         btn = pg.query_selector("#midiLog .lg-h .vdetach")
-        check("c'è il tasto per staccarlo, in alto a destra",
-              btn is not None and pg.evaluate("(b) => b === b.parentNode.lastElementChild", btn))
+        check("in alto a destra: il tasto per staccarlo e poi la ✕ che chiude",
+              btn is not None and pg.evaluate(
+                  "(b) => b.nextElementSibling && b.nextElementSibling.id === 'lgX'"
+                  " && b.nextElementSibling === b.parentNode.lastElementChild"
+                  " && b.nextElementSibling.title === 'Chiudi'", btn))
         check("il tasto spiega cosa fa", btn is not None and btn.get_attribute("title") == "Stacca in una finestra")
 
         # 2. staccato: il registro passa in una finestra sua e continua a ricevere
@@ -96,6 +100,60 @@ def main() -> int:
         check("il registro si riapre nella finestra principale",
               pg.evaluate("() => { document.querySelector('.brand small').click();"
                           " return document.getElementById('midiLog').style.display; }") == "flex")
+
+        # 6. ONDA: si stacca, disegna nella sua finestra e si allarga con la finestra
+        pg.click("#lgWave")
+        pg.wait_for_timeout(200)
+        check("ONDA si apre nella finestra principale", pg.evaluate(
+            "() => document.getElementById('waveBox').style.display") == "block")
+        with pg.context.expect_page() as info:
+            pg.click("#waveBox .vdetach")
+        win = info.value
+        win.wait_for_load_state()
+        win.set_viewport_size({"width": 900, "height": 500})
+        pg.wait_for_timeout(400)
+        cv = win.evaluate("() => { const c = document.querySelector('#waveBox canvas');"
+                          " return [c.width / devicePixelRatio, c.height / devicePixelRatio]; }")
+        check("l'onda staccata si allarga con la finestra", cv[0] > 850 and cv[1] > 400, str(cv))
+        win.click("#wvX")
+        pg.wait_for_timeout(300)
+        check("la ✕ dell'onda staccata chiude finestra e onda", win.is_closed() and pg.evaluate(
+            "() => document.getElementById('waveBox').style.display") == "none")
+
+        # 7. EFFETTI: si stacca, le manopole funzionano e i misuratori si muovono anche lì
+        pg.evaluate("() => volante.vFx.open('recho')")
+        pg.wait_for_timeout(200)
+        check("EFFETTI ha il tasto per staccarlo e la ✕ in alto a destra", pg.evaluate(
+            "() => { const c = document.getElementById('fxClose');"
+            " return c === c.parentNode.lastElementChild && c.previousElementSibling.classList.contains('vdetach'); }"))
+        with pg.context.expect_page() as info:
+            pg.click("#fxWin .vdetach")
+        win = info.value
+        win.wait_for_load_state()
+        win.set_viewport_size({"width": 1280, "height": 820})
+        pg.wait_for_timeout(300)
+        check("EFFETTI si apre in una finestra sua", win.query_selector("#fxWin.show") is not None
+              and pg.query_selector("#fxWin") is None)
+        before = pg.evaluate("() => volante.vFx.shared().rEcho")
+        kn = win.query_selector("#fxWin .fxp.show .fx-kn")
+        bb = kn.bounding_box()
+        win.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2)
+        win.mouse.down()
+        win.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] - 60, steps=6)
+        win.mouse.up()
+        after = pg.evaluate("() => volante.vFx.shared().rEcho")
+        check("una manopola di R-ECHO girata nella finestra staccata cambia l'effetto", after != before)
+        frames = win.evaluate("() => new Promise((r) => { let n = 0; const f = () => (++n < 10 ? requestAnimationFrame(f) : r(n));"
+                              " requestAnimationFrame(f); })")
+        check("la finestra staccata disegna", frames == 10)
+        # Esc chiude la finestra mentre il tasto è ancora premuto: lo mando dalla pagina
+        win.evaluate("() => setTimeout(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })), 0)")
+        pg.wait_for_timeout(300)
+        check("Esc nella finestra staccata chiude EFFETTI e la finestra",
+              win.is_closed() and pg.query_selector("#fxWin.show") is None and pg.query_selector("#fxWin") is not None)
+        pg.evaluate("() => volante.vFx.open('drum')")
+        pg.wait_for_timeout(200)
+        check("EFFETTI si riapre nella finestra principale", pg.query_selector("#fxWin.show") is not None)
         check("nessun errore JavaScript", not app.errors, "; ".join(app.errors))
         app.close()
 

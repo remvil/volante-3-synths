@@ -277,17 +277,37 @@ export function vuMeter(svg) {
 
 /**
  * Runs `fn(dt)` at every frame while `el` is visible on the page; returns a stop function.
+ * The frames come from the window `el` is in: a panel moved to a window of its own
+ * (ui/detach.js) keeps moving even when the main window is hidden, and the loop starts again in
+ * the main window when that window closes.
  */
 export function animate(el, fn) {
   let last = 0,
-    on = true;
-  const tick = (t) => {
-    if (!on) return;
-    const dt = Math.min(0.05, (t - last) / 1000 || 0);
-    last = t;
+    on = true,
+    gen = 0,
+    at = null;
+  const winOf = () => (el.ownerDocument && el.ownerDocument.defaultView) || window;
+  const tick = (g) => () => {
+    if (!on || g !== gen) return;
+    const now = performance.now();
+    const dt = last ? Math.max(0, Math.min(0.05, (now - last) / 1000)) : 0;
+    last = now;
     if (el.isConnected && el.offsetParent !== null) fn(dt);
-    requestAnimationFrame(tick);
+    at = winOf();
+    at.requestAnimationFrame(tick(g));
   };
-  requestAnimationFrame(tick);
-  return () => (on = false);
+  const start = () => {
+    gen++;
+    at = winOf();
+    at.requestAnimationFrame(tick(gen));
+  };
+  start();
+  // the element changed window, or its window was closed with a frame still pending there
+  const watch = setInterval(() => {
+    if (on && (at.closed || at !== winOf())) start();
+  }, 500);
+  return () => {
+    on = false;
+    clearInterval(watch);
+  };
 }
