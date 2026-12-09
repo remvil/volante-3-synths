@@ -1,0 +1,173 @@
+# Testi che in inglese restano uguali all'italiano, e vanno bene così.
+#
+# tests/i18n.py apre l'app in italiano e in inglese, fa lo stesso giro (le quattro schermate, EDIT e
+# FX del drumpad, LEARN, ?, il menu della presa FX, la finestra EFFETTI, BACKUP, SALVA IN, la pagina
+# LIVE) e segnala ogni testo visibile che è uguale nelle due lingue. Numeri e unità di misura
+# (ms, Hz, dB, st, ct, bpm…) non vengono segnalati.
+#
+# Se il test segnala un testo nuovo:
+#   - se è italiano da tradurre, aggiungi la chiave in src/i18n/it.js e in src/i18n/en.js;
+#   - se è giusto che resti uguale (una sigla, un nome), aggiungilo qui.
+# Una riga per testo, scritto come sulla pagina. «@title: …» e «@aria-label: …» sono le scritte che
+# compaiono passando sopra con il mouse o che legge il lettore di schermo: basta scrivere qui il
+# testo senza «@title: ». Le righe che iniziano con «re:» sono espressioni regolari.
+
+# --- nomi e sigle uguali in tutte le lingue ---
+VOLANTE
+-LIVE
+# i quattro strumenti: MINI (synth mono), SAMP (drumpad), POLI (Poli 8), BASS (basso)
+MINI
+SAMP
+POLI
+BASS
+-MINI
+-SAMP
+-POLI
+-BASS
+re:^SAMPLING PAD · 8 · V[\d.]+$
+SYNTH
+PAD
+POLI 8
+LIVE
+BACKUP
+REC
+MIDI
+RESET MIDI
+LEARN
++ LEARN
+MPK
+49SL
+VOX
+# tasti della lingua sotto ACCENDI (il nome intero è nel suggerimento)
+IT
+EN
+ITALIANO
+ENGLISH
+@aria-label: Lingua / Language
+DASHBOARD LIVE
+MASTER
+MIXER
+Mixer
+ARP
+BPM
+SEQ
+▶ SEQ
+▶ PLAY
+TAP
+HOLD
+MONO
+STOP
+OFF
+FX
+EDIT
+re:^EDIT · PAD \d+$
+re:^PAD \d+$
+re:^PAD \d+ · .+$
+re:^Pad \d+: .+$
+re:^MIDI ♪ \d+$
+ONE-SHOT
+LOOP
+◀ REVERSE
+Pan
+Mix
+Pre-del.
+HP
+LP
+BP
+Clock · Arp · Sequencer
+Tempo
+Swing
+Gate
+GATE
+Glide
+Bend
+Drive
+DRIVE
+Detune
+Velocity
+Volume
+Fine
+Freq
+Freq B
+FREQ A
+FREQ B
+LO FREQ
+KBD
+LFO
+LFO → pitch
+→ Pitch
+PITCH
+MOD
+re:^OSC \d$
+Osc A
+Osc B
+PW
+PW A
+PW B
+SAW
+TRI
+SYNC
+POLY-MOD
+R-ECHO
+BYPASS
+VU
+SWELL
+ENSEMBLE
+BASE
+II
+I+II
+re:^feedback \d+%$
+# ENSEMBLE: ritardo di una linea e dove sta nello stereo (C = centro, uguale in inglese)
+re:^[\d,.]+ ms · C$
+Sharktooth
+
+# --- suoni, programmi e campioni di fabbrica: sono nomi, non si traducono ---
+# Synth (banco INSEGUIMENTI)
+Inseguimento
+Tensione
+Corsa nel tunnel
+Fuga
+Motore
+Sgommata
+Pedinamento
+Ultimo giro
+# Drumpad
+POLIZIA
+TRIVELLA
+SIRENA
+FRENATA
+PORTIERA
+RADIO
+PASSI
+VETRI
+# Poli 8
+CORNO
+FANFARA
+SOLISTA
+SYNC DI NOTTE
+SYNC URLANTE
+TROMBA SORDA
+UNISONO PESANTE
+# Basso
+ACIDO
+DISCO OTTAVE
+DITO
+FRETLESS
+FUNK PIZZICATO
+GOMMA
+INSEGUIMENTO
+MOOG MORDENTE
+MOOG ROTONDO
+NOTTURNO
+PLETTRO
+POLIZIESCO
+QUADRA
+REESE
+ROMBO
+SINTETICO 80
+SLAP SINTETICO
+SORDINA
+SUB PROFONDO
+TUBA
+# Pagina LIVE: nome del primo pannello
+CONCERTO 1

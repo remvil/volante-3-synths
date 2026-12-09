@@ -1,0 +1,128 @@
+// ------------------------------------------------------------------------------------------------
+// Arming a knob for MIDI Learn, CC badges, applying a CC to a knob, MIDI message and activity
+// display.
+// ------------------------------------------------------------------------------------------------
+
+import { setMasterVolume } from "../instruments/synth/panel.js";
+import { learnArmedId, midiMap, saveMidiMap, setLearnArmedId } from "./map.js";
+import { knobRegistry } from "../ui/dom.js";
+import { toast } from "../ui/toast.js";
+import { t } from "../../i18n/index.js";
+
+/**
+ * LEARN on control id: waits for a knob or fader of the keyboard; on the control already waiting,
+ * removes its link.
+ */
+export function armKnobForLearn(id) {
+  if (learnArmedId === id) {
+    Object.keys(midiMap).forEach((k) => {
+      if (midiMap[k] === id) delete midiMap[k];
+    });
+    saveMidiMap();
+    setLearnArmedId(null);
+    markArmedKnob();
+    renderCcBadges();
+    toast(t("msg.mappingRemoved"));
+    return;
+  }
+  setLearnArmedId(id);
+  markArmedKnob();
+  startLearnArmTimeout();
+  toast(t("msg.nowMoveAKnob"), 3500);
+}
+
+export let learnArmTimer;
+
+/** Cancels the waiting LEARN after 12 seconds without a control. */
+export function startLearnArmTimeout() {
+  clearTimeout(learnArmTimer);
+  learnArmTimer = setTimeout(() => {
+    if (learnArmedId) {
+      setLearnArmedId(null);
+      markArmedKnob();
+      toast(t("msg.learnCancelledNoControl"), 2500);
+    }
+  }, 12000);
+}
+
+/** Marks the MASTER faders while they wait for LEARN. */
+export function markMasterArmed() {
+  document.querySelectorAll(".mfad.armed").forEach((x) => x.classList.remove("armed"));
+  if (learnArmedId === "mix:Master:0")
+    document.querySelectorAll(".mfad").forEach((x) => x.classList.add("armed"));
+}
+
+/** Marks the control waiting for LEARN. */
+export function markArmedKnob() {
+  markMasterArmed();
+  document.querySelectorAll(".knob.armed").forEach((k) => k.classList.remove("armed"));
+  if (learnArmedId && knobRegistry[learnArmedId]) knobRegistry[learnArmedId].w.classList.add("armed");
+}
+
+/** Shows on each linked control the CC that moves it. */
+export function renderCcBadges() {
+  Object.values(knobRegistry).forEach((k) => k.w.removeAttribute("data-cc"));
+  Object.entries(midiMap).forEach(([k, id]) => {
+    if (knobRegistry[id]) knobRegistry[id].w.dataset.cc = "CC" + k.split(":")[1];
+  });
+}
+
+/** Moves control id to MIDI value val (0–127) and flashes it. */
+export function applyCcToKnob(id, val) {
+  const k = knobRegistry[id];
+  if (!k) return;
+  if (id === "mix:Master:0") {
+    setMasterVolume((val / 127) * 1.2);
+    return;
+  }
+  k.o.set(k.fromN(val / 127));
+  k.render();
+  k.o.after && k.o.after();
+  k.w.classList.add("act");
+  clearTimeout(k.t);
+  k.t = setTimeout(() => k.w.classList.remove("act"), 250);
+}
+
+/** In LEARN, shows the incoming message (port, channel, type, numbers) in a toast. */
+export function showMidiMessage(src, d) {
+  const ty = d[0] & 0xf0,
+    ch = (d[0] & 15) + 1,
+    T =
+      {
+        0x80: "NOTA OFF",
+        0x90: t("nav.note"),
+        0xb0: "CC",
+        0xc0: "PROGRAM",
+        0xe0: "PITCH",
+        0xd0: "AFTERTOUCH",
+      }[ty] || "0x" + ty.toString(16);
+  if (ty === 0x80 || (ty === 0x90 && d[2] === 0)) return;
+  toast(
+    ((src && src.name) || "?").replace(/novation\s*/i, "") +
+      " · CH" +
+      ch +
+      " · " +
+      T +
+      " " +
+      d[1] +
+      (d.length > 2 ? " = " + d[2] : ""),
+    4000,
+  );
+}
+
+export let midiActivityTimer;
+
+/** Flashes the MIDI buttons when a message arrives. */
+export function flashMidiActivity() {
+  document.querySelectorAll(".midib").forEach((b) => b.classList.add("act"));
+  clearTimeout(midiActivityTimer);
+  midiActivityTimer = setTimeout(
+    () => document.querySelectorAll(".midib").forEach((b) => b.classList.remove("act")),
+    90,
+  );
+}
+
+/** Replaces armKnobForLearn: midi/learn-switches.js wraps it to link the wheels. */
+export function replaceArmKnobForLearn(fn) {
+  armKnobForLearn = fn;
+}

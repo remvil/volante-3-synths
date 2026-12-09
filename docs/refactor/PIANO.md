@@ -22,31 +22,10 @@
 | 9. MPK Mini: manopole 7 e 8 (CC 76–77) collegabili, niente parametri nascosti sui posti liberi della fila; `tests/mpk.py` | fatto | 25 controlli con MPK Mini 3 simulata; 49SL invariata; confronto con main identico |
 | 8. Comandi `dist:mac`, `dist:win` (ZIP portatile), `dist:win:installer` | fatto | ZIP Windows creato qui; installatore non verificato (Wine si blocca in questo ambiente); mai provato su un PC Windows |
 
-### Fase 2: moduli e cartelle per funzionalità (prossima)
+### Fase 2: moduli e cartelle per funzionalità
 
-Oggi la divisione segue la storia del file: blocco principale più estensioni per versione. Solo 31 funzioni su 324 hanno un commento proprio, e alcuni file sono lunghi (Poli 8 1.432 righe, drumpad 1.319, interfaccia 1.040). La fase 2:
-
-- passa ai moduli JavaScript (`import` / `export`): ogni file dichiara cosa usa; esbuild li riunisce comunque in una sola pagina;
-- divide per funzionalità: `componenti/` (manopola, selettore, ruota, fader, tastiera a schermo), `strumenti/` (synth, poli8, basso, drumpad), `audio/` (catena audio, voci, worklet), `midi/` (ingresso, learn, display SL), `dati/` (salvataggio, backup), `interfaccia/` (schermate, LIVE, lingua);
-- mette un commento su ogni funzione (cosa fa, parametri, cosa restituisce);
-- riunisce le funzioni che più file sostituiscono (`onMidi`, `setScreen` e altre) in un solo punto.
-
-Cambia il funzionamento interno, non solo i nomi: si fa un componente alla volta, con `npm test` dopo ogni passo e una prova con le tastiere a ogni tappa.
-
-**Stato (5 dic):**
-
-| Passo | Stato | Verifica |
-|---|---|---|
-| 2.0 Build dei moduli (`<!-- @module -->` con esbuild), `src/moduli/ponte.js`, rinomina e intestazioni che capiscono i moduli | fatto | Rinomina provata attraverso un modulo e il ponte |
-| 2.1 Manopola → `moduli/componenti/manopola.js` | fatto | `npm test` (scenario e MPK), confronto con main, schermate identiche, versione compatta |
-| 2.2 Selettore (`seg`), ruote (`wheel`), fader del master → `componenti/` | da fare | |
-| 2.3 Utilità comuni (`clamp`, formati, `$`) → `componenti/` o `utili/` | da fare | |
-| 2.4 Salvataggio e backup → `dati/` | da fare | |
-| 2.5 Ingresso MIDI: una sola catena al posto delle 5 funzioni che avvolgono `onMidi` → `midi/` | da fare | Serve prova con 49SL e MPK vere |
-| 2.6 Strumenti, uno alla volta: basso, drumpad, Poli 8, synth → `strumenti/` | da fare | Prova d'ascolto per ognuno |
-| 2.7 Estensioni rimaste → nei moduli giusti; via `ponte.js` | da fare | |
-
-L'ordine va dal più semplice e meno rischioso (componenti senza stato) al più delicato (MIDI e strumenti).
+Fatta nel ramo `refactor-fase-2` (issue #18): tutto il codice è in moduli JavaScript divisi per
+funzionalità, senza variabili globali. Passi, verifiche e quello che resta: [FASE-2.md](FASE-2.md).
 
 ### Fase 3: bassa urgenza
 
@@ -91,27 +70,4 @@ Manuale, prima di qualunque merge:
 
 ## Riallineare con main
 
-Su `main` si continua a modificare `app/index.html` direttamente. Qui invece `app/index.html` è generato: un merge di `main` dentro questo branch darebbe conflitti su tutto il file. Il modo sicuro è riportare le modifiche a mano:
-
-1. Guardare cosa è cambiato su main: `git diff a4ee472 origin/main -- app/index.html`.
-2. Trovare il punto corrispondente in `src/` (le intestazioni e `src/LEGGIMI.md` aiutano). Ricordarsi che qui alcuni nomi sono diversi: le tabelle in `docs/refactor/nomi-serie-*.json` dicono il nome nuovo di ogni nome vecchio.
-3. Applicare la modifica, poi `npm run build && npm test`.
-4. Aggiornare in questo file il commit di partenza.
-
-Se le modifiche su main sono molte, conviene un'altra strada: ripartire da main e rifare i passi 1–5. Sono automatici, ma dopo vanno rifatti a mano anche i passi successivi (MPK, moduli, solo SL MkIII), che non sono in questa ricetta:
-
-```
-git checkout -b feature/refactor-codice-2 origin/main
-git checkout feature/refactor-codice -- scripts tests docs/refactor package.json package-lock.json .prettierrc.json .prettierignore src/LEGGIMI.md
-npm install
-python docs/refactor/strumenti/estrai.py app/index.html src
-npm run format
-node scripts/rinomina.mjs --mappa docs/refactor/nomi-serie-1.json
-node scripts/rinomina.mjs --mappa docs/refactor/nomi-serie-2.json
-node scripts/rinomina.mjs --mappa docs/refactor/nomi-serie-3.json
-node docs/refactor/strumenti/dipendenze.mjs
-python docs/refactor/strumenti/intestazioni.py
-npm run format && npm run build && npm test
-```
-
-Se main ha introdotto un nome nuovo uguale a uno dei nomi delle mappe, `rinomina.mjs` si ferma e lo dice. Un'estensione nuova si chiamerà `NN-nuova-estensione.js`: va rinominata a mano e descritta in `intestazioni.py`.
+Non serve più: il refactor della fase 1 è già su `main` (V2.8.1), che parte da `src/`. Si lavora su un ramo che nasce da `development`.

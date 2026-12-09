@@ -4,50 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Volante 3 · V2.8.1</title>
+<title>Volante · V2.9.0</title>
 <style>
 <!-- @css css/caratteri.css --><!-- @css css/stile.css --></style>
 </head>
 <body>
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="start"><button>▶ ACCENDI</button><p>Su iPhone togli il silenzioso. Per suonare comodo, gira il telefono in orizzontale.</p></div>
+<div id="start"><button data-i18n="start.powerOn">▶ ACCENDI</button><p data-i18n="start.onIphoneTurnOff">Su iPhone togli il silenzioso. Per suonare comodo, gira il telefono in orizzontale.</p></div>
 <div class="synth">
  <div class="cheek"></div>
  <div class="body">
   <header>
    <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
-   <div class="brand"><b>VOLANTE<span>-3</span></b><small>SINTETIZZATORE MONOFONICO · 3 VCO · V2.8.1</small></div>
-   <div class="bezel"><canvas id="scope"></canvas></div>
-   <div class="seg navseg"><button class="on">SYNTH</button><button id="hToPad">PAD</button><button id="hToPoly">POLI 8</button><button id="hToBass">BASSO</button></div>
-   <button class="btn recb" aria-label="Registra quello che suona">REC</button><div class="mfad" role="slider" aria-label="Volume master di tutti gli strumenti" tabindex="0"><span class="mlab">MASTER</span><div class="mtrack"><div class="mfill"></div><div class="mthumb"></div></div><span class="mval">100</span></div>
+   <div class="brand"><b>VOLANTE<span>-MINI</span></b><small><span data-i18n="head.synthSubtitle">SINTETIZZATORE MONOFONICO · 3 VCO</span> · V2.9.0</small></div>
+   <div class="bezel" id="sDisp" role="button" tabindex="0" aria-label="Apri i programmi" data-i18n-aria-label="aria.openPrograms"><canvas id="scope"></canvas></div>
+   <button class="btn" id="sPrev" data-act="act:prev" aria-label="Programma precedente" data-i18n-aria-label="aria.previousProgram">◀</button>
+   <button class="btn" id="sNext" data-act="act:next" aria-label="Programma successivo" data-i18n-aria-label="aria.nextProgram">▶</button>
+   <div class="seg navseg scrseg"><button class="on">MINI</button><button id="hToPad">SAMP</button><button id="hToPoly">POLI</button><button id="hToBass" data-i18n="nav.bass">BASS</button></div>
+   <button class="btn recb" aria-label="Registra quello che suona" data-i18n-aria-label="aria.recordWhatIsPlaying">REC</button><div class="mfad" role="slider" aria-label="Volume master di tutti gli strumenti" data-i18n-aria-label="aria.masterVolumeOfAll" tabindex="0"><span class="mlab">MASTER</span><div class="mtrack"><div class="mfill"></div><div class="mthumb"></div></div><span class="mval">100</span></div>
   </header>
 
-  <div class="presets" id="presets"><span class="lab">Suoni</span></div>
+  <div class="presets" id="presets"><span class="lab" data-i18n="nav.sounds">Suoni</span></div>
   <nav class="tabs" id="tabs"></nav>
 
   <div class="panel" id="panel">
-   <div class="mod wide" data-p="osc" data-t="Osc"><h3>Oscillatori</h3><div id="oscs"></div></div>
+   <div class="mod wide" data-p="osc" data-t="Osc"><h3 data-i18n="synth.oscillators">Oscillatori</h3><div id="oscs"></div></div>
    <div class="mod" data-p="osc"><h3>Mixer</h3><div class="row" id="mix"></div></div>
-   <div class="mod" data-p="filt" data-t="Filtro"><h3>Filtro 24 dB</h3><div class="row" id="filt"></div></div>
-   <div class="mod" data-p="filt"><h3>Inviluppo filtro</h3><svg class="env" id="envF" viewBox="0 0 240 40" preserveAspectRatio="none"><polyline/></svg><div class="row" id="fenv"></div></div>
-   <div class="mod" data-p="amp" data-t="Volume"><h3>Inviluppo volume</h3><svg class="env" id="envA" viewBox="0 0 240 40" preserveAspectRatio="none"><polyline/></svg><div class="row" id="aenv"></div></div>
+   <div class="mod" data-p="filt" data-t="Filtro"><h3 data-i18n="synth.24DbFilter">Filtro 24 dB</h3><div class="row" id="filt"></div></div>
+   <div class="mod" data-p="filt"><h3 data-i18n="synth.filterEnvelope">Inviluppo filtro</h3><svg class="env" id="envF" viewBox="0 0 240 40" preserveAspectRatio="none"><polyline/></svg><div class="row" id="fenv"></div></div>
+   <div class="mod" data-p="amp" data-t="Volume"><h3 data-i18n="synth.ampEnvelope">Inviluppo volume</h3><svg class="env" id="envA" viewBox="0 0 240 40" preserveAspectRatio="none"><polyline/></svg><div class="row" id="aenv"></div></div>
    <div class="mod" data-p="mod" data-t="Mod"><h3>LFO <span class="hx" id="lfoWave"></span></h3><div class="row" id="lfo"></div></div>
-   <div class="mod" data-p="mod"><h3>Esecuzione</h3><div class="row" id="perf"></div></div>
-   <div class="mod" data-p="fx" data-t="Eco"><h3>Eco a nastro</h3><div class="row" id="echo"></div></div>
+   <div class="mod" data-p="mod"><h3 data-i18n="synth.performance">Esecuzione</h3><div class="row" id="perf"></div></div>
+   <div class="mod" data-p="fx" data-t="Eco"><h3 data-i18n="poly.echo">Eco</h3><div class="row" id="echo"></div></div>
    <div class="mod" data-p="seq" data-t="Ritmo"><h3>Clock · Arp · Sequencer</h3><div class="row" id="clk"></div>
-    <div class="btnrow"><button class="btn" id="rnd">🎲 PATTERN CASUALE</button><button class="btn" id="clr">CANCELLA</button><button class="btn" id="def">PATTERN BASE</button><button class="btn" id="midiReset">RESET MIDI</button></div>
-    <div class="btnrow"><button class="btn" id="bkExp">⬇ ESPORTA BACKUP</button><button class="btn" id="bkImp">⬆ IMPORTA BACKUP</button></div></div>
+    <div class="btnrow"><button class="btn" id="rnd" data-i18n="synth.randomPattern">🎲 PATTERN CASUALE</button><button class="btn" id="clr" data-i18n="synth.clear">CANCELLA</button><button class="btn" id="def" data-i18n="synth.basicPattern">PATTERN BASE</button><button class="btn" id="midiReset" data-i18n="msg.resetMidi">RESET MIDI</button></div>
+    <div class="btnrow"><button class="btn" id="bkExp" data-i18n="synth.exportBackup">⬇ ESPORTA BACKUP</button><button class="btn" id="bkImp" data-i18n="synth.importBackup">⬆ IMPORTA BACKUP</button></div></div>
   </div>
 
   <div id="dock">
    <div class="tr">
-    <button class="btn sm on" id="lock" title="Tastiera fissa in basso">📌</button>
+    <button class="btn sm on" id="lock" title="Tastiera fissa in basso" data-i18n-title="aria.keyboardPinnedAtThe">📌</button>
     
     <div id="modeSeg"></div>
     <button class="btn play" id="play">▶</button>
     <span class="tled" id="tled"></span>
-    <div class="grp"><span class="lab">BPM</span><button class="btn sm" id="bpmDn">−</button><b id="bpmV">112</b><button class="btn sm" id="bpmUp">+</button><button class="btn" id="tap">TAP</button></div>
-    <div class="grp"><span class="lab">OTT</span><button class="btn sm" id="octDn">−</button><b id="octV">0</b><button class="btn sm" id="octUp">+</button></div>
+    <div class="grp"><span class="lab">BPM</span><button class="btn sm" id="bpmDn">−</button><b id="bpmV">112</b><button class="btn sm" id="bpmUp">+</button><button class="btn" id="tap" data-i18n="fx.tap">TAP</button></div>
+    <div class="grp"><span class="lab" data-i18n="nav.oct">OTT</span><button class="btn sm" id="octDn">−</button><b id="octV">0</b><button class="btn sm" id="octUp">+</button></div>
     <button class="btn" id="hold">HOLD</button>
     <button class="btn midib" id="midiS"><i></i><span>MIDI</span></button>
     
@@ -62,17 +64,17 @@
    </div>
    <div class="r2" id="arpRow">
     <span class="lab">Arp</span><div id="arpSeg"></div>
-    <span class="lab">Ottave</span><div id="arpOctSeg"></div>
-    <span class="lab" id="arpInfo">tieni premuti più tasti · HOLD = latch</span>
+    <span class="lab" data-i18n="synth.octaves">Ottave</span><div id="arpOctSeg"></div>
+    <span class="lab" id="arpInfo" data-i18n="synth.holdSeveralKeysHold">tieni premuti più tasti · HOLD = latch</span>
    </div>
    <div class="playarea">
     <div class="wheels">
      <div class="wheel" id="wPitch"><div class="roll"></div><div class="mark"></div><span>PITCH</span></div>
-     <div class="wheel" id="wFilt"><div class="roll"></div><div class="mark"></div><span>FILTRO</span></div>
+     <div class="wheel" id="wFilt"><div class="roll"></div><div class="mark"></div><span data-i18n="synth.filter">FILTRO</span></div>
     </div>
     <div class="kbd" id="kbd"></div>
    </div>
-   <div class="hint">Manopole: trascina su/giù · doppio tocco = valore base · tastiera PC: A W S E D F T G Y H U J K O L P · Z/X ottava giù/su · spazio = play</div>
+   <div class="hint" data-i18n="synth.knobsDragUpDown">Manopole: trascina su/giù · doppio tocco = valore base · tastiera PC: A W S E D F T G Y H U J K O L P · Z/X ottava giù/su · spazio = play</div>
   </div>
  </div>
  <div class="cheek"></div>
@@ -82,42 +84,42 @@
  <div class="cheek"></div>
  <div class="pbody">
   <div class="ptop" id="ptop">
-   <div class="pbrand"><b>VOLANTE<span>-3</span></b><small>SAMPLING PAD · 8</small></div>
-   <button class="lcd" id="lcdBtn" aria-label="Apri i programmi"><span id="lcdA">P01</span><span id="lcdB">POLIZIA</span><span id="lcdC"></span></button>
+   <div class="pbrand"><b>VOLANTE<span>-SAMP</span></b><small>SAMPLING PAD · 8 · V2.9.0</small></div>
+   <button class="lcd" id="lcdBtn" aria-label="Apri i programmi" data-i18n-aria-label="aria.openPrograms"><span id="lcdA">P01</span><span id="lcdB">POLIZIA</span><span id="lcdC"></span></button>
    <button class="btn midib" id="midiP"><i></i><span>MIDI</span></button>
-   <button class="btn pv-play" id="pPrev" data-act="act:prev" aria-label="Programma precedente">◀</button>
-   <button class="btn pv-play" id="pNext" data-act="act:next" aria-label="Programma successivo">▶</button>
-   <div class="seg pv-play"><button id="toSynth">SYNTH</button><button class="on">PAD</button><button id="padToPoly">POLI 8</button><button id="padToBass">BASSO</button></div>
-   <button class="btn recb" aria-label="Registra quello che suona">REC</button><div class="mfad" role="slider" aria-label="Volume master di tutti gli strumenti" tabindex="0"><span class="mlab">MASTER</span><div class="mtrack"><div class="mfill"></div><div class="mthumb"></div></div><span class="mval">100</span></div>
-   <button class="btn on pv-edit" id="pDone">FINE</button>
-   <button class="btn pv-progs" id="pClose">CHIUDI</button>
+   <button class="btn pv-play" id="pPrev" data-act="act:prev" aria-label="Programma precedente" data-i18n-aria-label="aria.previousProgram">◀</button>
+   <button class="btn pv-play" id="pNext" data-act="act:next" aria-label="Programma successivo" data-i18n-aria-label="aria.nextProgram">▶</button>
+   <div class="seg pv-play scrseg"><button id="toSynth">MINI</button><button class="on">SAMP</button><button id="padToPoly">POLI</button><button id="padToBass" data-i18n="nav.bass">BASS</button></div>
+   <button class="btn recb" aria-label="Registra quello che suona" data-i18n-aria-label="aria.recordWhatIsPlaying">REC</button><div class="mfad" role="slider" aria-label="Volume master di tutti gli strumenti" data-i18n-aria-label="aria.masterVolumeOfAll" tabindex="0"><span class="mlab">MASTER</span><div class="mtrack"><div class="mfill"></div><div class="mthumb"></div></div><span class="mval">100</span></div>
+   <button class="btn on pv-edit" id="pDone" data-i18n="nav.done">FINE</button>
+   <button class="btn pv-progs" id="pClose" data-i18n="nav.close">CHIUDI</button>
   </div>
-  <div class="pscenes" id="pscenes"><span class="lab">Scena</span><div id="sceneBtns"></div><span class="sep"></span><button class="btn" id="pFade">SFUMA</button></div>
+  <div class="pscenes" id="pscenes"><span class="lab" data-i18n="pad.scene">Scena</span><div id="sceneBtns"></div><span class="sep"></span><button class="btn" id="pFade" data-i18n="pad.fade">SFUMA</button></div>
   <div class="pmain">
    <div class="pleft"><div id="pvolK"></div><button class="btn" id="pEdit">EDIT</button><button class="btn" id="pFx">FX</button><button class="btn pstop" id="pStop">STOP</button></div>
    <div class="pgrid" id="pgrid"></div>
    <div class="pedit" id="pedit">
     <div class="erow">
-     <div class="ecol" style="flex:1"><label class="lab" for="ptitle">Titolo (max 10)</label><input id="ptitle" maxlength="10" autocomplete="off" spellcheck="false"></div>
-     <div class="ecol"><span class="lab">Colore LED</span><div class="sw" id="psw"></div></div>
+     <div class="ecol" style="flex:1"><label class="lab" for="ptitle" data-i18n="pad.titleMax10">Titolo (max 10)</label><input id="ptitle" maxlength="10" autocomplete="off" spellcheck="false"></div>
+     <div class="ecol"><span class="lab" data-i18n="pad.ledColour">Colore LED</span><div class="sw" id="psw"></div></div>
     </div>
     <div class="erow">
      <div class="wavebox"><canvas id="pwave"></canvas><span id="pfile"></span></div>
-     <button class="btn" id="pLoad">CARICA</button>
-     <button class="btn" id="pListen" aria-label="Ascolta il campione">▶</button>
-     <button class="btn" id="pRemove" aria-label="Togli il campione">✕</button>
+     <button class="btn" id="pLoad" data-i18n="pad.load">CARICA</button>
+     <button class="btn" id="pListen" aria-label="Ascolta il campione" data-i18n-aria-label="aria.previewSample">▶</button>
+     <button class="btn" id="pRemove" aria-label="Togli il campione" data-i18n-aria-label="aria.removeSample">✕</button>
     </div>
     <div class="row" id="pknobs"></div>
-    <div class="erow wrap"><div id="pmodeSeg"></div><span class="lab">Muta</span><div id="pchokeSeg"></div><button class="btn" id="pRev">◀ REVERSE</button><button class="btn" id="pMidiN">MIDI ♪</button><button class="btn" id="pUnlink" hidden>SCOLLEGA</button></div>
+    <div class="erow wrap"><div id="pmodeSeg"></div><span class="lab" data-i18n="pad.mute">Muta</span><div id="pchokeSeg"></div><button class="btn" id="pRev">◀ REVERSE</button><button class="btn" id="pMidiN">MIDI ♪</button><button class="btn" id="pUnlink" hidden>SCOLLEGA</button></div>
    </div>
    <div class="pfx" id="pfx">
-    <div class="fxg"><div class="fxh"><span>FILTRO</span><div id="fxType"></div></div><div class="row" id="fxF"></div></div>
-    <div class="fxg"><div class="fxh"><span>ECO</span></div><div class="row" id="fxE"></div></div>
-    <div class="fxg fxw"><div class="fxh"><span>RIVERBERO</span><button class="btn on" id="fxOn">EFFETTI ON</button></div><div class="row" id="fxR"></div></div>
+    <div class="fxg"><div class="fxh"><span data-i18n="synth.filter">FILTRO</span><div id="fxType"></div></div><div class="row" id="fxF"></div></div>
+    <div class="fxg"><div class="fxh"><span data-i18n="synth.echo">ECO</span></div><div class="row" id="fxE"></div></div>
+    <div class="fxg fxw"><div class="fxh"><span data-i18n="pad.reverb">RIVERBERO</span><button class="btn on" id="fxOn" data-i18n="pad.effectsOn">EFFETTI ON</button></div><div class="row" id="fxR"></div></div>
    </div>
    <div class="pprogs" id="pprogs">
     <div class="plist" id="plist"></div>
-    <div class="pacts"><button class="btn on" id="prLoad">CARICA</button><button class="btn" id="prRen">RINOMINA</button><button class="btn" id="prDup">DUPLICA</button><button class="btn pstop" id="prClr">SVUOTA</button></div>
+    <div class="pacts"><button class="btn on" id="prLoad" data-i18n="pad.load">CARICA</button><button class="btn" id="prRen" data-i18n="pad.rename">RINOMINA</button><button class="btn" id="prDup" data-i18n="pad.duplicate">DUPLICA</button><button class="btn pstop" id="prClr" data-i18n="pad.empty">SVUOTA</button></div>
    </div>
   </div>
   <div class="pfoot"><i class="dot"></i><i class="dot on"></i><span id="pfootTxt"></span></div>
@@ -129,41 +131,41 @@
  <div class="cheek"></div>
  <div class="pbody">
   <div class="ptop" id="ytop">
-   <div class="pbrand"><b>POLI<span>-8</span></b><small>POLIFONICO · 8 VOCI · V2.8.1</small></div>
-   <button class="lcd" id="ylcd" aria-label="Apri i programmi"><span id="ylA">1·1</span><span id="ylB"></span><span id="ylC"></span></button>
+   <div class="pbrand"><b>VOLANTE<span>-POLI</span></b><small><span data-i18n="head.polySubtitle">POLIFONICO · 8 VOCI</span> · V2.9.0</small></div>
+   <button class="lcd" id="ylcd" aria-label="Apri i programmi" data-i18n-aria-label="aria.openPrograms"><span id="ylA">1·1</span><span id="ylB"></span><span id="ylC"></span></button>
    <button class="btn midib" id="midiY"><i></i><span>MIDI</span></button>
-   <button class="btn" id="yPrev" data-act="act:prev" aria-label="Programma precedente">◀</button>
-   <button class="btn" id="yNext" data-act="act:next" aria-label="Programma successivo">▶</button>
-   <div class="seg"><button id="yToSynth">SYNTH</button><button id="yToPad">PAD</button><button class="on">POLI 8</button><button id="yToBass">BASSO</button></div>
-   <button class="btn recb" aria-label="Registra quello che suona">REC</button><div class="mfad" role="slider" aria-label="Volume master di tutti gli strumenti" tabindex="0"><span class="mlab">MASTER</span><div class="mtrack"><div class="mfill"></div><div class="mthumb"></div></div><span class="mval">100</span></div>
+   <button class="btn" id="yPrev" data-act="act:prev" aria-label="Programma precedente" data-i18n-aria-label="aria.previousProgram">◀</button>
+   <button class="btn" id="yNext" data-act="act:next" aria-label="Programma successivo" data-i18n-aria-label="aria.nextProgram">▶</button>
+   <div class="seg scrseg"><button id="yToSynth">MINI</button><button id="yToPad">SAMP</button><button class="on">POLI</button><button id="yToBass" data-i18n="nav.bass">BASS</button></div>
+   <button class="btn recb" aria-label="Registra quello che suona" data-i18n-aria-label="aria.recordWhatIsPlaying">REC</button><div class="mfad" role="slider" aria-label="Volume master di tutti gli strumenti" data-i18n-aria-label="aria.masterVolumeOfAll" tabindex="0"><span class="mlab">MASTER</span><div class="mtrack"><div class="mfill"></div><div class="mthumb"></div></div><span class="mval">100</span></div>
   </div>
   <div class="ytabs"><div class="ytabsL" id="ytabs"></div><span class="sep"></span>
-   <span class="lab">OTT</span><button class="btn sm" id="yOctDn">−</button><b id="yOctV">0</b><button class="btn sm" id="yOctUp">+</button>
-   <button class="btn" id="yHold">HOLD</button><button class="btn" id="yUni">UNISONO</button><button class="btn pstop" id="yStop">STOP</button>
+   <span class="lab" data-i18n="nav.oct">OTT</span><button class="btn sm" id="yOctDn">−</button><b id="yOctV">0</b><button class="btn sm" id="yOctUp">+</button>
+   <button class="btn" id="yHold">HOLD</button><button class="btn" id="yUni" data-i18n="nav.unison">UNISONO</button><button class="btn pstop" id="yStop">STOP</button>
   </div>
   <div class="ypanel" id="ypanel">
    <div class="ysec" data-y="osc">
-    <div class="ygrp"><div class="yh">OSCILLATORE A</div><div class="row" id="poA"></div></div>
-    <div class="ygrp"><div class="yh">OSCILLATORE B</div><div class="row" id="poB"></div></div>
+    <div class="ygrp"><div class="yh" data-i18n="poly.oscillatorA">OSCILLATORE A</div><div class="row" id="poA"></div></div>
+    <div class="ygrp"><div class="yh" data-i18n="poly.oscillatorB">OSCILLATORE B</div><div class="row" id="poB"></div></div>
    </div>
    <div class="ysec" data-y="vcf">
-    <div class="ygrp"><div class="yh">MIXER</div><div class="row" id="pmix"></div></div>
-    <div class="ygrp"><div class="yh">FILTRO 24 dB</div><div class="row" id="pvcf"></div></div>
+    <div class="ygrp"><div class="yh" data-i18n="synth.mixer">MIXER</div><div class="row" id="pmix"></div></div>
+    <div class="ygrp"><div class="yh" data-i18n="poly.24DbFilter">FILTRO 24 dB</div><div class="row" id="pvcf"></div></div>
    </div>
    <div class="ysec" data-y="env">
-    <div class="ygrp"><div class="yh">INVILUPPO FILTRO</div><div class="row" id="pfe"></div></div>
-    <div class="ygrp"><div class="yh">INVILUPPO VOLUME</div><div class="row" id="pae"></div></div>
+    <div class="ygrp"><div class="yh" data-i18n="poly.filterEnvelope">INVILUPPO FILTRO</div><div class="row" id="pfe"></div></div>
+    <div class="ygrp"><div class="yh" data-i18n="poly.ampEnvelope">INVILUPPO VOLUME</div><div class="row" id="pae"></div></div>
    </div>
    <div class="ysec" data-y="mod">
     <div class="ygrp"><div class="yh">POLY-MOD</div><div class="row" id="ppm"></div></div>
-    <div class="ygrp"><div class="yh">LFO · RUOTA MOD</div><div class="row" id="plfo"></div></div>
+    <div class="ygrp"><div class="yh" data-i18n="poly.lfoModWheel">LFO · RUOTA MOD</div><div class="row" id="plfo"></div></div>
    </div>
    <div class="ysec" data-y="voice">
-    <div class="ygrp"><div class="yh">VOCE ED ESECUZIONE</div><div class="row" id="pvoice"></div></div>
+    <div class="ygrp"><div class="yh" data-i18n="poly.voicePerformance">VOCE ED ESECUZIONE</div><div class="row" id="pvoice"></div></div>
    </div>
    <div class="ysec" data-y="prog">
-    <div class="ysave"><label class="lab" for="yName">Nome</label><input id="yName" maxlength="14" autocomplete="off" spellcheck="false">
-     <button class="btn" id="ySave">SALVA</button><button class="btn" id="ySaveTo">SALVA IN…</button><button class="btn" id="yFactory">FABBRICA</button><button class="btn" id="yMidiReset">RESET MIDI</button></div>
+    <div class="ysave"><label class="lab" for="yName" data-i18n="poly.name">Nome</label><input id="yName" maxlength="14" autocomplete="off" spellcheck="false">
+     <button class="btn" id="ySave" data-i18n="poly.save">SALVA</button><button class="btn" id="ySaveTo" data-i18n="poly.saveTo">SALVA IN…</button><button class="btn" id="yFactory" data-i18n="poly.factory">FABBRICA</button><button class="btn" id="yMidiReset" data-i18n="msg.resetMidi">RESET MIDI</button></div>
     <div class="ybanks" id="ybanks"></div><div class="yprogs" id="yprogs"></div>
    </div>
   </div>
@@ -182,19 +184,19 @@
  <div class="cheek"></div>
  <div class="pbody">
   <div class="ptop" id="btop">
-   <div class="pbrand"><b>VOLANTE<span>-B</span></b><small>SYNTH BASSO · MONO · V2.8.1</small></div>
-   <button class="lcd" id="blcd" aria-label="Preset del basso"><span id="blA">01</span><span id="blB"></span><span id="blC"></span></button>
+   <div class="pbrand"><b>VOLANTE<span>-BASS</span></b><small><span data-i18n="head.bassSubtitle">SYNTH BASSO · MONO</span> · V2.9.0</small></div>
+   <button class="lcd" id="blcd" aria-label="Preset del basso" data-i18n-aria-label="aria.bassPresets"><span id="blA">01</span><span id="blB"></span><span id="blC"></span></button>
    <button class="btn midib" id="midiB"><i></i><span>MIDI</span></button>
-   <button class="btn" id="bPrev" data-act="act:prev" aria-label="Preset precedente">◀</button>
-   <button class="btn" id="bNext" data-act="act:next" aria-label="Preset successivo">▶</button>
-   <div class="seg"><button id="bToSynth">SYNTH</button><button id="bToPad">PAD</button><button id="bToPoly">POLI 8</button><button class="on">BASSO</button></div>
-   <button class="btn recb" aria-label="Registra quello che suona">REC</button><div class="mfad" role="slider" aria-label="Volume master di tutti gli strumenti" tabindex="0"><span class="mlab">MASTER</span><div class="mtrack"><div class="mfill"></div><div class="mthumb"></div></div><span class="mval">100</span></div>
+   <button class="btn" id="bPrev" data-act="act:prev" aria-label="Preset precedente" data-i18n-aria-label="aria.previousPreset">◀</button>
+   <button class="btn" id="bNext" data-act="act:next" aria-label="Preset successivo" data-i18n-aria-label="aria.nextPreset">▶</button>
+   <div class="seg scrseg"><button id="bToSynth">MINI</button><button id="bToPad">SAMP</button><button id="bToPoly">POLI</button><button class="on" data-i18n="nav.bass">BASS</button></div>
+   <button class="btn recb" aria-label="Registra quello che suona" data-i18n-aria-label="aria.recordWhatIsPlaying">REC</button><div class="mfad" role="slider" aria-label="Volume master di tutti gli strumenti" data-i18n-aria-label="aria.masterVolumeOfAll" tabindex="0"><span class="mlab">MASTER</span><div class="mtrack"><div class="mfill"></div><div class="mthumb"></div></div><span class="mval">100</span></div>
   </div>
   <div class="bpresets" id="bpresets"></div>
   <div class="bctl">
    <div class="row" id="bknobs"></div>
    <span class="sep"></span>
-   <div class="bside"><span class="lab">OTT</span><button class="btn sm" id="bOctDn">−</button><b id="bOctV">0</b><button class="btn sm" id="bOctUp">+</button><button class="btn pstop" id="bStop">STOP</button></div>
+   <div class="bside"><span class="lab" data-i18n="nav.oct">OTT</span><button class="btn sm" id="bOctDn">−</button><b id="bOctV">0</b><button class="btn sm" id="bOctUp">+</button><button class="btn pstop" id="bStop">STOP</button></div>
   </div>
   <div class="bplay">
    <div class="wheels"><div class="wheel" id="bPitchW"><div class="roll"></div><div class="mark"></div><span>PITCH</span></div></div>
@@ -206,21 +208,6 @@
 
 <script type="application/json" id="embSamples"><!-- @raw assets/campioni.json --></script>
 <script type="text/plain" id="polyWorkletSrc"><!-- @raw audio/poli8-worklet.js --></script>
-<script><!-- @module moduli/ponte.js --></script>
-<script><!-- @raw js/core/01-stato.js js/core/02-audio.js js/core/03-tasti.js js/core/04-clock-sequencer.js js/core/05-interfaccia.js js/core/06-drumpad.js js/core/07-drumpad-effetti.js js/core/08-midi.js js/core/09-poli8.js js/core/10-display-sl-mk3.js js/core/11-basso.js js/core/12-backup.js js/core/13-registratore.js --></script>
-<script><!-- @raw js/estensioni/01-vista-mac-fila-live.js --></script>
-<script><!-- @raw js/estensioni/02-basso-giri-dimostrativi.js --></script>
-<script><!-- @raw js/estensioni/03-volante3-banchi-e-pannello.js --></script>
-<script><!-- @raw js/estensioni/04-poli8-viste.js --></script>
-<script><!-- @raw js/estensioni/05-piu-tastiere.js --></script>
-<script><!-- @raw js/estensioni/06-lingua.js --></script>
-<script><!-- @raw js/estensioni/07-midi-learn.js --></script>
-<script><!-- @raw js/estensioni/08-pagina-live.js --></script>
-<script><!-- @raw js/estensioni/09-mappatura-libera.js --></script>
-<script><!-- @raw js/estensioni/10-menu-programmi-fila-tastiera.js --></script>
-<script><!-- @raw js/estensioni/11-interruttori-learn.js --></script>
-<script><!-- @raw js/estensioni/12-registro-midi-finestre.js --></script>
-<script><!-- @raw js/estensioni/13-backup-scegliendo-cosa.js --></script>
-<script><!-- @raw js/estensioni/14-sposta-copia-programmi.js --></script>
+<script><!-- @module modules/main.js --></script>
 </body>
 </html>

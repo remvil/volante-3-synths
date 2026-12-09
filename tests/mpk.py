@@ -19,7 +19,7 @@ import smoke  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = (ROOT / "app" / "index.html").resolve().as_uri()
-SNAP = "() => Object.fromEntries(Object.entries(knobRegistry).map(([k, v]) => { try { return [k, +v.o.get()]; } catch (e) { return [k, null]; } }))"
+SNAP = "() => Object.fromEntries(Object.entries(volante.knobRegistry).map(([k, v]) => { try { return [k, +v.o.get()]; } catch (e) { return [k, null]; } }))"
 RESULTS = []
 
 
@@ -49,12 +49,13 @@ class App:
             self.pg.wait_for_timeout(50)
 
     def screen(self):
-        return self.pg.evaluate("() => currentScreen")
+        return self.pg.evaluate("() => volante.currentScreen")
 
     def moved_by(self, cc, port="mpk"):
         """Parametri che cambiano girando la manopola che manda questo CC."""
+        self.midi([0xB0, cc, 15], port=port)
         b = self.pg.evaluate(SNAP)
-        self.midi([0xB0, cc, 15], [0xB0, cc, 100], port=port)
+        self.midi([0xB0, cc, 100], port=port)
         a = self.pg.evaluate(SNAP)
         return sorted(k for k in a if k in b and a[k] != b[k] and not k.startswith("mlive:"))
 
@@ -98,12 +99,12 @@ def main() -> int:
         for cc, want in ((77, 1), (78, 2), (79, 3), (76, 0)):
             app.midi([0xB0, cc, 127], port="sl")
             check(f"49SL CC {cc} porta alla schermata {want}", app.screen() == want, f"schermata {app.screen()}")
-        app.pg.evaluate("() => { setScreen(1); selectedPad = 7; }")
+        app.pg.evaluate("() => { volante.setScreen(1); volante.selectedPad = 7; }")
         app.midi([0xB0, 51, 127], [0xB0, 51, 0], port="sl")
-        check("49SL CC 51 suona il pad 1", app.pg.evaluate("() => selectedPad") == 0)
-        app.pg.evaluate("() => { selectedPad = 7; }")
+        check("49SL CC 51 suona il pad 1", app.pg.evaluate("() => volante.selectedPad") == 0)
+        app.pg.evaluate("() => { volante.selectedPad = 7; }")
         app.midi([0xB0, 51, 127], [0xB0, 51, 0])
-        check("MPK CC 51 non suona il pad 1 se non è mappato", app.pg.evaluate("() => selectedPad") == 7)
+        check("MPK CC 51 non suona il pad 1 se non è mappato", app.pg.evaluate("() => volante.selectedPad") == 7)
         check("nessun errore JavaScript (parte 1)", not app.errors, "; ".join(app.errors))
         app.close()
 
@@ -123,13 +124,119 @@ def main() -> int:
         # 5. pad della MPK dal giro guidato: anche in modalità CC con numero 51
         app = App(p, {"v3mpk": json.dumps({"knobs": [], "pads": [{"t": "c", "ch": 1, "cc": 51},
                                                                   {"t": "n", "ch": 10, "note": 37}]})})
-        app.pg.evaluate("() => { setScreen(1); selectedPad = 7; }")
+        app.pg.evaluate("() => { volante.setScreen(1); volante.selectedPad = 7; }")
         app.midi([0xB0, 51, 127], [0xB0, 51, 0])
-        check("pad 1 della MPK (CC 51) suona il pad 1 del drumpad", app.pg.evaluate("() => selectedPad") == 0)
-        app.pg.evaluate("() => { selectedPad = 7; }")
+        check("pad 1 della MPK (CC 51) suona il pad 1 del drumpad", app.pg.evaluate("() => volante.selectedPad") == 0)
+        app.pg.evaluate("() => { volante.selectedPad = 7; }")
         app.midi([0x99, 37, 100], [0x89, 37, 0])
-        check("pad 2 della MPK (nota 37) suona il pad 2 del drumpad", app.pg.evaluate("() => selectedPad") == 1)
+        check("pad 2 della MPK (nota 37) suona il pad 2 del drumpad", app.pg.evaluate("() => volante.selectedPad") == 1)
         check("nessun errore JavaScript (parte 3)", not app.errors, "; ".join(app.errors))
+        app.close()
+
+        # 6. joystick lasciato andare un po' fuori centro: la nota torna intonata
+        app = App(p)
+        wheel = "([k]) => volante.knobRegistry[k].o.get()"
+        for scr, kid in ((0, "perf:Ruota pitch:0"), (2, "pvoice:Ruota pitch:0"), (3, "bknobs:Ruota pitch:0")):
+            app.pg.evaluate(f"() => volante.setScreen({scr})")
+            app.midi([0xE0, 0, 127])
+            top = app.pg.evaluate(wheel, [kid])
+            app.midi([0xE0, 0, 0])
+            bottom = app.pg.evaluate(wheel, [kid])
+            check(f"joystick in fondo porta {kid} a ±1", top == 1 and bottom == -1, f"{top}, {bottom}")
+            for lsb, msb in ((0, 65), (0, 66), (0, 63), (0, 62), (127, 63)):
+                app.midi([0xE0, 0, 127], [0xE0, lsb, msb])
+                v = app.pg.evaluate(wheel, [kid])
+                check(f"{kid}: joystick a riposo su {msb * 128 + lsb} → 0", v == 0, str(v))
+            app.midi([0xE0, 0, 72])
+            v = app.pg.evaluate(wheel, [kid])
+            check(f"{kid}: piccola spinta oltre il centro si sente ancora", 0.05 < v < 0.1, str(v))
+        check("nessun errore JavaScript (parte 4)", not app.errors, "; ".join(app.errors))
+        app.close()
+
+        # 7. programma della MPK cambiato: la fila conosce CC 1–8, le manopole ora mandano 20, 21, 22…
+        #    In LEARN si trascina un controllo su un posto e si gira la manopola: il posto la impara.
+        app = App(p, {
+            "v3mpk": json.dumps({"knobs": [{"ch": 1, "cc": 1 + i} for i in range(8)], "pads": []}),
+            "v3route": json.dumps({"G": "MPK"}),
+            "v3wh": json.dumps({"mod": "pvcf:Taglio:0"}),
+        })
+
+        def drag_to_slot(kid, slot, cc):
+            app.pg.click("#midiS")
+            app.pg.wait_for_timeout(150)
+            a = app.pg.evaluate("""([kid, n]) => {
+                const box = (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+                const k = [...document.querySelectorAll('[data-kid="' + kid + '"]')].find((e) => !e.closest('.flbox'));
+                return [box(k.firstElementChild || k), box(document.querySelector('#mlive + .flbox .flc[data-n="' + n + '"]'))];
+            }""", [kid, f"k{slot}"])
+            app.pg.mouse.move(*a[0])
+            app.pg.mouse.down()
+            app.pg.mouse.move(a[0][0] + 20, a[0][1] + 20, steps=3)
+            app.pg.mouse.move(*a[1], steps=5)
+            app.pg.mouse.up()
+            app.pg.wait_for_timeout(150)
+            app.midi([0xB0, cc, 60], [0xB0, cc, 70])
+            app.pg.click("#midiS")
+            app.pg.wait_for_timeout(150)
+
+        def row():
+            return [k and k["cc"] for k in app.pg.evaluate("() => JSON.parse(localStorage.getItem('v3mpk'))")["knobs"]]
+
+        drag_to_slot("filt:Taglio:0", 0, 20)
+        drag_to_slot("filt:Enfasi:0", 1, 21)
+        check("i posti 1 e 2 imparano i CC 20 e 21", row()[:3] == [20, 21, 3], str(row()))
+        moved = app.moved_by(20)
+        check("CC 20 muove il Taglio", moved == ["filt:Taglio:0"], f"muove {moved}")
+        moved = app.moved_by(21)
+        check("CC 21 muove l'Enfasi (e non il Taglio)", moved == ["filt:Enfasi:0"], f"muove {moved}")
+        moved = app.moved_by(23)
+        check("una manopola che la fila non conosce (CC 23) non muove niente", moved == [], f"muove {moved}")
+        # la manopola di un altro posto: i due posti si scambiano, ognuno con il suo collegamento
+        drag_to_slot("filt:Drive:0", 0, 21)
+        check("trascinando sul posto 1 e girando la manopola del posto 2 i posti si scambiano",
+              row()[:2] == [21, 20], str(row()))
+        moved = app.moved_by(21), app.moved_by(20)
+        check("dopo lo scambio CC 21 → Drive, CC 20 → Enfasi",
+              moved == (["filt:Drive:0"], ["filt:Enfasi:0"]), f"muovono {moved}")
+        # RESET MIDI del Poli 8 libera anche la MOD collegata al Taglio del Poli 8
+        app.pg.evaluate("() => { volante.setScreen(2); document.querySelector('#yMidiReset').click(); }")
+        check("RESET MIDI chiede cosa azzerare", app.pg.is_visible(".rstask")
+              and app.pg.inner_text(".rstask [data-r=one]") == "SOLO POLI")
+        app.pg.click(".rstask [data-r=one]")
+        wh = app.pg.evaluate("() => JSON.parse(localStorage.getItem('v3wh'))")
+        check("RESET MIDI del Poli 8 libera la MOD collegata al Poli 8", "mod" not in wh, str(wh))
+        app.pg.evaluate("() => volante.setScreen(0)")
+        moved = app.moved_by(1)
+        check("dopo il RESET la MOD (CC 1) non muove più il Taglio del Poli 8", "pvcf:Taglio:0" not in moved,
+              f"muove {moved}")
+        check("nessun errore JavaScript (parte 5)", not app.errors, "; ".join(app.errors))
+        app.close()
+
+        # 8. RESET TOTALE: tutti gli strumenti, la pagina LIVE, la MPK, PITCH e MOD; il fader 8 resta il master
+        app = App(p, {
+            "v3mpk": json.dumps({"knobs": [{"ch": 1, "cc": 20 + i} for i in range(8)], "pads": []}),
+            "v3midi": json.dumps({"0|1:20": "filt:Taglio:0", "2|1:21": "pvcf:Taglio:0",
+                                  "KMPK|1:22": "live:0", "G|1:30": "mix:Master:0"}),
+            "v3wh": json.dumps({"mod": "pvcf:Taglio:0", "pitch": "pvoice:Ruota pitch:0"}),
+        })
+        links = "() => Object.keys(JSON.parse(localStorage.getItem('v3midi') || '{}')).length"
+        n0 = app.pg.evaluate(links)
+        app.pg.evaluate("() => document.querySelector('#midiReset').click()")
+        app.pg.click(".rstask [data-r=no]")
+        check("ANNULLA non azzera niente", n0 == 4 and app.pg.evaluate(links) == 4, f"{n0} → {app.pg.evaluate(links)}")
+        app.pg.evaluate("() => document.querySelector('#midiReset').click()")
+        app.pg.click(".rstask [data-r=all]")
+        app.pg.wait_for_timeout(200)
+        ls = app.pg.evaluate("() => ({ midi: JSON.parse(localStorage.getItem('v3midi')), wh: JSON.parse(localStorage.getItem('v3wh')),"
+                             " mpk: localStorage.getItem('v3mpk') })")
+        check("TUTTO azzera i collegamenti di tutti gli strumenti e della pagina LIVE", ls["midi"] == {}, str(ls["midi"]))
+        check("TUTTO libera PITCH e MOD", ls["wh"] == {}, str(ls["wh"]))
+        check("TUTTO fa dimenticare le manopole della MPK", ls["mpk"] is None, str(ls["mpk"]))
+        moved = app.moved_by(20)
+        check("dopo TUTTO la manopola della MPK non muove più niente", moved == [], f"muove {moved}")
+        moved = app.moved_by(48, port="sl")
+        check("dopo TUTTO il fader 8 della 49SL è ancora il master", moved == ["mix:Master:0"], f"muove {moved}")
+        check("nessun errore JavaScript (parte 6)", not app.errors, "; ".join(app.errors))
         app.close()
 
     ok = all(RESULTS)

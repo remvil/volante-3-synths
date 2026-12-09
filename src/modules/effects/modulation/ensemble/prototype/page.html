@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENSEMBLE prototipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a serious, warm stage instrument
+   IDEA il pannello di un coro da string machine anni '70: metallo scuro, riquadri verdi, finestra sulle linee
+   PICTURE la finestra con il rotore dei tre LFO a 120° e le tre linee di ritardo che ondeggiano
+   COLOUR metallo #1d1f22, verde pannello #335b1e, crema #e9e4d4, ambra linee #f2b33d
+   TYPE Oswald per le scritte del pannello + Barlow per il testo
+   LAYOUT: ENSEMBLE panel full width on top, test synth below; on a phone everything stacks in a column */
+:root{color-scheme:dark;--bg:#141517;--metal:#1d1f22;--metal2:#26292d;--edge:#3a3e44;--green:#335b1e;--green2:#27461a;--cream:#e9e4d4;--dim:#a9a28f;--amber:#f2b33d;--red:#d8442e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--cream);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:20px max(4vw,16px) 6px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;max-width:1240px;margin:0 auto}
+.top h1{font:600 clamp(30px,4.6vw,44px)/1.05 Oswald,sans-serif;letter-spacing:.02em;margin:0}
+.top p{margin:0;color:var(--dim);max-width:62ch}
+</style>
+<header class="top">
+  <h1>ENSEMBLE · prototipo</h1>
+  <p>Coro triplo da string machine, collegato a un synth di prova con l'attacco lento. Suona con la tastiera del computer (A–K, Z e X per l'ottava) oppure premi RIFF.</p>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:10px max(4vw,16px) 28px}
+.panel{background:linear-gradient(180deg,var(--metal2),var(--metal));border:1px solid var(--edge);border-radius:10px;padding:14px;box-shadow:inset 0 1px 0 #ffffff14}
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 8px}.brand b{white-space:nowrap}
+.brand b{font:600 24px/1 Oswald,sans-serif;letter-spacing:.08em}
+.brand span{color:var(--dim);font-size:14px}
+.ens .row1{display:grid;grid-template-columns:minmax(0,1.35fr) auto minmax(0,1fr);gap:12px;align-items:stretch}
+@media(max-width:980px){.ens .row1{grid-template-columns:minmax(0,1fr) auto}.ens .main{grid-column:1/-1}}
+@media(max-width:620px){.ens .row1{grid-template-columns:minmax(0,1fr)}.ens .mid{width:auto}}
+.win{background:#0d0e10;border:1px solid #000;border-radius:8px;box-shadow:inset 0 2px 10px #000c;padding:4px}
+.col1{display:flex;flex-direction:column}.col1 .win{flex:1;display:flex;align-items:center}
+.win svg{display:block;width:100%;height:auto}
+.mid{display:flex;flex-direction:column;width:190px}
+.box{background:var(--green);border:1px solid #1d3511;border-radius:8px;padding:10px;box-shadow:inset 0 1px 0 #ffffff1c}
+.box h2{font:500 12px Oswald,sans-serif;letter-spacing:.12em;margin:0 0 6px;color:#dfe8cf}
+.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:10px 6px}
+.ctl{display:flex;flex-direction:column;align-items:center;gap:2px;touch-action:none;user-select:none}
+.kn{width:50px;height:50px;border-radius:50%;position:relative;cursor:ns-resize;background:radial-gradient(circle at 40% 32%,#4a4e55,#1b1c1f 70%);box-shadow:0 3px 6px #0008,inset 0 1px 0 #ffffff30;outline:none}
+.kn:focus-visible{box-shadow:0 0 0 3px var(--amber)}
+.kn::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:14px;margin-left:-1.5px;background:var(--cream);border-radius:2px;transform-origin:50% 20px;transform:rotate(var(--a,0deg))}
+.tk{position:absolute;inset:-6px;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent 82%,#000 84%);mask:radial-gradient(closest-side,transparent 82%,#000 84%);background:conic-gradient(from -135deg,#ffffff40 0 var(--p,0%),transparent 0 75%,transparent 75%)}
+.ctl label{font:500 12px Oswald,sans-serif;letter-spacing:.06em;color:#eef3e4;text-align:center}
+.ctl output{font-size:12px;color:#cfe0bd;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mode{flex:1;display:flex;flex-direction:column;gap:6px}
+.mode .b{width:100%;min-height:34px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
+.mode .b small{font:400 12px Barlow,sans-serif;letter-spacing:0;color:inherit;opacity:.8}
+.mdesc{font-size:12px;line-height:1.3;color:#dfe8cf;margin:auto 0 0}
+.b{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #0006;background:#2c3035;color:var(--cream);font:500 14px Oswald,sans-serif;letter-spacing:.08em;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff1a}
+.b:hover{background:#363a40}.b:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.b.on{background:var(--amber);color:#1b1407}
+.seg{display:inline-flex;border-radius:6px;overflow:hidden;border:1px solid #0006}
+.seg .b{border:0;border-radius:0;box-shadow:none}
+.note{font-size:13px;color:var(--dim);margin:6px 0 0}
+.main .note{color:#dfe8cf;margin-top:10px}
+.sliders{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:4px 14px;padding:8px 12px;background:#17191b;border:1px solid var(--edge);border-radius:8px}
+.sl{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px}
+.sl label{font:500 12px Oswald,sans-serif;letter-spacing:.08em;color:var(--dim)}
+.sl output{font-size:12px;color:var(--cream);font-variant-numeric:tabular-nums}
+.sl input{grid-column:1/-1;width:100%;height:24px;margin:0;accent-color:var(--amber);cursor:ew-resize}
+</style>
+<main class="wrap">
+<section class="panel ens" aria-label="ENSEMBLE">
+  <div class="row1">
+    <div class="col1">
+      <div class="brand"><b>ENSEMBLE</b><span>coro triplo · tre linee a 120° · lento e veloce</span></div>
+      <div class="win"><svg id="lines" viewBox="0 0 560 150" role="img" aria-label="I tre LFO sfasati di 120° e il ritardo delle tre linee"></svg></div>
+    </div>
+    <div class="mid">
+      <div class="box mode" role="group" aria-label="Modo">
+        <h2>MODO</h2>
+        <button class="b" data-m="I" aria-pressed="false">I <small>lento</small></button>
+        <button class="b" data-m="II" aria-pressed="false">II <small>veloce</small></button>
+        <button class="b" data-m="I+II" aria-pressed="false">I+II <small>insieme</small></button>
+        <p class="mdesc" id="mdesc"></p>
+      </div>
+    </div>
+    <div class="box main">
+      <h2>CORO E LIVELLO</h2>
+      <div class="knobs" id="kMain"></div>
+      <p class="note" id="hzInfo"></p>
+    </div>
+  </div>
+  <div class="sliders" id="sRow" aria-label="Regolazioni fini"></div>
+</section>
+</main>
+
+<style>
+.synth{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:14px}
+.srow{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.srow .knobs{flex:1;grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
+.kbd{position:relative;height:120px;display:flex;user-select:none;touch-action:none}
+.kbd .w{flex:1;background:linear-gradient(#f4efe2,#ddd5c1);border:1px solid #6a6458;border-radius:0 0 6px 6px;margin-right:2px;cursor:pointer}
+.kbd .w.d{background:linear-gradient(#e7cf9c,#d6b46c)}
+.kbd .k{position:absolute;top:0;height:62%;background:linear-gradient(#2b2b2b,#111);border-radius:0 0 4px 4px;z-index:1;cursor:pointer}
+.kbd .k.d{background:linear-gradient(#5a4a26,#2b2312)}
+.kbd span{position:absolute;bottom:6px;font:500 12px Oswald,sans-serif;color:#6a6458}
+.start{position:fixed;inset:0;background:#0b0c0dcc;display:grid;place-items:center;z-index:9}
+.start .b{min-height:56px;font-size:20px;padding:0 28px}
+</style>
+<section class="wrap" style="padding-top:0">
+  <div class="panel synth" aria-label="Synth di prova">
+    <div class="srow">
+      <div class="brand" style="margin:0"><b style="font-size:20px">SYNTH DI PROVA</b><span>ottava <output id="oct">4</output></span></div>
+      <span class="seg" role="group" aria-label="Forma d'onda"><button class="b on" data-w="sawtooth">SEGA</button><button class="b" data-w="square">QUADRA</button><button class="b" data-w="triangle">TRIANG.</button></span>
+      <button class="b" id="riff" aria-pressed="false">RIFF</button>
+    </div>
+    <div class="box"><div class="knobs" id="kSyn"></div></div>
+    <div class="kbd" id="kbd" aria-label="Tastiera"></div>
+  </div>
+  <p class="note">Prototipo per Volante 3: il suono non è ancora quello definitivo. Velocità e profondità dei due LFO sono una prima taratura da verificare a orecchio.</p>
+</section>
+
+<div class="start" id="start"><button class="b on" id="go">ACCENDI ENSEMBLE</button></div>
+
+<script><!-- @engine --></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+// the audio engine is the module src/modules/effects/modulation/ensemble/engine.js, bundled here at build time
+const {MODES,PHASES,DEFAULTS,lfoHz,toneHz,sweep,describeMode,createEnsemble}=Ensemble;
+const S={...DEFAULTS,
+  wave:'sawtooth',cut:.6,att:.35,rel:.45,send:.7,vol:.6,oct:4};
+let ac=null,ens=null,syn={};
+
+// ---------- knobs ----------
+function knob(host,key,label,fmt,onset){
+  const d=document.createElement('div');d.className='ctl';
+  d.innerHTML='<div class="kn" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100"><div class="tk"></div></div><label></label><output></output>';
+  d.querySelector('label').textContent=label;host.appendChild(d);
+  const kn=d.querySelector('.kn'),out=d.querySelector('output'),def=S[key];
+  kn.setAttribute('aria-label',label);
+  const draw=()=>{const v=S[key];kn.style.setProperty('--a',(-135+270*v)+'deg');kn.querySelector('.tk').style.setProperty('--p',(v*75)+'%');out.textContent=fmt(v);kn.setAttribute('aria-valuenow',Math.round(v*100));kn.setAttribute('aria-valuetext',fmt(v));};
+  const set=v=>{S[key]=Math.min(1,Math.max(0,v));draw();onset&&onset(S[key]);};
+  let y0,v0;
+  kn.addEventListener('pointerdown',e=>{kn.setPointerCapture(e.pointerId);y0=e.clientY;v0=S[key];kn.focus();});
+  kn.addEventListener('pointermove',e=>{if(kn.hasPointerCapture(e.pointerId))set(v0+(y0-e.clientY)/160);});
+  kn.addEventListener('dblclick',()=>set(def));
+  kn.addEventListener('keydown',e=>{const s=e.shiftKey?.1:.02;if(e.key==='ArrowUp'||e.key==='ArrowRight'){set(S[key]+s);e.preventDefault();}if(e.key==='ArrowDown'||e.key==='ArrowLeft'){set(S[key]-s);e.preventDefault();}});
+  draw();return {set,draw};
+}
+const pct=v=>Math.round(v*100)+'%';
+const ms=t=>Math.round(t*1000)+' ms';
+const hzT=x=>x.toFixed(x<1?2:1).replace('.',',')+' Hz';
+
+// ---------- window: LFO rotor and three delay lines ----------
+// on the left the three dots turn 120° apart (slow LFO) and shake with the fast LFO;
+// on the right the delay of each line over the last seconds, between 5 and 15 ms
+const svg=$('#lines'),CX=74,CY=75,R=50,X0=170,X1=548,LANE=[32,75,118],N=190,HIST=[[],[],[]];
+const PAN=['SX','C','DX'];
+(function linesBase(){
+  let h='<circle cx="'+CX+'" cy="'+CY+'" r="'+R+'" fill="none" stroke="#3a3e44" stroke-width="2"/>';
+  h+='<circle cx="'+CX+'" cy="'+CY+'" r="'+(R-14)+'" fill="none" stroke="#26292d" stroke-dasharray="2 5"/>';
+  h+='<circle cx="'+CX+'" cy="'+CY+'" r="4" fill="#6c7076"/>';
+  [0,1,2].forEach(i=>{h+=`<line id="sp${i}" x1="${CX}" y1="${CY}" x2="${CX}" y2="${CY}" stroke="#a88a52" stroke-width="1.5" opacity=".6"/><circle id="dt${i}" r="7" fill="#f2b33d" stroke="#0008"/><text id="dn${i}" font-family="Oswald,sans-serif" font-size="11" fill="#1b1407" text-anchor="middle">${i+1}</text>`;});
+  h+=`<path d="M${X0-14} 8 V142" stroke="#26292d"/>`;
+  LANE.forEach((y,i)=>{
+    h+=`<path d="M${X0} ${y} H${X1}" stroke="#26292d" stroke-dasharray="2 4"/>`;
+    h+=`<text x="${X0-6}" y="${y+4}" font-family="Oswald,sans-serif" font-size="12" fill="#7d7869" text-anchor="end" id="ln${i}">${i+1}</text>`;
+    h+=`<polyline id="tr${i}" fill="none" stroke="#f2b33d" stroke-width="2" stroke-linejoin="round"/>`;
+    h+=`<text id="lm${i}" x="${X1}" y="${y-8}" font-family="Barlow,sans-serif" font-size="11" fill="#cfc6ad" text-anchor="end"></text>`;
+  });
+  svg.innerHTML=h;
+})();
+let phS=0,phF=0,lastF=0,lvl=0,meter=null;
+function frame(t){
+  const dt=Math.min(.05,(t-lastF)/1000||0);lastF=t;
+  const hz=lfoHz(S.rate),sw=sweep(S.depth,S.mode);
+  if(!HIST[0].length)for(let j=N;j>0;j--)[0,1,2].forEach(i=>{const ph=PHASES[i]*Math.PI/180; // storia iniziale, ~60 fotogrammi al secondo
+    HIST[i].push(.010+sw.slow*Math.sin(-2*Math.PI*hz.slow*j/60+ph)+sw.fast*Math.sin(-2*Math.PI*hz.fast*j/60+ph));});
+  phS+=2*Math.PI*hz.slow*dt;phF+=2*Math.PI*hz.fast*dt;
+  // line light: follows the output level, so you can see when the effect is working
+  let target=0;if(ens){ens.analyser.getFloatTimeDomainData(meter);let s=0;for(const x of meter)s+=x*x;target=Math.min(1,Math.sqrt(s/meter.length)*6);}
+  lvl+=(target-lvl)*.15;const op=(.45+.55*lvl).toFixed(2);
+  [0,1,2].forEach(i=>{
+    const ph=PHASES[i]*Math.PI/180,s=Math.sin(phS+ph),f=Math.sin(phF+ph);
+    const v=.010+sw.slow*s+sw.fast*f;               // ritardo della linea in secondi
+    HIST[i].push(v);if(HIST[i].length>N)HIST[i].shift();
+    // rotor: angle from the slow LFO, radius shaking with the fast one
+    const a=phS+ph,r=R-7+(sw.fast/.00035)*4*f*(MODES[S.mode][1]?1:0),x=CX+r*Math.cos(a-Math.PI/2),y=CY+r*Math.sin(a-Math.PI/2);
+    const d=document.getElementById('dt'+i);d.setAttribute('cx',x.toFixed(1));d.setAttribute('cy',y.toFixed(1));
+    const n=document.getElementById('dn'+i);n.setAttribute('x',x.toFixed(1));n.setAttribute('y',(y+4).toFixed(1));
+    const sp=document.getElementById('sp'+i);sp.setAttribute('x2',x.toFixed(1));sp.setAttribute('y2',y.toFixed(1));
+    let pts='';const H=HIST[i],k=(X1-X0)/(N-1),off=N-H.length;
+    for(let j=0;j<H.length;j++)pts+=(X0+(j+off)*k).toFixed(1)+','+(LANE[i]-(H[j]-.010)*4400).toFixed(1)+' ';
+    const tr=document.getElementById('tr'+i);tr.setAttribute('points',pts);tr.setAttribute('opacity',op);
+    document.getElementById('lm'+i).textContent=(v*1000).toFixed(1).replace('.',',')+' ms · '+(S.width<.05?'C':PAN[i]);
+  });
+  requestAnimationFrame(frame);
+}
+
+// ---------- mode ----------
+function setMode(m){S.mode=m in MODES?m:DEFAULTS.mode;
+  document.querySelectorAll('[data-m]').forEach(b=>{const on=b.dataset.m===S.mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  $('#mdesc').textContent=describeMode(S.mode);
+  hzDraw();applyEns();}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+function hzDraw(){const hz=lfoHz(S.rate),m=MODES[S.mode];
+  $('#hzInfo').textContent='LFO lento '+hzT(hz.slow)+(m[0]?'':' (spento)')+' · veloce '+hzT(hz.fast)+(m[1]?'':' (spento)');}
+
+// ---------- controls ----------
+const kM=$('#kMain'),kS=$('#kSyn'),sR=$('#sRow');
+const db=v=>v<=0?'-∞ dB':((v>=.8?'+':'')+(20*Math.log10(v*1.25)).toFixed(1)+' dB');
+knob(kM,'depth','PROFONDITÀ',v=>pct(v)+' · ±'+(v*4).toFixed(1).replace('.',',')+' ms',applyEns);
+knob(kM,'rate','VELOCITÀ',v=>'×'+Math.pow(2,(v-.5)*1.5).toFixed(2).replace('.',','),()=>{hzDraw();applyEns();});
+knob(kM,'level','LIVELLO',db,applyEns);
+function slider(key,label,fmt,onset){const d=document.createElement('div');d.className='sl';const id='s_'+key;
+  d.innerHTML=`<label for="${id}">${label}</label><output></output><input type="range" id="${id}" min="0" max="1000">`;sR.appendChild(d);
+  const i=d.querySelector('input'),o=d.querySelector('output'),def=S[key],draw=()=>{o.textContent=fmt(S[key]);i.value=Math.round(S[key]*1000);};
+  i.oninput=()=>{S[key]=i.value/1000;draw();onset();};i.ondblclick=()=>{S[key]=def;draw();onset();};draw();}
+slider('width','AMPIEZZA STEREO',v=>v<.05?'mono':pct(v),applyEns);
+slider('tone','TONO',v=>(toneHz(v)/1000).toFixed(1).replace('.',',')+' kHz',applyEns);
+slider('noise','FRUSCIO',v=>v<.02?'spento':pct(v),applyEns);
+knob(kS,'send','MANDATA ENSEMBLE',pct,applySynth);
+knob(kS,'cut','TAGLIO',v=>Math.round(cutHz(v))+' Hz',applySynth);
+knob(kS,'att','ATTACCO',v=>ms(attS(v)));
+knob(kS,'rel','RILASCIO',v=>ms(.03+v*1.5),applySynth);
+knob(kS,'vol','VOLUME',pct,applySynth);
+function cutHz(v){return 120*Math.pow(70,v);}
+function attS(v){return .006+v*v*1.6;}
+
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{S.wave=b.dataset.w;document.querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('on',x===b));});
+
+// ---------- audio ----------
+const ensParams=()=>{const o={};for(const k in DEFAULTS)o[k]=S[k];return o;};
+function build(){
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  const g=()=>ac.createGain();
+  const lim=ac.createDynamicsCompressor();lim.threshold.value=-3;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.15;
+  const master=g();master.gain.value=.8;master.connect(lim);lim.connect(ac.destination);
+  ens=createEnsemble(ac,ensParams());meter=new Float32Array(ens.analyser.fftSize);
+  ens.output.connect(master);                                   // il ritorno entra prima del limiter, come in Volante
+  syn.bus=g();syn.dry=g();syn.send=g();syn.bus.connect(syn.dry);syn.dry.connect(master);syn.bus.connect(syn.send);syn.send.connect(ens.input);
+  applySynth();
+}
+function applyEns(){if(ens)ens.setAll(ensParams());}
+function applySynth(){if(!ac)return;const t=ac.currentTime;syn.send.gain.setTargetAtTime(S.send,t,.02);syn.dry.gain.setTargetAtTime(S.vol,t,.02);}
+
+// ---------- test synth ----------
+// two slightly detuned saw waves and a slow attack: a synthetic 'strings' for the ensemble to widen
+const voices={};
+function noteOn(n,vel=.8,at){
+  if(!ac)return;const t=at||ac.currentTime;noteOff(n,t);
+  const o=ac.createOscillator(),o2=ac.createOscillator(),fl=ac.createBiquadFilter(),eg=ac.createGain(),hz=440*Math.pow(2,(n-69)/12);
+  o.type=o2.type=S.wave;o.frequency.value=hz;o2.frequency.value=hz;o2.detune.value=7;fl.type='lowpass';fl.Q.value=1.2;
+  const c=cutHz(S.cut);fl.frequency.setValueAtTime(c,t);
+  const a=attS(S.att);eg.gain.setValueAtTime(0,t);eg.gain.linearRampToValueAtTime(.2*vel,t+a);eg.gain.setTargetAtTime(.16*vel,t+a,.4);
+  o.connect(fl);o2.connect(fl);fl.connect(eg);eg.connect(syn.bus);o.start(t);o2.start(t);voices[n]={o,o2,eg};keyMark(n,true);
+}
+function noteOff(n,at){const v=voices[n];if(!v)return;delete voices[n];const t=at||ac.currentTime,r=.03+S.rel*1.5;
+  v.eg.gain.cancelScheduledValues(t);v.eg.gain.setTargetAtTime(0,t,r/4);v.o.stop(t+r*2+.1);v.o2.stop(t+r*2+.1);keyMark(n,false);}
+
+// on-screen and computer keyboard
+const kbd=$('#kbd'),WH=[0,2,4,5,7,9,11],KEYS='awsedftgyhujk';
+function base(){return 12*(S.oct+1);}
+function kbBuild(){let h='',wi=0;const keys=[];for(let o=0;o<2;o++)for(let s=0;s<12;s++){const n=base()+o*12+s,bk=!WH.includes(s);keys.push({n,bk,wi});if(!bk)wi++;}
+  const W=100/wi;keys.forEach(k=>{h+=k.bk?`<div class="k" data-n="${k.n}" style="left:${(k.wi-.32)*W}%;width:${W*.62}%"></div>`:`<div class="w" data-n="${k.n}">${k.n%12===0?`<span style="margin-left:4px">C${k.n/12-1}</span>`:''}</div>`;});
+  kbd.innerHTML=h;$('#oct').textContent=S.oct;}
+function keyMark(n,on){const e=kbd.querySelector(`[data-n="${n}"]`);if(e)e.classList.toggle('d',on);}
+const pdown={};kbd.addEventListener('pointerdown',e=>{const k=e.target.closest('[data-n]');if(!k)return;kbd.setPointerCapture(e.pointerId);pdown[e.pointerId]=+k.dataset.n;noteOn(+k.dataset.n);});
+kbd.addEventListener('pointermove',e=>{if(pdown[e.pointerId]==null)return;const k=document.elementFromPoint(e.clientX,e.clientY)?.closest('#kbd [data-n]');if(k&&+k.dataset.n!==pdown[e.pointerId]){noteOff(pdown[e.pointerId]);pdown[e.pointerId]=+k.dataset.n;noteOn(+k.dataset.n);}});
+const pup=e=>{if(pdown[e.pointerId]!=null){noteOff(pdown[e.pointerId]);delete pdown[e.pointerId];}};kbd.addEventListener('pointerup',pup);kbd.addEventListener('pointercancel',pup);
+const held={};
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.target.closest('.kn'))return;const k=e.key.toLowerCase(),i=KEYS.indexOf(k);
+  if(k==='z'&&S.oct>1){S.oct--;kbBuild();}if(k==='x'&&S.oct<6){S.oct++;kbBuild();}
+  if(i>=0&&!held[k]){held[k]=base()+i;noteOn(held[k]);}});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(held[k]!=null){noteOff(held[k]);delete held[k];}});
+
+// demo riff, library-music style: A minor, 104 bpm (same as R-ECHO)
+// with the slow attack the notes last a little longer and blend, like a string section
+const RIFF=[57,0,64,57,60,0,62,64, 55,0,62,55,59,0,57,0, 53,0,60,53,57,0,60,64, 52,0,59,64,62,0,0,0];
+let riffOn=false,rStep=0,rNext=0;
+$('#riff').onclick=e=>{if(!ac)return;riffOn=!riffOn;e.currentTarget.classList.toggle('on',riffOn);e.currentTarget.setAttribute('aria-pressed',riffOn);rStep=0;rNext=ac.currentTime+.05;};
+setInterval(()=>{if(!riffOn||!ac)return;const st=60/104/2;while(rNext<ac.currentTime+.12){const n=RIFF[rStep%RIFF.length];
+  if(n){const at=rNext;noteOn(n,rStep%4===0?1:.75,at);const nn=n;setTimeout(()=>{if(voices[nn])noteOff(nn);},Math.max(0,(at-ac.currentTime+st*1.6)*1000));}
+  rStep++;rNext+=st;}},25);
+
+$('#go').onclick=()=>{build();$('#start').remove();};
+kbBuild();setMode(S.mode);requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

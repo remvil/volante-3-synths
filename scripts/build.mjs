@@ -1,4 +1,4 @@
-// Build di Volante 3: unisce i file di src/ in un'unica pagina app/index.html.
+// Build di Volante: unisce i file di src/ in un'unica pagina app/index.html.
 //
 // L'app deve restare un solo file perché Electron e Chrome la aprono come file
 // locale (file://), e da lì il browser non permette di caricare altri script o
@@ -16,9 +16,10 @@
 //   npm run build:min        scrive app/index.html compatto (senza commenti e spazi): per l'app da distribuire
 //   npm run check            controlla che app/index.html leggibile sia aggiornato, senza scriverlo
 //
-// Nella versione compatta esbuild toglie commenti e spazi e accorcia i nomi
-// delle variabili locali. Non tocca i nomi globali: gli script della pagina si
-// chiamano tra loro per nome, e accorciarli romperebbe l'app.
+// Nella versione compatta esbuild toglie commenti e spazi e accorcia i nomi.
+// Tutto il codice dell'app è un unico gruppo di moduli (src/modules/main.js),
+// quindi può accorciare anche i nomi che i moduli si scambiano. Dalla console e
+// dai test si arriva all'app solo con window.volante (src/modules/console.js).
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { buildSync, transformSync } from "esbuild";

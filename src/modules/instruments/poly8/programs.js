@@ -1,0 +1,171 @@
+// ------------------------------------------------------------------------------------------------
+// Poli 8 programs and banks: list, save, save to, factory reset, previous and next.
+// ------------------------------------------------------------------------------------------------
+
+import { initAudio } from "../../audio/engine.js";
+import {
+  loadPolyProgram,
+  polyParams,
+  polyProgramLabel,
+  polyProgramName,
+  polyProgramParams,
+  polyState,
+  renderPolyLcd,
+  savePolyState,
+  setYEdited,
+} from "./engine.js";
+import { $ } from "../../ui/dom.js";
+import { toast } from "../../ui/toast.js";
+import { t, tName } from "../../../i18n/index.js";
+
+export let yProgOps;
+
+export let polySaveToMode = false,
+  yFacArm = 0;
+
+export const POLY_BANK_NAMES = [
+  t("poly.brass"),
+  t("poly.strings"),
+  t("poly.keys"),
+  t("synth.basses"),
+  t("pad.effects"),
+];
+
+export let polyBank;
+
+/** Draws the Poli 8 banks and the 8 programs of the current bank. */
+export function renderPolyPrograms() {
+  const bk = $("#ybanks");
+  bk.innerHTML = "";
+  POLY_BANK_NAMES.forEach((n, k) => {
+    const b = document.createElement("button");
+    b.title = "Trascina su un altro banco per copiarlo";
+    b.textContent = k + 1 + " " + n;
+    b.classList.toggle("on", k === polyBank);
+    b.onclick = () => {
+      polyBank = k;
+      renderPolyPrograms();
+    };
+    bk.appendChild(b);
+  });
+  const g = $("#yprogs");
+  g.innerHTML = "";
+  g.classList.toggle("saveto", polySaveToMode);
+  for (let i = polyBank * 8; i < polyBank * 8 + 8; i++) {
+    const b = document.createElement("button");
+    b.className = "yp" + (i === polyState.cur ? " on" : "") + (polyState.user[i] ? " user" : "");
+    b.dataset.pk = "poly";
+    b.dataset.pi = i;
+    b.title = "Trascina su un altro programma per scambiarli · Alt per copiare";
+    b.innerHTML = "<i>" + polyProgramLabel(i) + "</i>";
+    b.appendChild(document.createTextNode(tName(polyProgramName(i))));
+    b.onclick = () => {
+      initAudio();
+      if (polySaveToMode) {
+        polySaveToMode = false;
+        $("#ySaveTo").classList.remove("on");
+        storePolyProgram(i);
+        return;
+      }
+      loadPolyProgram(i);
+    };
+    g.appendChild(b);
+  }
+  const nm = $("#yName");
+  if (document.activeElement !== nm && !polySaveToMode) nm.value = polyProgramName(polyState.cur);
+}
+
+/** Saves the current sound as Poli 8 program i, with the name typed in the box. */
+export function storePolyProgram(i) {
+  const n = ($("#yName").value.trim() || polyProgramName(polyState.cur)).toUpperCase().slice(0, 14);
+  polyState.user[i] = { n, p: Object.assign({}, polyParams) };
+  polyState.cur = i;
+  setYEdited(false);
+  delete polyState.edit;
+  savePolyState();
+  renderPolyLcd();
+  renderPolyPrograms();
+  toast(t("fmt.programSaved", polyProgramLabel(i), n));
+}
+
+// spostare e copiare programmi (trascinando): vedi vPD in fondo
+export const polyProgramSnapshot = (i) => ({
+  n: polyProgramName(i),
+  p: Object.assign({}, polyProgramParams(i)),
+});
+
+/** Sets polyBank from another module. */
+export function setPolyBank(value) {
+  return (polyBank = value);
+}
+
+/** Sets polySaveToMode from another module. */
+export function setPolySaveToMode(value) {
+  return (polySaveToMode = value);
+}
+
+/** Replaces renderPolyPrograms: instruments/poly8/views.js wraps it to redraw the program display of the STILE views. */
+export function replaceRenderPolyPrograms(fn) {
+  renderPolyPrograms = fn;
+}
+
+/**
+ * At start: wires save, save to, factory reset, ◀ ▶ of the Poli 8 programs and the operations used
+ * to drag them.
+ */
+export function init() {
+  polyBank = Math.floor(polyState.cur / 8);
+  $("#ySave").onclick = () => storePolyProgram(polyState.cur);
+  yProgOps = {
+    name: (i) => polyProgramName(i),
+    bankName: (k) => POLY_BANK_NAMES[k],
+    swap(i, j) {
+      const a = polyProgramSnapshot(i),
+        b = polyProgramSnapshot(j);
+      polyState.user[i] = b;
+      polyState.user[j] = a;
+      if (polyState.cur === i) polyState.cur = j;
+      else if (polyState.cur === j) polyState.cur = i;
+      savePolyState();
+      renderPolyLcd();
+      renderPolyPrograms();
+    },
+    copy(i, j) {
+      polyState.user[j] = polyProgramSnapshot(i);
+      savePolyState();
+      renderPolyLcd();
+      renderPolyPrograms();
+    },
+    bank(k) {
+      polyBank = k;
+      renderPolyPrograms();
+    },
+    copyBank(a, b) {
+      for (let k = 0; k < 8; k++) polyState.user[b * 8 + k] = polyProgramSnapshot(a * 8 + k);
+      savePolyState();
+      renderPolyLcd();
+      renderPolyPrograms();
+    },
+  };
+  $("#ySaveTo").onclick = () => {
+    polySaveToMode = !polySaveToMode;
+    $("#ySaveTo").classList.toggle("on", polySaveToMode);
+    renderPolyPrograms();
+    if (polySaveToMode) toast(t("msg.tapTheProgramTo"), 3000);
+  };
+  $("#yFactory").onclick = () => {
+    if (Date.now() - yFacArm > 2500) {
+      yFacArm = Date.now();
+      $("#yFactory").textContent = "CONFERMA?";
+      setTimeout(() => ($("#yFactory").textContent = t("poly.factory")), 2500);
+      return;
+    }
+    yFacArm = 0;
+    $("#yFactory").textContent = t("poly.factory");
+    delete polyState.user[polyState.cur];
+    loadPolyProgram(polyState.cur);
+    toast(t("msg.factorySoundRestored"));
+  };
+  $("#yPrev").onclick = () => loadPolyProgram(polyState.cur - 1);
+  $("#yNext").onclick = () => loadPolyProgram(polyState.cur + 1);
+}

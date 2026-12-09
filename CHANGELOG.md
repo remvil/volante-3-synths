@@ -1,4 +1,26 @@
-# Novità di Volante 3
+# Novità di Volante
+
+## V2.9.0 — 09/12/2026
+Effetti, nuovi nomi, l'inglese e i pannelli che si staccano.
+
+**Prima di aggiornare fai un BACKUP.** L'app ora si chiama **Volante** e tiene i dati in una cartella nuova (`~/Library/Application Support/Volante` sul Mac, `%APPDATA%\Volante` su Windows): suoni, banchi e collegamenti della 2.8 non passano da soli. Dopo l'aggiornamento premi **IMPORTA** nella schermata iniziale e scegli il file del backup.
+
+- **Si chiama Volante, gli strumenti si chiamano MINI, SAMP, POLI e BASS** (prima Synth, Pad, Poli 8 e Basso). Ogni schermata ha la stessa testata, VOLANTE-MINI, VOLANTE-SAMP…, e i pulsanti degli strumenti sono larghi uguali.
+- **Effetti nuovi: R-ECHO, TAMBURO ed ENSEMBLE.** Tra REC e MASTER, in ogni schermata, c'è una presa (jack) con un menu: **BASE** accende o spegne gli effetti dello strumento, **R-ECHO** e **TAMBURO** aprono i loro cruscotti, l'ingranaggio accanto a BASE apre la scheda dello strumento.
+  - **Scheda dello strumento** (MINI, POLI o BASS): **ECO 1** manda allo R-ECHO, **ECO 2** al TAMBURO, più l'**ENSEMBLE** (modi I, II, I+II, profondità, velocità, ampiezza, tono, livello, fruscio). Si salvano nel programma: un programma che non li ha parte con le mandate a zero e l'ensemble spento.
+  - **R-ECHO**: eco a nastro a tre testine con molla, 12 modi, velocità, ripetizioni, eco, riverbero, ingresso, uscita, distanze 1·2·3 o d'epoca, BYPASS, TAP e il suono del nastro (drive, saturazione, wow e flutter, ampiezza, EQ, usura, fruscio).
+  - **TAMBURO**: eco a tamburo magnetico a quattro testine, velocità, ripetizioni, SWELL, livello, drive, tono, motore, ampiezza, TAP.
+  - R-ECHO e TAMBURO sono condivisi da tutti gli strumenti: le loro impostazioni si salvano da sole e sono nel BACKUP (voce «Effetti»). Tutti i controlli si collegano con LEARN.
+  - Le manopole **Eco** del MINI e del POLI ora regolano le mandate ECO 1 ed ECO 2. Il vecchio eco a nastro interno non c'è più: i programmi di fabbrica che lo usavano vanno ritoccati con le mandate.
+  - Il SAMP tiene i suoi effetti (filtro, drive, eco, riverbero) nella sua schermata.
+- **Pannelli che si staccano.** Registro MIDI, ONDA ed EFFETTI hanno in alto a destra l'icona per staccarli in una finestra propria, che puoi spostare e ridimensionare (anche su un altro schermo); la ✕ li chiude. La posizione delle finestre viene ricordata.
+- **RESET MIDI a due livelli.** Chiede se azzerare **SOLO** lo strumento in cui sei o **TUTTO** (tutti gli strumenti, la pagina LIVE, le manopole della MPK, PITCH e MOD). Il fader 8 della 49SL resta sempre il master.
+- **MINI: ◀ ▶ e menu dei suoni** come sul POLI: i tasti ◀ ▶ nella testata cambiano suono, un clic sul display apre l'elenco dei 5 banchi da 8 suoni.
+- **Inglese.** Sotto **ACCENDI** scegli **IT** o **EN**: la pagina si ricarica nella lingua scelta. I collegamenti MIDI restano validi in tutte e due le lingue.
+- **MPK Mini.** Collegando con LEARN più manopole una dopo l'altra, quelle già collegate continuano a funzionare. Una manopola non collegata non muove più parametri nascosti. Se cambi programma sulla MPK, la fila impara i numeri nuovi.
+- **Pitch bend**: zona morta al centro e fondo corsa pieno, la nota non resta più leggermente stonata a ruota ferma.
+- **Guida nuova** in `docs/v2.9/`, con le schermate e il PDF.
+- **Codice** (per chi ci lavora): fase 2 del refactor conclusa (`docs/refactor/FASE-2.md`). Tutto il codice è in moduli JavaScript in `src/modules/`, gli effetti (compressore e limiter compresi) in `src/modules/effects/`, i testi passano da `t("chiave")` (`src/i18n/`). Test automatici per effetti, finestre staccate, testate e lingue dentro `npm test`.
 
 ## V2.8.1 — 06/12/2026
 Correzioni per la SL MkIII e la MPK Mini, BACKUP sempre a portata di mano, codice riordinato.
@@ -12,7 +34,7 @@ Correzioni per la SL MkIII e la MPK Mini, BACKUP sempre a portata di mano, codic
 - **Display della SL MkIII automatico.** Il pulsante **DISPLAY SL** non c'è più: se una SL MkIII è collegata, il display si accende da solo dopo **ACCENDI** (anche se la colleghi dopo). Basta premere **InControl** sulla tastiera; Volante riscrive i display ogni pochi secondi, così compaiono poco dopo aver premuto InControl.
 - **Tolto il supporto alla SL MkII** (display Automap, encoder e pad della MkII): Volante supporta la SL MkIII. Il codice della SL è ora in un solo file.
 - Test automatico del display della SL MkIII (`tests/sl.py`, dentro `npm test`).
-- **Codice riordinato** (per chi ci lavora): sorgenti divisi in `src/` e `app/index.html` generato con `npm run build` (`npm run build:min` per le app); testi dell'interfaccia in `src/i18n/` (`it.js`, `en.js`), un file per lingua con le stesse chiavi; effetti nuovi (R-ECHO, eco a tamburo, Ensemble) già pronti in `src/moduli/effects/` ma non ancora collegati; build per Windows (`npm run dist:win`). Test automatici con tastiere simulate: `npm test`.
+- **Codice riordinato** (per chi ci lavora): sorgenti divisi in `src/` e `app/index.html` generato con `npm run build` (`npm run build:min` per le app); testi dell'interfaccia in `src/i18n/` (`it.js`, `en.js`), un file per lingua con le stesse chiavi; effetti nuovi (R-ECHO, eco a tamburo, Ensemble) già pronti in `src/modules/effects/` ma non ancora collegati; build per Windows (`npm run dist:win`). Test automatici con tastiere simulate: `npm test`.
 
 ## V2.8.0 — 04/12/2026
 SHORTCUT LIVE come la Novation SL 49 MkIII, mappatura di tutti i bottoni e backup scegliendo cosa.
