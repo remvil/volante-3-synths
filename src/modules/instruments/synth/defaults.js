@@ -1,5 +1,5 @@
 // ------------------------------------------------------------------------------------------------
-// Factory data of the Volante-3 mono synth: initial values of the sound (SYNTH_DEFAULTS), of the
+// Factory data of the MINI (mono synth): initial values of the sound (SYNTH_DEFAULTS), of the
 // sequencer and arpeggiator (SEQ_DEFAULTS, DEFAULT_STEPS), the step rates and the factory presets.
 // Plain data, no state: the current values live in synthParams, seqSettings and steps.
 // ------------------------------------------------------------------------------------------------

@@ -240,7 +240,7 @@ def main() -> int:
         check(f"no Italian text left in English ({sum(len(v) for k, v in en.items() if not k.startswith('('))} texts seen)",
               not left, "\n    " + "\n    ".join(f"[{p_}] {t}" for t, p_ in sorted(left.items(), key=lambda x: x[1])))
         seen = {t for k, v in en.items() if not k.startswith("(") for t in v}
-        for want in ("Attack A", "LFO rate", "Level 1", "EXPORT BACKUP", "Synth · sound, sequencer, mono banks",
+        for want in ("Attack A", "LFO rate", "Level 1", "EXPORT BACKUP", "MINI · sound, sequencer, banks",
                      "@title: Drag onto another sound to swap them · Alt to copy", "OTHER"):
             check(f"English text on the page: {want}", want in seen)
 

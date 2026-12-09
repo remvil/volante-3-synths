@@ -1,4 +1,4 @@
-// Volante 3 — app per Mac (Electron)
+// Volante — app per Mac e Windows (Electron)
 // Apre la stessa pagina di Volante in una finestra propria, con MIDI e SysEx
 // sempre permessi, schermo acceso mentre suoni e registrazioni salvate in Musica/Volante.
 const { app, BrowserWindow, Menu, session, powerSaveBlocker, shell } = require('electron');
@@ -23,7 +23,7 @@ function createWindow() {
     minWidth: 1000,
     minHeight: 600,
     backgroundColor: '#080706',
-    title: 'Volante 3',
+    title: 'Volante',
     show: false,
     webPreferences: {
       contextIsolation: true,

@@ -1,5 +1,5 @@
 // ------------------------------------------------------------------------------------------------
-// Entry point of Volante 3. The build (scripts/build.mjs) bundles this file and everything it imports
+// Entry point of Volante. The build (scripts/build.mjs) bundles this file and everything it imports
 // into the page with esbuild.
 //
 // Every module only declares things when it is loaded; what it does at start (building the panel,

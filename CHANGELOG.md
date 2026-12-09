@@ -1,13 +1,26 @@
-# Novità di Volante 3
+# Novità di Volante
 
-## Non ancora rilasciato (ramo v2.9.0-effetti)
-- **Effetti nuovi: R-ECHO, TAMBURO ed ENSEMBLE.** Pulsante **FX** accanto a BACKUP in ogni schermata: apre la finestra EFFETTI.
-  - **STRUMENTO** (Synth, Poli 8 o Basso, quello sullo schermo): **ECO 1** manda allo R-ECHO, **ECO 2** al TAMBURO; **ENSEMBLE** acceso o spento, modi I, II, I+II, profondità, velocità, ampiezza, tono, livello, fruscio. Si salvano nel programma dello strumento: un programma che non li ha parte con le mandate a zero e l'ensemble spento.
-  - **R-ECHO**: eco a nastro a tre testine con molla, 12 modi, velocità, ripetizioni, eco, riverbero, ingresso, uscita, distanze 1·2·3 o d'epoca, BYPASS, TAP, e il suono del nastro (drive, saturazione, wow e flutter, ampiezza, EQ, usura, fruscio).
-  - **TAMBURO**: eco a tamburo magnetico a quattro testine (T1–T4), velocità, ripetizioni, SWELL, livello, drive, tono, motore, ampiezza, TAP.
-  - R-ECHO e TAMBURO sono condivisi da tutti gli strumenti: le loro impostazioni si salvano da sole e sono nel BACKUP (voce «Effetti»). Tutte le manopole si collegano con LEARN. Il drumpad mantiene i suoi effetti e l'eco BASE resta com'era.
-- Test automatico degli effetti nell'app (`tests/fx.py`, dentro `npm test`).
-- **Codice (refactor, fase 2 in corso):** cartelle dei moduli in inglese (`src/modules/`, `bridge.js`); servizi comuni (`core/util.js`), salvataggio senza errori (`core/storage.js`), dati di fabbrica del Synth, selettore e ruota spostati in moduli. Piano in `docs/refactor/FASE-2.md`. Nessun cambiamento nel modo di suonare.
+## V2.9.0 — 09/12/2026
+Effetti, nuovi nomi, l'inglese e i pannelli che si staccano.
+
+**Prima di aggiornare fai un BACKUP.** L'app ora si chiama **Volante** e tiene i dati in una cartella nuova (`~/Library/Application Support/Volante` sul Mac, `%APPDATA%\Volante` su Windows): suoni, banchi e collegamenti della 2.8 non passano da soli. Dopo l'aggiornamento premi **IMPORTA** nella schermata iniziale e scegli il file del backup.
+
+- **Si chiama Volante, gli strumenti si chiamano MINI, SAMP, POLI e BASS** (prima Synth, Pad, Poli 8 e Basso). Ogni schermata ha la stessa testata, VOLANTE-MINI, VOLANTE-SAMP…, e i pulsanti degli strumenti sono larghi uguali.
+- **Effetti nuovi: R-ECHO, TAMBURO ed ENSEMBLE.** Tra REC e MASTER, in ogni schermata, c'è una presa (jack) con un menu: **BASE** accende o spegne gli effetti dello strumento, **R-ECHO** e **TAMBURO** aprono i loro cruscotti, l'ingranaggio accanto a BASE apre la scheda dello strumento.
+  - **Scheda dello strumento** (MINI, POLI o BASS): **ECO 1** manda allo R-ECHO, **ECO 2** al TAMBURO, più l'**ENSEMBLE** (modi I, II, I+II, profondità, velocità, ampiezza, tono, livello, fruscio). Si salvano nel programma: un programma che non li ha parte con le mandate a zero e l'ensemble spento.
+  - **R-ECHO**: eco a nastro a tre testine con molla, 12 modi, velocità, ripetizioni, eco, riverbero, ingresso, uscita, distanze 1·2·3 o d'epoca, BYPASS, TAP e il suono del nastro (drive, saturazione, wow e flutter, ampiezza, EQ, usura, fruscio).
+  - **TAMBURO**: eco a tamburo magnetico a quattro testine, velocità, ripetizioni, SWELL, livello, drive, tono, motore, ampiezza, TAP.
+  - R-ECHO e TAMBURO sono condivisi da tutti gli strumenti: le loro impostazioni si salvano da sole e sono nel BACKUP (voce «Effetti»). Tutti i controlli si collegano con LEARN.
+  - Le manopole **Eco** del MINI e del POLI ora regolano le mandate ECO 1 ed ECO 2. Il vecchio eco a nastro interno non c'è più: i programmi di fabbrica che lo usavano vanno ritoccati con le mandate.
+  - Il SAMP tiene i suoi effetti (filtro, drive, eco, riverbero) nella sua schermata.
+- **Pannelli che si staccano.** Registro MIDI, ONDA ed EFFETTI hanno in alto a destra l'icona per staccarli in una finestra propria, che puoi spostare e ridimensionare (anche su un altro schermo); la ✕ li chiude. La posizione delle finestre viene ricordata.
+- **RESET MIDI a due livelli.** Chiede se azzerare **SOLO** lo strumento in cui sei o **TUTTO** (tutti gli strumenti, la pagina LIVE, le manopole della MPK, PITCH e MOD). Il fader 8 della 49SL resta sempre il master.
+- **MINI: ◀ ▶ e menu dei suoni** come sul POLI: i tasti ◀ ▶ nella testata cambiano suono, un clic sul display apre l'elenco dei 5 banchi da 8 suoni.
+- **Inglese.** Sotto **ACCENDI** scegli **IT** o **EN**: la pagina si ricarica nella lingua scelta. I collegamenti MIDI restano validi in tutte e due le lingue.
+- **MPK Mini.** Collegando con LEARN più manopole una dopo l'altra, quelle già collegate continuano a funzionare. Una manopola non collegata non muove più parametri nascosti. Se cambi programma sulla MPK, la fila impara i numeri nuovi.
+- **Pitch bend**: zona morta al centro e fondo corsa pieno, la nota non resta più leggermente stonata a ruota ferma.
+- **Guida nuova** in `docs/v2.9/`, con le schermate e il PDF.
+- **Codice** (per chi ci lavora): fase 2 del refactor conclusa (`docs/refactor/FASE-2.md`). Tutto il codice è in moduli JavaScript in `src/modules/`, gli effetti (compressore e limiter compresi) in `src/modules/effects/`, i testi passano da `t("chiave")` (`src/i18n/`). Test automatici per effetti, finestre staccate, testate e lingue dentro `npm test`.
 
 ## V2.8.1 — 06/12/2026
 Correzioni per la SL MkIII e la MPK Mini, BACKUP sempre a portata di mano, codice riordinato.

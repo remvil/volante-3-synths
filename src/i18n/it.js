@@ -55,7 +55,7 @@ export default {
     "synth.rate": "Velocità",
     "synth.filter2": "→ Filtro",
     "synth.performance": "Esecuzione",
-    "synth.tapeEcho": "Eco a nastro",
+    "synth.tapeEcho": "Eco",
     "synth.repeats": "Ripetiz.",
     "synth.division": "Divisione",
     "synth.steps": "Passi",
@@ -264,7 +264,7 @@ export default {
     "live.mpkKnobs18": "Manopole 1–8 della MPK collegate ai posti 1–8 della pagina LIVE",
     "live.nowTapTheSlot": "Ora tocca il posto dove metterlo",
     "live.firstTeachVolanteThe":
-      "Prima fai conoscere la MPK a Volante: sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola",
+      "Prima fai conoscere la MPK a Volante: sul MINI o sul POLI premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola",
     "live.chooseTheKeyboardMidi": "Scegli prima la porta MIDI della tastiera",
     "live.noControlReceivedTry": "Nessun controllo ricevuto: riprova",
     "live.cancelled": "Annullato",
@@ -423,12 +423,12 @@ export default {
     "detach.fxTitle": "Effetti · Volante",
     "detach.midiLogTitle": "Registro MIDI · Volante",
     "check.mpkLearnHow":
-      "sul Synth o sul Poli 8 premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola della MPK.",
+      "sul MINI o sul POLI premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola della MPK.",
     "check.mpkDragFirst":
       "Entra in MIDI › LEARN, trascina il controllo sul posto e gira la manopola della MPK",
     "check.pageEmptyPress": "La pagina LIVE è vuota. Premi",
     "check.controlsAppearRight":
-      ": a destra compaiono i controlli di Synth, Pad, Poli 8 e Basso. Trascinali sui posti.",
+      ": a destra compaiono i controlli di MINI, SAMP, POLI e BASS. Trascinali sui posti.",
     "check.slotColour": "Ogni posto ha il colore dello strumento da cui viene. Con",
     "check.tapSlotTurnControl": "tocchi un posto e giri un controllo: resta collegato e funziona",
     "check.evenOtherInstrument": "anche quando guardi un altro strumento",
@@ -441,10 +441,10 @@ export default {
     "check.chooseWhatToSave": "Scegli cosa salvare nel file.",
     "check.chooseWhatToRestore":
       "Scegli cosa ripristinare: le voci scelte sostituiscono quelle attuali. L’app si ricarica.",
-    "check.groupSynth": "Synth · suono, sequencer, banchi mono",
-    "check.groupPoly": "Poli 8 · programmi e banchi",
-    "check.groupPads": "Drumpad · pad e programmi",
-    "check.groupBass": "Basso",
+    "check.groupSynth": "MINI · suono, sequencer, banchi",
+    "check.groupPoly": "POLI · programmi e banchi",
+    "check.groupPads": "SAMP · pad e programmi",
+    "check.groupBass": "BASS",
     "check.groupLive": "LIVE · pannelli e posti",
     "check.groupMidi": "MIDI · mappature, tastiere, SL 49, tasti e ruote",
     "check.groupSettings": "Impostazioni · lingua, volume master, posizione finestre",

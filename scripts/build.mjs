@@ -1,4 +1,4 @@
-// Build di Volante 3: unisce i file di src/ in un'unica pagina app/index.html.
+// Build di Volante: unisce i file di src/ in un'unica pagina app/index.html.
 //
 // L'app deve restare un solo file perché Electron e Chrome la aprono come file
 // locale (file://), e da lì il browser non permette di caricare altri script o

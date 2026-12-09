@@ -1,8 +1,8 @@
 {
   "name": "volante-3-synths",
-  "productName": "Volante 3",
-  "version": "2.8.1",
-  "description": "Volante 3: synth mono, drumpad, Poli 8 e basso per i live della band",
+  "productName": "Volante",
+  "version": "2.9.0",
+  "description": "Volante: MINI, SAMP, POLI e BASS per i live della band",
   "author": "remvil",
   "main": "main.js",
   "private": true,
@@ -48,7 +48,7 @@
   },
   "build": {
     "appId": "it.volante.synth",
-    "productName": "Volante 3",
+    "productName": "Volante",
     "files": [
       "main.js",
       "app/**/*",
@@ -70,21 +70,21 @@
       }
     },
     "dmg": {
-      "title": "Volante 3 ${version}"
+      "title": "Volante ${version}"
     },
     "win": {
       "icon": "build/icon.png",
       "target": [
         "zip"
       ],
-      "artifactName": "Volante-3-${version}-Windows.${ext}"
+      "artifactName": "Volante-${version}-Windows.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Volante 3",
-      "artifactName": "Volante-3-${version}-Windows-setup.${ext}"
+      "shortcutName": "Volante",
+      "artifactName": "Volante-${version}-Windows-setup.${ext}"
     }
   }
 }

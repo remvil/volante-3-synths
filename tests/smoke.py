@@ -1,4 +1,4 @@
-"""Test automatico di Volante 3.
+"""Test automatico di Volante.
 
 Apre app/index.html in Chrome (senza finestra) e fa quello che farebbe una
 persona: preme ACCENDI, suona note dalla tastiera del computer, avvia e ferma

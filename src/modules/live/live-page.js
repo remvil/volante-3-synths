@@ -138,7 +138,7 @@ export function init() {
     '<div class="cheek"></div><div class="pbody">' +
     '<div class="ptop" id="lvtop"><div class="pbrand"><b>VOLANTE<span>-LIVE</span></b><small><span>' +
     t("head.concertPanel") +
-    "</span> · V2.8.1</small></div>" +
+    "</span> · V2.9.0</small></div>" +
     '<div class="lcd" id="lvLcd"><span id="lvA"></span><span id="lvB"></span></div>' +
     '<button class="btn midib" id="midiL"><i></i><span>MIDI</span></button><button class="btn mreset" id="lvReset">' +
     t("msg.resetMidi") +

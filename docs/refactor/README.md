@@ -10,4 +10,4 @@ script classici, che si vedevano tra loro solo per nome. Con i moduli non servon
 dicono da dove arriva ogni nome, e l'editor sa rinominarlo in tutti i file. Restano nella storia di
 git: l'ultimo commit che li contiene è `092860c`.
 
-I manuali e le guide di ogni versione stanno in `docs/v2.7` e `docs/v2.8`.
+I manuali e le guide di ogni versione stanno in `docs/v2.7`, `docs/v2.8` e `docs/v2.9`.

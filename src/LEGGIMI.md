@@ -1,6 +1,6 @@
-# Guida al codice di Volante 3 (V2.9.0)
+# Guida al codice di Volante (V2.9.0)
 
-Questa cartella contiene il codice sorgente di Volante 3, diviso in file leggibili. L'app vera e propria resta un unico file, `app/index.html`, che si ricrea con:
+Questa cartella contiene il codice sorgente di Volante, diviso in file leggibili. L'app vera e propria resta un unico file, `app/index.html`, che si ricrea con:
 
 ```
 npm run build
@@ -34,7 +34,7 @@ modules/
 ├── components/     manopola, selettore, ruota, fader del master, tastiera a schermo
 ├── audio/          catena audio comune (engine.js) e registratore (recorder.js)
 ├── instruments/
-│   ├── synth/      Volante-3: stato, voce, note, sequencer, pannello, passi, tastiera, banchi
+│   ├── synth/      MINI: stato, voce, note, sequencer, pannello, passi, tastiera, banchi
 │   ├── poly8/      Poli 8: valori, programmi di fabbrica, motore, pannello, programmi, tastiera, viste
 │   ├── bass/       basso: preset, motore, pannello, giri dimostrativi
 │   └── drumpad/    drumpad: programmi, campioni, suoni dimostrativi, audio, pad, EDIT, effetti, scene
@@ -88,7 +88,7 @@ Oggi si staccano il registro MIDI, ONDA ed EFFETTI.
 
 | Prefisso | Strumento o area |
 |---|---|
-| nessuno, `synth...` | Volante-3 (il synth monofonico) |
+| nessuno, `synth...` | MINI (il synth monofonico) |
 | `pad...`, `drum...` | Drumpad |
 | `poly...`, `y...` | Poli 8 |
 | `bass...`, `b...` | Basso |
@@ -97,7 +97,7 @@ Oggi si staccano il registro MIDI, ONDA ed EFFETTI.
 
 ## Concetti chiave
 
-- **Voce (`Voice`)**: una nota che suona. È una piccola catena audio: miscelatore, saturazione, due filtri, volume con inviluppo. Il Volante-3 è monofonico, quindi c'è al massimo una voce attiva; il Poli 8 ha le sue 8 voci dentro il worklet.
+- **Voce (`Voice`)**: una nota che suona. È una piccola catena audio: miscelatore, saturazione, due filtri, volume con inviluppo. Il MINI è monofonico, quindi c'è al massimo una voce attiva; il Poli 8 ha le sue 8 voci dentro il worklet.
 - **Inviluppo**: come cambia il volume o il filtro nel tempo. Nei parametri: `aa`, `ad`, `as`, `ar` (attacco, decadimento, sostegno e rilascio del volume) e `fa`, `fd`, `fs`, `fr` (lo stesso per il filtro).
 - **Scheduler**: il sequencer non suona "adesso". `scheduleAhead` gira ogni 25 ms e prepara le note dei prossimi 120 ms con l'orologio audio (`audioCtx.currentTime`), così il tempo resta preciso anche se il browser è occupato.
 - **Manopole (`knob`)**: ogni manopola si registra in `knobRegistry` (in `ui/dom.js`) con un identificatore fatto da sezione, etichetta italiana e numero, per esempio `mix:Rumore:0`. Il MIDI Learn, la pagina LIVE e il display della 49SL usano quell'identificatore, che finisce nei dati salvati: per questo le etichette restano in italiano nel codice e la traduzione si fa sulla pagina.
@@ -106,8 +106,8 @@ Oggi si staccano il registro MIDI, ONDA ed EFFETTI.
 ### Esempio: cosa succede quando premi un tasto della tastiera MIDI
 
 1. La porta chiama `dispatchMidi`, poi `onMidi`: il messaggio attraversa gli strati. Per esempio lo strato di `midi/keyboards.js` guarda a quale strumento è assegnata quella tastiera.
-2. In fondo alla catena, `handleMidiMessage` chiama `midiNoteOn` (in `midi/dispatch.js`), che manda la nota allo strumento giusto: per il Volante-3 `keyOn`, per il Poli 8 `polyKey`, per il basso `bassKey`, per il drumpad `triggerPad`.
-3. Per il Volante-3, `keyOn` (in `instruments/synth/notes.js`) aggiunge la nota a `heldNotes` e, in modo TASTI, chiama `startVoice`.
+2. In fondo alla catena, `handleMidiMessage` chiama `midiNoteOn` (in `midi/dispatch.js`), che manda la nota allo strumento giusto: per il MINI `keyOn`, per il Poli 8 `polyKey`, per il basso `bassKey`, per il drumpad `triggerPad`.
+3. Per il MINI, `keyOn` (in `instruments/synth/notes.js`) aggiunge la nota a `heldNotes` e, in modo TASTI, chiama `startVoice`.
 4. `startVoice` (in `instruments/synth/voice.js`) crea una `Voice`, la collega all'uscita e fa partire gli inviluppi.
 5. Al rilascio, `keyOff` e `releaseVoice` avviano il rilascio; finito il suono, la voce si elimina da sola.
 

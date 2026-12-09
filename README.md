@@ -1,13 +1,15 @@
-# Volante 3
+# Volante
 
 Synth per il live in stile anni '70: quattro strumenti in una sola app, tutti suonabili da tastiere MIDI.
 
-- **Volante-3**: synth monofonico a 3 oscillatori, con banchi di suoni e fila di controlli live
-- **Drumpad**: 8 pad, 10 programmi, con vista EDIT per costruire i suoni
-- **Poli 8**: polifonico a 8 voci, con due pannelli a scelta (STILE V e STILE 800)
-- **Basso**: 20 preset e 30 giri dimostrativi
+- **MINI**: synth monofonico a 3 oscillatori, con banchi di suoni e fila di controlli live
+- **SAMP**: 8 pad, 10 programmi, con vista EDIT per costruire i suoni
+- **POLI**: polifonico a 8 voci, con due pannelli a scelta (STILE V e STILE 800)
+- **BASS**: 20 preset e 30 giri dimostrativi
 
-Funziona come app per Mac oppure come semplice pagina HTML aperta in Chrome.
+Effetti condivisi (R-ECHO, TAMBURO, ENSEMBLE) e una pagina LIVE per il concerto.
+
+Funziona come app per Mac e Windows oppure come semplice pagina HTML aperta in Chrome. Interfaccia in italiano e in inglese.
 
 ## Autore
 
@@ -19,7 +21,7 @@ Ideato e sviluppato da **remvil** ([github.com/remvil](https://github.com/remvil
 |---|---|
 | Interfaccia e suoni | HTML, CSS e JavaScript senza librerie esterne. Si scrivono divisi in `src/` e il build li riunisce in un'unica pagina, `app/index.html` |
 | Build | Node.js: `scripts/build.mjs`, con esbuild per la versione compatta |
-| Motore audio | Web Audio API; il Poli 8 usa un AudioWorklet dedicato a 8 voci |
+| Motore audio | Web Audio API; il POLI usa un AudioWorklet dedicato a 8 voci |
 | Tastiere | Web MIDI con SysEx: più tastiere insieme, ognuna assegnata a uno strumento, mappatura col learn |
 | Memoria | Suoni, banchi e mappature salvati in locale (localStorage e IndexedDB), con backup esportabile |
 | App per Mac e Windows | Electron: permessi MIDI automatici, schermo sempre acceso, registrazioni nella cartella Musica/Volante |
@@ -43,7 +45,7 @@ volante-3-synths/
 ├── scripts/build.mjs        crea la pagina
 ├── tests/                   test automatici, con tastiere MIDI simulate
 ├── build/icon.png           icona dell'app
-├── docs/v2.8/               manuale e guide per SL 49 e MPK Mini
+├── docs/v2.9/               manuale (anche in PDF) e guide per 49SL e MPK Mini
 ├── docs/refactor/           piano del riordino del codice e strumenti
 ├── CHANGELOG.md             cosa cambia in ogni versione
 └── LICENSE                  testo della licenza GPL v3
@@ -90,24 +92,27 @@ Per creare l'app installabile (ogni comando rifà prima il build di `app/index.h
 | Comando | Cosa crea in `dist/` | Da dove |
 |---|---|---|
 | `npm run dist:mac` (o `npm run dist`) | `.dmg` per Mac | Mac |
-| `npm run dist:win` | `Volante-3-…-Windows.zip`, versione portatile per Windows 64 bit | Mac, Windows o Linux, senza programmi in più |
-| `npm run dist:win:installer` | `Volante-3-…-Windows-setup.exe`, installatore classico | Windows, oppure Mac o Linux con Wine installato |
+| `npm run dist:win` | `Volante-…-Windows.zip`, versione portatile per Windows 64 bit | Mac, Windows o Linux, senza programmi in più |
+| `npm run dist:win:installer` | `Volante-…-Windows-setup.exe`, installatore classico | Windows, oppure Mac o Linux con Wine installato |
 
-**Mac.** Il `.dmg` è `-arm64` per Mac Apple Silicon, `-x64` per Mac Intel. Aprilo e trascina **Volante 3** in **Applicazioni**. L'app non è firmata con un certificato Apple: al primo avvio fai clic destro sull'icona › **Apri** › **Apri**.
+**Mac.** Il `.dmg` è `-arm64` per Mac Apple Silicon, `-x64` per Mac Intel. Aprilo e trascina **Volante** in **Applicazioni**. L'app non è firmata con un certificato Apple: al primo avvio fai clic destro sull'icona › **Apri** › **Apri**.
 
-**Windows.** Scompatta lo ZIP in una cartella e apri **Volante 3.exe**, oppure usa l'installatore. L'app non è firmata: al primo avvio Windows mostra «Windows ha protetto il PC», scegli **Ulteriori informazioni** › **Esegui comunque**. La versione Windows non è ancora stata provata con tastiere MIDI e audio veri. Le registrazioni e i backup vanno nella cartella **Musica\Volante**.
+**Windows.** Scompatta lo ZIP in una cartella e apri **Volante.exe**, oppure usa l'installatore. L'app non è firmata: al primo avvio Windows mostra «Windows ha protetto il PC», scegli **Ulteriori informazioni** › **Esegui comunque**. La versione Windows non è ancora stata provata con tastiere MIDI e audio veri. Le registrazioni e i backup vanno nella cartella **Musica\Volante**.
 
 ## Uso veloce
 
-1. Collega le tastiere MIDI e apri Volante 3, poi premi **ACCENDI**.
+1. Collega le tastiere MIDI e apri Volante, poi premi **ACCENDI** (sotto puoi scegliere **IT** o **EN**).
 2. In **SUONA DA** scegli quale strumento suona ogni tastiera.
 3. Il tasto **?** mostra la mappa delle tastiere: clicca una manopola o un pad e scegli cosa deve fare. C'è posto anche per una terza tastiera qualsiasi.
 4. Il tasto **LIVE** apre il pannello del concerto: ci trascini i controlli che ti servono dai quattro strumenti (fino a 16) e li colleghi alle manopole della tastiera.
-5. Dalla tastiera del computer: **Z** e **X** cambiano ottava.
+5. La presa **FX** tra REC e MASTER apre gli effetti.
+6. Dalla tastiera del computer: **Z** e **X** cambiano ottava.
+
+La guida completa è in [docs/v2.9/](docs/v2.9/README.md).
 
 ## Dove finiscono i dati
 
-- **Suoni, banchi, mappature:** dentro l'app (su Mac `~/Library/Application Support/Volante 3`, su Windows `%APPDATA%\Volante 3`) o nel browser. Usa **⬇ ESPORTA BACKUP** per averne una copia e **⬆ IMPORTA BACKUP** per ripristinarla.
+- **Suoni, banchi, mappature:** dentro l'app (su Mac `~/Library/Application Support/Volante`, su Windows `%APPDATA%\Volante`) o nel browser. Il pulsante **BACKUP** (in ogni schermata e in quella iniziale) ne fa una copia; **IMPORTA** la ripristina. Fino alla 2.8 l'app si chiamava Volante 3 e teneva i dati in `Volante 3`: passando alla 2.9 fai un backup prima e importalo dopo.
 - **Registrazioni (REC):** nella cartella **Musica/Volante** (su Windows `Musica\Volante`).
 
 ## Versioni
@@ -116,13 +121,13 @@ Per creare l'app installabile (ogni comando rifà prima il build di `app/index.h
 
 ## Licenza
 
-Volante 3 è software libero, distribuito con licenza **GNU General Public License versione 3** (GPL v3). Il testo completo è nel file [LICENSE](LICENSE).
+Volante è software libero, distribuito con licenza **GNU General Public License versione 3** (GPL v3). Il testo completo è nel file [LICENSE](LICENSE).
 
 In breve, chiunque può:
-- usare Volante 3, anche dal vivo e per lavoro;
+- usare Volante, anche dal vivo e per lavoro;
 - studiarne e modificarne il codice;
 - ridistribuirlo, modificato o no.
 
-Chi ridistribuisce Volante 3, o un programma che ne contiene il codice, deve farlo con la stessa licenza GPL v3, insieme al codice sorgente e citando l'autore. Il software è fornito così com'è, senza garanzie.
+Chi ridistribuisce Volante, o un programma che ne contiene il codice, deve farlo con la stessa licenza GPL v3, insieme al codice sorgente e citando l'autore. Il software è fornito così com'è, senza garanzie.
 
 Copyright © remvil.
