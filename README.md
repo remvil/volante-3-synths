@@ -53,6 +53,8 @@ volante-3-synths/
 
 Il codice è diviso per funzionalità in moduli JavaScript (fase 2 del riordino, issue #18). Come sono collegati i moduli e da dove partire: [src/LEGGIMI.md](src/LEGGIMI.md). Regole per chi scrive codice, layer per layer: [AGENTS.md](AGENTS.md).
 
+Per riportare uno strumento allo stato di fabbrica: i file in [factory/](factory/README.md), da importare con BACKUP › IMPORTA.
+
 ## Installazione
 
 ### Nel browser (senza installare niente)

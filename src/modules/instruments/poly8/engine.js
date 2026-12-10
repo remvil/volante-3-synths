@@ -7,6 +7,7 @@ import { audioCtx, comp, fxRack, initAudio } from "../../audio/engine.js";
 import { readJSON, writeJSON } from "../../core/storage.js";
 import { POLY_DEFAULTS } from "./defaults.js";
 import { POLY_FACTORY_PROGRAMS } from "./factory-programs.js";
+import { POLY_CLASSIC_PROGRAMS } from "./factory-classics.js";
 import { yDown } from "./keyboard.js";
 import { renderPolyPrograms, setPolyBank } from "./programs.js";
 import { refreshSlDisplay } from "../../midi/sl-mk3.js";
@@ -28,8 +29,20 @@ export const savePolyState = () => {
   }, 300);
 };
 
-/** Banks of the Poli 8: 5 of factory sounds (programs 0–39), then bank 6 for the player's own sounds. */
-export const POLY_BANK_COUNT = 6;
+/**
+ * Banks of the Poli 8: 5 of factory sounds (programs 0–39), bank 6 for the player's own sounds
+ * (40–47, empty), banks 7–11 with the classics (48–87, see factory-classics.js).
+ */
+export const POLY_BANK_COUNT = 11;
+
+/** First program of the classics (bank 7). */
+const POLY_CLASSICS_START = 48;
+
+/** Factory sound of program i ([name, params]), or undefined for an empty slot. */
+const polyFactory = (i) =>
+  i < POLY_CLASSICS_START
+    ? POLY_FACTORY_PROGRAMS[i]
+    : POLY_CLASSIC_PROGRAMS[i - POLY_CLASSICS_START] || undefined;
 
 /** How many programs the Poli 8 has: 8 per bank. */
 export const POLY_PROGRAM_COUNT = POLY_BANK_COUNT * 8;
@@ -38,7 +51,7 @@ export const POLY_PROGRAM_COUNT = POLY_BANK_COUNT * 8;
 export const POLY_EMPTY_NAME = "—";
 
 /** True when program i has no factory sound and the player has saved nothing there (bank 6). */
-export const isEmptyPolyProgram = (i) => !polyState.user[i] && !POLY_FACTORY_PROGRAMS[i];
+export const isEmptyPolyProgram = (i) => !polyState.user[i] && !polyFactory(i);
 
 /**
  * Parameters of Poli 8 program i: defaults, factory program (none in bank 6), then the user's
@@ -48,17 +61,13 @@ export const polyProgramParams = (i) =>
   Object.assign(
     {},
     POLY_DEFAULTS,
-    POLY_FACTORY_PROGRAMS[i] ? POLY_FACTORY_PROGRAMS[i][1] : {},
+    polyFactory(i) ? polyFactory(i)[1] : {},
     polyState.user[i] ? polyState.user[i].p : {},
   );
 
 /** Name of Poli 8 program i: the user's one if saved, otherwise the factory one, otherwise "—". */
 export const polyProgramName = (i) =>
-  polyState.user[i]
-    ? polyState.user[i].n
-    : POLY_FACTORY_PROGRAMS[i]
-      ? POLY_FACTORY_PROGRAMS[i][0]
-      : POLY_EMPTY_NAME;
+  polyState.user[i] ? polyState.user[i].n : polyFactory(i) ? polyFactory(i)[0] : POLY_EMPTY_NAME;
 
 /** Bank and number of Poli 8 program i, like "2·5". */
 export const polyProgramLabel = (i) => Math.floor(i / 8) + 1 + "·" + ((i % 8) + 1);

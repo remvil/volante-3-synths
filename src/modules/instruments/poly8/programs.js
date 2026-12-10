@@ -32,6 +32,8 @@ export const POLY_BANK_NAMES = [
   t("synth.basses"),
   t("pad.effects"),
   t("poly.myBank"),
+  // banks 7–11: the classics
+  ...[1, 2, 3, 4, 5].map((n) => t("fmt.classicsBank", n)),
 ];
 
 export let polyBank;

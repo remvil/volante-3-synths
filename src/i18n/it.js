@@ -639,5 +639,6 @@ export default {
     "poly.myBank": "I MIEI SUONI",
     "fmt.programCopied": "Copiato «{1}» in {2}",
     "fmt.programsSwapped": "Scambiati «{1}» e «{2}»",
+    "fmt.classicsBank": "CLASSICI {1}",
   },
 };

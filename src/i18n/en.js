@@ -630,6 +630,7 @@ const EN = {
     "poly.myBank": "MY SOUNDS",
     "fmt.programCopied": "Copied «{1}» to {2}",
     "fmt.programsSwapped": "Swapped «{1}» and «{2}»",
+    "fmt.classicsBank": "CLASSICS {1}",
   },
 };
 

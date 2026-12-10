@@ -362,9 +362,27 @@ def main() -> int:
         app.pg.evaluate("() => volante.polyOps.copy(42, 40)")
         check("copiando un posto vuoto sul 6·1 il posto torna vuoto",
               "40" not in app.pg.evaluate("() => volante.polyState.user"))
-        app.pg.evaluate("() => volante.loadPolyProgram(47); volante.loadPolyProgram(48)")
-        check("dopo il 6·8 si torna all'1·1", app.pg.evaluate("() => volante.polyState.cur") == 0)
+        names = app.pg.evaluate("() => [48, 55, 85, 86, 87].map((i) => volante.polyProgramName(i))")
+        check("banchi 7–11: i classici, con i posti 11·7 e 11·8 vuoti",
+              names == ["BRASS", "PERCUSSIVE ORGAN", "RESONANCE BELLS", "—", "—"], str(names))
+        app.pg.evaluate("() => volante.loadPolyProgram(48)")
+        check("un classico si carica con i suoi parametri (BRASS: B un'ottava sopra, sega su A)",
+              app.pg.evaluate("() => [volante.polyParams.bFreq, volante.polyParams.aSaw]") == [12, 1])
+        app.pg.evaluate("() => volante.loadPolyProgram(88)")
+        check("dopo l'11·8 si torna all'1·1", app.pg.evaluate("() => volante.polyState.cur") == 0)
         check("nessun errore JavaScript (parte 10)", not app.errors, "; ".join(app.errors))
+        app.close()
+
+        # 13. i file di factory/: con i dati degli strumenti a null tutto riparte da fabbrica
+        import pathlib as _pl
+        reset = json.loads((_pl.Path(__file__).parent.parent / "factory/tutti-gli-strumenti-fabbrica.json").read_text())
+        app = App(p, reset["data"])
+        for sc in (0, 1, 2, 3):
+            app.pg.evaluate(f"() => volante.setScreen({sc})")
+            app.pg.wait_for_timeout(150)
+        check("reset di fabbrica: il Poli 8 riparte senza suoni salvati",
+              app.pg.evaluate("() => Object.keys(volante.polyState.user).length") == 0)
+        check("nessun errore JavaScript con tutti i dati a null (parte 11)", not app.errors, "; ".join(app.errors))
         app.close()
 
     ok = all(RESULTS)

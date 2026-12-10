@@ -28,9 +28,14 @@ agganci di `ui/screens.js` (`currentScreen`, `beforeScreenChange`, `afterScreenC
 - Un programma di fabbrica: una voce nel file dei dati, con le impostazioni degli effetti (`fx`) se
   servono.
 - Un banco del Poli 8: `POLY_BANK_COUNT` in `poly8/engine.js` e il nome in `POLY_BANK_NAMES`
-  (`poly8/programs.js`). I banchi dopo il 5 non hanno suoni di fabbrica: i loro posti sono vuoti
-  (`isEmptyPolyProgram`) finché la persona non ci salva o importa un suono. I suoni personali non
-  vanno nel codice pubblico: si consegnano come file da importare.
+  (`poly8/programs.js`). Oggi: banchi 1–5 di fabbrica (`factory-programs.js`), banco 6 «I MIEI
+  SUONI» vuoto, banchi 7–11 i classici (`factory-classics.js`). Un posto senza suono di fabbrica
+  è vuoto (`isEmptyPolyProgram`) finché la persona non ci salva o importa un suono. I suoni
+  personali non vanno nel codice pubblico: si consegnano come file da importare.
+- Il reset di fabbrica di uno strumento sta in `factory/` alla radice: un file da importare che
+  mette a `null` i dati dello strumento. Uno strumento nuovo, o una chiave nuova, va aggiunto lì e
+  nel test che carica `factory/tutti-gli-strumenti-fabbrica.json`. Con il dato a `null` lo
+  strumento deve ripartire dai suoi dati di fabbrica senza errori.
 - Un comportamento nuovo e lungo (un nuovo sequencer, un nuovo modo di suonare): un file nuovo nella
   cartella dello strumento, con il suo `init()` chiamato da `src/modules/main.js`.
 
