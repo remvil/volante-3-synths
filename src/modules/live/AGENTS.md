@@ -15,7 +15,7 @@ SHORTCUT LIVE (`shortcut-live.js`): mostra e nasconde il cruscotto.
 - Una modifica a un posto è un'operazione sola: si salva tutto quello che cambia o niente. Se un
   LEARN viene annullato o scade, il posto resta com'era.
 - La destinazione si cambia anche senza tastiera; il CC si impara solo con un dispositivo collegato
-  (vedi le regole decise in `midi/AGENTS.md`).
+  (vedi «LEARN con e senza tastiera» in `midi/AGENTS.md`).
 - Un posto il cui controllo non esiste più (strumento cambiato, programma diverso) si mostra vuoto,
   non sparisce dai dati.
 

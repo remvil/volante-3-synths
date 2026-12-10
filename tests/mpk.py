@@ -239,6 +239,43 @@ def main() -> int:
         check("nessun errore JavaScript (parte 6)", not app.errors, "; ".join(app.errors))
         app.close()
 
+        # 9. senza tastiera: LEARN sposta solo i controlli sulla fila, il CC salvato resta
+        app = App(p, {
+            "v3mpk": json.dumps({"knobs": [{"ch": 1, "cc": 20 + i} for i in range(8)], "pads": []}),
+            "v3route": json.dumps({"G": "MPK"}),
+            "v3midi": json.dumps({"0|1:20": "filt:Taglio:0"}),
+        })
+        app.pg.evaluate("() => { __midiPlug('mpk', false); __midiPlug('sl', false); }")
+        app.pg.click("#midiS")
+        app.pg.wait_for_timeout(150)
+        check("senza tastiera il pulsante MIDI entra in LEARN",
+              app.pg.evaluate("() => document.body.classList.contains('learn')"))
+        a = app.pg.evaluate("""() => {
+            const box = (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+            const k = [...document.querySelectorAll('[data-kid="filt:Enfasi:0"]')].find((e) => !e.closest('.flbox'));
+            return [box(k.firstElementChild || k), box(document.querySelector('#mlive + .flbox .flc[data-n="k0"]'))];
+        }""")
+        app.pg.mouse.move(*a[0])
+        app.pg.mouse.down()
+        app.pg.mouse.move(a[0][0] + 20, a[0][1] + 20, steps=3)
+        app.pg.mouse.move(*a[1], steps=5)
+        app.pg.mouse.up()
+        app.pg.wait_for_timeout(150)
+        midi = app.pg.evaluate("() => JSON.parse(localStorage.getItem('v3midi'))")
+        check("senza tastiera il posto 1 cambia controllo e tiene il CC 20",
+              midi.get("0|1:20") == "filt:Enfasi:0", str(midi))
+        # toccare un controllo per imparare un CC non lo arma: non arriverebbe niente
+        app.pg.mouse.click(*a[0])
+        app.pg.wait_for_timeout(150)
+        check("senza tastiera un controllo toccato non resta in attesa di un CC",
+              app.pg.evaluate("() => !document.querySelector('.armed')"))
+        app.pg.click("#midiS")
+        app.pg.evaluate("() => { __midiPlug('mpk', true); __midiPlug('sl', true); }")
+        moved = app.moved_by(20)
+        check("ricollegata la MPK, la manopola 1 (CC 20) muove l'Enfasi", moved == ["filt:Enfasi:0"], f"muove {moved}")
+        check("nessun errore JavaScript (parte 7)", not app.errors, "; ".join(app.errors))
+        app.close()
+
     ok = all(RESULTS)
     print(f"{'TUTTO OK' if ok else 'CI SONO PROBLEMI'}: {sum(RESULTS)} controlli su {len(RESULTS)} passati")
     return 0 if ok else 1

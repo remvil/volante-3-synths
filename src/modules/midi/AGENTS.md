@@ -26,15 +26,15 @@ CC predefiniti (`default-cc.js`), registro (`midi-log.js`), display e luci della
 - I CC riservati (pad della MPK 51–58 sul canale 1, 48 e 76–79 della SL) non si possono collegare
   a un controllo. L'elenco dovrebbe stare in un punto solo (vedi «Debito»).
 
-## Regole decise, non ancora nel codice
+## LEARN con e senza tastiera
 
-Da implementare nel ramo `feature/live-controls-fixes`:
-
-- La fila LIVE fa due cose: **associare** un controllo di uno strumento a un posto, e
-  **imparare** il CC (MIDI Learn). Con un dispositivo collegato (`needMIDI()` vero) fa entrambe,
-  come un'unica operazione: o si salvano destinazione e CC insieme, o niente. Senza dispositivo fa
-  solo l'associazione, e il CC già salvato per quel posto resta.
-- Il CC collegato a un posto si vede anche quando la tastiera è staccata.
+- `needMIDI()` (`input.js`) dice se c'è almeno un dispositivo in ingresso.
+- Con un dispositivo, LEARN fa due cose: **associa** un controllo a un posto della fila e
+  **impara** il CC che arriva subito dopo (entro 15 secondi, poi il posto tiene il CC che aveva).
+- Senza dispositivo il pulsante MIDI entra lo stesso in LEARN, ma solo per **associare**: il posto
+  cambia controllo e tiene il CC salvato; toccare un controllo per imparare un CC dà un avviso
+  (`armKnobForLearn`) invece di metterlo in attesa. I badge con i CC salvati si vedono anche così.
+- Codice nuovo che aspetta un CC controlla `needMIDI()` prima di mettersi in attesa.
 
 ## Come aggiungere
 
@@ -53,8 +53,8 @@ Da implementare nel ramo `feature/live-controls-fixes`:
 
 - `keyboards.js` (~600 righe), `free-mapping.js` (~680), `learn-switches.js` (~720) hanno quasi
   tutto dentro `init()`. Si dividono portando fuori le funzioni che non dipendono dall'avvio.
-- In `keyboards.js` la mappa guidata controlla solo la MPK (`needMPK()`): va generalizzata con la
-  regola «c'è un dispositivo» sopra.
+- In `keyboards.js` la mappa guidata della MPK (`needMPK()`) richiede proprio la MPK, perché
+  impara la disposizione delle sue manopole: è giusto così. Non va usata per altro.
 - I CC riservati sono ripetuti a mano in `cc.js`, `keyboards.js`, `free-mapping.js`,
   `learn-per-instrument.js`, `sl-mk3.js` e `live/live-page.js`. Vanno in una funzione sola
   (`isReservedCC(ch, cc, profilo)`) usata da tutti.

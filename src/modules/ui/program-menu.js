@@ -22,6 +22,7 @@ import { POLY_BANK_NAMES, renderPolyPrograms } from "../instruments/poly8/progra
 import { monoBank } from "../instruments/synth/banks.js";
 import { vCatName } from "../live/live-page.js";
 import { DEFAULT_CC_SYNTH } from "../midi/default-cc.js";
+import { needMIDI } from "../midi/input.js";
 import { vKbd } from "../midi/keyboards.js";
 import { armKnobForLearn, renderCcBadges } from "../midi/learn-arm.js";
 import { vTg } from "../midi/learn-switches.js";
@@ -500,6 +501,7 @@ export function init() {
           f === "MPK" &&
           kind === "k" &&
           (!id || !knobRegistry[id]) &&
+          needMIDI() &&
           vKbd &&
           vKbd.wantKnob
         )
@@ -545,7 +547,7 @@ export function init() {
       }
       // In LEARN il posto aspetta la manopola girata subito dopo: se manda un altro CC (posto mai
       // imparato, o programma della MPK cambiato) il posto passa a quella manopola.
-      if (id && kind === "k" && learnMode && vKbd && vKbd.wantKnob) {
+      if (id && kind === "k" && learnMode && needMIDI() && vKbd && vKbd.wantKnob) {
         build(s);
         vKbd.wantKnob(i, { s, id, name: shortName(id) });
         return;

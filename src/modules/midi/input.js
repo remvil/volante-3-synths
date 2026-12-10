@@ -14,6 +14,12 @@ import { t } from "../../i18n/index.js";
 export const midiInputs = () =>
   midiAccess ? [...midiAccess.inputs.values()].filter((i) => i.state !== "disconnected") : [];
 
+/**
+ * True when at least one MIDI input is connected, whatever the model (MPK, SL MkIII or any other).
+ * Without one, LEARN can only move controls onto the live rows: learning a CC needs a device.
+ */
+export const needMIDI = () => midiInputs().length > 0;
+
 /** Updates the MIDI buttons (connected, LEARN) and returns how many inputs there are. */
 export function midiStatus() {
   const n = midiInputs().length;
@@ -78,11 +84,6 @@ export async function toggleMidi() {
     await midiInit(false);
     return;
   }
-  if (!learnMode && !midiInputs().length) {
-    midiStatus();
-    toast(t("msg.theBrowserSeesNo"), 4500);
-    return;
-  }
   setLearnMode(!learnMode);
   setLearnArmedId(null);
   setPadLearn(false);
@@ -95,14 +96,14 @@ export async function toggleMidi() {
   } catch (_) {}
   toast(
     learnMode
-      ? t("msg.learnTapAKnob")
+      ? t(needMIDI() ? "msg.learnTapAKnob" : "msg.learnNoDevice")
       : t(
           "fmt.connected",
           midiInputs()
             .map((i) => i.name)
             .join(", "),
         ),
-    learnMode ? 3800 : 2500,
+    learnMode ? (needMIDI() ? 3800 : 5000) : 2500,
   );
 }
 

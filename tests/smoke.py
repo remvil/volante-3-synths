@@ -99,6 +99,8 @@ FAKE_MIDI_JS = """(() => {
     const ev = { data: new Uint8Array(bytes), currentTarget: p, target: p, timeStamp: performance.now() };
     if (p.onmidimessage) p.onmidimessage(ev);
   };
+  // stacca (plugged=false) o ricollega una porta finta
+  window.__midiPlug = (id, plugged) => { ins.get(id).state = plugged ? 'connected' : 'disconnected'; };
 })();"""
 
 

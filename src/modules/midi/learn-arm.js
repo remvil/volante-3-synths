@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { setMasterVolume } from "../instruments/synth/panel.js";
+import { needMIDI } from "./input.js";
 import { learnArmedId, midiMap, saveMidiMap, setLearnArmedId } from "./map.js";
 import { knobRegistry } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
@@ -23,6 +24,11 @@ export function armKnobForLearn(id) {
     markArmedKnob();
     renderCcBadges();
     toast(t("msg.mappingRemoved"));
+    return;
+  }
+  // without a device no CC can arrive: say so instead of waiting for nothing
+  if (!needMIDI()) {
+    toast(t("msg.learnNeedsDevice"), 4000);
     return;
   }
   setLearnArmedId(id);

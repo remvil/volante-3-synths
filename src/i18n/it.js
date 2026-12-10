@@ -284,7 +284,8 @@ export default {
     "msg.theSynthPadPoly": "I pulsanti MINI / SAMP / POLI sono fissi: scegli un altro controllo",
     "msg.theBrowserDidNot":
       "Il browser non ha dato il permesso SysEx: senza, i display non si possono scrivere",
-    "msg.theBrowserSeesNo": "Il browser non vede tastiere MIDI: ricollega la Launchkey e tocca di nuovo MIDI",
+    "msg.learnNoDevice": "LEARN senza tastiera: trascina i controlli sulla fila, i CC salvati restano. Per impararne di nuovi collega una tastiera MIDI",
+    "msg.learnNeedsDevice": "Per imparare un CC collega una tastiera MIDI: senza, puoi solo spostare i controlli sulla fila",
     "msg.theBrowserSeesNo2": "Il browser non vede uscite MIDI: la SL è collegata e accesa?",
     "msg.thePolysynthCannotStart": "Il polifonico non può partire in questo browser",
     "msg.theRecorderCannotStart": "Il registratore non può partire in questo browser",
