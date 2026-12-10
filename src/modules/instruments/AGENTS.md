@@ -30,7 +30,12 @@ agganci di `ui/screens.js` (`currentScreen`, `beforeScreenChange`, `afterScreenC
 - I banchi del Poli 8 stanno in `poly8/layout.js`: banchi 1–5 i classici (`factory-classics.js`),
   dal banco 6 i banchi propri, almeno 2 («I MIEI SUONI», «I MIEI SUONI 2»), di più se i dati salvati
   ne hanno bisogno (`polyBanksFor`). I nomi vengono da `polyBankNames()` in `poly8/programs.js`.
-  I dati salvati prima del layout 2 si convertono al caricamento con `migratePolyLayout` (pura). Un posto senza suono di fabbrica
+  I dati salvati prima del layout 2 si convertono al caricamento con `migratePolyLayout` (pura).
+  I banchi propri si aggiungono, spostano, rinominano ed eliminano con le funzioni pure di
+  `poly8/bank-ops.js` (al massimo 16 banchi, il limite del Program Change); i nomi scelti stanno in
+  `v3poly.banks` (`null` = nome predefinito, che segue la lingua). **I classici sono bloccati:**
+  SALVA su un classico va nel primo posto libero dei banchi propri, SALVA IN… e il trascinamento
+  su un classico vengono rifiutati, un classico trascinato su un posto proprio si copia. Un posto senza suono di fabbrica
   è vuoto (`isEmptyPolyProgram`) finché la persona non ci salva o importa un suono. I suoni
   personali non vanno nel codice pubblico: si consegnano come file da importare.
 - Il reset di fabbrica di uno strumento sta in `factory/` alla radice: un file da importare che

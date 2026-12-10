@@ -140,11 +140,17 @@ export function init() {
         if (!s || s.dataset.pk !== x.kind) return;
         const j = +s.dataset.pi;
         if (j === x.i) return;
+        // an operation that refuses (a locked classic) returns false and says why itself
         if (e.altKey) {
-          o.copy(x.i, j);
+          if (o.copy(x.i, j) === false) return;
           toast(t("fmt.programCopied", o.name(x.i), Math.floor(j / 8) + 1 + "·" + ((j % 8) + 1)));
         } else {
-          o.swap(x.i, j);
+          const a = o.name(x.i);
+          const r = o.swap(x.i, j);
+          if (r === false) return;
+          // a classic dragged onto an own slot is copied, not swapped
+          if (r === "copied")
+            return toast(t("fmt.programCopied", a, Math.floor(j / 8) + 1 + "·" + ((j % 8) + 1)));
           toast(t("fmt.programsSwapped", o.name(x.i), o.name(j)));
         }
       } else {
@@ -154,7 +160,7 @@ export function init() {
         askLearnConfirm(
           msg,
           () => {
-            o.copyBank(x.i, b.k);
+            if (o.copyBank(x.i, b.k) === false) return;
             toast(t("fmt.bankCopied", x.i + 1, b.k + 1));
           },
           () => toast(t("live.cancelled")),

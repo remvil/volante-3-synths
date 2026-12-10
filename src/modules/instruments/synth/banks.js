@@ -701,7 +701,9 @@ export function init() {
     t("nav.sounds") +
     '</span><div class="mbk" role="group" aria-label="' +
     t("synth.banks") +
-    '"></div><span class="mbn" id="mBankName"></span><div class="msl" id="mSlots"></div>' +
+    '"></div><button class="btn bmOpen" data-bank-manager="mono" title="' +
+    t("bm.open") +
+    '">≡</button><span class="mbn" id="mBankName"></span><div class="msl" id="mSlots"></div>' +
     '<span class="msv"><input id="mName" maxlength="18" aria-label="' +
     t("synth.soundName") +
     '"><button class="btn" id="mSave">' +

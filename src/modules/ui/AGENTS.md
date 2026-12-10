@@ -4,7 +4,8 @@
 `toast.js`. Schermate (`screens.js`: `setScreen` e i suoi agganci), accensione (`power-on.js`),
 lingua (`language.js`), dock (`dock.js`), oscilloscopio (`scope.js`), finestre trascinabili
 (`windows.js`) e staccabili (`detach.js`), vista larga (`wide-view.js`, `wide-banks.js`, `midi-bar.js`),
-menu dei programmi e fila live a forma di tastiera (`program-menu.js`).
+menu dei programmi e fila live a forma di tastiera (`program-menu.js`), finestra GESTIONE BANCHI
+(`bank-manager.js`, aperta da ogni pulsante con `data-bank-manager="poly"` o `"mono"`).
 
 **Può importare:** tutti i layer sotto. **È importabile da tutti** solo per `dom.js`, `toast.js` e
 gli agganci di `screens.js` (`currentScreen`, `beforeScreenChange`, `afterScreenChange`): sono

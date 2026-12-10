@@ -33,10 +33,27 @@ export const savePolyState = () => {
  * Banks of the Poli 8: 1–5 the classics (programs 0–39, see factory-classics.js), from 6 on the
  * player's own (empty until saved). See layout.js. Grows when saved data needs more banks.
  */
-export let POLY_BANK_COUNT = polyBanksFor({});
+export let POLY_BANK_COUNT = polyBanksFor({}, []);
 
 /** How many programs the Poli 8 has: 8 per bank. */
 export let POLY_PROGRAM_COUNT = POLY_BANK_COUNT * 8;
+
+/** Recounts the banks after saved programs or own banks change (see layout.js). */
+export function refreshPolyBankCount() {
+  POLY_BANK_COUNT = polyBanksFor(polyState.user, polyState.banks);
+  POLY_PROGRAM_COUNT = POLY_BANK_COUNT * 8;
+}
+
+/**
+ * Takes cur, user and banks from a new state (bank-ops.js) and recounts the banks. Does not save
+ * or redraw: see applyPolyBankState in programs.js.
+ */
+export function setPolyBankState(ns) {
+  polyState.cur = ns.cur;
+  polyState.user = ns.user;
+  polyState.banks = ns.banks;
+  refreshPolyBankCount();
+}
 
 /** Factory sound of program i ([name, params]), or undefined for an empty slot. */
 const polyFactory = (i) => POLY_CLASSIC_PROGRAMS[i] || undefined;
@@ -185,8 +202,7 @@ export function init() {
       if (s.layout !== POLY_LAYOUT) writeJSON("v3poly", polyState);
     }
   } catch (_) {}
-  POLY_BANK_COUNT = polyBanksFor(polyState.user);
-  POLY_PROGRAM_COUNT = POLY_BANK_COUNT * 8;
+  refreshPolyBankCount();
   polyParams = polyState.edit
     ? Object.assign({}, POLY_DEFAULTS, polyState.edit)
     : polyProgramParams(polyState.cur);

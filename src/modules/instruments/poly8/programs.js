@@ -6,6 +6,7 @@ import { createHook } from "../../core/hooks.js";
 import { initAudio } from "../../audio/engine.js";
 import {
   POLY_BANK_COUNT,
+  setPolyBankState,
   isEmptyPolyProgram,
   loadPolyProgram,
   polyParams,
@@ -18,6 +19,16 @@ import {
   setYEdited,
 } from "./engine.js";
 import { POLY_FACTORY_BANKS } from "./layout.js";
+import {
+  addPolyBank,
+  canAddPolyBank,
+  deletePolyBank,
+  firstFreePolySlot,
+  isFactoryBank,
+  isFactorySlot,
+  movePolyBank,
+  renamePolyBank,
+} from "./bank-ops.js";
 import { $ } from "../../ui/dom.js";
 import { toast } from "../../ui/toast.js";
 import { t, tName } from "../../../i18n/index.js";
@@ -27,14 +38,13 @@ export let yProgOps;
 export let polySaveToMode = false,
   yFacArm = 0;
 
-/** Names of the Poli 8 banks: CLASSICI 1–5, then I MIEI SUONI, I MIEI SUONI 2… */
+/** Names of the Poli 8 banks: CLASSICI 1–5, then the own ones (renamed, or I MIEI SUONI, I MIEI SUONI 2…). */
 export const polyBankNames = () =>
   Array.from({ length: POLY_BANK_COUNT }, (_, k) =>
     k < POLY_FACTORY_BANKS
       ? t("fmt.classicsBank", k + 1)
-      : k === POLY_FACTORY_BANKS
-        ? t("poly.myBank")
-        : t("fmt.myBankN", k - POLY_FACTORY_BANKS + 1),
+      : (polyState.banks && polyState.banks[k - POLY_FACTORY_BANKS]) ||
+        (k === POLY_FACTORY_BANKS ? t("poly.myBank") : t("fmt.myBankN", k - POLY_FACTORY_BANKS + 1)),
   );
 
 export let polyBank;
@@ -76,9 +86,7 @@ function drawPolyPrograms() {
     b.onclick = () => {
       initAudio();
       if (polySaveToMode) {
-        polySaveToMode = false;
-        $("#ySaveTo").classList.remove("on");
-        storePolyProgram(i);
+        savePolyProgramTo(i);
         return;
       }
       loadPolyProgram(i);
@@ -89,17 +97,51 @@ function drawPolyPrograms() {
   if (document.activeElement !== nm && !polySaveToMode) nm.value = polyProgramName(polyState.cur);
 }
 
-/** Saves the current sound as Poli 8 program i, with the name typed in the box. */
+/**
+ * Saves the current sound as Poli 8 program i, with the name typed in the box. The classics are
+ * locked: saving on one of them goes to the first free slot of the own banks (a new bank if all are
+ * full).
+ */
 export function storePolyProgram(i) {
   const n = ($("#yName").value.trim() || polyProgramName(polyState.cur)).toUpperCase().slice(0, 14);
+  const redirected = isFactorySlot(i);
+  if (redirected) {
+    i = firstFreePolySlot(polyState);
+    if (i < 0) {
+      const r = addPolyBank(polyState);
+      if (!r) return toast(t("msg.ownBanksFull"), 3500);
+      setPolyBankState(r.state);
+      i = r.bank * 8;
+    }
+  }
   polyState.user[i] = { n, p: Object.assign({}, polyParams) };
   polyState.cur = i;
+  polyBank = Math.floor(i / 8);
+  setPolyBankState(polyState);
   setYEdited(false);
   delete polyState.edit;
   savePolyState();
   renderPolyLcd();
   renderPolyPrograms();
-  toast(t("fmt.programSaved", polyProgramLabel(i), n));
+  toast(
+    redirected ? t("fmt.savedToFree", polyProgramLabel(i), n) : t("fmt.programSaved", polyProgramLabel(i), n),
+    redirected ? 3500 : undefined,
+  );
+}
+
+/**
+ * SALVA IN…: saves on slot i of an own bank and leaves the "save to" mode. On a classic it says so
+ * and stays in the mode, waiting for an own slot. Returns true when saved.
+ */
+export function savePolyProgramTo(i) {
+  if (isFactorySlot(i)) {
+    toast(t("msg.pickOwnSlot"), 3000);
+    return false;
+  }
+  polySaveToMode = false;
+  $("#ySaveTo").classList.remove("on");
+  storePolyProgram(i);
+  return true;
 }
 
 // spostare e copiare programmi (trascinando): vedi vPD in fondo
@@ -113,6 +155,71 @@ function putPolyProgram(i, p) {
   if (p) polyState.user[i] = p;
   else delete polyState.user[i];
 }
+
+/**
+ * Applies a new bank state (bank-ops.js): recounts the banks, saves and redraws. When the current
+ * program was deleted, loads the one it became.
+ */
+function applyPolyBankState(ns, reload) {
+  setPolyBankState(ns);
+  polyBank = Math.min(polyBank, POLY_BANK_COUNT - 1);
+  if (reload) return loadPolyProgram(polyState.cur);
+  savePolyState();
+  renderPolyLcd();
+  renderPolyPrograms();
+}
+
+/**
+ * Own banks of the Poli 8, for the bank manager (ui/bank-manager.js). Each returns false when it
+ * cannot do it (a classic, or no room).
+ */
+export const polyBankOps = {
+  count: () => POLY_BANK_COUNT,
+  name: (k) => polyBankNames()[k],
+  isFactory: isFactoryBank,
+  canAdd: () => canAddPolyBank(polyState),
+  /** Adds an own bank named `name` with `programs` (8 × { n, p } or null); returns its index. */
+  add(name = null, programs = []) {
+    const r = addPolyBank(polyState, name, programs);
+    if (!r) return false;
+    applyPolyBankState(r.state);
+    return r.bank;
+  },
+  /** A copy of bank k (also a classic) as a new own bank. */
+  duplicate(k) {
+    const progs = [];
+    for (let p = 0; p < 8; p++) {
+      const i = k * 8 + p;
+      progs.push(isEmptyPolyProgram(i) ? null : polyProgramSnapshot(i));
+    }
+    return this.add(
+      isFactoryBank(k) ? null : polyState.banks && polyState.banks[k - POLY_FACTORY_BANKS],
+      progs,
+    );
+  },
+  /** The 8 programs of bank k as { n, p } (null for an empty slot). */
+  programs(k) {
+    return Array.from({ length: 8 }, (_, p) =>
+      isEmptyPolyProgram(k * 8 + p) ? null : polyProgramSnapshot(k * 8 + p),
+    );
+  },
+  remove(k) {
+    if (isFactoryBank(k)) return false;
+    const gone = Math.floor(polyState.cur / 8) === k;
+    applyPolyBankState(deletePolyBank(polyState, k), gone);
+    return true;
+  },
+  move(a, b) {
+    if (isFactoryBank(a) || isFactoryBank(b)) return false;
+    applyPolyBankState(movePolyBank(polyState, a, b));
+    return true;
+  },
+  rename(k, name) {
+    if (isFactoryBank(k)) return false;
+    applyPolyBankState(renamePolyBank(polyState, k, name));
+    return true;
+  },
+};
 
 /** Sets polyBank from another module. */
 export function setPolyBank(value) {
@@ -134,10 +241,17 @@ export const afterRenderPolyPrograms = (fn) => renderPolyProgramsHook.add(fn);
 export function init() {
   polyBank = Math.floor(polyState.cur / 8);
   $("#ySave").onclick = () => storePolyProgram(polyState.cur);
+  const locked = () => {
+    toast(t("msg.factoryBankLocked"), 3000);
+    return false;
+  };
   yProgOps = {
     name: (i) => polyProgramName(i),
     bankName: (k) => polyBankNames()[k],
     swap(i, j) {
+      if (isFactorySlot(j)) return locked();
+      // a classic dragged onto an own slot is copied there: the classics never change
+      if (isFactorySlot(i)) return this.copy(i, j) === false ? false : "copied";
       // an empty slot of bank 6 stays empty: it is not turned into a program called "—"
       const a = isEmptyPolyProgram(i) ? null : polyProgramSnapshot(i),
         b = isEmptyPolyProgram(j) ? null : polyProgramSnapshot(j);
@@ -150,6 +264,7 @@ export function init() {
       renderPolyPrograms();
     },
     copy(i, j) {
+      if (isFactorySlot(j)) return locked();
       putPolyProgram(j, isEmptyPolyProgram(i) ? null : polyProgramSnapshot(i));
       savePolyState();
       renderPolyLcd();
@@ -160,6 +275,7 @@ export function init() {
       renderPolyPrograms();
     },
     copyBank(a, b) {
+      if (isFactoryBank(b)) return locked();
       for (let k = 0; k < 8; k++) {
         const i = a * 8 + k;
         putPolyProgram(b * 8 + k, isEmptyPolyProgram(i) ? null : polyProgramSnapshot(i));

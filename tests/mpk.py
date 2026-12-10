@@ -388,6 +388,84 @@ def main() -> int:
         check("nessun errore JavaScript (parte 10)", not app.errors, "; ".join(app.errors))
         app.close()
 
+        # 14. GESTIONE BANCHI: classici bloccati, banchi propri da aggiungere, spostare, rinominare, eliminare
+        user = {"40": {"n": "UNO", "p": {}}, "41": {"n": "DUE", "p": {}}, "48": {"n": "TRE", "p": {}}}
+        app = App(p, {"v3poly": json.dumps({"cur": 41, "user": user, "layout": 2})})
+        pg = app.pg
+        pg.evaluate("() => volante.setScreen(2)")
+        pg.evaluate("() => volante.openBankManager('poly')")
+        pg.wait_for_timeout(150)
+        check("la finestra mostra 7 banchi, 5 con il lucchetto",
+              pg.locator(".bmRow").count() == 7 and pg.locator(".bmRow .bmLock").count() == 5)
+
+        def center(sel):
+            b = pg.locator(sel).bounding_box()
+            return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+
+        def drag(a, b):
+            x, y = center(a)
+            pg.mouse.move(x, y)
+            pg.mouse.down()
+            pg.mouse.move(x + 20, y + 5, steps=3)
+            x2, y2 = center(b)
+            pg.mouse.move(x2, y2, steps=8)
+            pg.mouse.up()
+            pg.wait_for_timeout(150)
+
+        drag('.bmChip[data-pi="40"]', '.bmChip[data-pi="1"]')
+        check("un suono tuo non si lascia su un classico",
+              pg.evaluate("() => [volante.polyProgramName(40), volante.polyProgramName(1)]") == ["UNO", "LOW STRINGS"])
+        drag('.bmChip[data-pi="0"]', '.bmChip[data-pi="42"]')
+        check("un classico trascinato su un posto tuo si copia (il classico resta)",
+              pg.evaluate("() => [volante.polyProgramName(0), volante.polyProgramName(42)]") == ["BRASS", "BRASS"])
+        drag('.bmChip[data-pi="40"]', '.bmChip[data-pi="43"]')
+        check("tra posti tuoi i suoni si scambiano",
+              pg.evaluate("() => [volante.polyProgramName(40), volante.polyProgramName(43)]") == ["—", "UNO"])
+        pg.click(".bmAdd")
+        pg.wait_for_timeout(100)
+        pg.keyboard.type("live")
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(100)
+        check("+ NUOVO BANCO aggiunge il banco 8 e si rinomina subito",
+              pg.evaluate("() => [volante.polyBankCount, volante.polyBankOps.name(7)]") == [8, "LIVE"])
+        drag('.bmRow[data-bank="7"] .bmGrip', '.bmRow[data-bank="5"]')
+        check("trascinando ⋮⋮ il banco LIVE va al posto 6 e i suoi suoni con lui",
+              pg.evaluate("() => [volante.polyBankOps.name(5), volante.polyProgramName(51), volante.polyProgramName(56), volante.polyState.cur]")
+              == ["LIVE", "UNO", "TRE", 49], str(pg.evaluate("() => [volante.polyBankOps.name(5), volante.polyProgramName(51), volante.polyProgramName(56), volante.polyState.cur]")))
+        pg.click('.bmRow[data-bank="5"] [data-a="delete"]')
+        check("✕ al primo clic chiede conferma e non elimina", pg.evaluate("() => volante.polyBankCount") == 8)
+        pg.click('.bmRow[data-bank="5"] [data-a="delete"]')
+        pg.wait_for_timeout(100)
+        check("al secondo clic il banco va via e quelli dopo risalgono",
+              pg.evaluate("() => [volante.polyBankCount, volante.polyProgramName(43), volante.polyState.cur]") == [7, "UNO", 41])
+        saved = pg.evaluate("() => (volante.flushSaves && volante.flushSaves(), JSON.parse(localStorage.getItem('v3poly')))")
+        pg.keyboard.press("Escape")
+        check("Esc chiude la finestra", not pg.locator("#bankMgr").evaluate("(e) => e.classList.contains('show')"))
+        pg.evaluate("() => volante.loadPolyProgram(3)")
+        pg.fill("#yName", "PROVA")
+        pg.click("#ySave")
+        pg.wait_for_timeout(100)
+        check("SALVA su un classico va nel primo posto libero dei banchi tuoi (6·1)",
+              pg.evaluate("() => [volante.polyState.cur, volante.polyProgramName(40), volante.polyProgramName(3)]")
+              == [40, "PROVA", "PERCUSSIVE E. PIANO"])
+        pg.evaluate("() => volante.loadPolyProgram(0)")
+        pg.click("#ySaveTo")
+        pg.click('.yp5p .yprog >> nth=2')
+        check("SALVA IN… su un classico non salva e resta in attesa di un posto tuo",
+              pg.evaluate("() => volante.polyProgramName(2)") == "MUTED CLAV"
+              and pg.locator("#ySaveTo").evaluate("(e) => e.classList.contains('on')"))
+        good = {"app": "volante3", "format": 1, "bank": {"instrument": "poly8", "name": "X", "programs": [{"n": "A", "p": {}}, None, 5]}}
+        check("un file di banco si legge (posti non validi diventano vuoti)",
+              pg.evaluate("(d) => volante.readBankFile(d, 'poly8')", good) == {"name": "X", "programs": [{"n": "A", "p": {}}, None, None]})
+        check("un file di un altro strumento non si legge come banco del Poli 8",
+              pg.evaluate("(d) => volante.readBankFile(d, 'mini')", good) is None)
+        pg.evaluate("() => volante.openBankManager('mono')")
+        pg.wait_for_timeout(100)
+        check("scheda MINI: 5 banchi, senza aggiungere né eliminare",
+              pg.locator(".bmRow").count() == 5 and pg.locator(".bmDel").count() == 0 and pg.locator(".bmAdd").is_hidden())
+        check("nessun errore JavaScript (parte 12)", not app.errors, "; ".join(app.errors))
+        app.close()
+
         # 13. i file di factory/: con i dati degli strumenti a null tutto riparte da fabbrica
         import pathlib as _pl
         reset = json.loads((_pl.Path(__file__).parent.parent / "factory/tutti-gli-strumenti-fabbrica.json").read_text())

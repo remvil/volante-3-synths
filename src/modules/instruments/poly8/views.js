@@ -5,7 +5,7 @@
 import { readText, writeText } from "../../core/storage.js";
 import { initAudio } from "../../audio/engine.js";
 import { POLY_DEFAULTS } from "./defaults.js";
-import { loadPolyProgram, polyParams, polyProgramName, polyState } from "./engine.js";
+import { POLY_BANK_COUNT, loadPolyProgram, polyParams, polyProgramName, polyState } from "./engine.js";
 import { addPolyKnob, addPolyToggle } from "./panel.js";
 import {
   polyBankNames,
@@ -14,8 +14,7 @@ import {
   renderPolyPrograms,
   afterRenderPolyPrograms,
   setPolyBank,
-  setPolySaveToMode,
-  storePolyProgram,
+  savePolyProgramTo,
 } from "./programs.js";
 import { $, knobRegistry } from "../../ui/dom.js";
 import { fitAll } from "../../ui/wide-view.js";
@@ -96,7 +95,11 @@ export function init() {
   row5.innerHTML =
     '<div class="yp5b"><span class="lab">' +
     t("poly.bank") +
-    '</span><div class="yp5bk"></div></div><div class="yp5b"><span class="lab" id="yP5bn"></span><div class="yp5p"></div></div><div class="yp5s"></div>';
+    '</span><div class="bmBar"><div class="yp5bk"></div><button class="btn bmOpen" data-bank-manager="poly" title="' +
+    t("bm.open") +
+    '" aria-label="' +
+    t("bm.open") +
+    '">≡</button></div></div><div class="yp5b"><span class="lab" id="yP5bn"></span><div class="yp5p"></div></div><div class="yp5s"></div>';
   const blk8 = document.createElement("div");
   blk8.className = "y8prog";
   blk8.id = "y8prog";
@@ -108,32 +111,42 @@ export function init() {
     t("poly.bank2") +
     '</button><button class="btn" id="y8bUp">' +
     t("poly.bank3") +
-    '</button></div><div class="y8s"></div>';
+    '</button><button class="btn bmOpen" data-bank-manager="poly" title="' +
+    t("bm.open") +
+    '">≡</button></div><div class="y8s"></div>';
   const progBtns = [],
     keyBtns = [];
   function clickProg(k) {
     initAudio();
     const i = polyBank * 8 + k;
     if (polySaveToMode) {
-      setPolySaveToMode(false);
-      $("#ySaveTo").classList.remove("on");
-      storePolyProgram(i);
+      savePolyProgramTo(i);
       return;
     }
     loadPolyProgram(i);
   }
-  polyBankNames().forEach((n, k) => {
-    const b = document.createElement("button");
-    b.className = "btn";
-    b.textContent = k + 1;
-    b.title = t("fmt.bankDragTitle", n);
-    b.setAttribute("aria-label", n);
-    b.onclick = () => {
-      setPolyBank(k);
-      renderPolyPrograms();
-    };
-    row5.querySelector(".yp5bk").appendChild(b);
-  });
+  /** One number button per bank; rebuilt when the number of banks changes. */
+  function bankButtonsR() {
+    const box = row5.querySelector(".yp5bk");
+    const names = polyBankNames();
+    if (box.children.length !== names.length) {
+      box.innerHTML = "";
+      names.forEach((_, k) => {
+        const b = document.createElement("button");
+        b.className = "btn";
+        b.textContent = k + 1;
+        b.onclick = () => {
+          setPolyBank(k);
+          renderPolyPrograms();
+        };
+        box.appendChild(b);
+      });
+    }
+    [...box.children].forEach((b, k) => {
+      b.title = t("fmt.bankDragTitle", names[k]);
+      b.setAttribute("aria-label", names[k]);
+    });
+  }
   for (let k = 0; k < 8; k++) {
     const b = document.createElement("button");
     b.className = "yprog";
@@ -149,14 +162,15 @@ export function init() {
     keyBtns.push(c);
   }
   blk8.querySelector("#y8bDn").onclick = () => {
-    setPolyBank((polyBank + 4) % 5);
+    setPolyBank((polyBank + POLY_BANK_COUNT - 1) % POLY_BANK_COUNT);
     renderPolyPrograms();
   };
   blk8.querySelector("#y8bUp").onclick = () => {
-    setPolyBank((polyBank + 1) % 5);
+    setPolyBank((polyBank + 1) % POLY_BANK_COUNT);
     renderPolyPrograms();
   };
   function progR() {
+    bankButtonsR();
     row5.querySelectorAll(".yp5bk .btn").forEach((b, k) => b.classList.toggle("on", k === polyBank));
     row5.querySelector("#yP5bn").textContent = t("fmt.programCategory", polyBankNames()[polyBank]);
     progBtns.forEach((b, k) => {

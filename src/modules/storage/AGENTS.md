@@ -16,6 +16,8 @@ base sta in `core/storage.js`.
 - **Prima di sovrascrivere si chiede.** Importare o spostare su un posto occupato mostra una
   conferma.
 - Spostare un programma non ne cambia il contenuto.
+- Un'operazione di trascinamento (`swap`, `copy`, `copyBank`) che restituisce `false` è stata
+  rifiutata dallo strumento, che dice già perché: niente messaggio di riuscita.
 
 ## Come aggiungere
 

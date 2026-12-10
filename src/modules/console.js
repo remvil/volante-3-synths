@@ -16,7 +16,8 @@ import {
   polyState,
 } from "./instruments/poly8/engine.js";
 import { migratePolyLayout } from "./instruments/poly8/layout.js";
-import { yProgOps } from "./instruments/poly8/programs.js";
+import { openBankManager, readBankFile } from "./ui/bank-manager.js";
+import { polyBankOps, yProgOps } from "./instruments/poly8/programs.js";
 import { keyOff, keyOn } from "./instruments/synth/notes.js";
 import { setSynthParams, synthParams } from "./instruments/synth/state.js";
 import { vFx } from "./effects/fx-window.js";
@@ -37,6 +38,9 @@ export function exposeConsole() {
     loadPolyProgram,
     polyProgramName,
     migratePolyLayout,
+    polyBankOps,
+    openBankManager,
+    readBankFile,
     toSlAscii,
     flushSaves,
     knobRegistry,

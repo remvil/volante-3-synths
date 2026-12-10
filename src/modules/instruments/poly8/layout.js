@@ -14,11 +14,17 @@ export const POLY_MIN_USER_BANKS = 2;
 /** Version of the layout written in "v3poly" as `layout`. */
 export const POLY_LAYOUT = 2;
 
-/** Banks needed to show every program of `user` (indices to programs), never fewer than the minimum. */
-export function polyBanksFor(user) {
+/** Program Change reaches 128 programs: never more than 16 banks. */
+export const POLY_MAX_BANKS = 16;
+
+/**
+ * Banks of a saved state: the 5 classics plus the player's own, at least the minimum, at least as
+ * many as there are names in `banks`, and enough to show every saved program; at most POLY_MAX_BANKS.
+ */
+export function polyBanksFor(user, banks) {
   const top = Object.keys(user || {}).reduce((m, k) => Math.max(m, +k), -1);
-  const userBanks = Math.max(POLY_MIN_USER_BANKS, Math.ceil((top + 1 - POLY_USER_START) / 8));
-  return POLY_FACTORY_BANKS + userBanks;
+  const own = Math.max(POLY_MIN_USER_BANKS, (banks || []).length, Math.ceil((top + 1 - POLY_USER_START) / 8));
+  return Math.min(POLY_MAX_BANKS, POLY_FACTORY_BANKS + own);
 }
 
 /**
