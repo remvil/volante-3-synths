@@ -11,9 +11,13 @@ fabbrica. Ogni cartella è uno strumento:
 | `drumpad/drumpad-fabbrica.json` | Drumpad: i 10 programmi, le scene e le note dei pad (i campioni caricati restano) |
 | `effects/effetti-fabbrica.json` | R-ECHO e TAMBURO condivisi |
 | `tutti-gli-strumenti-fabbrica.json` | tutti i file qui sopra insieme |
+| `poly8/old.poli8-fabbrica.json` | i 40 vecchi suoni di fabbrica del Poli 8 (OTTONI 5 … SONDA) come programmi tuoi 1·1–5·8 |
 
 **Attenzione:** il reset sostituisce anche i suoni salvati da te in quello strumento (per il Poli 8
 anche il banco 6 «I MIEI SUONI»). Prima fai un BACKUP.
+
+`old.poli8-fabbrica.json` non è un reset: è una copia dei vecchi suoni, e importandolo sostituisce
+tutti i programmi salvati del Poli 8.
 
 Collegamenti MIDI, pagina LIVE e impostazioni non vengono toccati.
 
