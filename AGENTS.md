@@ -27,7 +27,7 @@ spiegato in `src/LEGGIMI.md`: qui ci sono le regole, non la spiegazione.
                │
      effects   audio   components    ← servizi: non conoscono chi li usa
                │
-              core                   ← util.js, storage.js: non importa niente
+              core                   ← util.js, storage.js, hooks.js: non importa niente
 ```
 
 Due eccezioni volute: `ui/dom.js` (`$`, `knobRegistry`), `ui/toast.js` e gli agganci di

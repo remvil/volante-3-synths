@@ -27,6 +27,10 @@ agganci di `ui/screens.js` (`currentScreen`, `beforeScreenChange`, `afterScreenC
   un identificatore stabile; se è collegabile con LEARN, nel `knobRegistry`.
 - Un programma di fabbrica: una voce nel file dei dati, con le impostazioni degli effetti (`fx`) se
   servono.
+- Un banco del Poli 8: `POLY_BANK_COUNT` in `poly8/engine.js` e il nome in `POLY_BANK_NAMES`
+  (`poly8/programs.js`). I banchi dopo il 5 non hanno suoni di fabbrica: i loro posti sono vuoti
+  (`isEmptyPolyProgram`) finché la persona non ci salva o importa un suono. I suoni personali non
+  vanno nel codice pubblico: si consegnano come file da importare.
 - Un comportamento nuovo e lungo (un nuovo sequencer, un nuovo modo di suonare): un file nuovo nella
   cartella dello strumento, con il suo `init()` chiamato da `src/modules/main.js`.
 

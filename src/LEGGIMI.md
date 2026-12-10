@@ -30,7 +30,7 @@ Electron e Chrome aprono l'app come file locale (`file://`). Da lì il browser n
 modules/
 ├── main.js         punto di partenza: chiama gli init() di tutti i moduli, in ordine
 ├── console.js      window.volante: l'unico accesso all'app dalla console e dai test
-├── core/           servizi comuni: numeri, note, formati (util.js), leggere e scrivere JSON (storage.js)
+├── core/           servizi comuni: numeri, note, formati (util.js), salvataggio nel browser (storage.js), agganci (hooks.js)
 ├── components/     manopola, selettore, ruota, fader del master, tastiera a schermo
 ├── audio/          catena audio comune (engine.js) e registratore (recorder.js)
 ├── instruments/
