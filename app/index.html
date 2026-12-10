@@ -20252,17 +20252,7 @@ registerProcessor("volante-rec", VolanteRec);
         c.insertAdjacentElement("beforebegin", b);
         b.insertAdjacentElement("beforebegin", a);
       }
-      const st = document.querySelector("#start .lang");
-      if (st && !document.getElementById("bkxC")) {
-        const w = document.createElement("div");
-        w.style.cssText = "display:flex;gap:8px;margin-top:10px;justify-content:center";
-        const a = mk("BACKUP", exportar), b = mk(t("check.import"), importar);
-        a.id = "bkxC";
-        w.appendChild(a);
-        w.appendChild(b);
-        st.insertAdjacentElement("afterend", w);
-      }
-      if (document.getElementById("bkxA") && document.getElementById("bkxC") || n > 100) clearInterval(timer2);
+      if (document.getElementById("bkxA") || n > 100) clearInterval(timer2);
     }, 300);
   }
 

@@ -263,7 +263,7 @@ export function init() {
     oldImp = document.getElementById("bkImp");
   if (oldExp) oldExp.onclick = exportar;
   if (oldImp) oldImp.onclick = importar;
-  // pulsanti nel pannello ? e nella schermata iniziale
+  // BACKUP and IMPORT buttons in the ? panel
   let n = 0;
   const timer = setInterval(() => {
     n++;
@@ -276,17 +276,7 @@ export function init() {
       c.insertAdjacentElement("beforebegin", b);
       b.insertAdjacentElement("beforebegin", a);
     }
-    const st = document.querySelector("#start .lang");
-    if (st && !document.getElementById("bkxC")) {
-      const w = document.createElement("div");
-      w.style.cssText = "display:flex;gap:8px;margin-top:10px;justify-content:center";
-      const a = mk("BACKUP", exportar),
-        b = mk(t("check.import"), importar);
-      a.id = "bkxC";
-      w.appendChild(a);
-      w.appendChild(b);
-      st.insertAdjacentElement("afterend", w);
-    }
-    if ((document.getElementById("bkxA") && document.getElementById("bkxC")) || n > 100) clearInterval(timer);
+    // the start screen has no BACKUP: it is in every screen after POWER ON
+    if (document.getElementById("bkxA") || n > 100) clearInterval(timer);
   }, 300);
 }
