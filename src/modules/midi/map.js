@@ -3,6 +3,7 @@
 // a control belongs to.
 // ------------------------------------------------------------------------------------------------
 
+import { createHook } from "../core/hooks.js";
 import { readJSON, writeJSON } from "../core/storage.js";
 
 import { currentScreen } from "../ui/screens.js";
@@ -14,12 +15,13 @@ export let midiAccess = null,
 
 export let midiMap = {};
 
-/** Saves the MIDI map ("v3midi"). */
-export let saveMidiMap = () => {
-  try {
-    writeJSON("v3midi", midiMap);
-  } catch (_) {}
-};
+const saveMidiMapHook = createHook();
+
+/** Saves the MIDI map ("v3midi"); then the after-hooks (midi/midi-log.js logs the changed links). */
+export function saveMidiMap() {
+  writeJSON("v3midi", midiMap);
+  saveMidiMapHook.run();
+}
 
 export const PAD_KNOB_GROUPS = ["pvolK", "pknobs", "fxF", "fxR", "fxE"],
   POLY_KNOB_GROUPS = ["poA", "poB", "pmix", "pvcf", "pfe", "pae", "ppm", "plfo", "pvoice"];
@@ -94,10 +96,8 @@ export function midiResetDone(what) {
   });
 }
 
-/** Replaces saveMidiMap: midi/midi-log.js wraps it to log the changed links. */
-export function replaceSaveMidiMap(fn) {
-  saveMidiMap = fn;
-}
+/** Calls fn after every saveMidiMap. */
+export const afterSaveMidiMap = (fn) => saveMidiMapHook.add(fn);
 
 /** At start: loads the saved MIDI map, without program actions from old saves. */
 export function init() {

@@ -4,7 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { initAudio } from "../audio/engine.js";
-import { readJSON, writeJSON } from "../core/storage.js";
+import { readJSON, removeKey, writeJSON } from "../core/storage.js";
 import { bassKey, bassNotesDown } from "../instruments/bass/engine.js";
 import { curProg } from "../instruments/drumpad/programs.js";
 import { polyHoldOn, polyKey, setPolyHold, yDown } from "../instruments/poly8/keyboard.js";
@@ -184,17 +184,11 @@ export function init() {
       });
       saveRT();
       rowsR();
-      vMidiLog && vMidiLog.note("Tastiera scelta: " + p);
+      vMidiLog && vMidiLog.note(t("fmt.keyboardChosen", p));
       if (p !== "TUTTE") {
         if (!midiAccess) midiInit(true).then(rowsR);
-        toast(
-          "Ascolto solo " +
-            p +
-            (connected().has(p) ? "" : " (non collegata ora)") +
-            ": suona lo strumento che guardi",
-          2800,
-        );
-      } else toast("Ascolto tutte le tastiere", 2200);
+        toast(t("fmt.listenOnly", p, connected().has(p) ? "" : t("msg.notConnectedNow")), 2800);
+      } else toast(t("msg.listenAll"), 2200);
     };
     r.querySelector(".kbhelp").onclick = () => mapOpen();
     if (before) host.insertBefore(r, before);
@@ -442,9 +436,7 @@ export function init() {
     if (!what.all) return;
     MPK = null;
     clearWant();
-    try {
-      localStorage.removeItem("v3mpk");
-    } catch (_) {}
+    removeKey("v3mpk");
     try {
       rowsR();
       if (vRow) [0, 2].forEach((s) => vRow.build(s));

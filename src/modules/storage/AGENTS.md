@@ -28,5 +28,5 @@ base sta in `core/storage.js`.
 
 ## Debito
 
-- `backup.js` e `backup-choice.js` usano `localStorage` direttamente per elencare, cancellare e
-  scrivere le chiavi, perché `core/storage.js` non lo offre ancora (vedi il debito di `core/`).
+- Nessuno. L'importazione usa `listKeys`, `removeKey` e `writeText` di `core/storage.js` e si
+  ferma con un errore se il browser rifiuta di scrivere (memoria piena), come prima.

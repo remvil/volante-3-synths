@@ -3,6 +3,7 @@
 // display.
 // ------------------------------------------------------------------------------------------------
 
+import { createHook } from "../core/hooks.js";
 import { setMasterVolume } from "../instruments/synth/panel.js";
 import { needMIDI } from "./input.js";
 import { learnArmedId, midiMap, saveMidiMap, setLearnArmedId } from "./map.js";
@@ -10,11 +11,22 @@ import { knobRegistry } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 
+const armKnobHook = createHook();
+
+/**
+ * Arms control id for LEARN (a second tap on the armed control removes its links). A function added
+ * with interceptArmKnobForLearn can handle the tap instead (midi/learn-switches.js: wheels).
+ */
+export function armKnobForLearn(id) {
+  if (armKnobHook.handled(id)) return;
+  armKnob(id);
+}
+
 /**
  * LEARN on control id: waits for a knob or fader of the keyboard; on the control already waiting,
  * removes its link.
  */
-export function armKnobForLearn(id) {
+function armKnob(id) {
   if (learnArmedId === id) {
     Object.keys(midiMap).forEach((k) => {
       if (midiMap[k] === id) delete midiMap[k];
@@ -95,7 +107,7 @@ export function showMidiMessage(src, d) {
     ch = (d[0] & 15) + 1,
     T =
       {
-        0x80: "NOTA OFF",
+        0x80: t("msg.noteOff"),
         0x90: t("nav.note"),
         0xb0: "CC",
         0xc0: "PROGRAM",
@@ -128,7 +140,5 @@ export function flashMidiActivity() {
   );
 }
 
-/** Replaces armKnobForLearn: midi/learn-switches.js wraps it to link the wheels. */
-export function replaceArmKnobForLearn(fn) {
-  armKnobForLearn = fn;
-}
+/** Adds fn(id): it returns true when it handled the tap, and then the control is not armed. */
+export const interceptArmKnobForLearn = (fn) => armKnobHook.add(fn);

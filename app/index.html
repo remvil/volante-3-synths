@@ -5442,6 +5442,39 @@ registerProcessor("volante-rec", VolanteRec);
       return false;
     }
   }
+  function readText(key, fallback = null) {
+    try {
+      const s = localStorage.getItem(key);
+      return s == null ? fallback : s;
+    } catch (_) {
+      return fallback;
+    }
+  }
+  function writeText(key, value) {
+    try {
+      localStorage.setItem(key, String(value));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  function removeKey(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch (_) {
+    }
+  }
+  function listKeys(prefix = "v3") {
+    const out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(prefix)) out.push(k);
+      }
+    } catch (_) {
+    }
+    return out;
+  }
 
   // src/modules/core/util.js
   var clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -6366,7 +6399,96 @@ registerProcessor("volante-rec", VolanteRec);
       "fx.panLeft": "SX",
       "fx.panRight": "DX",
       "aria.stopRecording": "Ferma la registrazione",
-      "notes.names": "DO DO# RE RE# MI FA FA# SOL SOL# LA LA# SI"
+      "notes.names": "DO DO# RE RE# MI FA FA# SOL SOL# LA LA# SI",
+      "fmt.keyLinked": "Tasto → {1} ✓",
+      "msg.slotFree": "Posto libero",
+      "fmt.physNote": "Nota {1}",
+      "msg.replaceIt": "Vuoi sostituirlo?",
+      "fmt.keyDrives": "«{1}» comanda già {2}.",
+      "fmt.keyDrivesNew": "«{1}» comanda già {2} (nuovo: {3}).",
+      "fmt.slotHas": "Questo posto ha già {1} su «{2}».",
+      "fmt.wheelDrives": "La ruota {1} comanda già {2} (nuovo: {3}).",
+      "msg.slotsFull": "Posti finiti: libera un tasto con doppio clic sulla fila live",
+      "msg.wheelsDriveKnobs": "Le ruote comandano manopole e fader",
+      "fmt.nowMoveWheel": "Ora muovi la ruota {1} sulla tastiera",
+      "msg.keysTakeSwitches": "Ai tasti si collegano gli interruttori, non le manopole",
+      "msg.pressKeyHere": "Ora premi sulla tastiera il tasto da usare qui",
+      "msg.pressKeyOrPad": "Ora premi un tasto o un pad della tastiera",
+      "fmt.wheelKnown": "{1} riconosciuta: ora tocca la manopola o il fader del pannello da collegare",
+      "msg.keyKnown": "Tasto riconosciuto: ora clicca l'interruttore del pannello da collegare",
+      "msg.thatIsAKnobPad": "Quella è una manopola o un fader: premi un tasto o un pad",
+      "fmt.wheelChosen": "{1} scelta: ora tocca la manopola o il fader del pannello da collegare",
+      "fmt.moveWheel": "Muovi la ruota {1} sulla tastiera",
+      "msg.pressKeyForSlot": "Premi sulla tastiera il tasto da usare in questo posto",
+      "msg.wheelFree": "Ruota libera",
+      "fmt.ccAlreadyDrives": "«{1}» comanda già {2}.<br>Vuoi sostituirla con {3}?",
+      "fmt.rowSlot": "il posto {1} della fila",
+      "live.howToUse": "Trascina una voce su un posto, oppure toccala e poi tocca il posto. <b>MANOPOLA / SLIDER</b> cambia il tipo, <b>✕</b> lo toglie.",
+      "aria.removeFromSlot": "Togli dal posto",
+      "ui.dragToMove": "Trascina per spostare · doppio clic per rimetterla al suo posto",
+      "row.k3NoControls": "La tastiera 3 non ha ancora controlli conosciuti: premi <b>?</b> e nella scheda TASTIERA 3 tocca le sue manopole una volta.",
+      "row.learnMpkHelp": "LEARN: tocca un controllo sul pannello e muovi una manopola della MPK (va al primo posto libero), oppure clicca prima il posto. Per un pulsante: clicca un PAD qui e battilo sulla MPK, poi clicca l'interruttore (o trascinalo sul PAD). Doppio clic su un posto = libero.",
+      "fmt.linkRemoved": "Collegamento tolto: {1}",
+      "fmt.padUnlinked": "PAD {1} scollegato dalla nota {2}",
+      "fmt.keyboardChosen": "Tastiera scelta: {1}",
+      "fmt.listenOnly": "Ascolto solo {1}{2}: suona lo strumento che guardi",
+      "msg.notConnectedNow": " (non collegata ora)",
+      "msg.listenAll": "Ascolto tutte le tastiere",
+      "fmt.physKnob": "manopola {1}",
+      "fmt.physFader": "fader {1}",
+      "fmt.masterWasCC": "Quel CC era il MASTER: ora comanda {1} (il master resta scollegato)",
+      "msg.theNewControl": "il nuovo controllo",
+      "aria.chooseCommand": "Scegli il comando",
+      "fmt.mpkPadName": "PAD {1} DELLA MPK",
+      "fmt.knobName": "MANOPOLA {1}",
+      "fmt.slKnobName": "MANOPOLA SL {1}",
+      "fmt.mapCleared": "Mappa di {1} azzerata",
+      "msg.tapControlTurnAgain": "Ora tocca il controllo del pannello da collegare e muovi di nuovo la manopola",
+      "msg.noteOff": "NOTA OFF",
+      "msg.slDisconnected": "SL MkIII scollegata",
+      "msg.noSysex": "Il browser non ha dato il permesso SysEx: senza, i display della SL non si possono scrivere",
+      "fmt.logMpkDefault": "manopola {1} della MPK → fila live, posto {1} dello strumento visibile (predefinito)",
+      "log.noLink": "nessun collegamento (imparalo con MIDI › LEARN o con ? › MAPPA)",
+      "fmt.logLiveEmpty": "LIVE {1}: POSTO VUOTO, nessun controllo nel posto",
+      "log.controlPresent": "controllo presente",
+      "fmt.logNotHere": "{1}: controllo non presente in questo strumento",
+      "fmt.logCC": "CC {1} = {2} (canale {3})",
+      "fmt.logNote": "NOTA {1} vel {2} (canale {3})",
+      "fmt.logPadLearned": "DRUMPAD {1} (pad imparato su questa nota: suona da ogni schermata)",
+      "log.noPadOnNote": "nessun pad del drumpad su questa nota",
+      "fmt.logNoteOff": "NOTA OFF {1} (canale {2})",
+      "fmt.logPitch": "PITCH BEND (canale {1})",
+      "fmt.logProgram": "PROGRAM CHANGE {1} (canale {2})",
+      "fmt.logRemoved": "tolto {1} (era {2})",
+      "log.linkPrefix": "collegamento ",
+      "fmt.logPadLinked": "PAD {1} collegato alla nota {2} (canale {3})",
+      "fmt.logPadUnlinked": "PAD {1} scollegato",
+      "fmt.logWasNote": " (era nota {1})",
+      "fmt.logSlDisplay": "DISPLAY SL (automatico) {1} → {2} · modo MkIII: {3} · uscite: {4} · quelle usate: {5}",
+      "log.requestedOn": "richiesto acceso",
+      "log.requestedOff": "richiesto spento",
+      "log.displayOn": "acceso",
+      "log.displayOffWhy": "spento (permesso SysEx negato o nessuna uscita)",
+      "log.yes": "sì",
+      "log.no": "no",
+      "log.none": "nessuna",
+      "fmt.logIgnored": "IGNORATO: hai scelto {1} come tastiera",
+      "fmt.logPorts": "Porte collegate: {1}",
+      "log.noKeyboard": "Nessuna tastiera collegata",
+      "log.empty": "Muovi una manopola o premi un tasto: qui compare cosa arriva.",
+      "check.dragBankToCopy": "Trascina su un altro banco per copiarlo",
+      "check.dragProgramToSwap": "Trascina su un altro programma per scambiarli · Alt per copiare",
+      "pad.chooseProgramLoad": "SCEGLI UN PROGRAMMA E TOCCA CARICA",
+      "pad.noSampleTapLoad": "nessun campione: tocca CARICA",
+      "pad.fileUnreadable": "FILE NON LEGGIBILE",
+      "pad.tapAgainToRemove": "TOCCA ANCORA PER TOGLIERE",
+      "pad.noFreeProgram": "NESSUN PROGRAMMA LIBERO",
+      "fmt.backupInfo": "{1} blocchi di impostazioni, {2} campioni",
+      "fmt.importFailed": "Importazione non riuscita: {1}",
+      "fmt.copyBankAsk": "Copiare il banco {1} {2} sul banco {3} {4}?<br>I suoni del banco {3} vengono sostituiti.",
+      "fmt.bankCopied": "Banco {1} copiato sul banco {2}",
+      "fmt.logPortOn": "porta {1}: COLLEGATA",
+      "fmt.logPortOff": "porta {1}: SCOLLEGATA"
     }
   };
 
@@ -6871,7 +6993,96 @@ registerProcessor("volante-rec", VolanteRec);
       "fx.panLeft": "L",
       "fx.panRight": "R",
       "aria.stopRecording": "Stop recording",
-      "notes.names": "C C# D D# E F F# G G# A A# B"
+      "notes.names": "C C# D D# E F F# G G# A A# B",
+      "fmt.keyLinked": "Key → {1} ✓",
+      "msg.slotFree": "Slot free",
+      "fmt.physNote": "Note {1}",
+      "msg.replaceIt": "Replace it?",
+      "fmt.keyDrives": "«{1}» already controls {2}.",
+      "fmt.keyDrivesNew": "«{1}» already controls {2} (new: {3}).",
+      "fmt.slotHas": "This slot already has {1} on «{2}».",
+      "fmt.wheelDrives": "The {1} wheel already controls {2} (new: {3}).",
+      "msg.slotsFull": "No slots left: free a key with a double click on the live row",
+      "msg.wheelsDriveKnobs": "Wheels control knobs and faders",
+      "fmt.nowMoveWheel": "Now move the {1} wheel on the keyboard",
+      "msg.keysTakeSwitches": "Keys take switches, not knobs",
+      "msg.pressKeyHere": "Now press the key to use here on the keyboard",
+      "msg.pressKeyOrPad": "Now press a key or a pad on the keyboard",
+      "fmt.wheelKnown": "{1} recognised: now touch the panel knob or fader to link",
+      "msg.keyKnown": "Key recognised: now click the panel switch to link",
+      "msg.thatIsAKnobPad": "That is a knob or a fader: press a key or a pad",
+      "fmt.wheelChosen": "{1} chosen: now touch the panel knob or fader to link",
+      "fmt.moveWheel": "Move the {1} wheel on the keyboard",
+      "msg.pressKeyForSlot": "Press the key to use for this slot on the keyboard",
+      "msg.wheelFree": "Wheel free",
+      "fmt.ccAlreadyDrives": "«{1}» already controls {2}.<br>Replace it with {3}?",
+      "fmt.rowSlot": "slot {1} of the row",
+      "live.howToUse": "Drag an item onto a slot, or tap it and then tap the slot. <b>KNOB / SLIDER</b> changes the type, <b>✕</b> removes it.",
+      "aria.removeFromSlot": "Remove from the slot",
+      "ui.dragToMove": "Drag to move · double click to put it back",
+      "row.k3NoControls": "Keyboard 3 has no known controls yet: press <b>?</b> and in the KEYBOARD 3 tab touch its knobs once.",
+      "row.learnMpkHelp": "LEARN: touch a control on the panel and turn an MPK knob (it goes to the first free slot), or click the slot first. For a button: click a PAD here and hit it on the MPK, then click the switch (or drag it onto the PAD). Double click on a slot = free.",
+      "fmt.linkRemoved": "Link removed: {1}",
+      "fmt.padUnlinked": "PAD {1} unlinked from note {2}",
+      "fmt.keyboardChosen": "Keyboard chosen: {1}",
+      "fmt.listenOnly": "Listening only to {1}{2}: it plays the instrument on screen",
+      "msg.notConnectedNow": " (not connected now)",
+      "msg.listenAll": "Listening to all keyboards",
+      "fmt.physKnob": "knob {1}",
+      "fmt.physFader": "fader {1}",
+      "fmt.masterWasCC": "That CC was the MASTER: now it controls {1} (the master stays unlinked)",
+      "msg.theNewControl": "the new control",
+      "aria.chooseCommand": "Choose the command",
+      "fmt.mpkPadName": "MPK PAD {1}",
+      "fmt.knobName": "KNOB {1}",
+      "fmt.slKnobName": "SL KNOB {1}",
+      "fmt.mapCleared": "{1} map cleared",
+      "msg.tapControlTurnAgain": "Now touch the panel control to link and turn the knob again",
+      "msg.noteOff": "NOTE OFF",
+      "msg.slDisconnected": "SL MkIII disconnected",
+      "msg.noSysex": "The browser did not allow SysEx: without it the SL displays cannot be written",
+      "fmt.logMpkDefault": "MPK knob {1} → live row, slot {1} of the visible instrument (default)",
+      "log.noLink": "no link (learn it with MIDI › LEARN or with ? › MAP)",
+      "fmt.logLiveEmpty": "LIVE {1}: EMPTY SLOT, no control in the slot",
+      "log.controlPresent": "control present",
+      "fmt.logNotHere": "{1}: control not in this instrument",
+      "fmt.logCC": "CC {1} = {2} (channel {3})",
+      "fmt.logNote": "NOTE {1} vel {2} (channel {3})",
+      "fmt.logPadLearned": "DRUMPAD {1} (pad learned on this note: plays from every screen)",
+      "log.noPadOnNote": "no drumpad pad on this note",
+      "fmt.logNoteOff": "NOTE OFF {1} (channel {2})",
+      "fmt.logPitch": "PITCH BEND (channel {1})",
+      "fmt.logProgram": "PROGRAM CHANGE {1} (channel {2})",
+      "fmt.logRemoved": "removed {1} (was {2})",
+      "log.linkPrefix": "link ",
+      "fmt.logPadLinked": "PAD {1} linked to note {2} (channel {3})",
+      "fmt.logPadUnlinked": "PAD {1} unlinked",
+      "fmt.logWasNote": " (was note {1})",
+      "fmt.logSlDisplay": "SL DISPLAY (automatic) {1} → {2} · MkIII mode: {3} · outputs: {4} · in use: {5}",
+      "log.requestedOn": "asked on",
+      "log.requestedOff": "asked off",
+      "log.displayOn": "on",
+      "log.displayOffWhy": "off (SysEx permission denied or no output)",
+      "log.yes": "yes",
+      "log.no": "no",
+      "log.none": "none",
+      "fmt.logIgnored": "IGNORED: you chose {1} as the keyboard",
+      "fmt.logPorts": "Connected ports: {1}",
+      "log.noKeyboard": "No keyboard connected",
+      "log.empty": "Turn a knob or press a key: what arrives shows up here.",
+      "check.dragBankToCopy": "Drag onto another bank to copy it",
+      "check.dragProgramToSwap": "Drag onto another program to swap them · Alt to copy",
+      "pad.chooseProgramLoad": "CHOOSE A PROGRAM AND TAP LOAD",
+      "pad.noSampleTapLoad": "no sample: tap LOAD",
+      "pad.fileUnreadable": "FILE NOT READABLE",
+      "pad.tapAgainToRemove": "TAP AGAIN TO REMOVE",
+      "pad.noFreeProgram": "NO FREE PROGRAM",
+      "fmt.backupInfo": "{1} settings blocks, {2} samples",
+      "fmt.importFailed": "Import failed: {1}",
+      "fmt.copyBankAsk": "Copy bank {1} {2} onto bank {3} {4}?<br>The sounds of bank {3} are replaced.",
+      "fmt.bankCopied": "Bank {1} copied onto bank {2}",
+      "fmt.logPortOn": "port {1}: CONNECTED",
+      "fmt.logPortOff": "port {1}: DISCONNECTED"
     }
   };
   var en_default = EN;
@@ -8599,6 +8810,26 @@ registerProcessor("volante-rec", VolanteRec);
     }
   }
 
+  // src/modules/core/hooks.js
+  function createHook() {
+    const fns = [];
+    return {
+      /** Adds fn to the hook. */
+      add(fn) {
+        fns.push(fn);
+      },
+      /** Calls every function with args. */
+      run(...args) {
+        for (const fn of fns) fn(...args);
+      },
+      /** Calls the functions with args until one returns true (it handled the call); tells whether one did. */
+      handled(...args) {
+        for (const fn of fns) if (fn(...args) === true) return true;
+        return false;
+      }
+    };
+  }
+
   // src/modules/components/keyboard.js
   var BLACK = [1, 3, 6, 8, 10];
   function keyboard(el, { count, lowest, on, off, held }) {
@@ -9482,7 +9713,12 @@ registerProcessor("volante-rec", VolanteRec);
     }
   };
   var saveDrumProgramsTimer;
-  var saveDrumPrograms = () => {
+  var saveDrumProgramsHook = createHook();
+  function saveDrumPrograms() {
+    scheduleDrumSave();
+    saveDrumProgramsHook.run();
+  }
+  var scheduleDrumSave = () => {
     clearTimeout(saveDrumProgramsTimer);
     saveDrumProgramsTimer = setTimeout(() => {
       try {
@@ -9518,9 +9754,7 @@ registerProcessor("volante-rec", VolanteRec);
   function setPadBus(value) {
     return padBus = value;
   }
-  function replaceSaveDrumPrograms(fn) {
-    saveDrumPrograms = fn;
-  }
+  var afterSaveDrumPrograms = (fn) => saveDrumProgramsHook.add(fn);
   function init4() {
     drumPrograms = defaultDrumPrograms();
     try {
@@ -10353,7 +10587,13 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/instruments/synth/steps.js
   var pads = [];
+  var renderPadsHook = createHook();
+  var highlightStepHook = createHook();
   function renderPads() {
+    drawPads();
+    renderPadsHook.run();
+  }
+  function drawPads() {
     pads.forEach((p, i) => {
       const s = steps[i];
       p.className = "pad" + (s.on ? "" : " off") + (i === sel && (rec || tool === "sel") ? " sel" : "") + (i >= seqSettings.len ? " out" : "") + (i === curStep ? " cur" : "");
@@ -10362,17 +10602,17 @@ registerProcessor("volante-rec", VolanteRec);
   }
   var curStep = -1;
   function highlightStep(i) {
+    lightStep(i);
+    highlightStepHook.run(i);
+  }
+  function lightStep(i) {
     if (i === curStep) return;
     curStep = i;
     pads.forEach((p, k) => p.classList.toggle("cur", k === i));
   }
   var MINOR = [0, 3, 5, 7, 10, 12, 15];
-  function replaceRenderPads(fn) {
-    renderPads = fn;
-  }
-  function replaceHighlightStep(fn) {
-    highlightStep = fn;
-  }
+  var afterRenderPads = (fn) => renderPadsHook.add(fn);
+  var afterHighlightStep = (fn) => highlightStepHook.add(fn);
   function init5() {
     for (let i = 0; i < 8; i++) {
       const p = document.createElement("button");
@@ -10493,12 +10733,17 @@ registerProcessor("volante-rec", VolanteRec);
     t("pad.effects")
   ];
   var polyBank;
+  var renderPolyProgramsHook = createHook();
   function renderPolyPrograms() {
+    drawPolyPrograms();
+    renderPolyProgramsHook.run();
+  }
+  function drawPolyPrograms() {
     const bk = $("#ybanks");
     bk.innerHTML = "";
     POLY_BANK_NAMES.forEach((n, k) => {
       const b = document.createElement("button");
-      b.title = "Trascina su un altro banco per copiarlo";
+      b.title = t("check.dragBankToCopy");
       b.textContent = k + 1 + " " + n;
       b.classList.toggle("on", k === polyBank);
       b.onclick = () => {
@@ -10515,7 +10760,7 @@ registerProcessor("volante-rec", VolanteRec);
       b.className = "yp" + (i === polyState.cur ? " on" : "") + (polyState.user[i] ? " user" : "");
       b.dataset.pk = "poly";
       b.dataset.pi = i;
-      b.title = "Trascina su un altro programma per scambiarli · Alt per copiare";
+      b.title = t("check.dragProgramToSwap");
       b.innerHTML = "<i>" + polyProgramLabel(i) + "</i>";
       b.appendChild(document.createTextNode(tName(polyProgramName(i))));
       b.onclick = () => {
@@ -10554,9 +10799,7 @@ registerProcessor("volante-rec", VolanteRec);
   function setPolySaveToMode(value) {
     return polySaveToMode = value;
   }
-  function replaceRenderPolyPrograms(fn) {
-    renderPolyPrograms = fn;
-  }
+  var afterRenderPolyPrograms = (fn) => renderPolyProgramsHook.add(fn);
   function init6() {
     polyBank = Math.floor(polyState.cur / 8);
     $("#ySave").onclick = () => storePolyProgram(polyState.cur);
@@ -10673,7 +10916,12 @@ registerProcessor("volante-rec", VolanteRec);
     48: "pfe:Rilascio:0",
     7: "pvoice:Volume:0"
   };
+  var programActionHook = createHook();
   function runProgramAction(id) {
+    if (programActionHook.handled(id)) return;
+    stepProgram(id);
+  }
+  function stepProgram(id) {
     const d = id === "act:prev" ? -1 : 1;
     if (currentScreen === 3) {
       loadBassPreset(bassState.cur + d);
@@ -10682,9 +10930,7 @@ registerProcessor("volante-rec", VolanteRec);
     if (currentScreen === 2) loadPolyProgram(polyState.cur + d);
     else if (currentScreen === 1) setProg((drumPrograms.cur + d + 10) % 10);
   }
-  function replaceRunProgramAction(fn) {
-    runProgramAction = fn;
-  }
+  var interceptProgramAction = (fn) => programActionHook.add(fn);
   function init7() {
     delete DEFAULT_CC_SYNTH[48];
     delete DEFAULT_CC_PAD[48];
@@ -10805,11 +11051,12 @@ registerProcessor("volante-rec", VolanteRec);
       }
     };
     const PN = () => L.panels[L.cur];
+    const live = (d) => !!(d && knobRegistry[d.id]);
     const el = document.createElement("div");
     el.id = "liveScreen";
     el.setAttribute("role", "region");
     el.setAttribute("aria-label", t("check.livePage"));
-    el.innerHTML = '<div class="cheek"></div><div class="pbody"><div class="ptop" id="lvtop"><div class="pbrand"><b>VOLANTE<span>-LIVE</span></b><small><span>' + t("head.concertPanel") + '</span> · V2.9.0</small></div><div class="lcd" id="lvLcd"><span id="lvA"></span><span id="lvB"></span></div><button class="btn midib" id="midiL"><i></i><span>MIDI</span></button><button class="btn mreset" id="lvReset">' + t("msg.resetMidi") + '</button><div class="seg lvnavseg scrseg"><button data-s="0">MINI</button><button data-s="1">SAMP</button><button data-s="2">POLI</button><button data-s="3">' + t("nav.bass") + '</button><button class="on">LIVE</button></div></div><div class="lvsub"><span class="lab">' + t("live.panel") + '</span><div class="seg" id="lvPanels"></div><span class="lab">' + t("live.slots") + '</span><div class="seg" id="lvN"><button data-n="8">8</button><button data-n="12">12</button><button data-n="16">16</button></div><button class="btn lvpbtn" id="lvRen">' + t("pad.rename") + '</button><button class="btn lvpbtn" id="lvDel">' + t("live.delete") + '</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvMpk">' + t("live.mapMpkTo1") + '</button><button class="btn" id="lvComp">' + t("live.build") + '</button></div><div class="lvbody"><div class="lvmain"><div class="lvpanel"><div class="lvrt"><b>' + t("live.knobs18") + "</b><span>" + t("live.the8MpkMini") + '</span></div><div class="lvgrid" id="lvRow1"></div></div><div class="lvpanel" id="lvP2"><div class="lvrt"><b>' + t("live.row916") + "</b><span>" + t("live.slidersOrKnobsFor") + '</span></div><div class="lvgrid" id="lvRow2"></div></div><p class="lvnote" id="lvNote"></p></div><aside class="lvdrawer" id="lvDrawer"><div class="lvrt"><b>' + t("live.instrumentControls") + '</b></div><div class="seg lvtabs" id="lvTabs">' + STR.map((t2, i) => '<button data-s="' + i + '">' + t2 + "</button>").join("") + '</div><div class="lvcat" id="lvCat"></div><p class="lvnote">Trascina una voce su un posto, oppure toccala e poi tocca il posto. <b>MANOPOLA / SLIDER</b> cambia il tipo, <b>✕</b> lo toglie.</p></aside></div></div><div class="cheek"></div>';
+    el.innerHTML = '<div class="cheek"></div><div class="pbody"><div class="ptop" id="lvtop"><div class="pbrand"><b>VOLANTE<span>-LIVE</span></b><small><span>' + t("head.concertPanel") + '</span> · V2.9.0</small></div><div class="lcd" id="lvLcd"><span id="lvA"></span><span id="lvB"></span></div><button class="btn midib" id="midiL"><i></i><span>MIDI</span></button><button class="btn mreset" id="lvReset">' + t("msg.resetMidi") + '</button><div class="seg lvnavseg scrseg"><button data-s="0">MINI</button><button data-s="1">SAMP</button><button data-s="2">POLI</button><button data-s="3">' + t("nav.bass") + '</button><button class="on">LIVE</button></div></div><div class="lvsub"><span class="lab">' + t("live.panel") + '</span><div class="seg" id="lvPanels"></div><span class="lab">' + t("live.slots") + '</span><div class="seg" id="lvN"><button data-n="8">8</button><button data-n="12">12</button><button data-n="16">16</button></div><button class="btn lvpbtn" id="lvRen">' + t("pad.rename") + '</button><button class="btn lvpbtn" id="lvDel">' + t("live.delete") + '</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvMpk">' + t("live.mapMpkTo1") + '</button><button class="btn" id="lvComp">' + t("live.build") + '</button></div><div class="lvbody"><div class="lvmain"><div class="lvpanel"><div class="lvrt"><b>' + t("live.knobs18") + "</b><span>" + t("live.the8MpkMini") + '</span></div><div class="lvgrid" id="lvRow1"></div></div><div class="lvpanel" id="lvP2"><div class="lvrt"><b>' + t("live.row916") + "</b><span>" + t("live.slidersOrKnobsFor") + '</span></div><div class="lvgrid" id="lvRow2"></div></div><p class="lvnote" id="lvNote"></p></div><aside class="lvdrawer" id="lvDrawer"><div class="lvrt"><b>' + t("live.instrumentControls") + '</b></div><div class="seg lvtabs" id="lvTabs">' + STR.map((t2, i) => '<button data-s="' + i + '">' + t2 + "</button>").join("") + '</div><div class="lvcat" id="lvCat"></div><p class="lvnote">' + t("live.howToUse") + '</p></aside></div></div><div class="cheek"></div>';
     document.body.appendChild(el);
     const $l = (s) => el.querySelector(s);
     {
@@ -10908,7 +11155,7 @@ registerProcessor("volante-rec", VolanteRec);
       if (learnMode) toast(t("live.learnLiveTapA"), 4200);
     };
     function lcd() {
-      const p = PN(), n = p.slots.slice(0, p.n).filter(Boolean).length;
+      const p = PN(), n = p.slots.slice(0, p.n).filter(live).length;
       $l("#lvA").textContent = p.name;
       $l("#lvB").textContent = t("fmt.liveKeysTo", n + "/" + p.n, STR[currentScreen]);
       $l("#lvCount").textContent = t("fmt.controlsCount", n, p.n);
@@ -10934,7 +11181,7 @@ registerProcessor("volante-rec", VolanteRec);
         (i < 8 ? r1 : r2).appendChild(slot(i));
       }
       $l("#lvP2").style.display = p.n > 8 ? "" : "none";
-      const empty = !p.slots.slice(0, p.n).some(Boolean);
+      const empty = !p.slots.slice(0, p.n).some(live);
       let mpkOk = false;
       try {
         const m = readJSON("v3mpk", null);
@@ -10959,10 +11206,6 @@ registerProcessor("volante-rec", VolanteRec);
           "beforeend",
           '<span class="lvadd">+<br>' + (comp2 ? t("live.dropHere") : t("live.empty")) + "</span>"
         );
-        if (d) {
-          p.slots[i] = null;
-          save();
-        }
       } else {
         const sc = scrOf(d.id);
         s.insertAdjacentHTML("beforeend", '<span class="lvtag t' + sc + '">' + STR[sc] + "</span>");
@@ -11000,7 +11243,7 @@ registerProcessor("volante-rec", VolanteRec);
         SL[i] = reg;
         s.insertAdjacentHTML(
           "beforeend",
-          '<button class="lvx" aria-label="Togli dal posto">✕</button><button class="lvty">' + (d.type === "s" ? "SLIDER" : t("live.knob")) + "</button>"
+          '<button class="lvx" aria-label="' + t("aria.removeFromSlot") + '">✕</button><button class="lvty">' + (d.type === "s" ? "SLIDER" : t("live.knob")) + "</button>"
         );
         s.querySelector(".lvx").onclick = (e) => {
           e.stopPropagation();
@@ -11239,19 +11482,18 @@ registerProcessor("volante-rec", VolanteRec);
       renderCcBadges();
       toast(t("fmt.mappingsCleared", "LIVE"));
     };
-    const prevCC = midiCC;
     let liveAsk = false;
-    replaceMidiCC(function(ch, cc, v) {
-      if (liveAsk) return;
+    interceptMidiCC((ch, cc, v) => {
+      if (liveAsk) return true;
       if (learnMode && learnArmedId && String(learnArmedId).startsWith("live:") && !(ch === 1 && cc >= 51 && cc <= 58) && !(cc >= 76 && cc <= 79) && cc !== 48 && cc !== 1) {
         const arm0 = learnArmedId, ch0 = ch === 16 && (cc >= 21 && cc <= 28 || cc >= 41 && cc <= 47) ? 1 : ch, cur = learnCurrentTarget("G", ch0, cc) || Object.keys(midiMap).map((k) => k.endsWith("|" + ch + ":" + cc) ? midiMap[k] : null).find((x) => x && x !== "none");
         if (cur && cur !== arm0 && !learnPending) {
-          const nm = (x) => String(x).startsWith("live:") ? "il posto " + (+String(x).slice(5) + 1) + " della fila" : controlName(x);
+          const nm = (x) => String(x).startsWith("live:") ? t("fmt.rowSlot", +String(x).slice(5) + 1) : controlName(x);
           liveAsk = true;
           setLearnArmedId(null);
           markArmedKnob();
           askLearnConfirm(
-            "«" + physicalControlName(ch0, cc) + "» comanda già " + nm(cur) + ".<br>Vuoi sostituirla con " + nm(arm0) + "?",
+            t("fmt.ccAlreadyDrives", physicalControlName(ch0, cc), nm(cur), nm(arm0)),
             () => {
               liveAsk = false;
               setLearnArmedId(arm0);
@@ -11262,7 +11504,7 @@ registerProcessor("volante-rec", VolanteRec);
               toast(t("live.cancelled"));
             }
           );
-          return;
+          return true;
         }
       }
       if (learnMode && learnArmedId && String(learnArmedId).startsWith("live:") && !(ch === 1 && cc >= 51 && cc <= 58) && !(cc >= 76 && cc <= 79) && cc !== 48 && cc !== 1) {
@@ -11280,7 +11522,7 @@ registerProcessor("volante-rec", VolanteRec);
           if (k[0] === "K" && k.endsWith("|" + ch + ":" + cc)) delete midiMap[k];
         });
       }
-      return prevCC(ch, cc, v);
+      return false;
     });
     setInterval(() => {
       if (!open) return;
@@ -11309,7 +11551,7 @@ registerProcessor("volante-rec", VolanteRec);
         box.appendChild(cell);
         if (!reg) {
           cell.classList.add("free");
-          cell.insertAdjacentHTML("beforeend", '<div class="lvfree">LIBERA</div>');
+          cell.insertAdjacentHTML("beforeend", '<div class="lvfree">' + t("ui.free").toUpperCase() + "</div>");
           continue;
         }
         const LBL = {
@@ -11417,11 +11659,7 @@ registerProcessor("volante-rec", VolanteRec);
       dot.style.display = "";
       cap.textContent = best.f ? t("fmt.nowPlayingFret", itN(n), best.l, best.f) : t("fmt.nowPlayingOpen", itN(n), best.l);
     }
-    const bk0 = bassKey;
-    replaceBassKey(function(n, on, vel) {
-      bk0(n, on, vel);
-      fretR();
-    });
+    afterBassKey(() => fretR());
     function deskSet() {
       document.body.classList.toggle("desk", deskQ());
       if (!isD()) polyEl.classList.remove("showprog");
@@ -12213,13 +12451,10 @@ registerProcessor("volante-rec", VolanteRec);
     vProgName0 = () => bank + 1 + "·" + (MB.cur % 8 + 1) + "  " + (MB.slots[MB.cur].n || "").toUpperCase();
     $("#sPrev").onclick = () => mLoad(MB.cur - 1);
     $("#sNext").onclick = () => mLoad(MB.cur + 1);
-    const da = runProgramAction;
-    replaceRunProgramAction(function(id) {
-      if (currentScreen === 0) {
-        mLoad(MB.cur + (id === "act:prev" ? -1 : 1));
-        return;
-      }
-      da(id);
+    interceptProgramAction((id) => {
+      if (currentScreen !== 0) return false;
+      mLoad(MB.cur + (id === "act:prev" ? -1 : 1));
+      return true;
     });
     monoBank = {
       load: mLoad,
@@ -12280,16 +12515,8 @@ registerProcessor("volante-rec", VolanteRec);
         b.setAttribute("aria-pressed", !!s.on);
       });
     }
-    const rp = renderPads;
-    replaceRenderPads(function() {
-      rp();
-      stR();
-    });
-    const sc = highlightStep;
-    replaceHighlightStep(function(i) {
-      sc(i);
-      stR();
-    });
+    afterRenderPads(() => stR());
+    afterHighlightStep(() => stR());
     $("#stPlay").onclick = () => {
       if (playMode !== "seq") {
         panic();
@@ -12449,7 +12676,7 @@ registerProcessor("volante-rec", VolanteRec);
     const pk = document.createElement("div");
     pk.className = "cmdpick";
     pk.setAttribute("role", "dialog");
-    pk.setAttribute("aria-label", "Scegli il comando");
+    pk.setAttribute("aria-label", t("aria.chooseCommand"));
     pk.innerHTML = '<div class="cpbox"><div class="cph"><b id="cpT"></b><span id="cpS"></span><button class="btn" id="cpX">' + t("keyboards.cancel") + '</button></div><div class="seg cptabs" id="cpTabs"></div><div class="cpbody" id="cpBody"></div><div class="cpf" id="cpF"></div></div>';
     document.body.appendChild(pk);
     let pkCb = null, pkTab = 0;
@@ -12601,14 +12828,14 @@ registerProcessor("volante-rec", VolanteRec);
       if (!isK) {
         const m = mpkMap(), q = m && m.pads[i];
         pickPad(
-          "PAD " + (i + 1) + " DELLA MPK",
+          t("fmt.mpkPadName", i + 1),
           q && q.t === "n" ? q : null,
           [[t("live.reLearnThisPad"), () => vKbd.relearn(false, i)]],
           null
         );
         return true;
       }
-      const name = (isMPK ? "MANOPOLA " : "MANOPOLA SL ") + (i + 1);
+      const name = t(isMPK ? "fmt.knobName" : "fmt.slKnobName", i + 1);
       const phys = isMPK ? mpkMap() && mpkMap().knobs[i] : SLK[i];
       const extra = [
         [
@@ -12743,7 +12970,7 @@ registerProcessor("volante-rec", VolanteRec);
           K3.ctl = {};
           saveK3();
         }
-        toast("Mappa di " + nm + " azzerata", 2200);
+        toast(t("fmt.mapCleared", nm), 2200);
         k3R();
       };
     }
@@ -12769,7 +12996,7 @@ registerProcessor("volante-rec", VolanteRec);
       k3Slot(kind, i);
     });
     function k3Slot(kind, i, then) {
-      const nm = (K3.name || t("ui.keyboard3")).toUpperCase(), lab = (kind === "p" ? "PAD " : kind === "f" ? "FADER " : "MANOPOLA ") + (i + 1);
+      const nm = (K3.name || t("ui.keyboard3")).toUpperCase(), lab = kind === "p" ? "PAD " + (i + 1) : kind === "f" ? "FADER " + (i + 1) : t("fmt.knobName", i + 1);
       K3.ctl = K3.ctl || {};
       if (kind === "p") {
         const kn = K3.ctl["p" + i];
@@ -13032,17 +13259,16 @@ registerProcessor("volante-rec", VolanteRec);
       if (!id) {
         const m = p === "MPK" && vKbd && vKbd.mpk && vKbd.mpk();
         const j = m && m.knobs ? m.knobs.findIndex((x) => x && x.ch === ch && x.cc === cc) : -1;
-        if (j >= 0)
-          return "manopola " + (j + 1) + " della MPK → fila live, posto " + (j + 1) + " dello strumento visibile (predefinito)";
-        return "nessun collegamento (imparalo con MIDI › LEARN o con ? › MAPPA)";
+        if (j >= 0) return t("fmt.logMpkDefault", j + 1);
+        return t("log.noLink");
       }
       if (id.startsWith("live:")) {
         const i = +id.slice(5), L = vLive && vLive.get();
         const d = L && L.panels[L.cur].slots[i];
-        if (!knobRegistry[id]) return "LIVE " + (i + 1) + ": POSTO VUOTO, nessun controllo nel posto";
-        return "LIVE " + (i + 1) + " → " + (d ? "controllo presente" : "?");
+        if (!knobRegistry[id]) return t("fmt.logLiveEmpty", i + 1);
+        return "LIVE " + (i + 1) + " → " + (d ? t("log.controlPresent") : "?");
       }
-      if (!knobRegistry[id]) return id + ": controllo non presente in questo strumento";
+      if (!knobRegistry[id]) return t("fmt.logNotHere", id);
       return "OK → " + (knobRegistry[id].o.label || id);
     }
     function logRow(src, d) {
@@ -13053,7 +13279,7 @@ registerProcessor("volante-rec", VolanteRec);
           t: ts(),
           port,
           p,
-          msg: "CC " + a + " = " + b + " (canale " + ch + ")",
+          msg: t("fmt.logCC", a, b, ch),
           outcome: routeOf(p, ch, a)
         };
       if (ty === 144 && b > 0) {
@@ -13062,15 +13288,13 @@ registerProcessor("volante-rec", VolanteRec);
           t: ts(),
           port,
           p,
-          msg: "NOTA " + a + " vel " + b + " (canale " + ch + ")",
-          outcome: j >= 0 ? "DRUMPAD " + (j + 1) + " (pad imparato su questa nota: suona da ogni schermata)" : "nessun pad del drumpad su questa nota"
+          msg: t("fmt.logNote", a, b, ch),
+          outcome: j >= 0 ? t("fmt.logPadLearned", j + 1) : t("log.noPadOnNote")
         };
       }
-      if (ty === 128 || ty === 144)
-        return { t: ts(), port, p, msg: "NOTA OFF " + a + " (canale " + ch + ")", outcome: "" };
-      if (ty === 224) return { t: ts(), port, p, msg: "PITCH BEND (canale " + ch + ")", outcome: "" };
-      if (ty === 192)
-        return { t: ts(), port, p, msg: "PROGRAM CHANGE " + a + " (canale " + ch + ")", outcome: "" };
+      if (ty === 128 || ty === 144) return { t: ts(), port, p, msg: t("fmt.logNoteOff", a, ch), outcome: "" };
+      if (ty === 224) return { t: ts(), port, p, msg: t("fmt.logPitch", ch), outcome: "" };
+      if (ty === 192) return { t: ts(), port, p, msg: t("fmt.logProgram", a, ch), outcome: "" };
       return null;
     }
     function push(r) {
@@ -13091,25 +13315,20 @@ registerProcessor("volante-rec", VolanteRec);
         if (A[k] !== B[k]) note(pre + k + " → " + B[k]);
       });
       Object.keys(A).forEach((k) => {
-        if (!(k in B)) note(pre + "tolto " + k + " (era " + A[k] + ")");
+        if (!(k in B)) note(pre + t("fmt.logRemoved", k, A[k]));
       });
     }
-    const oSaveM = saveMidiMap;
-    replaceSaveMidiMap(function() {
-      const r = oSaveM.apply(this, arguments);
+    afterSaveMidiMap(() => {
       try {
         const n = JSON.stringify(midiMap);
         if (n !== snapM) {
-          diffM(snapM, n, "collegamento ");
+          diffM(snapM, n, t("log.linkPrefix"));
           snapM = n;
         }
       } catch (_) {
       }
-      return r;
     });
-    const oSavePD = saveDrumPrograms;
-    replaceSaveDrumPrograms(function() {
-      const r = oSavePD.apply(this, arguments);
+    afterSaveDrumPrograms(() => {
       try {
         const n = JSON.stringify(drumPrograms.padMidi), A = JSON.parse(snapP), B = JSON.parse(n);
         if (n !== snapP) {
@@ -13117,14 +13336,13 @@ registerProcessor("volante-rec", VolanteRec);
             const o = A[i];
             if (JSON.stringify(o) !== JSON.stringify(m))
               note(
-                m ? "PAD " + (i + 1) + " collegato alla nota " + m.note + " (canale " + m.ch + ")" : "PAD " + (i + 1) + " scollegato" + (o ? " (era nota " + o.note + ")" : "")
+                m ? t("fmt.logPadLinked", i + 1, m.note, m.ch) : t("fmt.logPadUnlinked", i + 1) + (o ? t("fmt.logWasNote", o.note) : "")
               );
           });
           snapP = n;
         }
       } catch (_) {
       }
-      return r;
     });
     const hex = (a) => Array.from(a).slice(0, 14).map((x) => x.toString(16).padStart(2, "0")).join(" ") + (a.length > 14 ? " …" : "");
     let lastOut = null;
@@ -13160,27 +13378,25 @@ registerProcessor("volante-rec", VolanteRec);
       } catch (_) {
       }
     }
-    const oSl3Send = sendToSlMk3;
-    replaceSendToSlMk3(function() {
-      patchOuts();
-      return oSl3Send.apply(this, arguments);
-    });
-    const oSlEn = setSlDisplay;
-    replaceSetSlDisplay(async function(on) {
-      const r = await oSlEn.apply(this, arguments);
+    beforeSendToSlMk3(() => patchOuts());
+    afterSetSlDisplay((on) => {
       try {
         patchOuts();
         note(
-          "DISPLAY SL (automatico) " + (on ? "richiesto acceso" : "richiesto spento") + " → " + (slDisplayOn ? "acceso" : "spento (permesso SysEx negato o nessuna uscita)") + " · modo MkIII: " + (slMk3Active ? "sì" : "no") + " · uscite: " + (slAllOutputs().map((o) => o.name).join(", ") || "nessuna") + " · quelle usate: " + (slMk3Outputs().map((o) => o.name).join(", ") || "nessuna")
+          t(
+            "fmt.logSlDisplay",
+            t(on ? "log.requestedOn" : "log.requestedOff"),
+            t(slDisplayOn ? "log.displayOn" : "log.displayOffWhy"),
+            t(slMk3Active ? "log.yes" : "log.no"),
+            slAllOutputs().map((o) => o.name).join(", ") || t("log.none"),
+            slMk3Outputs().map((o) => o.name).join(", ") || t("log.none")
+          )
         );
       } catch (_) {
       }
-      return r;
     });
-    const oInit = midiInit;
     let hooked = null;
-    replaceMidiInit(async function() {
-      const r = await oInit.apply(this, arguments);
+    afterMidiInit(() => {
       try {
         if (midiAccess && hooked !== midiAccess) {
           hooked = midiAccess;
@@ -13189,7 +13405,7 @@ registerProcessor("volante-rec", VolanteRec);
             try {
               const pt = ev && ev.port;
               if (pt && pt.type === "input")
-                note("porta " + pt.name + ": " + (pt.state === "connected" ? "COLLEGATA" : "SCOLLEGATA"));
+                note(t(pt.state === "connected" ? "fmt.logPortOn" : "fmt.logPortOff", pt.name));
             } catch (_) {
             }
             return o && o.apply(this, arguments);
@@ -13197,7 +13413,6 @@ registerProcessor("volante-rec", VolanteRec);
         }
       } catch (_) {
       }
-      return r;
     });
     addMidiLayer(function(ev, next) {
       try {
@@ -13206,7 +13421,7 @@ registerProcessor("volante-rec", VolanteRec);
           const src = ev.currentTarget || ev.target, r = logRow(src, d);
           if (vKbd && vKbd.blocked(src, d)) {
             if (r) {
-              r.outcome = "IGNORATO: hai scelto " + vKbd.route().G + " come tastiera";
+              r.outcome = t("fmt.logIgnored", vKbd.route().G);
               push(r);
             }
             return;
@@ -13220,10 +13435,10 @@ registerProcessor("volante-rec", VolanteRec);
     function draw() {
       if (!box) return;
       const ins = typeof midiInputs === "function" ? midiInputs().map((i) => i.name) : [];
-      box.querySelector(".lg-ports").textContent = ins.length ? "Porte collegate: " + ins.join(" · ") : "Nessuna tastiera collegata";
+      box.querySelector(".lg-ports").textContent = ins.length ? t("fmt.logPorts", ins.join(" · ")) : t("log.noKeyboard");
       box.querySelector(".lg-rows").innerHTML = LOG.length ? LOG.slice().reverse().map(
         (r) => '<div class="lg-r"><span class="lg-t">' + r.t + "</span> " + (r.ev ? '<span class="lg-n">● ' : '<span class="lg-p">' + r.port + (r.p ? " [" + r.p + "]" : "")) + "</span> " + r.msg + (r.outcome ? '<br><span class="lg-e">   → ' + r.outcome + "</span>" : "") + "</div>"
-      ).join("") : '<div class="lg-r lg-e">Muovi una manopola o premi un tasto: qui compare cosa arriva.</div>';
+      ).join("") : '<div class="lg-r lg-e">' + t("log.empty") + "</div>";
     }
     function open() {
       if (!box) {
@@ -13453,14 +13668,11 @@ registerProcessor("volante-rec", VolanteRec);
         });
         saveRT();
         rowsR();
-        vMidiLog && vMidiLog.note("Tastiera scelta: " + p);
+        vMidiLog && vMidiLog.note(t("fmt.keyboardChosen", p));
         if (p !== "TUTTE") {
           if (!midiAccess) midiInit(true).then(rowsR);
-          toast(
-            "Ascolto solo " + p + (connected().has(p) ? "" : " (non collegata ora)") + ": suona lo strumento che guardi",
-            2800
-          );
-        } else toast("Ascolto tutte le tastiere", 2200);
+          toast(t("fmt.listenOnly", p, connected().has(p) ? "" : t("msg.notConnectedNow")), 2800);
+        } else toast(t("msg.listenAll"), 2200);
       };
       r.querySelector(".kbhelp").onclick = () => mapOpen();
       if (before) host.insertBefore(r, before);
@@ -13637,10 +13849,7 @@ registerProcessor("volante-rec", VolanteRec);
       if (!what.all) return;
       MPK = null;
       clearWant();
-      try {
-        localStorage.removeItem("v3mpk");
-      } catch (_) {
-      }
+      removeKey("v3mpk");
       try {
         rowsR();
         if (vRow) [0, 2].forEach((s) => vRow.build(s));
@@ -13940,11 +14149,11 @@ registerProcessor("volante-rec", VolanteRec);
         });
         TG[k] = target;
         save();
-        toast("Tasto → " + label(target) + " ✓", 2200);
+        toast(t("fmt.keyLinked", label(target)), 2200);
         paint();
       });
     }
-    const physK = (k) => (k[0] === "n" ? "Nota " : "CC ") + k.slice(1).split(":")[1];
+    const physK = (k) => k[0] === "n" ? t("fmt.physNote", k.slice(1).split(":")[1]) : "CC " + k.slice(1).split(":")[1];
     const oldOfKey = (k) => {
       if (TG[k]) return label(TG[k]);
       const m = /^c(\d+):(\d+)$/.exec(k);
@@ -13969,7 +14178,7 @@ registerProcessor("volante-rec", VolanteRec);
       }
       paint();
       askLearnConfirm(
-        lines.join("<br>") + "<br>Vuoi sostituirlo?",
+        lines.join("<br>") + "<br>" + t("msg.replaceIt"),
         () => {
           busy = false;
           yes();
@@ -13985,19 +14194,17 @@ registerProcessor("volante-rec", VolanteRec);
     function keyConflicts(k, target, slotI) {
       const L = [], o = oldOfKey(k);
       if (o && (!target || !TG[k] || TG[k] !== target))
-        L.push("«" + physK(k) + "» comanda già " + o + (target ? " (nuovo: " + label(target) + ")." : "."));
+        L.push(target ? t("fmt.keyDrivesNew", physK(k), o, label(target)) : t("fmt.keyDrives", physK(k), o));
       if (slotI != null) {
         const ok = SLT.b[slotI];
         if (ok && ok !== k && TG[ok] && (!target || TG[ok] !== target))
-          L.push("Questo posto ha già " + label(TG[ok]) + " su «" + physK(ok) + "».");
+          L.push(t("fmt.slotHas", label(TG[ok]), physK(ok)));
       }
       return L;
     }
     function wheelConflict(wn, target) {
       const o = WH[wn];
-      return o && o !== target && knobRegistry[o] ? [
-        "La ruota " + (wn === "mod" ? "MOD" : "PITCH") + " comanda già " + whName(o) + " (nuovo: " + whName(target) + ")."
-      ] : [];
+      return o && o !== target && knobRegistry[o] ? [t("fmt.wheelDrives", wn === "mod" ? "MOD" : "PITCH", whName(o), whName(target))] : [];
     }
     function apply(ty, ch, n, mp) {
       const arm = learnArmedId, k = keyOf(ty, ch, n);
@@ -14005,7 +14212,7 @@ registerProcessor("volante-rec", VolanteRec);
       const go = () => {
         const sl = slotOf(k, mp);
         if (!sl) {
-          toast("Posti finiti: libera un tasto con doppio clic sulla fila live", 3e3);
+          toast(t("msg.slotsFull"), 3e3);
           return;
         }
         Object.keys(TG).forEach((q) => {
@@ -14015,7 +14222,7 @@ registerProcessor("volante-rec", VolanteRec);
         save();
         setLearnArmedId(null);
         markArmedKnob();
-        toast((ty === "n" ? "Nota " + n : "CC " + n) + " → " + label(arm) + " ✓", 2200);
+        toast((ty === "n" ? t("fmt.physNote", n) : "CC " + n) + " → " + label(arm) + " ✓", 2200);
         paint();
       };
       confirmRepl(keyConflicts(k, arm, null), go);
@@ -14033,7 +14240,7 @@ registerProcessor("volante-rec", VolanteRec);
         }
         if (c.dataset.w) {
           if (isT) {
-            toast("Le ruote comandano manopole e fader", 2500);
+            toast(t("msg.wheelsDriveKnobs"), 2500);
             return true;
           }
           if (!needMIDI()) {
@@ -14041,10 +14248,10 @@ registerProcessor("volante-rec", VolanteRec);
             return true;
           }
           slotArm = { t: "w", n: c.dataset.w, target: id };
-          toast("Ora muovi la ruota " + (c.dataset.w === "mod" ? "MOD" : "PITCH") + " sulla tastiera", 4500);
+          toast(t("fmt.nowMoveWheel", c.dataset.w === "mod" ? "MOD" : "PITCH"), 4500);
         } else {
           if (!isT) {
-            toast("Ai tasti si collegano gli interruttori, non le manopole", 2500);
+            toast(t("msg.keysTakeSwitches"), 2500);
             return true;
           }
           if (!needMIDI()) {
@@ -14052,7 +14259,7 @@ registerProcessor("volante-rec", VolanteRec);
             return true;
           }
           slotArm = { t: "b", i: +c.dataset.t.slice(1), target: id };
-          toast("Ora premi sulla tastiera il tasto da usare qui", 4500);
+          toast(t("msg.pressKeyHere"), 4500);
         }
         paint();
         return true;
@@ -14138,7 +14345,7 @@ registerProcessor("volante-rec", VolanteRec);
             });
             TG[pk] = id;
             save();
-            toast("Tasto → " + label(id) + " ✓", 2200);
+            toast(t("fmt.keyLinked", label(id)), 2200);
             setPend(null);
             paint();
           });
@@ -14162,12 +14369,11 @@ registerProcessor("volante-rec", VolanteRec);
         setLearnArmedId(id);
         markArmedKnob();
         startLearnArmTimeout();
-        toast("Ora premi un tasto o un pad della tastiera", 3500);
+        toast(t("msg.pressKeyOrPad"), 3500);
       },
       true
     );
-    const ak0 = armKnobForLearn;
-    replaceArmKnobForLearn(function(id) {
+    interceptArmKnobForLearn((id) => {
       if (pend && pend.w && knobRegistry[id]) {
         const w = pend.w;
         confirmRepl(wheelConflict(w, id), () => {
@@ -14180,9 +14386,9 @@ registerProcessor("volante-rec", VolanteRec);
           setPend(null);
           paint();
         });
-        return;
+        return true;
       }
-      return ak0(id);
+      return false;
     });
     addMidiLayer(function(ev, next) {
       const d = ev.data;
@@ -14209,10 +14415,7 @@ registerProcessor("volante-rec", VolanteRec);
             } else {
               setPend({ w: wn });
               slotArm = null;
-              toast(
-                (wn === "mod" ? "MOD" : "PITCH") + " riconosciuta: ora tocca la manopola o il fader del pannello da collegare",
-                4500
-              );
+              toast(t("fmt.wheelKnown", wn === "mod" ? "MOD" : "PITCH"), 4500);
             }
             paint();
           }
@@ -14222,31 +14425,31 @@ registerProcessor("volante-rec", VolanteRec);
         const isN = ty === 144 && b > 0, isC = ty === 176 && b > 0 && !((ch === 16 || ch === 1) && (a >= 21 && a <= 28 || a >= 41 && a <= 48)) && a !== 1;
         if (isN || isC) {
           flashMidiActivity();
-          const k = keyOf(isN ? "n" : "c", ch, a), si = slotArm.i, t2 = slotArm.target;
+          const k = keyOf(isN ? "n" : "c", ch, a), si = slotArm.i, tgt = slotArm.target;
           const go = () => {
             const ok = SLT.b[si];
-            if (ok && ok !== k && TG[ok] && (t2 || true)) delete TG[ok];
+            if (ok && ok !== k && TG[ok] && (tgt || true)) delete TG[ok];
             SLT.b.forEach((q, i) => {
               if (q === k) SLT.b[i] = null;
             });
             SLT.b[si] = k;
-            if (t2) {
+            if (tgt) {
               Object.keys(TG).forEach((q) => {
-                if (TG[q] === t2) delete TG[q];
+                if (TG[q] === tgt) delete TG[q];
               });
-              TG[k] = t2;
+              TG[k] = tgt;
               save();
-              toast("Tasto → " + label(t2) + " ✓", 2200);
+              toast(t("fmt.keyLinked", label(tgt)), 2200);
               paint();
             } else {
               save();
               setPend({ k });
-              toast("Tasto riconosciuto: ora clicca l'interruttore del pannello da collegare", 4500);
+              toast(t("msg.keyKnown"), 4500);
               paint();
             }
           };
           slotArm = null;
-          confirmRepl(keyConflicts(k, t2, si), go);
+          confirmRepl(keyConflicts(k, tgt, si), go);
           paint();
         }
         return;
@@ -14283,7 +14486,7 @@ registerProcessor("volante-rec", VolanteRec);
         if (ty === 176) {
           if (b === 0) return;
           if ((ch === 16 || ch === 1) && (a >= 21 && a <= 28 || a >= 41 && a <= 48)) {
-            toast("Quella è una manopola o un fader: premi un tasto o un pad", 3e3);
+            toast(t("msg.thatIsAKnobPad"), 3e3);
             return;
           }
           flashMidiActivity();
@@ -14345,19 +14548,13 @@ registerProcessor("volante-rec", VolanteRec);
         if (!needMIDI()) {
           if (w) {
             setPend({ w: w.dataset.w });
-            toast(
-              (w.dataset.w === "mod" ? "MOD" : "PITCH") + " scelta: ora tocca la manopola o il fader del pannello da collegare",
-              4500
-            );
+            toast(t("fmt.wheelChosen", w.dataset.w === "mod" ? "MOD" : "PITCH"), 4500);
           } else toast(t("msg.learnNeedsDevice"), 4e3);
           paint();
           return;
         }
         slotArm = w ? { t: "w", n: w.dataset.w } : { t: "b", i: +c0.dataset.t.slice(1) };
-        toast(
-          w ? "Muovi la ruota " + (w.dataset.w === "mod" ? "MOD" : "PITCH") + " sulla tastiera" : "Premi sulla tastiera il tasto da usare in questo posto",
-          4500
-        );
+        toast(w ? t("fmt.moveWheel", w.dataset.w === "mod" ? "MOD" : "PITCH") : t("msg.pressKeyForSlot"), 4500);
         paint();
         return;
       }
@@ -14389,18 +14586,18 @@ registerProcessor("volante-rec", VolanteRec);
         delete WH[w.dataset.w];
         save();
         paint();
-        toast("Ruota libera");
+        toast(t("msg.wheelFree"));
         return;
       }
       const c = e.target.closest && e.target.closest(".slx [data-t],.flpads [data-t]");
       if (!c || !learnMode) return;
-      const t2 = c.dataset.t, k = SLT[t2[0]][+t2.slice(1)];
+      const st = c.dataset.t, k = SLT[st[0]][+st.slice(1)];
       if (!k) return;
       delete TG[k];
-      SLT[t2[0]][+t2.slice(1)] = null;
+      SLT[st[0]][+st.slice(1)] = null;
       save();
       paint();
-      toast("Posto libero");
+      toast(t("msg.slotFree"));
     });
     const LED_ON = 64, LED_OFF = 0;
     let ledPrev = {}, ledAct = false;
@@ -14609,7 +14806,7 @@ registerProcessor("volante-rec", VolanteRec);
       if (g === "SL") return "SL";
       if (g === "MPK") return "MPK";
       if (g === "VOX" || g === "ALTRA") return "K3";
-      return FL[s] || (localStorage.getItem("v3mpk") ? "MPK" : "SL");
+      return FL[s] || (readText("v3mpk") ? "MPK" : "SL");
     };
     const k3 = () => {
       try {
@@ -14735,9 +14932,9 @@ registerProcessor("volante-rec", VolanteRec);
         ).join("") + "</div></div>";
       } else {
         const K = k3(), n = K && K.ctl ? Object.keys(K.ctl).filter((k) => k[0] === "k" || k[0] === "f") : [];
-        h = n.length ? '<div class="flkn sl">' + n.map((k) => cellHTML(k, (k[0] === "f" ? "F" : "") + (+k.slice(1) + 1))).join("") + "</div>" : '<div class="flmsg">La tastiera 3 non ha ancora controlli conosciuti: premi <b>?</b> e nella scheda TASTIERA 3 tocca le sue manopole una volta.</div>';
+        h = n.length ? '<div class="flkn sl">' + n.map((k) => cellHTML(k, (k[0] === "f" ? "F" : "") + (+k.slice(1) + 1))).join("") + "</div>" : '<div class="flmsg">' + t("row.k3NoControls") + "</div>";
       }
-      box.innerHTML = h + '<div class="flnote">' + (comp2[s] ? t("ui.dragAKnobFrom") : learnMode ? f === "MPK" ? "LEARN: tocca un controllo sul pannello e muovi una manopola della MPK (va al primo posto libero), oppure clicca prima il posto. Per un pulsante: clicca un PAD qui e battilo sulla MPK, poi clicca l'interruttore (o trascinalo sul PAD). Doppio clic su un posto = libero." : t("check.learnTapAControl") : "") + "</div>";
+      box.innerHTML = h + '<div class="flnote">' + (comp2[s] ? t("ui.dragAKnobFrom") : learnMode ? f === "MPK" ? t("row.learnMpkHelp") : t("check.learnTapAControl") : "") + "</div>";
       box.querySelectorAll(".flc").forEach((c) => {
         const n = c.dataset.n, kind = n[0], i = +n.slice(1);
         let id;
@@ -14891,7 +15088,7 @@ registerProcessor("volante-rec", VolanteRec);
             if (c !== d.src) put(d.s, c, d.id);
           } else {
             put(d.s, d.src, null);
-            toast("Collegamento tolto: " + shortName(d.id), 2200);
+            toast(t("fmt.linkRemoved", shortName(d.id)), 2200);
           }
         } else if (d.moved && c && SECS[d.s].box.contains(c)) put(d.s, c, d.id);
         else if (!d.moved) {
@@ -14980,7 +15177,7 @@ registerProcessor("volante-rec", VolanteRec);
     }
     return null;
   };
-  var physicalControlName = (ch, cc) => ch === 1 && cc >= 21 && cc <= 28 ? "manopola " + (cc - 20) : ch === 1 && cc >= 41 && cc <= 48 ? "fader " + (cc - 40) : "CC " + cc;
+  var physicalControlName = (ch, cc) => ch === 1 && cc >= 21 && cc <= 28 ? t("fmt.physKnob", cc - 20) : ch === 1 && cc >= 41 && cc <= 48 ? t("fmt.physFader", cc - 40) : "CC " + cc;
   var controlName = (id) => id.startsWith("act:") ? id === "act:prev" ? "PROGRAMMA ◀" : "PROGRAMMA ▶" : vCatName ? vCatName(id) : knobRegistry[id] ? knobRegistry[id].o.label : id;
   function askLearnConfirm(msg, yes, no) {
     const o = document.createElement("div");
@@ -15017,7 +15214,7 @@ registerProcessor("volante-rec", VolanteRec);
       const gk = "G|" + ch + ":" + cc;
       if (midiMap[gk] === "mix:Master:0")
         toast(
-          "Quel CC era il MASTER: ora comanda " + (knobRegistry[arm] ? knobRegistry[arm].o.label : "il nuovo controllo") + " (il master resta scollegato)",
+          t("fmt.masterWasCC", knobRegistry[arm] ? knobRegistry[arm].o.label : t("msg.theNewControl")),
           4e3
         );
       delete midiMap[gk];
@@ -15051,7 +15248,12 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/midi/cc.js
+  var midiCCHook = createHook();
   function midiCC(ch, cc, v) {
+    if (midiCCHook.handled(ch, cc, v)) return;
+    handleCC(ch, cc, v);
+  }
+  function handleCC(ch, cc, v) {
     if (ch === 1 && cc >= 51 && cc <= 58 && !isRawMpkCC(cc)) {
       const i = cc - 51;
       if (learnMode && learnArmedId) {
@@ -15093,7 +15295,7 @@ registerProcessor("volante-rec", VolanteRec);
         setLearnPending(true);
         markArmedKnob();
         askLearnConfirm(
-          "«" + physicalControlName(ch, cc) + "» comanda già " + controlName(cur) + ".<br>Vuoi sostituirla con " + controlName(arm) + "?",
+          t("fmt.ccAlreadyDrives", physicalControlName(ch, cc), controlName(cur), controlName(arm)),
           () => {
             setLearnPending(false);
             go();
@@ -15140,9 +15342,7 @@ registerProcessor("volante-rec", VolanteRec);
     }
     applyCcToKnob(id, v);
   }
-  function replaceMidiCC(fn) {
-    midiCC = fn;
-  }
+  var interceptMidiCC = (fn) => midiCCHook.add(fn);
 
   // src/modules/midi/dispatch.js
   var midiRaw = null;
@@ -15276,7 +15476,13 @@ registerProcessor("volante-rec", VolanteRec);
     });
     return n;
   }
+  var midiInitHook = createHook();
   async function midiInit(silent) {
+    const r = await openMidi(silent);
+    midiInitHook.run(r);
+    return r;
+  }
+  async function openMidi(silent) {
     if (midiAccess) return true;
     if (!navigator.requestMIDIAccess) {
       if (!silent) toast(t("msg.thisBrowserDoesNot2"), 4500);
@@ -15336,15 +15542,18 @@ registerProcessor("volante-rec", VolanteRec);
       learnMode ? needMIDI() ? 3800 : 5e3 : 2500
     );
   }
-  function replaceMidiInit(fn) {
-    midiInit = fn;
-  }
+  var afterMidiInit = (fn) => midiInitHook.add(fn);
   function init16() {
     document.querySelectorAll(".midib").forEach((b) => b.onclick = toggleMidi);
   }
 
   // src/modules/midi/learn-arm.js
+  var armKnobHook = createHook();
   function armKnobForLearn(id) {
+    if (armKnobHook.handled(id)) return;
+    armKnob(id);
+  }
+  function armKnob(id) {
     if (learnArmedId === id) {
       Object.keys(midiMap).forEach((k) => {
         if (midiMap[k] === id) delete midiMap[k];
@@ -15408,7 +15617,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   function showMidiMessage(src, d) {
     const ty = d[0] & 240, ch = (d[0] & 15) + 1, T = {
-      128: "NOTA OFF",
+      128: t("msg.noteOff"),
       144: t("nav.note"),
       176: "CC",
       192: "PROGRAM",
@@ -15430,9 +15639,7 @@ registerProcessor("volante-rec", VolanteRec);
       90
     );
   }
-  function replaceArmKnobForLearn(fn) {
-    armKnobForLearn = fn;
-  }
+  var interceptArmKnobForLearn = (fn) => armKnobHook.add(fn);
 
   // src/modules/instruments/synth/panel.js
   var ICONS = {
@@ -15469,10 +15676,7 @@ registerProcessor("volante-rec", VolanteRec);
   );
   function applyMasterVolume() {
     if (masterVolumeGain) masterVolumeGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, 0.02);
-    try {
-      localStorage.setItem("v3mv", masterVolume);
-    } catch (_) {
-    }
+    writeText("v3mv", masterVolume);
   }
   function renderMasterFaders() {
     document.querySelectorAll(".mfad").forEach((f) => renderFader(f, masterVolume, 1.2));
@@ -15775,16 +15979,10 @@ registerProcessor("volante-rec", VolanteRec);
   };
   function init18() {
     dock = $("#dock");
-    try {
-      locked = localStorage.getItem("v3lock") !== "0";
-    } catch (_) {
-    }
+    locked = readText("v3lock") !== "0";
     $("#lock").onclick = () => {
       locked = !locked;
-      try {
-        localStorage.setItem("v3lock", locked ? "1" : "0");
-      } catch (_) {
-      }
+      writeText("v3lock", locked ? "1" : "0");
       renderDockLock();
     };
     if (window.ResizeObserver) new ResizeObserver(updateBodyPadding).observe(dock);
@@ -16407,7 +16605,13 @@ registerProcessor("volante-rec", VolanteRec);
       inp.onmidimessage = dispatchMidi;
     });
   }
+  var setSlDisplayHook = createHook();
   async function setSlDisplay(on, quiet) {
+    const r = await switchSlDisplay(on, quiet);
+    setSlDisplayHook.run(on);
+    return r;
+  }
+  async function switchSlDisplay(on, quiet) {
     if (!on) {
       slDisplayOn = false;
       return;
@@ -16430,18 +16634,14 @@ registerProcessor("volante-rec", VolanteRec);
         if (slMk3Active && !was) {
           startSlMk3();
           toast(t("check.slMk3PressIncontrol"), 5e3);
-        } else if (!slMk3Active && was) toast("SL MkIII scollegata", 2500);
+        } else if (!slMk3Active && was) toast(t("msg.slDisconnected"), 2500);
         else if (!slMk3Active)
           toast(
             n ? "MIDI: " + midiInputs().map((i) => i.name).join(", ") : t("msg.midiNoKeyboardConnected")
           );
       };
     } catch (e) {
-      if (!quiet)
-        toast(
-          "Il browser non ha dato il permesso SysEx: senza, i display della SL non si possono scrivere",
-          4500
-        );
+      if (!quiet) toast(t("msg.noSysex"), 4500);
       slDisplayOn = false;
       return;
     }
@@ -16502,7 +16702,12 @@ registerProcessor("volante-rec", VolanteRec);
     const k = knobRegistry[id];
     return k ? Math.round(Math.min(1, Math.max(0, k.toN(k.o.get()))) * 127) : 0;
   };
+  var sendToSlMk3Hook = createHook();
   function sendToSlMk3(b) {
+    sendToSlMk3Hook.run(b);
+    return writeToSlMk3(b);
+  }
+  function writeToSlMk3(b) {
     if (!slDisplayOn) return;
     slMk3LastOut = Date.now();
     slMk3Outputs().forEach((o) => {
@@ -16677,12 +16882,8 @@ registerProcessor("volante-rec", VolanteRec);
       } else padRelease(pi);
     }
   }
-  function replaceSendToSlMk3(fn) {
-    sendToSlMk3 = fn;
-  }
-  function replaceSetSlDisplay(fn) {
-    setSlDisplay = fn;
-  }
+  var beforeSendToSlMk3 = (fn) => sendToSlMk3Hook.add(fn);
+  var afterSetSlDisplay = (fn) => setSlDisplayHook.add(fn);
   function init23() {
     setInterval(() => {
       if (!slDisplayOn || !slMk3Active || document.hidden || Date.now() - slMk3LastOut < 3e3) return;
@@ -16806,7 +17007,12 @@ registerProcessor("volante-rec", VolanteRec);
       d.setTargetAtTime(0, t2, bassParams.r / 3 + 1e-3);
     });
   }
+  var bassKeyHook = createHook();
   function bassKey(n, on, vel = 0.8) {
+    playBassKey(n, on, vel);
+    bassKeyHook.run(n, on, vel);
+  }
+  function playBassKey(n, on, vel) {
     initAudio();
     bassInit();
     if (on) {
@@ -16852,9 +17058,7 @@ registerProcessor("volante-rec", VolanteRec);
     $("#blB").textContent = tName(BASS_PRESETS[bassState.cur][0]);
     $("#blC").textContent = bEdited ? "MOD" : "";
   }
-  function replaceBassKey(fn) {
-    bassKey = fn;
-  }
+  var afterBassKey = (fn) => bassKeyHook.add(fn);
   function setBassParams(value) {
     return bassParams = value;
   }
@@ -17199,12 +17403,11 @@ registerProcessor("volante-rec", VolanteRec);
   var learnArmedId = null;
   var padLearn = false;
   var midiMap = {};
-  var saveMidiMap = () => {
-    try {
-      writeJSON("v3midi", midiMap);
-    } catch (_) {
-    }
-  };
+  var saveMidiMapHook = createHook();
+  function saveMidiMap() {
+    writeJSON("v3midi", midiMap);
+    saveMidiMapHook.run();
+  }
   var PAD_KNOB_GROUPS = ["pvolK", "pknobs", "fxF", "fxR", "fxE"];
   var POLY_KNOB_GROUPS = ["poA", "poB", "pmix", "pvcf", "pfe", "pae", "ppm", "plfo", "pvoice"];
   function screenOfControl(id) {
@@ -17248,9 +17451,7 @@ registerProcessor("volante-rec", VolanteRec);
       }
     });
   }
-  function replaceSaveMidiMap(fn) {
-    saveMidiMap = fn;
-  }
+  var afterSaveMidiMap = (fn) => saveMidiMapHook.add(fn);
   function init27() {
     try {
       midiMap = readJSON("v3midi", {}) || {};
@@ -17375,7 +17576,7 @@ registerProcessor("volante-rec", VolanteRec);
     $("#prDup").onclick = async () => {
       const dst = drumPrograms.progs.findIndex((pr, i) => i !== progSel && !pr.pads.some(hasSound));
       if (dst < 0) {
-        lcdMsg("NESSUN PROGRAMMA LIBERO");
+        lcdMsg(t("pad.noFreeProgram"));
         return;
       }
       const src = drumPrograms.progs[progSel], cp = clone(src);
@@ -17584,7 +17785,7 @@ registerProcessor("volante-rec", VolanteRec);
   var PAD_FOOTER_HINTS = {
     play: t("pad.tapTheDisplayFor"),
     edit: t("check.tapPadToEdit"),
-    progs: "SCEGLI UN PROGRAMMA E TOCCA CARICA",
+    progs: t("pad.chooseProgramLoad"),
     fx: t("check.leftPadsPlay")
   };
   function renderPad() {
@@ -17653,7 +17854,7 @@ registerProcessor("volante-rec", VolanteRec);
     if (document.activeElement !== ti) ti.value = p.name;
     $("#psw").querySelectorAll("button").forEach((b2) => b2.classList.toggle("on", b2.dataset.c === p.color));
     const b = audioCtx ? getPadBuffer(drumPrograms.cur, selectedPad, false) : null;
-    $("#pfile").textContent = p.emb ? t("pad.drillRecording") + (b ? " · " + b.duration.toFixed(1) + " s" : "") : p.demo ? t("pad.demoSound") + (b ? " · " + b.duration.toFixed(1) + " s" : "") : p.file ? p.file + (b ? " · " + b.duration.toFixed(1) + " s" : t("pad.loading")) : "nessun campione: tocca CARICA";
+    $("#pfile").textContent = p.emb ? t("pad.drillRecording") + (b ? " · " + b.duration.toFixed(1) + " s" : "") : p.demo ? t("pad.demoSound") + (b ? " · " + b.duration.toFixed(1) + " s" : "") : p.file ? p.file + (b ? " · " + b.duration.toFixed(1) + " s" : t("pad.loading")) : t("pad.noSampleTapLoad");
     $("#pRev").classList.toggle("on", !!p.rev);
     {
       const m = drumPrograms.padMidi[selectedPad];
@@ -17804,7 +18005,7 @@ registerProcessor("volante-rec", VolanteRec);
         renderPad();
       } catch (e) {
         console.warn(e);
-        lcdMsg("FILE NON LEGGIBILE");
+        lcdMsg(t("pad.fileUnreadable"));
       }
     };
     $("#pListen").addEventListener("pointerdown", (e) => {
@@ -17820,7 +18021,7 @@ registerProcessor("volante-rec", VolanteRec);
       if (Date.now() - removeArmedAt > 2500) {
         removeArmedAt = Date.now();
         $("#pRemove").textContent = "OK?";
-        lcdMsg("TOCCA ANCORA PER TOGLIERE");
+        lcdMsg(t("pad.tapAgainToRemove"));
         return;
       }
       removeArmedAt = 0;
@@ -18319,11 +18520,8 @@ registerProcessor("volante-rec", VolanteRec);
     return masterVolume = value;
   }
   function init32() {
-    try {
-      const m = parseFloat(localStorage.getItem("v3mv"));
-      if (m >= 0 && m <= 1.2) masterVolume = m;
-    } catch (_) {
-    }
+    const m = parseFloat(readText("v3mv"));
+    if (m >= 0 && m <= 1.2) masterVolume = m;
   }
 
   // src/modules/instruments/synth/autosave.js
@@ -18333,10 +18531,7 @@ registerProcessor("volante-rec", VolanteRec);
       const s = JSON.stringify({ P: synthParams, R: seqSettings, steps });
       if (s !== lastSave) {
         lastSave = s;
-        try {
-          localStorage.setItem("v3state", s);
-        } catch (_) {
-        }
+        writeText("v3state", s);
       }
     }, 2e3);
     renderMonoButton();
@@ -18356,7 +18551,7 @@ registerProcessor("volante-rec", VolanteRec);
       drumPrograms.padMidi[selectedPad] = null;
       saveDrumPrograms();
       renderPad();
-      toast("PAD " + (selectedPad + 1) + " scollegato dalla nota " + m.note, 3e3);
+      toast(t("fmt.padUnlinked", selectedPad + 1, m.note), 3e3);
     };
     $("#pMidiN").onclick = async () => {
       initAudio();
@@ -18579,7 +18774,7 @@ registerProcessor("volante-rec", VolanteRec);
       writeJSON("v3poly", polyState);
       writeJSON("v3state", { P: synthParams, R: seqSettings, steps });
       writeJSON("v3midi", midiMap);
-      localStorage.setItem("v3mv", masterVolume);
+      writeText("v3mv", masterVolume);
       writeJSON("v3bass", bassState);
     } catch (_) {
     }
@@ -18619,17 +18814,14 @@ registerProcessor("volante-rec", VolanteRec);
   async function backupExport() {
     flushSaves();
     const ls = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith("v3")) ls[k] = localStorage.getItem(k);
-    }
+    listKeys().forEach((k) => ls[k] = readText(k));
     const raw = await idbAll(), idbB = {};
     for (const k in raw) if (raw[k]) idbB[k] = b64enc(raw[k]);
     const blob = new Blob(
       [JSON.stringify({ app: "volante", v: 1, date: (/* @__PURE__ */ new Date()).toISOString(), ls, idb: idbB })],
       { type: "application/json" }
     ), url = URL.createObjectURL(blob);
-    const name = "volante-backup-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) + ".json", info = Object.keys(ls).length + " blocchi di impostazioni, " + Object.keys(idbB).length + " campioni";
+    const name = "volante-backup-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) + ".json", info = t("fmt.backupInfo", Object.keys(ls).length, Object.keys(idbB).length);
     let dl = null;
     try {
       if (window.claude && window.claude.use) dl = await window.claude.use("downloads");
@@ -18667,13 +18859,8 @@ registerProcessor("volante-rec", VolanteRec);
       try {
         const j = JSON.parse(await f.text());
         if (!j || j.app !== "volante" || !j.ls) throw new Error("formato");
-        const keep = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith("v3")) keep.push(k);
-        }
-        keep.forEach((k) => localStorage.removeItem(k));
-        for (const k in j.ls) localStorage.setItem(k, j.ls[k]);
+        listKeys().forEach(removeKey);
+        for (const k in j.ls) if (!writeText(k, j.ls[k])) throw new Error("storage");
         const d = await openSampleDb();
         await new Promise((res, rej) => {
           const tx = d.transaction("s", "readwrite"), st = tx.objectStore("s");
@@ -19050,10 +19237,7 @@ registerProcessor("volante-rec", VolanteRec);
     });
     const GR = G.map(([n, bpm, b]) => ({ n, bpm, bars: parse(b) }));
     let sel2 = 0;
-    try {
-      sel2 = Math.min(GR.length - 1, +localStorage.getItem("v3giro") || 0);
-    } catch (_) {
-    }
+    sel2 = Math.min(GR.length - 1, +readText("v3giro") || 0);
     let on = false, t0 = 0, step = 0, timer2 = null, cur = null;
     const wrap = document.createElement("div");
     wrap.className = "giro";
@@ -19069,10 +19253,7 @@ registerProcessor("volante-rec", VolanteRec);
     S.value = sel2;
     S.onchange = () => {
       sel2 = +S.value;
-      try {
-        localStorage.setItem("v3giro", sel2);
-      } catch (_) {
-      }
+      writeText("v3giro", sel2);
       if (on) {
         off();
         step = 0;
@@ -19257,16 +19438,9 @@ registerProcessor("volante-rec", VolanteRec);
       blk8.querySelector("#y8seg").textContent = polyBank === cb ? L5[cb] + "-" + (cp + 1) : L5[polyBank] + "-·";
       blk8.querySelector("#y8nm").textContent = tName(polyProgramName(polyState.cur)) + " · " + POLY_BANK_NAMES[cb];
     }
-    const ypr = renderPolyPrograms;
-    replaceRenderPolyPrograms(function() {
-      ypr();
-      progR();
-    });
+    afterRenderPolyPrograms(() => progR());
     let view2 = "5";
-    try {
-      if (localStorage.getItem("v3polyView") === "800") view2 = "800";
-    } catch (_) {
-    }
+    if (readText("v3polyView") === "800") view2 = "800";
     const sw = document.createElement("div");
     sw.className = "seg yview";
     sw.setAttribute("role", "group");
@@ -19277,10 +19451,7 @@ registerProcessor("volante-rec", VolanteRec);
       const b = e.target.closest("button");
       if (!b) return;
       view2 = b.dataset.v;
-      try {
-        localStorage.setItem("v3polyView", view2);
-      } catch (_) {
-      }
+      writeText("v3polyView", view2);
       layout();
     };
     const save = document.querySelector("#polyScreen .ysave"), saveHome = { p: save.parentNode, n: save.nextSibling };
@@ -19391,10 +19562,7 @@ registerProcessor("volante-rec", VolanteRec);
       e.stopPropagation();
       const b = e.target.closest("button");
       if (!b || b.dataset.l === lang) return;
-      try {
-        localStorage.setItem("v3lang", b.dataset.l);
-      } catch (_) {
-      }
+      writeText("v3lang", b.dataset.l);
       location.reload();
     };
   }
@@ -19439,8 +19607,7 @@ registerProcessor("volante-rec", VolanteRec);
         const r = vKbd.autoKnob(ch, a);
         if (!learnArmedId) {
           flashMidiActivity();
-          if (!r.bound)
-            toast("Ora tocca il controllo del pannello da collegare e muovi di nuovo la manopola", 4e3);
+          if (!r.bound) toast(t("msg.tapControlTurnAgain"), 4e3);
           return;
         }
       }
@@ -19712,10 +19879,7 @@ registerProcessor("volante-rec", VolanteRec);
     const bars = [...document.querySelectorAll(".mbar")];
     if (!bars.length) return;
     let on = true;
-    try {
-      on = localStorage.getItem("v3lvShow") !== "0";
-    } catch (_) {
-    }
+    on = readText("v3lvShow") !== "0";
     const btns = [];
     function apply(anim) {
       document.querySelectorAll(".desk .live,.live").forEach((l) => {
@@ -19739,10 +19903,7 @@ registerProcessor("volante-rec", VolanteRec);
       b.title = t("check.showHideShortcut");
       b.onclick = () => {
         on = !on;
-        try {
-          localStorage.setItem("v3lvShow", on ? "1" : "0");
-        } catch (_) {
-        }
+        writeText("v3lvShow", on ? "1" : "0");
         apply(true);
       };
       bar.appendChild(b);
@@ -19783,7 +19944,7 @@ registerProcessor("volante-rec", VolanteRec);
       h.style.cursor = "move";
       h.style.touchAction = "none";
       h.style.userSelect = "none";
-      h.title = "Trascina per spostare · doppio clic per rimetterla al suo posto";
+      h.title = t("ui.dragToMove");
       if (POS[id]) put(el, POS[id].x, POS[id].y);
       el.addEventListener("pointerdown", () => {
         vZ = (vZ || 9100) + 1;
@@ -19859,13 +20020,7 @@ registerProcessor("volante-rec", VolanteRec);
       } catch (_) {
       }
       const o = {};
-      try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.indexOf("v3") === 0) o[k] = localStorage.getItem(k);
-        }
-      } catch (_) {
-      }
+      listKeys().forEach((k) => o[k] = readText(k));
       try {
         if (typeof idbAll === "function") {
           const raw = await idbAll();
@@ -19992,7 +20147,9 @@ registerProcessor("volante-rec", VolanteRec);
             try {
               const ls = [], ib = [];
               sel2.forEach((g) => g.keys.forEach((k) => (k.indexOf("idb:") === 0 ? ib : ls).push(k)));
-              ls.forEach((k) => localStorage.setItem(k, clean[k]));
+              ls.forEach((k) => {
+                if (!writeText(k, clean[k])) throw new Error("storage");
+              });
               if (ib.length) {
                 const d = await openSampleDb();
                 await new Promise((res, rej) => {
@@ -20009,7 +20166,7 @@ registerProcessor("volante-rec", VolanteRec);
               };
             } catch (e) {
               console.warn(e);
-              toast("Importazione non riuscita: " + (e && e.message || e), 5e3);
+              toast(t("fmt.importFailed", e && e.message || e), 5e3);
               return;
             }
             toast(t("check.importedReloading"), 1500);
@@ -20213,12 +20370,12 @@ registerProcessor("volante-rec", VolanteRec);
         } else {
           const b = bankOf(el);
           if (!b || b.kind !== x.kind || b.k === x.i) return;
-          const msg = "Copiare il banco " + (x.i + 1) + " " + o.bankName(x.i) + " sul banco " + (b.k + 1) + " " + o.bankName(b.k) + "?<br>I suoni del banco " + (b.k + 1) + " vengono sostituiti.";
+          const msg = t("fmt.copyBankAsk", x.i + 1, o.bankName(x.i), b.k + 1, o.bankName(b.k));
           askLearnConfirm(
             msg,
             () => {
               o.copyBank(x.i, b.k);
-              toast("Banco " + (x.i + 1) + " copiato sul banco " + (b.k + 1));
+              toast(t("fmt.bankCopied", x.i + 1, b.k + 1));
             },
             () => toast(t("live.cancelled"))
           );

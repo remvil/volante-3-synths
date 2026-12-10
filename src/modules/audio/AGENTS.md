@@ -38,4 +38,3 @@ worklet in `src/audio/poli8-worklet.js`).
 - `recorder.js` importa `polyInit` (`instruments/poly8/engine.js`) per caricare il worklet, e
   scrive nel DOM per il pulsante REC. Il caricamento del worklet è un servizio dell'audio; il
   pulsante appartiene a `ui/`.
-- `engine.js` legge il volume master con `localStorage` (vedi il debito di `core/`).

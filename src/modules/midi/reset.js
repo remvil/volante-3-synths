@@ -19,7 +19,7 @@ export function init() {
     drumPrograms.padMidi[selectedPad] = null;
     saveDrumPrograms();
     renderPad();
-    toast("PAD " + (selectedPad + 1) + " scollegato dalla nota " + m.note, 3000);
+    toast(t("fmt.padUnlinked", selectedPad + 1, m.note), 3000);
   };
   $("#pMidiN").onclick = async () => {
     initAudio();

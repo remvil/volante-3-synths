@@ -2,6 +2,7 @@
 // The dock at the bottom (keyboard and wheels): lock and page padding.
 // ------------------------------------------------------------------------------------------------
 
+import { readText, writeText } from "../core/storage.js";
 import { $ } from "./dom.js";
 
 export let dock;
@@ -23,14 +24,10 @@ export const renderDockLock = () => {
 /** At start: loads and wires the lock of the dock ("v3lock"). */
 export function init() {
   dock = $("#dock");
-  try {
-    locked = localStorage.getItem("v3lock") !== "0";
-  } catch (_) {}
+  locked = readText("v3lock") !== "0";
   $("#lock").onclick = () => {
     locked = !locked;
-    try {
-      localStorage.setItem("v3lock", locked ? "1" : "0");
-    } catch (_) {}
+    writeText("v3lock", locked ? "1" : "0");
     renderDockLock();
   };
   if (window.ResizeObserver) new ResizeObserver(updateBodyPadding).observe(dock);

@@ -4,7 +4,7 @@
 
 import { initAudio } from "../audio/engine.js";
 import { knob } from "../components/knob.js";
-import { readJSON, writeJSON } from "../core/storage.js";
+import { readJSON, readText, writeJSON } from "../core/storage.js";
 import { clamp } from "../core/util.js";
 import { bassState, loadBassPreset } from "../instruments/bass/engine.js";
 import { BASS_PRESETS } from "../instruments/bass/presets.js";
@@ -282,7 +282,7 @@ export function init() {
     if (g === "SL") return "SL";
     if (g === "MPK") return "MPK";
     if (g === "VOX" || g === "ALTRA") return "K3";
-    return FL[s] || (localStorage.getItem("v3mpk") ? "MPK" : "SL");
+    return FL[s] || (readText("v3mpk") ? "MPK" : "SL");
   };
   const k3 = () => {
     try {
@@ -455,7 +455,7 @@ export function init() {
         ? '<div class="flkn sl">' +
           n.map((k) => cellHTML(k, (k[0] === "f" ? "F" : "") + (+k.slice(1) + 1))).join("") +
           "</div>"
-        : '<div class="flmsg">La tastiera 3 non ha ancora controlli conosciuti: premi <b>?</b> e nella scheda TASTIERA 3 tocca le sue manopole una volta.</div>';
+        : '<div class="flmsg">' + t("row.k3NoControls") + "</div>";
     }
     box.innerHTML =
       h +
@@ -464,7 +464,7 @@ export function init() {
         ? t("ui.dragAKnobFrom")
         : learnMode
           ? f === "MPK"
-            ? "LEARN: tocca un controllo sul pannello e muovi una manopola della MPK (va al primo posto libero), oppure clicca prima il posto. Per un pulsante: clicca un PAD qui e battilo sulla MPK, poi clicca l'interruttore (o trascinalo sul PAD). Doppio clic su un posto = libero."
+            ? t("row.learnMpkHelp")
             : t("check.learnTapAControl")
           : "") +
       "</div>";
@@ -639,7 +639,7 @@ export function init() {
           if (c !== d.src) put(d.s, c, d.id);
         } else {
           put(d.s, d.src, null);
-          toast("Collegamento tolto: " + shortName(d.id), 2200);
+          toast(t("fmt.linkRemoved", shortName(d.id)), 2200);
         }
       } else if (d.moved && c && SECS[d.s].box.contains(c)) put(d.s, c, d.id);
       else if (!d.moved) {

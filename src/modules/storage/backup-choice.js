@@ -2,6 +2,7 @@
 // BACKUP and IMPORT choosing what: Synth, Poli 8, Drumpad, Bass, LIVE, MIDI, settings, samples.
 // ------------------------------------------------------------------------------------------------
 
+import { listKeys, readText, writeText } from "../core/storage.js";
 import { openSampleDb } from "../instruments/drumpad/samples.js";
 import { b64dec, b64enc, flushSaves, idbAll } from "./backup.js";
 import { toast } from "../ui/toast.js";
@@ -39,12 +40,7 @@ export function init() {
       if (typeof flushSaves === "function") flushSaves();
     } catch (_) {}
     const o = {};
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.indexOf("v3") === 0) o[k] = localStorage.getItem(k);
-      }
-    } catch (_) {}
+    listKeys().forEach((k) => (o[k] = readText(k)));
     try {
       if (typeof idbAll === "function") {
         const raw = await idbAll();
@@ -184,7 +180,10 @@ export function init() {
             const ls = [],
               ib = [];
             sel.forEach((g) => g.keys.forEach((k) => (k.indexOf("idb:") === 0 ? ib : ls).push(k)));
-            ls.forEach((k) => localStorage.setItem(k, clean[k]));
+            ls.forEach((k) => {
+              // a value the browser refuses (storage full) stops the import, as before
+              if (!writeText(k, clean[k])) throw new Error("storage");
+            });
             if (ib.length) {
               const d = await openSampleDb();
               await new Promise((res, rej) => {
@@ -203,7 +202,7 @@ export function init() {
             };
           } catch (e) {
             console.warn(e);
-            toast("Importazione non riuscita: " + ((e && e.message) || e), 5000);
+            toast(t("fmt.importFailed", (e && e.message) || e), 5000);
             return;
           }
           toast(t("check.importedReloading"), 1500);

@@ -2,6 +2,7 @@
 // Poli 8 default CC assignments, program actions from MIDI and the first drawing.
 // ------------------------------------------------------------------------------------------------
 
+import { createHook } from "../../core/hooks.js";
 import { bassState, loadBassPreset } from "../bass/engine.js";
 import { setProg } from "../drumpad/edit.js";
 import { drumPrograms } from "../drumpad/programs.js";
@@ -34,8 +35,18 @@ export const DEFAULT_CC_POLY = {
   7: "pvoice:Volume:0",
 };
 
-/** ◀ ▶ of the program from MIDI (id "act:prev" or "act:next") on the instrument on screen. */
+const programActionHook = createHook();
+
+/**
+ * ◀ ▶ of the program from MIDI (id "act:prev" or "act:next") on the instrument on screen. A function
+ * added with interceptProgramAction can handle it first (instruments/synth/banks.js: the Synth).
+ */
 export function runProgramAction(id) {
+  if (programActionHook.handled(id)) return;
+  stepProgram(id);
+}
+
+function stepProgram(id) {
   const d = id === "act:prev" ? -1 : 1;
   if (currentScreen === 3) {
     loadBassPreset(bassState.cur + d);
@@ -45,10 +56,8 @@ export function runProgramAction(id) {
   else if (currentScreen === 1) setProg((drumPrograms.cur + d + 10) % 10);
 }
 
-/** Replaces runProgramAction: instruments/synth/banks.js wraps it so that ◀ ▶ from MIDI change the Synth program too. */
-export function replaceRunProgramAction(fn) {
-  runProgramAction = fn;
-}
+/** Adds fn(id): it returns true when it handled ◀ ▶. */
+export const interceptProgramAction = (fn) => programActionHook.add(fn);
 
 /**
  * At start: completes the default CC maps (CC 7 is the volume of each instrument, CC 48 is the

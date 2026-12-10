@@ -3,7 +3,7 @@
 // (src/modules/effects/dynamics), LFO and wheels. initAudio builds it at the first touch.
 // ------------------------------------------------------------------------------------------------
 
-import { readJSON } from "../core/storage.js";
+import { readJSON, readText } from "../core/storage.js";
 import { createMasterDynamics } from "../effects/dynamics/engine.js";
 import { volanteFx } from "../effects/index.js";
 import { padAudioInit } from "../instruments/drumpad/audio.js";
@@ -151,8 +151,6 @@ export function assignMasterVolume(value) {
 
 /** At start: loads the saved master volume ("v3mv"). */
 export function init() {
-  try {
-    const m = parseFloat(localStorage.getItem("v3mv"));
-    if (m >= 0 && m <= 1.2) masterVolume = m;
-  } catch (_) {}
+  const m = parseFloat(readText("v3mv"));
+  if (m >= 0 && m <= 1.2) masterVolume = m;
 }

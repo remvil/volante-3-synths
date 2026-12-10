@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { readJSON, writeJSON } from "../core/storage.js";
+import { t } from "../../i18n/index.js";
 
 export let vZ;
 
@@ -35,7 +36,7 @@ export function init() {
     h.style.cursor = "move";
     h.style.touchAction = "none";
     h.style.userSelect = "none";
-    h.title = "Trascina per spostare · doppio clic per rimetterla al suo posto";
+    h.title = t("ui.dragToMove");
     if (POS[id]) put(el, POS[id].x, POS[id].y);
     el.addEventListener("pointerdown", () => {
       vZ = (vZ || 9100) + 1;

@@ -82,7 +82,7 @@ export function init() {
   $("#prDup").onclick = async () => {
     const dst = drumPrograms.progs.findIndex((pr, i) => i !== progSel && !pr.pads.some(hasSound));
     if (dst < 0) {
-      lcdMsg("NESSUN PROGRAMMA LIBERO");
+      lcdMsg(t("pad.noFreeProgram"));
       return;
     }
     const src = drumPrograms.progs[progSel],

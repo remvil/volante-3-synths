@@ -47,8 +47,11 @@ sposta la cosa condivisa in un layer più basso.
   bisogno di «e», il file va probabilmente diviso.
 - **Aperto alle estensioni, chiuso alle modifiche.** Per far reagire una parte dell'app a un evento
   di un'altra si usa un aggancio, non un `if` nel codice dell'altra: `afterScreenChange`,
-  `beforeScreenChange` (`ui/screens.js`), `addMidiLayer` (`midi/dispatch.js`). Se manca un aggancio
-  e serve a più moduli, si aggiunge l'aggancio.
+  `beforeScreenChange` (`ui/screens.js`), `addMidiLayer` (`midi/dispatch.js`), e quelli fatti con
+  `createHook()` di `core/hooks.js`. Il modulo che possiede il punto esporta `afterX(fn)` (dopo),
+  `beforeX(fn)` (prima) o `interceptX(fn)` (fn restituisce `true` se ha gestito lei la chiamata).
+  Non si sostituisce mai una funzione di un altro modulo: il risultato dipenderebbe dall'ordine di
+  avvio.
 - **Dipendere dall'interfaccia, non dai dettagli.** Si usano le funzioni esportate da un modulo, non
   le sue variabili interne né la struttura del suo DOM.
 - **Interfacce piccole.** Un modulo esporta solo quello che serve agli altri. Una funzione con più di
@@ -106,7 +109,8 @@ browser, prima del merge su `test`.
 
 - Modificare `app/index.html` a mano.
 - Aggiungere variabili globali o leggere stato da `window`: si esporta dal modulo proprietario.
-- Usare `localStorage` o `IndexedDB` direttamente nel codice nuovo: si passa da `core/storage.js`.
+- Usare `localStorage` fuori da `core/storage.js`.
+- Scrivere un testo visibile in italiano nel codice: va in `src/i18n/` e si chiede con `t("chiave")`.
 - Creare un `AudioContext` fuori da `initAudio()`.
 - Ascoltare le porte MIDI fuori da `midi/dispatch.js`.
 - Aggiungere una dipendenza npm per un helper di poche righe.

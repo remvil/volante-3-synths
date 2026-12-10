@@ -2,6 +2,7 @@
 // Bass state ("v3bass") and engine: two oscillators with filters, notes, keys, presets, LCD.
 // ------------------------------------------------------------------------------------------------
 
+import { createHook } from "../../core/hooks.js";
 import { audioCtx, comp, fxRack, holdParamAt, initAudio } from "../../audio/engine.js";
 import { readJSON, writeJSON } from "../../core/storage.js";
 import { clamp, midiNoteToHz } from "../../core/util.js";
@@ -160,11 +161,19 @@ export function bassRelease() {
   });
 }
 
+const bassKeyHook = createHook();
+
+/** Bass key n pressed (on) or released; then the after-hooks (ui/wide-view.js shows string and fret). */
+export function bassKey(n, on, vel = 0.8) {
+  playBassKey(n, on, vel);
+  bassKeyHook.run(n, on, vel);
+}
+
 /**
  * Bass key n pressed (on) or released: monophonic with the last note priority, legato when keys
  * overlap.
  */
-export function bassKey(n, on, vel = 0.8) {
+function playBassKey(n, on, vel) {
   initAudio();
   bassInit();
   if (on) {
@@ -219,10 +228,8 @@ export function renderBassLcd() {
   $("#blC").textContent = bEdited ? "MOD" : "";
 }
 
-/** Replaces bassKey: ui/wide-view.js wraps it to show the string and fret being played. */
-export function replaceBassKey(fn) {
-  bassKey = fn;
-}
+/** Calls fn(n, on, vel) after every bass key (ui/wide-view.js: string and fret being played). */
+export const afterBassKey = (fn) => bassKeyHook.add(fn);
 
 /** Sets bassParams from another module. */
 export function setBassParams(value) {

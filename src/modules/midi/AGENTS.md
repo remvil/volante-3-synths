@@ -64,5 +64,6 @@ CC predefiniti (`default-cc.js`), registro (`midi-log.js`), display e luci della
 - I CC riservati sono ripetuti a mano in `cc.js`, `keyboards.js`, `free-mapping.js`,
   `learn-per-instrument.js`, `sl-mk3.js` e `live/live-page.js`. Vanno in una funzione sola
   (`isReservedCC(ch, cc, profilo)`) usata da tutti.
-- `replaceMidiCC` e le altre funzioni `replaceX` avvolgono una funzione di un altro modulo. Se ne
-  servono altre, si fa un aggancio come `addMidiLayer`.
+- (Risolto) Le funzioni `replaceX` che sostituivano una funzione di un altro modulo sono diventate
+  agganci espliciti: `afterSaveMidiMap`, `afterMidiInit`, `afterSetSlDisplay`, `beforeSendToSlMk3`,
+  `interceptMidiCC`, `interceptArmKnobForLearn`. Non dipendono più dall'ordine degli `init()`.

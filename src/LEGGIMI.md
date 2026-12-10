@@ -55,7 +55,7 @@ Un modulo, quando viene caricato, si limita a dichiarare: costanti, variabili, f
 
 Un modulo legge le variabili degli altri con `import`, ma non può assegnarle: in JavaScript un nome importato si legge e basta. Per questo chi possiede una variabile che altri cambiano esporta una funzione per farlo, per esempio `setSelectedPad(i)` in `instruments/drumpad/programs.js` o `setCurrentScreen(s)` in `ui/screens.js`.
 
-Alcune funzioni vengono avvolte da un altro modulo, che chiama la versione di prima e aggiunge qualcosa: in quel caso il modulo che le definisce esporta `replaceNome(fn)`, con un commento che dice chi la avvolge e perché. Per esempio `midi/midi-log.js` avvolge `saveMidiMap` per scrivere nel registro i collegamenti cambiati.
+Quando un modulo deve aggiungere qualcosa a una funzione di un altro, il modulo che la possiede le dà un aggancio con `createHook()` (`core/hooks.js`) ed esporta `afterNome(fn)`, `beforeNome(fn)` o `interceptNome(fn)`; in quest'ultimo caso `fn` restituisce `true` quando ha gestito lei la chiamata. Per esempio `midi/midi-log.js` usa `afterSaveMidiMap` per scrivere nel registro i collegamenti cambiati, e la pagina LIVE usa `interceptMidiCC` per il LEARN dei suoi posti. Gli agganci non dipendono dall'ordine in cui partono i moduli.
 
 ### Due punti con agganci
 

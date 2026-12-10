@@ -4,7 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { masterVolume } from "../audio/engine.js";
-import { writeJSON } from "../core/storage.js";
+import { listKeys, readText, removeKey, writeJSON, writeText } from "../core/storage.js";
 import { bassState } from "../instruments/bass/engine.js";
 import { drumPrograms } from "../instruments/drumpad/programs.js";
 import { openSampleDb } from "../instruments/drumpad/samples.js";
@@ -22,7 +22,7 @@ export function flushSaves() {
     writeJSON("v3poly", polyState);
     writeJSON("v3state", { P: synthParams, R: seqSettings, steps });
     writeJSON("v3midi", midiMap);
-    localStorage.setItem("v3mv", masterVolume);
+    writeText("v3mv", masterVolume);
     writeJSON("v3bass", bassState);
   } catch (_) {}
 }
@@ -71,10 +71,7 @@ export async function idbAll() {
 export async function backupExport() {
   flushSaves();
   const ls = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k.startsWith("v3")) ls[k] = localStorage.getItem(k);
-  }
+  listKeys().forEach((k) => (ls[k] = readText(k)));
   const raw = await idbAll(),
     idbB = {};
   for (const k in raw) if (raw[k]) idbB[k] = b64enc(raw[k]);
@@ -84,7 +81,7 @@ export async function backupExport() {
     ),
     url = URL.createObjectURL(blob);
   const name = "volante-backup-" + new Date().toISOString().slice(0, 10) + ".json",
-    info = Object.keys(ls).length + " blocchi di impostazioni, " + Object.keys(idbB).length + " campioni";
+    info = t("fmt.backupInfo", Object.keys(ls).length, Object.keys(idbB).length);
   let dl = null;
   try {
     if (window.claude && window.claude.use) dl = await window.claude.use("downloads");
@@ -124,13 +121,9 @@ export function init() {
     try {
       const j = JSON.parse(await f.text());
       if (!j || j.app !== "volante" || !j.ls) throw new Error("formato");
-      const keep = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith("v3")) keep.push(k);
-      }
-      keep.forEach((k) => localStorage.removeItem(k));
-      for (const k in j.ls) localStorage.setItem(k, j.ls[k]);
+      listKeys().forEach(removeKey);
+      // a value the browser refuses (storage full) stops the import, as before
+      for (const k in j.ls) if (!writeText(k, j.ls[k])) throw new Error("storage");
       const d = await openSampleDb();
       await new Promise((res, rej) => {
         const tx = d.transaction("s", "readwrite"),

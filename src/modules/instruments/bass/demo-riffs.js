@@ -2,6 +2,7 @@
 // The 30 demo bass riffs.
 // ------------------------------------------------------------------------------------------------
 
+import { readText, writeText } from "../../core/storage.js";
 import { initAudio } from "../../audio/engine.js";
 import { bassInit, bassKey } from "./engine.js";
 import { bOct } from "./panel.js";
@@ -177,9 +178,7 @@ export function init() {
     });
   const GR = G.map(([n, bpm, b]) => ({ n, bpm, bars: parse(b) }));
   let sel = 0;
-  try {
-    sel = Math.min(GR.length - 1, +localStorage.getItem("v3giro") || 0);
-  } catch (_) {}
+  sel = Math.min(GR.length - 1, +readText("v3giro") || 0);
   let on = false,
     t0 = 0,
     step = 0,
@@ -203,9 +202,7 @@ export function init() {
   S.value = sel;
   S.onchange = () => {
     sel = +S.value;
-    try {
-      localStorage.setItem("v3giro", sel);
-    } catch (_) {}
+    writeText("v3giro", sel);
     if (on) {
       off();
       step = 0;

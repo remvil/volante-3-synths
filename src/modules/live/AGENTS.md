@@ -32,6 +32,5 @@ SHORTCUT LIVE (`shortcut-live.js`): mostra e nasconde il cruscotto.
 
 ## Debito
 
-- `live-page.js` (~780 righe) ha tutto dentro `init()` e avvolge `midiCC` con `replaceMidiCC` per
-  il LEARN dei posti. Va diviso: disegno della fila, salvataggio dei posti, LEARN dei posti.
-- `shortcut-live.js` usa `localStorage` direttamente (vedi il debito di `core/`).
+- `live-page.js` (~780 righe) ha tutto dentro `init()`. Va diviso: disegno della fila, salvataggio
+  dei posti, LEARN dei posti (oggi con `interceptMidiCC` di `midi/cc.js`).

@@ -6,13 +6,13 @@ import { applyGlobals, initAudio, voices } from "../../audio/engine.js";
 import { readJSON, writeJSON } from "../../core/storage.js";
 import { clone, merge, noteName } from "../../core/util.js";
 
-import { replaceRunProgramAction, runProgramAction } from "../poly8/midi.js";
+import { interceptProgramAction } from "../poly8/midi.js";
 import { PRESETS, SYNTH_DEFAULTS } from "./defaults.js";
 import { panic } from "./notes.js";
 import { envAfter } from "./panel.js";
 import { playing, setSlidePrev } from "./sequencer.js";
 import { playMode, seqSettings, setPlayMode, setSteps, setSynthParams, steps, synthParams } from "./state.js";
-import { curStep, highlightStep, renderPads, replaceHighlightStep, replaceRenderPads } from "./steps.js";
+import { curStep, renderPads, afterHighlightStep, afterRenderPads } from "./steps.js";
 import { renderBpm, renderMonoButton, renderPlayMode } from "./transport.js";
 import { $, renders } from "../../ui/dom.js";
 import { toast } from "../../ui/toast.js";
@@ -823,13 +823,10 @@ export function init() {
   $("#sPrev").onclick = () => mLoad(MB.cur - 1);
   $("#sNext").onclick = () => mLoad(MB.cur + 1);
   // ◀ ▶ del programma (tastiera MIDI) anche sul mono
-  const da = runProgramAction;
-  replaceRunProgramAction(function (id) {
-    if (currentScreen === 0) {
-      mLoad(MB.cur + (id === "act:prev" ? -1 : 1));
-      return;
-    }
-    da(id);
+  interceptProgramAction((id) => {
+    if (currentScreen !== 0) return false;
+    mLoad(MB.cur + (id === "act:prev" ? -1 : 1));
+    return true;
   });
   monoBank = {
     load: mLoad,
@@ -895,16 +892,8 @@ export function init() {
       b.setAttribute("aria-pressed", !!s.on);
     });
   }
-  const rp = renderPads;
-  replaceRenderPads(function () {
-    rp();
-    stR();
-  });
-  const sc = highlightStep;
-  replaceHighlightStep(function (i) {
-    sc(i);
-    stR();
-  });
+  afterRenderPads(() => stR());
+  afterHighlightStep(() => stR());
   $("#stPlay").onclick = () => {
     if (playMode !== "seq") {
       panic();

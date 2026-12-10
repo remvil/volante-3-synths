@@ -10,10 +10,9 @@ import { needMIDI } from "./input.js";
 import { vKbd } from "./keyboards.js";
 import {
   applyCcToKnob,
-  armKnobForLearn,
   flashMidiActivity,
   markArmedKnob,
-  replaceArmKnobForLearn,
+  interceptArmKnobForLearn,
   startLearnArmTimeout,
 } from "./learn-arm.js";
 import { askLearnConfirm, controlName } from "./learn.js";
@@ -213,11 +212,12 @@ export function init() {
       });
       TG[k] = target;
       save();
-      toast("Tasto → " + label(target) + " ✓", 2200);
+      toast(t("fmt.keyLinked", label(target)), 2200);
       paint();
     });
   }
-  const physK = (k) => (k[0] === "n" ? "Nota " : "CC ") + k.slice(1).split(":")[1];
+  const physK = (k) =>
+    k[0] === "n" ? t("fmt.physNote", k.slice(1).split(":")[1]) : "CC " + k.slice(1).split(":")[1];
   const oldOfKey = (k) => {
     if (TG[k]) return label(TG[k]);
     const m = /^c(\d+):(\d+)$/.exec(k);
@@ -241,7 +241,7 @@ export function init() {
     } catch (_) {}
     paint();
     askLearnConfirm(
-      lines.join("<br>") + "<br>Vuoi sostituirlo?",
+      lines.join("<br>") + "<br>" + t("msg.replaceIt"),
       () => {
         busy = false;
         yes();
@@ -258,26 +258,18 @@ export function init() {
     const L = [],
       o = oldOfKey(k);
     if (o && (!target || !TG[k] || TG[k] !== target))
-      L.push("«" + physK(k) + "» comanda già " + o + (target ? " (nuovo: " + label(target) + ")." : "."));
+      L.push(target ? t("fmt.keyDrivesNew", physK(k), o, label(target)) : t("fmt.keyDrives", physK(k), o));
     if (slotI != null) {
       const ok = SLT.b[slotI];
       if (ok && ok !== k && TG[ok] && (!target || TG[ok] !== target))
-        L.push("Questo posto ha già " + label(TG[ok]) + " su «" + physK(ok) + "».");
+        L.push(t("fmt.slotHas", label(TG[ok]), physK(ok)));
     }
     return L;
   }
   function wheelConflict(wn, target) {
     const o = WH[wn];
     return o && o !== target && knobRegistry[o]
-      ? [
-          "La ruota " +
-            (wn === "mod" ? "MOD" : "PITCH") +
-            " comanda già " +
-            whName(o) +
-            " (nuovo: " +
-            whName(target) +
-            ").",
-        ]
+      ? [t("fmt.wheelDrives", wn === "mod" ? "MOD" : "PITCH", whName(o), whName(target))]
       : [];
   }
   function apply(ty, ch, n, mp) {
@@ -287,7 +279,7 @@ export function init() {
     const go = () => {
       const sl = slotOf(k, mp);
       if (!sl) {
-        toast("Posti finiti: libera un tasto con doppio clic sulla fila live", 3000);
+        toast(t("msg.slotsFull"), 3000);
         return;
       }
       Object.keys(TG).forEach((q) => {
@@ -297,7 +289,7 @@ export function init() {
       save();
       setLearnArmedId(null);
       markArmedKnob();
-      toast((ty === "n" ? "Nota " + n : "CC " + n) + " → " + label(arm) + " ✓", 2200);
+      toast((ty === "n" ? t("fmt.physNote", n) : "CC " + n) + " → " + label(arm) + " ✓", 2200);
       paint();
     };
     confirmRepl(keyConflicts(k, arm, null), go);
@@ -315,7 +307,7 @@ export function init() {
       } catch (_) {}
       if (c.dataset.w) {
         if (isT) {
-          toast("Le ruote comandano manopole e fader", 2500);
+          toast(t("msg.wheelsDriveKnobs"), 2500);
           return true;
         }
         // without a device the wheel cannot be moved, and it has no CC to learn: link it at once
@@ -324,10 +316,10 @@ export function init() {
           return true;
         }
         slotArm = { t: "w", n: c.dataset.w, target: id };
-        toast("Ora muovi la ruota " + (c.dataset.w === "mod" ? "MOD" : "PITCH") + " sulla tastiera", 4500);
+        toast(t("fmt.nowMoveWheel", c.dataset.w === "mod" ? "MOD" : "PITCH"), 4500);
       } else {
         if (!isT) {
-          toast("Ai tasti si collegano gli interruttori, non le manopole", 2500);
+          toast(t("msg.keysTakeSwitches"), 2500);
           return true;
         }
         // without a device: the slot keeps the key it already has, or it cannot be learned now
@@ -336,7 +328,7 @@ export function init() {
           return true;
         }
         slotArm = { t: "b", i: +c.dataset.t.slice(1), target: id };
-        toast("Ora premi sulla tastiera il tasto da usare qui", 4500);
+        toast(t("msg.pressKeyHere"), 4500);
       }
       paint();
       return true;
@@ -425,7 +417,7 @@ export function init() {
           });
           TG[pk] = id;
           save();
-          toast("Tasto → " + label(id) + " ✓", 2200);
+          toast(t("fmt.keyLinked", label(id)), 2200);
           setPend(null);
           paint();
         });
@@ -449,12 +441,11 @@ export function init() {
       setLearnArmedId(id);
       markArmedKnob();
       startLearnArmTimeout();
-      toast("Ora premi un tasto o un pad della tastiera", 3500);
+      toast(t("msg.pressKeyOrPad"), 3500);
     },
     true,
   );
-  const ak0 = armKnobForLearn;
-  replaceArmKnobForLearn(function (id) {
+  interceptArmKnobForLearn((id) => {
     if (pend && pend.w && knobRegistry[id]) {
       const w = pend.w;
       confirmRepl(wheelConflict(w, id), () => {
@@ -467,9 +458,9 @@ export function init() {
         setPend(null);
         paint();
       });
-      return;
+      return true;
     }
-    return ak0(id);
+    return false;
   });
   // messaggi MIDI: in LEARN si impara, fuori si comanda l'interruttore
   addMidiLayer(function (ev, next) {
@@ -500,11 +491,7 @@ export function init() {
           } else {
             setPend({ w: wn });
             slotArm = null;
-            toast(
-              (wn === "mod" ? "MOD" : "PITCH") +
-                " riconosciuta: ora tocca la manopola o il fader del pannello da collegare",
-              4500,
-            );
+            toast(t("fmt.wheelKnown", wn === "mod" ? "MOD" : "PITCH"), 4500);
           }
           paint();
         }
@@ -521,31 +508,31 @@ export function init() {
         flashMidiActivity();
         const k = keyOf(isN ? "n" : "c", ch, a),
           si = slotArm.i,
-          t = slotArm.target;
+          tgt = slotArm.target;
         const go = () => {
           const ok = SLT.b[si];
-          if (ok && ok !== k && TG[ok] && (t || true)) delete TG[ok];
+          if (ok && ok !== k && TG[ok] && (tgt || true)) delete TG[ok];
           SLT.b.forEach((q, i) => {
             if (q === k) SLT.b[i] = null;
           });
           SLT.b[si] = k;
-          if (t) {
+          if (tgt) {
             Object.keys(TG).forEach((q) => {
-              if (TG[q] === t) delete TG[q];
+              if (TG[q] === tgt) delete TG[q];
             });
-            TG[k] = t;
+            TG[k] = tgt;
             save();
-            toast("Tasto → " + label(t) + " ✓", 2200);
+            toast(t("fmt.keyLinked", label(tgt)), 2200);
             paint();
           } else {
             save();
             setPend({ k });
-            toast("Tasto riconosciuto: ora clicca l'interruttore del pannello da collegare", 4500);
+            toast(t("msg.keyKnown"), 4500);
             paint();
           }
         };
         slotArm = null;
-        confirmRepl(keyConflicts(k, t, si), go);
+        confirmRepl(keyConflicts(k, tgt, si), go);
         paint();
       }
       return;
@@ -583,7 +570,7 @@ export function init() {
       if (ty === 0xb0) {
         if (b === 0) return;
         if ((ch === 16 || ch === 1) && ((a >= 21 && a <= 28) || (a >= 41 && a <= 48))) {
-          toast("Quella è una manopola o un fader: premi un tasto o un pad", 3000);
+          toast(t("msg.thatIsAKnobPad"), 3000);
           return;
         }
         flashMidiActivity();
@@ -658,22 +645,13 @@ export function init() {
         if (w) {
           // the wheel is known without moving it: now tap the control to link
           setPend({ w: w.dataset.w });
-          toast(
-            (w.dataset.w === "mod" ? "MOD" : "PITCH") +
-              " scelta: ora tocca la manopola o il fader del pannello da collegare",
-            4500,
-          );
+          toast(t("fmt.wheelChosen", w.dataset.w === "mod" ? "MOD" : "PITCH"), 4500);
         } else toast(t("msg.learnNeedsDevice"), 4000);
         paint();
         return;
       }
       slotArm = w ? { t: "w", n: w.dataset.w } : { t: "b", i: +c0.dataset.t.slice(1) };
-      toast(
-        w
-          ? "Muovi la ruota " + (w.dataset.w === "mod" ? "MOD" : "PITCH") + " sulla tastiera"
-          : "Premi sulla tastiera il tasto da usare in questo posto",
-        4500,
-      );
+      toast(w ? t("fmt.moveWheel", w.dataset.w === "mod" ? "MOD" : "PITCH") : t("msg.pressKeyForSlot"), 4500);
       paint();
       return;
     }
@@ -711,19 +689,19 @@ export function init() {
       delete WH[w.dataset.w];
       save();
       paint();
-      toast("Ruota libera");
+      toast(t("msg.wheelFree"));
       return;
     }
     const c = e.target.closest && e.target.closest(".slx [data-t],.flpads [data-t]");
     if (!c || !learnMode) return;
-    const t = c.dataset.t,
-      k = SLT[t[0]][+t.slice(1)];
+    const st = c.dataset.t,
+      k = SLT[st[0]][+st.slice(1)];
     if (!k) return;
     delete TG[k];
-    SLT[t[0]][+t.slice(1)] = null;
+    SLT[st[0]][+st.slice(1)] = null;
     save();
     paint();
-    toast("Posto libero");
+    toast(t("msg.slotFree"));
   });
   // luce sui tasti della SL: acceso quando l'interruttore del pannello è acceso (LED InControl: CC o nota sul canale 16, numero = quello del tasto)
   const LED_ON = 0x40,

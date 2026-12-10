@@ -4,6 +4,7 @@
 // every few seconds.
 // ------------------------------------------------------------------------------------------------
 
+import { createHook } from "../core/hooks.js";
 import { initAudio } from "../audio/engine.js";
 import { bassState, loadBassPreset } from "../instruments/bass/engine.js";
 import { DEFAULT_CC_BASS } from "../instruments/bass/panel.js";
@@ -80,9 +81,18 @@ export function hookSlInputs(acc) {
   });
 }
 
-// Accende o spegne il display. Serve il permesso SysEx: il browser lo chiede una volta,
-// l'app per Mac lo dà da sola.
+const setSlDisplayHook = createHook();
+
+/** Turns the SL display on or off; then runs the after-hooks with on (midi/midi-log.js logs the state). */
 export async function setSlDisplay(on, quiet) {
+  const r = await switchSlDisplay(on, quiet);
+  setSlDisplayHook.run(on);
+  return r;
+}
+
+// Turns the display on or off. It needs the SysEx permission: the browser asks once, the Mac app
+// gives it by itself.
+async function switchSlDisplay(on, quiet) {
   if (!on) {
     slDisplayOn = false;
     return;
@@ -106,7 +116,7 @@ export async function setSlDisplay(on, quiet) {
       if (slMk3Active && !was) {
         startSlMk3();
         toast(t("check.slMk3PressIncontrol"), 5000);
-      } else if (!slMk3Active && was) toast("SL MkIII scollegata", 2500);
+      } else if (!slMk3Active && was) toast(t("msg.slDisconnected"), 2500);
       else if (!slMk3Active)
         toast(
           n
@@ -118,11 +128,7 @@ export async function setSlDisplay(on, quiet) {
         );
     };
   } catch (e) {
-    if (!quiet)
-      toast(
-        "Il browser non ha dato il permesso SysEx: senza, i display della SL non si possono scrivere",
-        4500,
-      );
+    if (!quiet) toast(t("msg.noSysex"), 4500);
     slDisplayOn = false;
     return;
   }
@@ -217,8 +223,16 @@ export const slMk3Value127 = (id) => {
   return k ? Math.round(Math.min(1, Math.max(0, k.toN(k.o.get()))) * 127) : 0;
 };
 
-/** Sends bytes b to the SL MkIII, when its display is on. */
+const sendToSlMk3Hook = createHook();
+
+/** Sends b to the SL MkIII; the before-hooks run first (midi/midi-log.js: refreshes its list of outputs). */
 export function sendToSlMk3(b) {
+  sendToSlMk3Hook.run(b);
+  return writeToSlMk3(b);
+}
+
+/** Sends bytes b to the SL MkIII, when its display is on. */
+function writeToSlMk3(b) {
   if (!slDisplayOn) return;
   slMk3LastOut = Date.now();
   slMk3Outputs().forEach((o) => {
@@ -423,15 +437,11 @@ export function onSlMk3Message(d) {
   }
 }
 
-/** Replaces sendToSlMk3: midi/midi-log.js wraps it to log what goes to the SL. */
-export function replaceSendToSlMk3(fn) {
-  sendToSlMk3 = fn;
-}
+/** Calls fn(bytes) before every message to the SL (midi/midi-log.js). */
+export const beforeSendToSlMk3 = (fn) => sendToSlMk3Hook.add(fn);
 
-/** Replaces setSlDisplay: midi/midi-log.js wraps it to log the state of the SL display. */
-export function replaceSetSlDisplay(fn) {
-  setSlDisplay = fn;
-}
+/** Calls fn(on) after the SL display is turned on or off (midi/midi-log.js). */
+export const afterSetSlDisplay = (fn) => setSlDisplayHook.add(fn);
 
 /**
  * At start: rewrites the SL display every 3 seconds of silence, because the SL does not tell when

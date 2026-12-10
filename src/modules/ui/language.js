@@ -6,6 +6,7 @@
 // staticTexts() puts them in the chosen language once, before the panels are built.
 // ------------------------------------------------------------------------------------------------
 
+import { writeText } from "../core/storage.js";
 import * as i18n from "../../i18n/index.js";
 import { $ } from "./dom.js";
 
@@ -59,9 +60,7 @@ export function init() {
     e.stopPropagation();
     const b = e.target.closest("button");
     if (!b || b.dataset.l === lang) return;
-    try {
-      localStorage.setItem("v3lang", b.dataset.l);
-    } catch (_) {}
+    writeText("v3lang", b.dataset.l);
     location.reload();
   };
 }

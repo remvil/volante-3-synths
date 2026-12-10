@@ -101,7 +101,7 @@ export function init() {
   const pk = document.createElement("div");
   pk.className = "cmdpick";
   pk.setAttribute("role", "dialog");
-  pk.setAttribute("aria-label", "Scegli il comando");
+  pk.setAttribute("aria-label", t("aria.chooseCommand"));
   pk.innerHTML =
     '<div class="cpbox"><div class="cph"><b id="cpT"></b><span id="cpS"></span><button class="btn" id="cpX">' +
     t("keyboards.cancel") +
@@ -290,14 +290,14 @@ export function init() {
       const m = mpkMap(),
         q = m && m.pads[i];
       pickPad(
-        "PAD " + (i + 1) + " DELLA MPK",
+        t("fmt.mpkPadName", i + 1),
         q && q.t === "n" ? q : null,
         [[t("live.reLearnThisPad"), () => vKbd.relearn(false, i)]],
         null,
       );
       return true;
     }
-    const name = (isMPK ? "MANOPOLA " : "MANOPOLA SL ") + (i + 1);
+    const name = t(isMPK ? "fmt.knobName" : "fmt.slKnobName", i + 1);
     const phys = isMPK ? mpkMap() && mpkMap().knobs[i] : SLK[i];
     const extra = [
       [
@@ -533,7 +533,7 @@ export function init() {
         K3.ctl = {};
         saveK3();
       }
-      toast("Mappa di " + nm + " azzerata", 2200);
+      toast(t("fmt.mapCleared", nm), 2200);
       k3R();
     };
   }
@@ -562,7 +562,7 @@ export function init() {
   });
   function k3Slot(kind, i, then) {
     const nm = (K3.name || t("ui.keyboard3")).toUpperCase(),
-      lab = (kind === "p" ? "PAD " : kind === "f" ? "FADER " : "MANOPOLA ") + (i + 1);
+      lab = kind === "p" ? "PAD " + (i + 1) : kind === "f" ? "FADER " + (i + 1) : t("fmt.knobName", i + 1);
     K3.ctl = K3.ctl || {};
     if (kind === "p") {
       const kn = K3.ctl["p" + i];

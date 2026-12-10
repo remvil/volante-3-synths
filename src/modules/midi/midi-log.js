@@ -3,17 +3,15 @@
 // ------------------------------------------------------------------------------------------------
 
 import { analyser, initAudio } from "../audio/engine.js";
-import { drumPrograms, replaceSaveDrumPrograms, saveDrumPrograms } from "../instruments/drumpad/programs.js";
+import { drumPrograms, afterSaveDrumPrograms } from "../instruments/drumpad/programs.js";
 import { vLive } from "../live/live-page.js";
 import { addMidiLayer } from "./dispatch.js";
-import { midiInit, midiInputs, replaceMidiInit } from "./input.js";
+import { midiInputs, afterMidiInit } from "./input.js";
 import { vKbd } from "./keyboards.js";
-import { midiAccess, midiMap, replaceSaveMidiMap, saveMidiMap } from "./map.js";
+import { midiAccess, midiMap, afterSaveMidiMap } from "./map.js";
 import {
-  replaceSendToSlMk3,
-  replaceSetSlDisplay,
-  sendToSlMk3,
-  setSlDisplay,
+  beforeSendToSlMk3,
+  afterSetSlDisplay,
   slAllOutputs,
   slDisplayOn,
   slMk3Active,
@@ -56,24 +54,17 @@ export function init() {
     if (!id) {
       const m = p === "MPK" && vKbd && vKbd.mpk && vKbd.mpk();
       const j = m && m.knobs ? m.knobs.findIndex((x) => x && x.ch === ch && x.cc === cc) : -1;
-      if (j >= 0)
-        return (
-          "manopola " +
-          (j + 1) +
-          " della MPK → fila live, posto " +
-          (j + 1) +
-          " dello strumento visibile (predefinito)"
-        );
-      return "nessun collegamento (imparalo con MIDI › LEARN o con ? › MAPPA)";
+      if (j >= 0) return t("fmt.logMpkDefault", j + 1);
+      return t("log.noLink");
     }
     if (id.startsWith("live:")) {
       const i = +id.slice(5),
         L = vLive && vLive.get();
       const d = L && L.panels[L.cur].slots[i];
-      if (!knobRegistry[id]) return "LIVE " + (i + 1) + ": POSTO VUOTO, nessun controllo nel posto";
-      return "LIVE " + (i + 1) + " → " + (d ? "controllo presente" : "?");
+      if (!knobRegistry[id]) return t("fmt.logLiveEmpty", i + 1);
+      return "LIVE " + (i + 1) + " → " + (d ? t("log.controlPresent") : "?");
     }
-    if (!knobRegistry[id]) return id + ": controllo non presente in questo strumento";
+    if (!knobRegistry[id]) return t("fmt.logNotHere", id);
     return "OK → " + (knobRegistry[id].o.label || id);
   }
   function logRow(src, d) {
@@ -88,7 +79,7 @@ export function init() {
         t: ts(),
         port,
         p,
-        msg: "CC " + a + " = " + b + " (canale " + ch + ")",
+        msg: t("fmt.logCC", a, b, ch),
         outcome: routeOf(p, ch, a),
       };
     if (ty === 0x90 && b > 0) {
@@ -100,18 +91,13 @@ export function init() {
         t: ts(),
         port,
         p,
-        msg: "NOTA " + a + " vel " + b + " (canale " + ch + ")",
-        outcome:
-          j >= 0
-            ? "DRUMPAD " + (j + 1) + " (pad imparato su questa nota: suona da ogni schermata)"
-            : "nessun pad del drumpad su questa nota",
+        msg: t("fmt.logNote", a, b, ch),
+        outcome: j >= 0 ? t("fmt.logPadLearned", j + 1) : t("log.noPadOnNote"),
       };
     }
-    if (ty === 0x80 || ty === 0x90)
-      return { t: ts(), port, p, msg: "NOTA OFF " + a + " (canale " + ch + ")", outcome: "" };
-    if (ty === 0xe0) return { t: ts(), port, p, msg: "PITCH BEND (canale " + ch + ")", outcome: "" };
-    if (ty === 0xc0)
-      return { t: ts(), port, p, msg: "PROGRAM CHANGE " + a + " (canale " + ch + ")", outcome: "" };
+    if (ty === 0x80 || ty === 0x90) return { t: ts(), port, p, msg: t("fmt.logNoteOff", a, ch), outcome: "" };
+    if (ty === 0xe0) return { t: ts(), port, p, msg: t("fmt.logPitch", ch), outcome: "" };
+    if (ty === 0xc0) return { t: ts(), port, p, msg: t("fmt.logProgram", a, ch), outcome: "" };
     return null;
   }
   function push(r) {
@@ -141,24 +127,19 @@ export function init() {
       if (A[k] !== B[k]) note(pre + k + " → " + B[k]);
     });
     Object.keys(A).forEach((k) => {
-      if (!(k in B)) note(pre + "tolto " + k + " (era " + A[k] + ")");
+      if (!(k in B)) note(pre + t("fmt.logRemoved", k, A[k]));
     });
   }
-  const oSaveM = saveMidiMap;
-  replaceSaveMidiMap(function () {
-    const r = oSaveM.apply(this, arguments);
+  afterSaveMidiMap(() => {
     try {
       const n = JSON.stringify(midiMap);
       if (n !== snapM) {
-        diffM(snapM, n, "collegamento ");
+        diffM(snapM, n, t("log.linkPrefix"));
         snapM = n;
       }
     } catch (_) {}
-    return r;
   });
-  const oSavePD = saveDrumPrograms;
-  replaceSaveDrumPrograms(function () {
-    const r = oSavePD.apply(this, arguments);
+  afterSaveDrumPrograms(() => {
     try {
       const n = JSON.stringify(drumPrograms.padMidi),
         A = JSON.parse(snapP),
@@ -169,14 +150,13 @@ export function init() {
           if (JSON.stringify(o) !== JSON.stringify(m))
             note(
               m
-                ? "PAD " + (i + 1) + " collegato alla nota " + m.note + " (canale " + m.ch + ")"
-                : "PAD " + (i + 1) + " scollegato" + (o ? " (era nota " + o.note + ")" : ""),
+                ? t("fmt.logPadLinked", i + 1, m.note, m.ch)
+                : t("fmt.logPadUnlinked", i + 1) + (o ? t("fmt.logWasNote", o.note) : ""),
             );
         });
         snapP = n;
       }
     } catch (_) {}
-    return r;
   });
   // messaggi in uscita verso la SL (display SysEx): invio, byte iniziali e errore se il browser rifiuta
   const hex = (a) =>
@@ -216,40 +196,29 @@ export function init() {
       });
     } catch (_) {}
   }
-  const oSl3Send = sendToSlMk3;
-  replaceSendToSlMk3(function () {
-    patchOuts();
-    return oSl3Send.apply(this, arguments);
-  });
-  const oSlEn = setSlDisplay;
-  replaceSetSlDisplay(async function (on) {
-    const r = await oSlEn.apply(this, arguments);
+  beforeSendToSlMk3(() => patchOuts());
+  afterSetSlDisplay((on) => {
     try {
       patchOuts();
       note(
-        "DISPLAY SL (automatico) " +
-          (on ? "richiesto acceso" : "richiesto spento") +
-          " → " +
-          (slDisplayOn ? "acceso" : "spento (permesso SysEx negato o nessuna uscita)") +
-          " · modo MkIII: " +
-          (slMk3Active ? "sì" : "no") +
-          " · uscite: " +
-          (slAllOutputs()
+        t(
+          "fmt.logSlDisplay",
+          t(on ? "log.requestedOn" : "log.requestedOff"),
+          t(slDisplayOn ? "log.displayOn" : "log.displayOffWhy"),
+          t(slMk3Active ? "log.yes" : "log.no"),
+          slAllOutputs()
             .map((o) => o.name)
-            .join(", ") || "nessuna") +
-          " · quelle usate: " +
-          (slMk3Outputs()
+            .join(", ") || t("log.none"),
+          slMk3Outputs()
             .map((o) => o.name)
-            .join(", ") || "nessuna"),
+            .join(", ") || t("log.none"),
+        ),
       );
     } catch (_) {}
-    return r;
   });
   // tastiere collegate o scollegate
-  const oInit = midiInit;
   let hooked = null;
-  replaceMidiInit(async function () {
-    const r = await oInit.apply(this, arguments);
+  afterMidiInit(() => {
     try {
       if (midiAccess && hooked !== midiAccess) {
         hooked = midiAccess;
@@ -258,13 +227,12 @@ export function init() {
           try {
             const pt = ev && ev.port;
             if (pt && pt.type === "input")
-              note("porta " + pt.name + ": " + (pt.state === "connected" ? "COLLEGATA" : "SCOLLEGATA"));
+              note(t(pt.state === "connected" ? "fmt.logPortOn" : "fmt.logPortOff", pt.name));
           } catch (_) {}
           return o && o.apply(this, arguments);
         };
       }
     } catch (_) {}
-    return r;
   });
   addMidiLayer(function (ev, next) {
     try {
@@ -274,7 +242,7 @@ export function init() {
           r = logRow(src, d);
         if (vKbd && vKbd.blocked(src, d)) {
           if (r) {
-            r.outcome = "IGNORATO: hai scelto " + vKbd.route().G + " come tastiera";
+            r.outcome = t("fmt.logIgnored", vKbd.route().G);
             push(r);
           }
           return;
@@ -288,8 +256,8 @@ export function init() {
     if (!box) return;
     const ins = typeof midiInputs === "function" ? midiInputs().map((i) => i.name) : [];
     box.querySelector(".lg-ports").textContent = ins.length
-      ? "Porte collegate: " + ins.join(" · ")
-      : "Nessuna tastiera collegata";
+      ? t("fmt.logPorts", ins.join(" · "))
+      : t("log.noKeyboard");
     box.querySelector(".lg-rows").innerHTML = LOG.length
       ? LOG.slice()
           .reverse()
@@ -307,7 +275,7 @@ export function init() {
               "</div>",
           )
           .join("")
-      : '<div class="lg-r lg-e">Muovi una manopola o premi un tasto: qui compare cosa arriva.</div>';
+      : '<div class="lg-r lg-e">' + t("log.empty") + "</div>";
   }
   function open() {
     if (!box) {

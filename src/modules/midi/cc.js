@@ -2,6 +2,7 @@
 // Incoming control changes (midiCC): wheels, pedals, mapped knobs, pads.
 // ------------------------------------------------------------------------------------------------
 
+import { createHook } from "../core/hooks.js";
 import { initAudio, setSynthModWheel } from "../audio/engine.js";
 import { setBassModWheel } from "../instruments/bass/engine.js";
 import { DEFAULT_CC_BASS } from "../instruments/bass/panel.js";
@@ -31,11 +32,22 @@ import { currentScreen, setScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 
+const midiCCHook = createHook();
+
+/**
+ * A control change from MIDI. A function added with interceptMidiCC sees it first and can handle it
+ * (live/live-page.js: LEARN of the LIVE slots).
+ */
+export function midiCC(ch, cc, v) {
+  if (midiCCHook.handled(ch, cc, v)) return;
+  handleCC(ch, cc, v);
+}
+
 /**
  * Control change cc with value v on channel ch: pads (CC 51–58), instrument buttons (76–79), master
  * (48), wheels and pedal, linked knobs, LEARN.
  */
-export function midiCC(ch, cc, v) {
+function handleCC(ch, cc, v) {
   if (ch === 1 && cc >= 51 && cc <= 58 && !isRawMpkCC(cc)) {
     const i = cc - 51;
     if (learnMode && learnArmedId) {
@@ -79,13 +91,7 @@ export function midiCC(ch, cc, v) {
       setLearnPending(true);
       markArmedKnob();
       askLearnConfirm(
-        "«" +
-          physicalControlName(ch, cc) +
-          "» comanda già " +
-          controlName(cur) +
-          ".<br>Vuoi sostituirla con " +
-          controlName(arm) +
-          "?",
+        t("fmt.ccAlreadyDrives", physicalControlName(ch, cc), controlName(cur), controlName(arm)),
         () => {
           setLearnPending(false);
           go();
@@ -141,7 +147,5 @@ export function midiCC(ch, cc, v) {
   applyCcToKnob(id, v);
 }
 
-/** Replaces midiCC: live/live-page.js wraps it for the LIVE slots. */
-export function replaceMidiCC(fn) {
-  midiCC = fn;
-}
+/** Adds fn(ch, cc, v): it returns true when it handled the message, and then nothing else happens. */
+export const interceptMidiCC = (fn) => midiCCHook.add(fn);

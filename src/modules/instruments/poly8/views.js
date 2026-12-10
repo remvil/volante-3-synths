@@ -2,6 +2,7 @@
 // Poli 8 views STILE 5 and STILE 800, triangle on oscillator A, bipolar filter envelope.
 // ------------------------------------------------------------------------------------------------
 
+import { readText, writeText } from "../../core/storage.js";
 import { initAudio } from "../../audio/engine.js";
 import { POLY_DEFAULTS } from "./defaults.js";
 import { loadPolyProgram, polyParams, polyProgramName, polyState } from "./engine.js";
@@ -11,7 +12,7 @@ import {
   polyBank,
   polySaveToMode,
   renderPolyPrograms,
-  replaceRenderPolyPrograms,
+  afterRenderPolyPrograms,
   setPolyBank,
   setPolySaveToMode,
   storePolyProgram,
@@ -176,17 +177,11 @@ export function init() {
     blk8.querySelector("#y8nm").textContent =
       tName(polyProgramName(polyState.cur)) + " · " + POLY_BANK_NAMES[cb];
   }
-  const ypr = renderPolyPrograms;
-  replaceRenderPolyPrograms(function () {
-    ypr();
-    progR();
-  });
+  afterRenderPolyPrograms(() => progR());
 
   // ---------- cambio di vista ----------
   let view = "5";
-  try {
-    if (localStorage.getItem("v3polyView") === "800") view = "800";
-  } catch (_) {}
+  if (readText("v3polyView") === "800") view = "800";
   const sw = document.createElement("div");
   sw.className = "seg yview";
   sw.setAttribute("role", "group");
@@ -202,9 +197,7 @@ export function init() {
     const b = e.target.closest("button");
     if (!b) return;
     view = b.dataset.v;
-    try {
-      localStorage.setItem("v3polyView", view);
-    } catch (_) {}
+    writeText("v3polyView", view);
     layout();
   };
   const save = document.querySelector("#polyScreen .ysave"),

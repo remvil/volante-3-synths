@@ -2,6 +2,7 @@
 // The 8 sequencer steps on screen (renderPads, highlightStep) and the RND, CLR and DEF buttons.
 // ------------------------------------------------------------------------------------------------
 
+import { createHook } from "../../core/hooks.js";
 import { initAudio } from "../../audio/engine.js";
 import { clone, noteName } from "../../core/util.js";
 import { DEFAULT_STEPS } from "./defaults.js";
@@ -12,8 +13,17 @@ import { $ } from "../../ui/dom.js";
 
 export const pads = [];
 
-/** Draws the 8 sequencer steps: note, accent, slide, selected, current, out of length. */
+const renderPadsHook = createHook(),
+  highlightStepHook = createHook();
+
+/** Draws the 8 steps; then the after-hooks (instruments/synth/banks.js: row of steps). */
 export function renderPads() {
+  drawPads();
+  renderPadsHook.run();
+}
+
+/** Draws the 8 sequencer steps: note, accent, slide, selected, current, out of length. */
+function drawPads() {
   pads.forEach((p, i) => {
     const s = steps[i];
     p.className =
@@ -34,8 +44,13 @@ export function renderPads() {
 
 export let curStep = -1;
 
-/** Lights step i while it plays (-1: none). */
+/** Lights step i while it plays (-1: none); then the after-hooks (instruments/synth/banks.js: row of steps). */
 export function highlightStep(i) {
+  lightStep(i);
+  highlightStepHook.run(i);
+}
+
+function lightStep(i) {
   if (i === curStep) return;
   curStep = i;
   pads.forEach((p, k) => p.classList.toggle("cur", k === i));
@@ -43,15 +58,11 @@ export function highlightStep(i) {
 
 export const MINOR = [0, 3, 5, 7, 10, 12, 15];
 
-/** Replaces renderPads: instruments/synth/banks.js wraps it to redraw the row of steps too. */
-export function replaceRenderPads(fn) {
-  renderPads = fn;
-}
+/** Calls fn after the steps are drawn. */
+export const afterRenderPads = (fn) => renderPadsHook.add(fn);
 
-/** Replaces highlightStep: instruments/synth/banks.js wraps it to light the row of steps too. */
-export function replaceHighlightStep(fn) {
-  highlightStep = fn;
-}
+/** Calls fn(i) after step i is lit. */
+export const afterHighlightStep = (fn) => highlightStepHook.add(fn);
 
 /** At start: builds the 8 steps (tap to edit with the chosen tool) and wires RND, CLR and DEF. */
 export function init() {

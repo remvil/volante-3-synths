@@ -3,6 +3,7 @@
 // and the drumpad state (selected pad, view, current screen).
 // ------------------------------------------------------------------------------------------------
 
+import { createHook } from "../../core/hooks.js";
 import { readJSON, writeJSON } from "../../core/storage.js";
 import { clone } from "../../core/util.js";
 
@@ -160,8 +161,15 @@ export const PAD_SCENE_DEFAULTS = {
 
 export let saveDrumProgramsTimer;
 
-/** Saves the drumpad ("v3pads") 250 ms after the last change. */
-export let saveDrumPrograms = () => {
+const saveDrumProgramsHook = createHook();
+
+/** Saves the drumpad ("v3pads") 250 ms after the last change; then the after-hooks (midi/midi-log.js). */
+export function saveDrumPrograms() {
+  scheduleDrumSave();
+  saveDrumProgramsHook.run();
+}
+
+const scheduleDrumSave = () => {
   clearTimeout(saveDrumProgramsTimer);
   saveDrumProgramsTimer = setTimeout(() => {
     try {
@@ -214,10 +222,8 @@ export function setPadBus(value) {
   return (padBus = value);
 }
 
-/** Replaces saveDrumPrograms: midi/midi-log.js wraps it to log the changed pad notes. */
-export function replaceSaveDrumPrograms(fn) {
-  saveDrumPrograms = fn;
-}
+/** Calls fn after every saveDrumPrograms (midi/midi-log.js: logs the changed pad notes). */
+export const afterSaveDrumPrograms = (fn) => saveDrumProgramsHook.add(fn);
 
 /**
  * At start: loads the saved drumpad and fills in what older saves lack (effects, scenes, pad

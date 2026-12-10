@@ -3,7 +3,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { knob } from "../components/knob.js";
-import { bassKey, bassNotesDown, replaceBassKey } from "../instruments/bass/engine.js";
+import { bassNotesDown, afterBassKey } from "../instruments/bass/engine.js";
 
 import { DEFAULT_CC_POLY } from "../instruments/poly8/midi.js";
 import { renderPolyPrograms } from "../instruments/poly8/programs.js";
@@ -45,7 +45,7 @@ export function init() {
       box.appendChild(cell);
       if (!reg) {
         cell.classList.add("free");
-        cell.insertAdjacentHTML("beforeend", '<div class="lvfree">LIBERA</div>');
+        cell.insertAdjacentHTML("beforeend", '<div class="lvfree">' + t("ui.free").toUpperCase() + "</div>");
         continue;
       }
       const LBL = {
@@ -188,11 +188,7 @@ export function init() {
       ? t("fmt.nowPlayingFret", itN(n), best.l, best.f)
       : t("fmt.nowPlayingOpen", itN(n), best.l);
   }
-  const bk0 = bassKey;
-  replaceBassKey(function (n, on, vel) {
-    bk0(n, on, vel);
-    fretR();
-  });
+  afterBassKey(() => fretR());
   // attiva / disattiva la vista Mac
   function deskSet() {
     document.body.classList.toggle("desk", deskQ());

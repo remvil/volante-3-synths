@@ -9,7 +9,7 @@ import { readJSON, writeJSON } from "../core/storage.js";
 import { clamp } from "../core/util.js";
 
 import { renderMasterFaders, setMasterVolume } from "../instruments/synth/panel.js";
-import { midiCC, replaceMidiCC } from "../midi/cc.js";
+import { interceptMidiCC, midiCC } from "../midi/cc.js";
 import { toggleMidi } from "../midi/input.js";
 import { armKnobForLearn, markArmedKnob, renderCcBadges } from "../midi/learn-arm.js";
 import {
@@ -128,6 +128,8 @@ export function init() {
     } catch (_) {}
   };
   const PN = () => L.panels[L.cur];
+  // a slot that works now: saved, and its control is on the page
+  const live = (d) => !!(d && knobRegistry[d.id]);
 
   // ---------- schermata ----------
   const el = document.createElement("div");
@@ -177,7 +179,9 @@ export function init() {
     '</b></div><div class="seg lvtabs" id="lvTabs">' +
     STR.map((t, i) => '<button data-s="' + i + '">' + t + "</button>").join("") +
     '</div><div class="lvcat" id="lvCat"></div>' +
-    '<p class="lvnote">Trascina una voce su un posto, oppure toccala e poi tocca il posto. <b>MANOPOLA / SLIDER</b> cambia il tipo, <b>✕</b> lo toglie.</p></aside>' +
+    '<p class="lvnote">' +
+    t("live.howToUse") +
+    "</p></aside>" +
     '</div></div><div class="cheek"></div>';
   document.body.appendChild(el);
   const $l = (s) => el.querySelector(s);
@@ -289,7 +293,7 @@ export function init() {
 
   function lcd() {
     const p = PN(),
-      n = p.slots.slice(0, p.n).filter(Boolean).length;
+      n = p.slots.slice(0, p.n).filter(live).length;
     $l("#lvA").textContent = p.name;
     $l("#lvB").textContent = t("fmt.liveKeysTo", n + "/" + p.n, STR[currentScreen]);
     $l("#lvCount").textContent = t("fmt.controlsCount", n, p.n);
@@ -329,7 +333,7 @@ export function init() {
       (i < 8 ? r1 : r2).appendChild(slot(i));
     }
     $l("#lvP2").style.display = p.n > 8 ? "" : "none";
-    const empty = !p.slots.slice(0, p.n).some(Boolean);
+    const empty = !p.slots.slice(0, p.n).some(live);
     let mpkOk = false;
     try {
       const m = readJSON("v3mpk", null);
@@ -374,10 +378,8 @@ export function init() {
         "beforeend",
         '<span class="lvadd">+<br>' + (comp ? t("live.dropHere") : t("live.empty")) + "</span>",
       );
-      if (d) {
-        p.slots[i] = null;
-        save();
-      }
+      // a slot whose control is not available now stays saved: it works again as soon as the
+      // control is back (panel built later, or an older version). Dropping another control replaces it.
     } else {
       const sc = scrOf(d.id);
       s.insertAdjacentHTML("beforeend", '<span class="lvtag t' + sc + '">' + STR[sc] + "</span>");
@@ -415,7 +417,9 @@ export function init() {
       SL[i] = reg;
       s.insertAdjacentHTML(
         "beforeend",
-        '<button class="lvx" aria-label="Togli dal posto">✕</button><button class="lvty">' +
+        '<button class="lvx" aria-label="' +
+          t("aria.removeFromSlot") +
+          '">✕</button><button class="lvty">' +
           (d.type === "s" ? "SLIDER" : t("live.knob")) +
           "</button>",
       );
@@ -692,10 +696,10 @@ export function init() {
   };
 
   // un posto LIVE preso col learn sostituisce il collegamento precedente di quel posto
-  const prevCC = midiCC;
   let liveAsk = false;
-  replaceMidiCC(function (ch, cc, v) {
-    if (liveAsk) return;
+  interceptMidiCC((ch, cc, v) => {
+    // while the replace question is open, the knob that caused it does nothing
+    if (liveAsk) return true;
     if (
       learnMode &&
       learnArmedId &&
@@ -714,20 +718,12 @@ export function init() {
             .find((x) => x && x !== "none");
       if (cur && cur !== arm0 && !learnPending) {
         const nm = (x) =>
-          String(x).startsWith("live:")
-            ? "il posto " + (+String(x).slice(5) + 1) + " della fila"
-            : controlName(x);
+          String(x).startsWith("live:") ? t("fmt.rowSlot", +String(x).slice(5) + 1) : controlName(x);
         liveAsk = true;
         setLearnArmedId(null);
         markArmedKnob();
         askLearnConfirm(
-          "«" +
-            physicalControlName(ch0, cc) +
-            "» comanda già " +
-            nm(cur) +
-            ".<br>Vuoi sostituirla con " +
-            nm(arm0) +
-            "?",
+          t("fmt.ccAlreadyDrives", physicalControlName(ch0, cc), nm(cur), nm(arm0)),
           () => {
             liveAsk = false;
             setLearnArmedId(arm0);
@@ -738,7 +734,7 @@ export function init() {
             toast(t("live.cancelled"));
           },
         );
-        return;
+        return true;
       }
     }
     if (
@@ -764,7 +760,7 @@ export function init() {
         if (k[0] === "K" && k.endsWith("|" + ch + ":" + cc)) delete midiMap[k];
       });
     }
-    return prevCC(ch, cc, v);
+    return false;
   });
   // aggiorna i valori mentre la pagina è aperta
   setInterval(() => {

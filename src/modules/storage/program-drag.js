@@ -150,23 +150,12 @@ export function init() {
       } else {
         const b = bankOf(el);
         if (!b || b.kind !== x.kind || b.k === x.i) return;
-        const msg =
-          "Copiare il banco " +
-          (x.i + 1) +
-          " " +
-          o.bankName(x.i) +
-          " sul banco " +
-          (b.k + 1) +
-          " " +
-          o.bankName(b.k) +
-          "?<br>I suoni del banco " +
-          (b.k + 1) +
-          " vengono sostituiti.";
+        const msg = t("fmt.copyBankAsk", x.i + 1, o.bankName(x.i), b.k + 1, o.bankName(b.k));
         askLearnConfirm(
           msg,
           () => {
             o.copyBank(x.i, b.k);
-            toast("Banco " + (x.i + 1) + " copiato sul banco " + (b.k + 1));
+            toast(t("fmt.bankCopied", x.i + 1, b.k + 1));
           },
           () => toast(t("live.cancelled")),
         );

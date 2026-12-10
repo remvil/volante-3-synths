@@ -330,6 +330,19 @@ def main() -> int:
         check("nessun errore JavaScript (parte 8)", not app.errors, "; ".join(app.errors))
         app.close()
 
+        # 11. pagina LIVE: un posto il cui controllo ora non c'è resta salvato (prima veniva cancellato)
+        slots = [{"id": "filt:Taglio:0", "type": "k"}, {"id": "xx:Sparito:0", "type": "k"}] + [None] * 14
+        app = App(p, {"v3live": json.dumps({"cur": 0, "panels": [{"name": "CONCERTO 1", "n": 8, "slots": slots}]})})
+        app.pg.evaluate("() => document.querySelector('.lvnav').click()")
+        app.pg.wait_for_timeout(300)
+        saved = app.pg.evaluate("() => JSON.parse(localStorage.getItem('v3live')).panels[0].slots.slice(0, 2)")
+        check("pagina LIVE aperta: il posto con un controllo assente resta nei dati",
+              saved == slots[:2], str(saved))
+        check("…e conta solo i posti che funzionano (1 su 8)",
+              app.pg.inner_text("#lvCount").startswith("1"), app.pg.inner_text("#lvCount"))
+        check("nessun errore JavaScript (parte 9)", not app.errors, "; ".join(app.errors))
+        app.close()
+
     ok = all(RESULTS)
     print(f"{'TUTTO OK' if ok else 'CI SONO PROBLEMI'}: {sum(RESULTS)} controlli su {len(RESULTS)} passati")
     return 0 if ok else 1

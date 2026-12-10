@@ -37,4 +37,3 @@ servizi di base. Il resto di `ui/` non si importa dagli strumenti né dai compon
   diviso, e la parte di ogni strumento va nello strumento.
 - `wide-view.js`, `dock.js` e `scope.js` sono importati da strumenti e audio (vedi i loro
   `AGENTS.md`): per quei casi serve un aggancio.
-- `dock.js`, `language.js` e `program-menu.js` usano `localStorage` direttamente.

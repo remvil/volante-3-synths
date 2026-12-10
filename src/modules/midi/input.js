@@ -2,6 +2,7 @@
 // Opening the MIDI ports (midiInit), status and the MIDI button.
 // ------------------------------------------------------------------------------------------------
 
+import { createHook } from "../core/hooks.js";
 import { initAudio } from "../audio/engine.js";
 import { dispatchMidi } from "./dispatch.js";
 import { markArmedKnob, renderCcBadges } from "./learn-arm.js";
@@ -31,8 +32,16 @@ export function midiStatus() {
   return n;
 }
 
+const midiInitHook = createHook();
+
 /** Opens Web MIDI and listens to every input; silent hides the messages when it fails. */
 export async function midiInit(silent) {
+  const r = await openMidi(silent);
+  midiInitHook.run(r);
+  return r;
+}
+
+async function openMidi(silent) {
   if (midiAccess) return true;
   if (!navigator.requestMIDIAccess) {
     if (!silent) toast(t("msg.thisBrowserDoesNot2"), 4500);
@@ -107,10 +116,8 @@ export async function toggleMidi() {
   );
 }
 
-/** Replaces midiInit: midi/midi-log.js wraps it to log keyboards plugged in and out. */
-export function replaceMidiInit(fn) {
-  midiInit = fn;
-}
+/** Calls fn after every midiInit (midi/midi-log.js: logs keyboards plugged in and out). */
+export const afterMidiInit = (fn) => midiInitHook.add(fn);
 
 /** At start: wires the MIDI buttons. */
 export function init() {

@@ -2,6 +2,7 @@
 // Poli 8 programs and banks: list, save, save to, factory reset, previous and next.
 // ------------------------------------------------------------------------------------------------
 
+import { createHook } from "../../core/hooks.js";
 import { initAudio } from "../../audio/engine.js";
 import {
   loadPolyProgram,
@@ -33,13 +34,21 @@ export const POLY_BANK_NAMES = [
 
 export let polyBank;
 
-/** Draws the Poli 8 banks and the 8 programs of the current bank. */
+const renderPolyProgramsHook = createHook();
+
+/** Draws the Poli 8 program list; then the after-hooks (instruments/poly8/views.js). */
 export function renderPolyPrograms() {
+  drawPolyPrograms();
+  renderPolyProgramsHook.run();
+}
+
+/** Draws the Poli 8 banks and the 8 programs of the current bank. */
+function drawPolyPrograms() {
   const bk = $("#ybanks");
   bk.innerHTML = "";
   POLY_BANK_NAMES.forEach((n, k) => {
     const b = document.createElement("button");
-    b.title = "Trascina su un altro banco per copiarlo";
+    b.title = t("check.dragBankToCopy");
     b.textContent = k + 1 + " " + n;
     b.classList.toggle("on", k === polyBank);
     b.onclick = () => {
@@ -56,7 +65,7 @@ export function renderPolyPrograms() {
     b.className = "yp" + (i === polyState.cur ? " on" : "") + (polyState.user[i] ? " user" : "");
     b.dataset.pk = "poly";
     b.dataset.pi = i;
-    b.title = "Trascina su un altro programma per scambiarli · Alt per copiare";
+    b.title = t("check.dragProgramToSwap");
     b.innerHTML = "<i>" + polyProgramLabel(i) + "</i>";
     b.appendChild(document.createTextNode(tName(polyProgramName(i))));
     b.onclick = () => {
@@ -104,10 +113,8 @@ export function setPolySaveToMode(value) {
   return (polySaveToMode = value);
 }
 
-/** Replaces renderPolyPrograms: instruments/poly8/views.js wraps it to redraw the program display of the STILE views. */
-export function replaceRenderPolyPrograms(fn) {
-  renderPolyPrograms = fn;
-}
+/** Calls fn after the program list is drawn (instruments/poly8/views.js: program display of the STILE views). */
+export const afterRenderPolyPrograms = (fn) => renderPolyProgramsHook.add(fn);
 
 /**
  * At start: wires save, save to, factory reset, ◀ ▶ of the Poli 8 programs and the operations used

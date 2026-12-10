@@ -3,6 +3,7 @@
 // effect sends, clock knobs, tabs and presets.
 // ------------------------------------------------------------------------------------------------
 
+import { writeText } from "../../core/storage.js";
 import {
   applyGlobals,
   assignMasterVolume,
@@ -73,9 +74,7 @@ export const addSynthKnob = (id, label, key, o, isR = false) =>
 /** Sends the master volume to the audio and saves it ("v3mv"). */
 export function applyMasterVolume() {
   if (masterVolumeGain) masterVolumeGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, 0.02);
-  try {
-    localStorage.setItem("v3mv", masterVolume);
-  } catch (_) {}
+  writeText("v3mv", masterVolume);
 }
 
 /** Draws every MASTER fader at the current master volume. */

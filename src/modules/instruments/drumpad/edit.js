@@ -44,7 +44,7 @@ import { t, tName } from "../../../i18n/index.js";
 export const PAD_FOOTER_HINTS = {
   play: t("pad.tapTheDisplayFor"),
   edit: t("check.tapPadToEdit"),
-  progs: "SCEGLI UN PROGRAMMA E TOCCA CARICA",
+  progs: t("pad.chooseProgramLoad"),
   fx: t("check.leftPadsPlay"),
 };
 
@@ -146,7 +146,7 @@ export function renderEdit() {
       ? t("pad.demoSound") + (b ? " · " + b.duration.toFixed(1) + " s" : "")
       : p.file
         ? p.file + (b ? " · " + b.duration.toFixed(1) + " s" : t("pad.loading"))
-        : "nessun campione: tocca CARICA";
+        : t("pad.noSampleTapLoad");
   $("#pRev").classList.toggle("on", !!p.rev);
   {
     const m = drumPrograms.padMidi[selectedPad];
@@ -318,7 +318,7 @@ export function init() {
       renderPad();
     } catch (e) {
       console.warn(e);
-      lcdMsg("FILE NON LEGGIBILE");
+      lcdMsg(t("pad.fileUnreadable"));
     }
   };
   $("#pListen").addEventListener("pointerdown", (e) => {
@@ -334,7 +334,7 @@ export function init() {
     if (Date.now() - removeArmedAt > 2500) {
       removeArmedAt = Date.now();
       $("#pRemove").textContent = "OK?";
-      lcdMsg("TOCCA ANCORA PER TOGLIERE");
+      lcdMsg(t("pad.tapAgainToRemove"));
       return;
     }
     removeArmedAt = 0;

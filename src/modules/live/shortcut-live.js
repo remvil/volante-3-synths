@@ -2,6 +2,7 @@
 // LIVE dashboard: shows and hides the SHORTCUT LIVE.
 // ------------------------------------------------------------------------------------------------
 
+import { readText, writeText } from "../core/storage.js";
 import { fitAll } from "../ui/wide-view.js";
 import { t } from "../../i18n/index.js";
 
@@ -11,9 +12,7 @@ export function init() {
   const bars = [...document.querySelectorAll(".mbar")];
   if (!bars.length) return;
   let on = true;
-  try {
-    on = localStorage.getItem("v3lvShow") !== "0";
-  } catch (_) {}
+  on = readText("v3lvShow") !== "0";
   const btns = [];
   function apply(anim) {
     document.querySelectorAll(".desk .live,.live").forEach((l) => {
@@ -37,9 +36,7 @@ export function init() {
     b.title = t("check.showHideShortcut");
     b.onclick = () => {
       on = !on;
-      try {
-        localStorage.setItem("v3lvShow", on ? "1" : "0");
-      } catch (_) {}
+      writeText("v3lvShow", on ? "1" : "0");
       apply(true);
     };
     bar.appendChild(b);

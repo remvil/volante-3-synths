@@ -30,9 +30,9 @@ export const learnCurrentTarget = (s, ch, cc) => {
 /** Name of the physical control that sends CC cc on channel ch, like "manopola 3". */
 export const physicalControlName = (ch, cc) =>
   ch === 1 && cc >= 21 && cc <= 28
-    ? "manopola " + (cc - 20)
+    ? t("fmt.physKnob", cc - 20)
     : ch === 1 && cc >= 41 && cc <= 48
-      ? "fader " + (cc - 40)
+      ? t("fmt.physFader", cc - 40)
       : "CC " + cc;
 
 /** Readable name of control id for the messages. */
@@ -91,9 +91,7 @@ export function learnApply(ch, cc, arm) {
     const gk = "G|" + ch + ":" + cc;
     if (midiMap[gk] === "mix:Master:0")
       toast(
-        "Quel CC era il MASTER: ora comanda " +
-          (knobRegistry[arm] ? knobRegistry[arm].o.label : "il nuovo controllo") +
-          " (il master resta scollegato)",
+        t("fmt.masterWasCC", knobRegistry[arm] ? knobRegistry[arm].o.label : t("msg.theNewControl")),
         4000,
       );
     delete midiMap[gk];

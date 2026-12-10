@@ -2,6 +2,7 @@
 // Saves the Synth state every 2 seconds and draws the controls at start.
 // ------------------------------------------------------------------------------------------------
 
+import { writeText } from "../../core/storage.js";
 import { seqSettings, steps, synthParams } from "./state.js";
 import { renderPads } from "./steps.js";
 import {
@@ -24,9 +25,7 @@ export function init() {
     const s = JSON.stringify({ P: synthParams, R: seqSettings, steps });
     if (s !== lastSave) {
       lastSave = s;
-      try {
-        localStorage.setItem("v3state", s);
-      } catch (_) {}
+      writeText("v3state", s);
     }
   }, 2000);
   renderMonoButton();

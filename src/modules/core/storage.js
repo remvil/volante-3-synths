@@ -33,3 +33,42 @@ export function writeJSON(key, value) {
     return false;
   }
 }
+
+/** The text saved under `key`; `fallback` if missing or if the storage cannot be read. */
+export function readText(key, fallback = null) {
+  try {
+    const s = localStorage.getItem(key);
+    return s == null ? fallback : s;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+/** Saves `value` as text under `key` (numbers and booleans become text). Returns false if refused. */
+export function writeText(key, value) {
+  try {
+    localStorage.setItem(key, String(value));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/** Removes `key`. Does nothing if the storage cannot be written. */
+export function removeKey(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch (_) {}
+}
+
+/** The saved keys that start with `prefix` (by default every key of Volante); [] if unreadable. */
+export function listKeys(prefix = "v3") {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(prefix)) out.push(k);
+    }
+  } catch (_) {}
+  return out;
+}
