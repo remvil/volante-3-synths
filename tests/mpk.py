@@ -459,6 +459,21 @@ def main() -> int:
               pg.evaluate("(d) => volante.readBankFile(d, 'poly8')", good) == {"name": "X", "programs": [{"n": "A", "p": {}}, None, None]})
         check("un file di un altro strumento non si legge come banco del Poli 8",
               pg.evaluate("(d) => volante.readBankFile(d, 'mini')", good) is None)
+        pg.evaluate("() => volante.setScreen(0)")
+        pg.click("#sDisp")
+        pg.click(".pdall")
+        pg.wait_for_timeout(150)
+        check("«TUTTI I PROGRAMMI» del MINI apre la gestione banchi",
+              pg.locator("#bankMgr.show .bmTabs button.on").inner_text() == "MINI")
+        pg.keyboard.press("Escape")
+        pg.evaluate("() => volante.setScreen(2)")
+        pg.click("#ylcd")
+        pg.click(".pdall")
+        pg.wait_for_timeout(150)
+        check("«TUTTI I PROGRAMMI» del Poli 8 apre la gestione banchi",
+              pg.locator("#bankMgr.show .bmTabs button.on").inner_text() == "POLI 8")
+        pg.keyboard.press("Escape")
+        check("nessun pulsante ≡ rimasto", pg.locator(".bmOpen").count() == 0)
         pg.evaluate("() => volante.openBankManager('mono')")
         pg.wait_for_timeout(100)
         check("scheda MINI: 5 banchi, senza aggiungere né eliminare",

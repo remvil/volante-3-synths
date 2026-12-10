@@ -643,7 +643,6 @@ export default {
     "fmt.myBankN": "I MIEI SUONI {1}",
     "bm.title": "GESTIONE BANCHI",
     "bm.close": "Chiudi",
-    "bm.open": "Gestione banchi",
     "bm.empty": "vuoto",
     "bm.factory": "FABBRICA",
     "bm.mine": "TUO",

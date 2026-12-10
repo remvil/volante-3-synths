@@ -357,10 +357,6 @@ export function init() {
   };
   wireBankDrag(list);
 
-  document.addEventListener("click", (e) => {
-    const b = e.target.closest && e.target.closest("[data-bank-manager]");
-    if (b) openBankManager(b.dataset.bankManager);
-  });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && win.classList.contains("show")) close();
   });

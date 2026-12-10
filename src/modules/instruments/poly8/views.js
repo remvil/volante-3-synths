@@ -95,11 +95,7 @@ export function init() {
   row5.innerHTML =
     '<div class="yp5b"><span class="lab">' +
     t("poly.bank") +
-    '</span><div class="bmBar"><div class="yp5bk"></div><button class="btn bmOpen" data-bank-manager="poly" title="' +
-    t("bm.open") +
-    '" aria-label="' +
-    t("bm.open") +
-    '">≡</button></div></div><div class="yp5b"><span class="lab" id="yP5bn"></span><div class="yp5p"></div></div><div class="yp5s"></div>';
+    '</span><div class="yp5bk"></div></div><div class="yp5b"><span class="lab" id="yP5bn"></span><div class="yp5p"></div></div><div class="yp5s"></div>';
   const blk8 = document.createElement("div");
   blk8.className = "y8prog";
   blk8.id = "y8prog";
@@ -111,9 +107,7 @@ export function init() {
     t("poly.bank2") +
     '</button><button class="btn" id="y8bUp">' +
     t("poly.bank3") +
-    '</button><button class="btn bmOpen" data-bank-manager="poly" title="' +
-    t("bm.open") +
-    '">≡</button></div><div class="y8s"></div>';
+    '</button></div><div class="y8s"></div>';
   const progBtns = [],
     keyBtns = [];
   function clickProg(k) {

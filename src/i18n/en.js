@@ -634,7 +634,6 @@ const EN = {
     "fmt.myBankN": "MY SOUNDS {1}",
     "bm.title": "BANK MANAGER",
     "bm.close": "Close",
-    "bm.open": "Bank manager",
     "bm.empty": "empty",
     "bm.factory": "FACTORY",
     "bm.mine": "YOURS",

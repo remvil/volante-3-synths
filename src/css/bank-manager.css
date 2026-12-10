@@ -38,6 +38,3 @@
 .bmFt [hidden]{display:none}
 .bmHint{margin-left:auto;color:var(--dim);font-size:11px;line-height:1.6;text-align:right}
 .bmHint b{color:var(--cream);font-weight:400}
-.bmOpen{font-size:15px;line-height:1}
-.bmBar{display:flex;gap:6px;align-items:stretch}
-.bmBar .bmOpen{flex:none;padding:0 10px}

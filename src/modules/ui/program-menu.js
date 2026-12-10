@@ -20,6 +20,7 @@ import {
 import { DEFAULT_CC_POLY } from "../instruments/poly8/midi.js";
 import { polyBankNames, renderPolyPrograms } from "../instruments/poly8/programs.js";
 import { monoBank } from "../instruments/synth/banks.js";
+import { openBankManager } from "./bank-manager.js";
 import { vCatName } from "../live/live-page.js";
 import { DEFAULT_CC_SYNTH } from "../midi/default-cc.js";
 import { needMIDI } from "../midi/input.js";
@@ -129,7 +130,10 @@ export function init() {
             monoBank.ops.name(i) +
             "</button>"
           );
-        }).join("");
+        }).join("") +
+        '<button class="pdall">' +
+        t("ui.allPrograms") +
+        "</button>";
     } else if (ddFor === "bass") {
       dd.innerHTML = BASS_PRESETS.map(
         ([n], i) =>
@@ -224,9 +228,11 @@ export function init() {
       return;
     }
     if (b.classList.contains("pdall")) {
+      // TUTTI I PROGRAMMI: the bank manager (ui/bank-manager.js) for the Poli 8 and the MINI
       const k = ddFor;
       ddClose();
-      (k === "poly" ? yOld : pOld) && (k === "poly" ? yOld : pOld)(e);
+      if (k === "poly" || k === "mono") return openBankManager(k);
+      (k === "bass" ? yOld : pOld) && (k === "bass" ? yOld : pOld)(e);
       return;
     }
     const i = +b.dataset.i;

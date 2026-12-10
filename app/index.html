@@ -4834,9 +4834,6 @@ body.learn .tgk {
 .bmFt [hidden]{display:none}
 .bmHint{margin-left:auto;color:var(--dim);font-size:11px;line-height:1.6;text-align:right}
 .bmHint b{color:var(--cream);font-weight:400}
-.bmOpen{font-size:15px;line-height:1}
-.bmBar{display:flex;gap:6px;align-items:stretch}
-.bmBar .bmOpen{flex:none;padding:0 10px}
 </style>
 </head>
 <body>
@@ -6539,7 +6536,6 @@ registerProcessor("volante-rec", VolanteRec);
       "fmt.myBankN": "I MIEI SUONI {1}",
       "bm.title": "GESTIONE BANCHI",
       "bm.close": "Chiudi",
-      "bm.open": "Gestione banchi",
       "bm.empty": "vuoto",
       "bm.factory": "FABBRICA",
       "bm.mine": "TUO",
@@ -7166,7 +7162,6 @@ registerProcessor("volante-rec", VolanteRec);
       "fmt.myBankN": "MY SOUNDS {1}",
       "bm.title": "BANK MANAGER",
       "bm.close": "Close",
-      "bm.open": "Bank manager",
       "bm.empty": "empty",
       "bm.factory": "FACTORY",
       "bm.mine": "YOURS",
@@ -14006,7 +14001,7 @@ registerProcessor("volante-rec", VolanteRec);
     const box = $("#presets");
     box.innerHTML = "";
     box.classList.add("mbank");
-    box.innerHTML = '<span class="lab">' + t("nav.sounds") + '</span><div class="mbk" role="group" aria-label="' + t("synth.banks") + '"></div><button class="btn bmOpen" data-bank-manager="mono" title="' + t("bm.open") + '">≡</button><span class="mbn" id="mBankName"></span><div class="msl" id="mSlots"></div><span class="msv"><input id="mName" maxlength="18" aria-label="' + t("synth.soundName") + '"><button class="btn" id="mSave">' + t("poly.save") + '</button><button class="btn" id="mSaveIn">' + t("poly.saveTo") + '</button><button class="btn" id="mFact">' + t("poly.factory") + "</button></span>";
+    box.innerHTML = '<span class="lab">' + t("nav.sounds") + '</span><div class="mbk" role="group" aria-label="' + t("synth.banks") + '"></div><span class="mbn" id="mBankName"></span><div class="msl" id="mSlots"></div><span class="msv"><input id="mName" maxlength="18" aria-label="' + t("synth.soundName") + '"><button class="btn" id="mSave">' + t("poly.save") + '</button><button class="btn" id="mSaveIn">' + t("poly.saveTo") + '</button><button class="btn" id="mFact">' + t("poly.factory") + "</button></span>";
     const bk = box.querySelector(".mbk"), sl = $("#mSlots");
     BANKS.forEach((n, i) => {
       const b = document.createElement("button");
@@ -14261,13 +14256,262 @@ registerProcessor("volante-rec", VolanteRec);
     if (fitAll) setTimeout(fitAll, 100);
   }
 
+  // src/modules/ui/bank-manager.js
+  var MONO_BANKS = 5;
+  var win = null;
+  var kind = "poly";
+  var armDelete = -1;
+  var renaming2 = false;
+  var bankFile = (instrument, name, programs) => ({
+    app: "volante3",
+    format: 1,
+    bank: { instrument, name, programs }
+  });
+  function readBankFile(data, instrument) {
+    const b = data && data.app === "volante3" && data.bank;
+    if (!b || b.instrument !== instrument || !Array.isArray(b.programs)) return null;
+    const programs = b.programs.slice(0, 8).map((p) => p && typeof p.n === "string" && p.p && typeof p.p === "object" ? { n: p.n, p: p.p } : null);
+    return { name: typeof b.name === "string" ? b.name : null, programs };
+  }
+  function model() {
+    if (kind === "poly") {
+      return {
+        count: polyBankOps.count(),
+        name: (k) => polyBankOps.name(k),
+        isFactory: (k) => polyBankOps.isFactory(k),
+        slotName: (i) => (polyBankOps.programs(Math.floor(i / 8))[i % 8] || {}).n,
+        cur: polyState.cur,
+        editable: true
+      };
+    }
+    const mb = monoBank && monoBank.get();
+    return {
+      count: MONO_BANKS,
+      name: (k) => monoBank.ops.bankName(k),
+      isFactory: () => false,
+      slotName: (i) => mb.slots[i].n,
+      cur: mb.cur,
+      editable: false
+    };
+  }
+  var esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  function render() {
+    if (!win || !win.classList.contains("show") || renaming2) return;
+    const m = model();
+    win.querySelectorAll(".bmTabs button").forEach((b) => b.classList.toggle("on", b.dataset.k === kind));
+    win.querySelector(".bmInfo").textContent = t("fmt.bmInfo", m.count, m.count * 8);
+    const list = win.querySelector(".bmList");
+    let html = "";
+    for (let k = 0; k < m.count; k++) {
+      const fac = m.isFactory(k), own = m.editable && !fac;
+      let chips = "";
+      for (let p = 0; p < 8; p++) {
+        const i = k * 8 + p, n = m.slotName(i);
+        const label = kind === "poly" ? polyProgramLabel(i) : k + 1 + "·" + (p + 1);
+        chips += '<button class="bmChip' + (n ? "" : " empty") + (i === m.cur ? " on" : "") + '" data-pk="' + kind + '" data-pi="' + i + '" title="' + esc(t("check.dragProgramToSwap")) + '"><i>' + label + "</i><b>" + esc(n ? tName(n) : t("bm.empty")) + "</b></button>";
+      }
+      let acts = "";
+      if (m.editable) {
+        acts += (own ? '<button data-a="rename" title="' + esc(t("bm.rename")) + '">✎</button>' : "") + '<button data-a="duplicate" title="' + esc(fac ? t("bm.duplicateMine") : t("bm.duplicate")) + '">⧉</button><button data-a="export" title="' + esc(t("bm.export")) + '">⇩</button>' + (own ? '<button data-a="delete" class="bmDel' + (armDelete === k ? " arm" : "") + '" title="' + esc(t("bm.delete")) + '">' + (armDelete === k ? "?" : "✕") + "</button>" : '<span class="bmLock" title="' + esc(t("bm.locked")) + '">🔒</span>');
+      } else {
+        acts += '<button data-a="export" title="' + esc(t("bm.export")) + '">⇩</button>';
+      }
+      html += '<div class="bmRow' + (Math.floor(m.cur / 8) === k ? " cur" : "") + (fac ? " fac" : "") + '" data-bank="' + k + '"><span class="bmGrip"' + (own ? ' title="' + esc(t("bm.dragBank")) + '"' : ' style="visibility:hidden"') + '>⋮⋮</span><span class="bmNum">' + (k + 1) + '</span><span class="bmName"><span class="bmN">' + esc(m.name(k)) + '</span><small class="' + (fac ? "" : "mine") + '">' + (fac ? t("bm.factory") : m.editable ? t("bm.mine") : "") + '</small></span><span class="bmChips">' + chips + '</span><span class="bmActs">' + acts + "</span></div>";
+    }
+    list.innerHTML = html;
+    const add = win.querySelector(".bmAdd"), imp = win.querySelector(".bmImp");
+    add.disabled = imp.disabled = !m.editable || !polyBankOps.canAdd();
+    add.hidden = imp.hidden = !m.editable;
+    win.querySelector(".bmHint").innerHTML = m.editable ? t("bm.hint") : t("bm.hintMini");
+  }
+  function openBankManager(k) {
+    kind = k === "mono" ? "mono" : "poly";
+    armDelete = -1;
+    win.classList.add("show");
+    render();
+    win.querySelector(".bmX").focus();
+  }
+  function close() {
+    win.classList.remove("show");
+  }
+  function exportBank(k) {
+    const m = model();
+    const programs = kind === "poly" ? polyBankOps.programs(k) : Array.from({ length: 8 }, (_, p) => JSON.parse(JSON.stringify(monoBank.get().slots[k * 8 + p])));
+    const data = bankFile(kind === "poly" ? "poly8" : "mini", m.name(k), programs);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+    a.download = "volante-" + (kind === "poly" ? "poli8" : "mini") + "-" + m.name(k).toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".json";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1e3);
+  }
+  function startRename(k) {
+    const row = win.querySelector('.bmRow[data-bank="' + k + '"]');
+    if (!row || polyBankOps.isFactory(k) || kind !== "poly") return;
+    const span = row.querySelector(".bmN");
+    const before = span.textContent;
+    renaming2 = true;
+    const inp = document.createElement("input");
+    inp.className = "bmInput";
+    inp.maxLength = 18;
+    inp.value = span.textContent;
+    inp.setAttribute("aria-label", t("bm.rename"));
+    span.replaceWith(inp);
+    inp.focus();
+    inp.select();
+    let done = false;
+    const end = (save) => {
+      if (done) return;
+      done = true;
+      renaming2 = false;
+      if (save && inp.value.trim().toUpperCase() !== before) polyBankOps.rename(k, inp.value);
+      render();
+    };
+    inp.onkeydown = (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") end(true);
+      if (e.key === "Escape") end(false);
+    };
+    inp.onblur = () => end(true);
+  }
+  function onAction(a, k) {
+    if (a !== "delete") armDelete = -1;
+    if (a === "rename") return startRename(k);
+    if (a === "export") return exportBank(k);
+    if (a === "duplicate") {
+      const b = polyBankOps.duplicate(k);
+      if (b === false) toast(t("msg.ownBanksFull"), 3500);
+      else toast(t("fmt.bankAdded", b + 1));
+    }
+    if (a === "delete") {
+      if (armDelete !== k) {
+        armDelete = k;
+        toast(t("fmt.bankDeleteArm", k + 1, polyBankOps.name(k)), 3e3);
+        setTimeout(() => {
+          if (armDelete === k) {
+            armDelete = -1;
+            render();
+          }
+        }, 3e3);
+      } else {
+        armDelete = -1;
+        polyBankOps.remove(k);
+        toast(t("fmt.bankDeleted", k + 1));
+      }
+    }
+    render();
+  }
+  function wireBankDrag(list) {
+    let from = -1, over = null;
+    const rowAt = (x, y) => {
+      const el = document.elementFromPoint(x, y);
+      return el && el.closest ? el.closest(".bmRow:not(.fac)") : null;
+    };
+    list.addEventListener("pointerdown", (e) => {
+      const g = e.target.closest(".bmGrip");
+      if (!g || kind !== "poly") return;
+      const row = g.closest(".bmRow");
+      if (row.classList.contains("fac")) return;
+      from = +row.dataset.bank;
+      row.classList.add("lift");
+      g.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    list.addEventListener("pointermove", (e) => {
+      if (from < 0) return;
+      const r = rowAt(e.clientX, e.clientY);
+      if (r !== over) {
+        if (over) over.classList.remove("drop");
+        over = r && +r.dataset.bank !== from ? r : null;
+        if (over) over.classList.add("drop");
+      }
+    });
+    const end = () => {
+      if (from < 0) return;
+      const to = over ? +over.dataset.bank : -1;
+      if (to >= 0) {
+        polyBankOps.move(from, to);
+        toast(t("fmt.bankMoved", from + 1, to + 1));
+      }
+      from = -1;
+      over = null;
+      render();
+    };
+    list.addEventListener("pointerup", end);
+    list.addEventListener("pointercancel", end);
+  }
+  function init11() {
+    win = document.createElement("div");
+    win.id = "bankMgr";
+    win.className = "bmWrap";
+    win.innerHTML = '<div class="bmBox" role="dialog" aria-modal="true" aria-labelledby="bmTitle"><div class="bmHd"><h2 id="bmTitle">' + t("bm.title") + '</h2><div class="bmTabs"><button data-k="mono">MINI</button><button data-k="poly">POLI 8</button></div><span class="bmInfo"></span><button class="bmX" aria-label="' + t("bm.close") + '">✕</button></div><div class="bmList"></div><div class="bmFt"><button class="btn bmAdd">' + t("bm.newBank") + '</button><button class="btn bmImp">' + t("bm.importBank") + '</button><input type="file" accept=".json,application/json" hidden><span class="bmHint"></span></div></div>';
+    document.body.appendChild(win);
+    const list = win.querySelector(".bmList"), file = win.querySelector("input[type=file]");
+    win.addEventListener("click", (e) => {
+      if (e.target === win || e.target.closest(".bmX")) return close();
+      const tab = e.target.closest(".bmTabs button");
+      if (tab) {
+        kind = tab.dataset.k;
+        armDelete = -1;
+        return render();
+      }
+      const act = e.target.closest(".bmActs button");
+      if (act) return onAction(act.dataset.a, +act.closest(".bmRow").dataset.bank);
+      const chip = e.target.closest(".bmChip");
+      if (chip) {
+        initAudio();
+        const i = +chip.dataset.pi;
+        if (kind === "poly") loadPolyProgram(i);
+        else monoBank.load(i);
+        return render();
+      }
+      if (e.target.closest(".bmAdd")) {
+        const b = polyBankOps.add();
+        if (b === false) toast(t("msg.ownBanksFull"), 3500);
+        else {
+          toast(t("fmt.bankAdded", b + 1));
+          render();
+          list.lastElementChild && list.lastElementChild.scrollIntoView({ block: "nearest" });
+          startRename(b);
+        }
+        return;
+      }
+      if (e.target.closest(".bmImp")) file.click();
+    });
+    list.addEventListener("dblclick", (e) => {
+      const n = e.target.closest(".bmName");
+      if (n) startRename(+n.closest(".bmRow").dataset.bank);
+    });
+    file.onchange = async () => {
+      const f = file.files[0];
+      file.value = "";
+      if (!f) return;
+      let b = null;
+      try {
+        b = readBankFile(JSON.parse(await f.text()), "poly8");
+      } catch (_) {
+      }
+      if (!b) return toast(t("msg.bankFileBad"), 3500);
+      const k = polyBankOps.add(b.name, b.programs);
+      if (k === false) return toast(t("msg.ownBanksFull"), 3500);
+      toast(t("fmt.bankImported", k + 1, polyBankOps.name(k)));
+      render();
+    };
+    wireBankDrag(list);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && win.classList.contains("show")) close();
+    });
+    afterRenderPolyPrograms(render);
+    document.addEventListener("pointerup", () => setTimeout(render, 0));
+  }
+
   // src/modules/midi/free-mapping.js
   var vCmdName;
   var vKb3Name;
   var vKb3Port;
   var vKmClick;
   var vKmLab;
-  function init11() {
+  function init12() {
     const STR = ["MINI", "SAMP", "POLI", "BASS"];
     const MODELS = [
       { id: "gen", name: t("live.genericKeyboard"), keys: 49, k: 8, f: 0, p: 8, re: null },
@@ -14902,7 +15146,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/midi/midi-log.js
   var vMidiLog;
-  function init12() {
+  function init13() {
     const LOG = [], MAX = 500;
     let box = null, sep = null;
     const ts = () => {
@@ -15221,7 +15465,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/midi/keyboards.js
   var vKbd;
-  function init13() {
+  function init14() {
     const PROFS = ["SL", "MPK", "VOX", "ALTRA"];
     const prof = (src) => {
       const n = src && src.name || "";
@@ -15660,7 +15904,7 @@ registerProcessor("volante-rec", VolanteRec);
   var __tgList;
   var __tgSupp;
   var vTg;
-  function init14() {
+  function init15() {
     let TG = {}, SLT = { b: [], p: [] }, WH = {}, slotArm = null, pend = null, pendT = 0;
     const setPend = (v) => {
       pend = v;
@@ -16315,7 +16559,7 @@ registerProcessor("volante-rec", VolanteRec);
   // src/modules/ui/program-menu.js
   var vRow;
   var vRowLabels;
-  function init15() {
+  function init16() {
     const dd = document.createElement("div");
     dd.className = "progdd";
     dd.setAttribute("role", "listbox");
@@ -16347,7 +16591,7 @@ registerProcessor("volante-rec", VolanteRec);
         ).join("") + "</div>" + Array.from({ length: 8 }, (_, j) => {
           const i = ddBank * 8 + j;
           return '<button class="pdit' + (i === cur ? " on" : "") + '" data-i="' + i + '" role="option"><b>' + (ddBank + 1) + "·" + (j + 1) + "</b>" + monoBank.ops.name(i) + "</button>";
-        }).join("");
+        }).join("") + '<button class="pdall">' + t("ui.allPrograms") + "</button>";
       } else if (ddFor === "bass") {
         dd.innerHTML = BASS_PRESETS.map(
           ([n], i) => '<button class="pdit' + (i === bassState.cur ? " on" : "") + '" data-i="' + i + '" role="option"><b>' + String(i + 1).padStart(2, "0") + "</b>" + n + "</button>"
@@ -16411,7 +16655,8 @@ registerProcessor("volante-rec", VolanteRec);
       if (b.classList.contains("pdall")) {
         const k = ddFor;
         ddClose();
-        (k === "poly" ? yOld : pOld) && (k === "poly" ? yOld : pOld)(e);
+        if (k === "poly" || k === "mono") return openBankManager(k);
+        (k === "bass" ? yOld : pOld) && (k === "bass" ? yOld : pOld)(e);
         return;
       }
       const i = +b.dataset.i;
@@ -17206,7 +17451,7 @@ registerProcessor("volante-rec", VolanteRec);
     );
   }
   var afterMidiInit = (fn) => midiInitHook.add(fn);
-  function init16() {
+  function init17() {
     document.querySelectorAll(".midib").forEach((b) => b.onclick = toggleMidi);
   }
 
@@ -17379,7 +17624,7 @@ registerProcessor("volante-rec", VolanteRec);
     document.querySelectorAll(".mod").forEach((m) => m.classList.toggle("show", m.dataset.p === p));
     tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.p === p));
   }
-  function init17() {
+  function init18() {
     synthParams.osc.forEach((_, i) => {
       const row = document.createElement("div");
       row.className = "oscrow";
@@ -17640,7 +17885,7 @@ registerProcessor("volante-rec", VolanteRec);
     $("#lock").classList.toggle("on", locked);
     updateBodyPadding();
   };
-  function init18() {
+  function init19() {
     dock = $("#dock");
     locked = readText("v3lock") !== "0";
     $("#lock").onclick = () => {
@@ -17701,7 +17946,7 @@ registerProcessor("volante-rec", VolanteRec);
     $("#trV").textContent = "TR " + (transpose > 0 ? "+" : "") + transpose;
     $("#trV").classList.toggle("on", transpose !== 0);
   };
-  function init19() {
+  function init20() {
     seg(
       $("#modeSeg"),
       [
@@ -17961,7 +18206,7 @@ registerProcessor("volante-rec", VolanteRec);
   var markKey = (n, on) => synthKeyboard.mark(n, on);
   var PC_KEYBOARD_LAYOUT = "awsedftgyhujkolp;'";
   var pcKeysHeld = {};
-  function init20() {
+  function init21() {
     keyboardEl = $("#kbd");
     synthKeyboard = keyboard(keyboardEl, {
       count: visibleKeyCount,
@@ -18076,7 +18321,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   var polyPitchWheel;
   var polyModWheel;
-  function init21() {
+  function init22() {
     polyKeyboardEl = $("#ykbd");
     polyKeyboard = keyboard(polyKeyboardEl, {
       count: visibleKeyCount,
@@ -18245,7 +18490,7 @@ registerProcessor("volante-rec", VolanteRec);
   function setYEdited(value) {
     return yEdited = value;
   }
-  function init22() {
+  function init23() {
     try {
       const s = readJSON("v3poly", null);
       if (s && typeof s.cur === "number") {
@@ -18573,7 +18818,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   var beforeSendToSlMk3 = (fn) => sendToSlMk3Hook.add(fn);
   var afterSetSlDisplay = (fn) => setSlDisplayHook.add(fn);
-  function init23() {
+  function init24() {
     setInterval(() => {
       if (!slDisplayOn || !slMk3Active || document.hidden || Date.now() - slMk3LastOut < 3e3) return;
       sendToSlMk3([...SL_MK3_SYSEX_HEADER, 1, 1, 247]);
@@ -18751,7 +18996,7 @@ registerProcessor("volante-rec", VolanteRec);
   function setBassParams(value) {
     return bassParams = value;
   }
-  function init24() {
+  function init25() {
     try {
       const s = readJSON("v3bass", null);
       if (s && typeof s.cur === "number") bassState = s;
@@ -18889,7 +19134,7 @@ registerProcessor("volante-rec", VolanteRec);
       renderPad();
     }, 1800);
   }
-  function init25() {
+  function init26() {
     padEl = $("#padScreen");
     for (let i = 0; i < 8; i++) {
       const b = document.createElement("button");
@@ -19048,7 +19293,7 @@ registerProcessor("volante-rec", VolanteRec);
       true
     );
   }
-  function init26() {
+  function init27() {
     polyEl = $("#polyScreen");
     SCREEN_OVERLAYS = [
       [padEl, 1],
@@ -19141,7 +19386,7 @@ registerProcessor("volante-rec", VolanteRec);
     });
   }
   var afterSaveMidiMap = (fn) => saveMidiMapHook.add(fn);
-  function init27() {
+  function init28() {
     try {
       midiMap = readJSON("v3midi", {}) || {};
     } catch (_) {
@@ -19253,7 +19498,7 @@ registerProcessor("volante-rec", VolanteRec);
     });
   }
   var clearArmedAt = 0;
-  function init28() {
+  function init29() {
     $("#prLoad").onclick = () => {
       setProg(progSel);
       setView("play");
@@ -19340,7 +19585,7 @@ registerProcessor("volante-rec", VolanteRec);
       o
     )
   );
-  function init29() {
+  function init30() {
     seg(
       $("#fxType"),
       [
@@ -19411,7 +19656,7 @@ registerProcessor("volante-rec", VolanteRec);
       padBus.gain.setTargetAtTime(drumPrograms.vol, audioCtx.currentTime, 0.02);
     }
   }
-  function init30() {
+  function init31() {
     Object.keys(PAD_SCENE_DEFAULTS).forEach((n) => {
       const b = document.createElement("button");
       b.className = "btn";
@@ -19577,7 +19822,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   var sampleFileInput;
   var removeArmedAt = 0;
-  function init31() {
+  function init32() {
     knob2($("#pvolK"), {
       label: "Volume",
       min: 0,
@@ -20208,14 +20453,14 @@ registerProcessor("volante-rec", VolanteRec);
   function assignMasterVolume(value) {
     return masterVolume = value;
   }
-  function init32() {
+  function init33() {
     const m = parseFloat(readText("v3mv"));
     if (m >= 0 && m <= 1.2) masterVolume = m;
   }
 
   // src/modules/instruments/synth/autosave.js
   var lastSave = "";
-  function init33() {
+  function init34() {
     setInterval(() => {
       const s = JSON.stringify({ P: synthParams, R: seqSettings, steps });
       if (s !== lastSave) {
@@ -20233,7 +20478,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/midi/reset.js
-  function init34() {
+  function init35() {
     $("#pUnlink").onclick = () => {
       const m = drumPrograms.padMidi[selectedPad];
       if (!m) return;
@@ -20309,7 +20554,7 @@ registerProcessor("volante-rec", VolanteRec);
     document.querySelectorAll("#ytabs button").forEach((b) => b.classList.toggle("on", b.dataset.y === k));
     if (k === "prog") renderPolyPrograms();
   }
-  function init35() {
+  function init36() {
     addPolyKnob("#poA", "Freq", "aFreq", { min: -24, max: 36, step: 1, fmt: formatSemitones });
     addPolyKnob("#poA", "PW", "aPw", { min: 0.03, max: 0.97, fmt: formatPercent });
     addPolyToggle("#poA", "SAW", "aSaw");
@@ -20535,7 +20780,7 @@ registerProcessor("volante-rec", VolanteRec);
     toast(t("fmt.backupDownloaded", info), 4e3);
   }
   var bkIn;
-  function init36() {
+  function init37() {
     bkIn = document.createElement("input");
     bkIn.type = "file";
     bkIn.accept = ".json,application/json";
@@ -20744,7 +20989,7 @@ registerProcessor("volante-rec", VolanteRec);
     setTimeout(() => URL.revokeObjectURL(url), 3e4);
     toast(t("fmt.recordingDownloaded", secs), 4e3);
   }
-  function init37() {
+  function init38() {
     document.querySelectorAll(".recb").forEach(
       (b) => b.onclick = () => {
         recOn ? recStop() : recStart();
@@ -20753,7 +20998,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/ui/power-on.js
-  function init38() {
+  function init39() {
     $("#start").onclick = () => {
       initAudio();
       midiInit(true).then(() => autoSlDisplay());
@@ -20764,7 +21009,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/instruments/bass/demo-riffs.js
-  function init39() {
+  function init40() {
     const G = [
       [
         "FUNK IN MI",
@@ -21007,7 +21252,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/instruments/poly8/views.js
   var polyView;
-  function init40() {
+  function init41() {
     const PS = $("#polyScreen"), YP = $("#ypanel");
     const isD = () => document.body.classList.contains("desk");
     POLY_DEFAULTS.aFine = 0;
@@ -21057,11 +21302,11 @@ registerProcessor("volante-rec", VolanteRec);
     const row5 = document.createElement("div");
     row5.className = "yp5";
     row5.id = "yP5";
-    row5.innerHTML = '<div class="yp5b"><span class="lab">' + t("poly.bank") + '</span><div class="bmBar"><div class="yp5bk"></div><button class="btn bmOpen" data-bank-manager="poly" title="' + t("bm.open") + '" aria-label="' + t("bm.open") + '">≡</button></div></div><div class="yp5b"><span class="lab" id="yP5bn"></span><div class="yp5p"></div></div><div class="yp5s"></div>';
+    row5.innerHTML = '<div class="yp5b"><span class="lab">' + t("poly.bank") + '</span><div class="yp5bk"></div></div><div class="yp5b"><span class="lab" id="yP5bn"></span><div class="yp5p"></div></div><div class="yp5s"></div>';
     const blk8 = document.createElement("div");
     blk8.className = "y8prog";
     blk8.id = "y8prog";
-    blk8.innerHTML = '<span class="lab">' + t("poly.program") + '</span><div class="seg7" id="y8seg"></div><div class="y8nm" id="y8nm"></div><div class="y8keys"></div><div class="y8bk"><button class="btn" id="y8bDn">' + t("poly.bank2") + '</button><button class="btn" id="y8bUp">' + t("poly.bank3") + '</button><button class="btn bmOpen" data-bank-manager="poly" title="' + t("bm.open") + '">≡</button></div><div class="y8s"></div>';
+    blk8.innerHTML = '<span class="lab">' + t("poly.program") + '</span><div class="seg7" id="y8seg"></div><div class="y8nm" id="y8nm"></div><div class="y8keys"></div><div class="y8bk"><button class="btn" id="y8bDn">' + t("poly.bank2") + '</button><button class="btn" id="y8bUp">' + t("poly.bank3") + '</button></div><div class="y8s"></div>';
     const progBtns = [], keyBtns = [];
     function clickProg(k) {
       initAudio();
@@ -21243,7 +21488,7 @@ registerProcessor("volante-rec", VolanteRec);
       })
     );
   }
-  function init41() {
+  function init42() {
     const st = $("#start");
     if (!st) return;
     const lang = getLanguage();
@@ -21266,7 +21511,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/midi/learn-per-instrument.js
   var vMidiReset;
-  function init42() {
+  function init43() {
     const NOMI = { 0: "MINI", 1: "SAMP", 2: "POLI", 3: "BASS" };
     const prof = (src) => {
       const n = src && src.name || "";
@@ -21433,7 +21678,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/ui/midi-bar.js
-  function init43() {
+  function init44() {
     const $2 = (q) => document.querySelector(q);
     const defs = [
       {
@@ -21499,7 +21744,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/ui/wide-banks.js
-  function init44() {
+  function init45() {
     const $2 = (q) => document.querySelector(q);
     const pre = $2("#presets"), dock2 = $2("#dock");
     let home = null;
@@ -21571,7 +21816,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/live/shortcut-live.js
-  function init45() {
+  function init46() {
     const $2 = (q) => document.querySelector(q);
     const bars = [...document.querySelectorAll(".mbar")];
     if (!bars.length) return;
@@ -21615,7 +21860,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/ui/windows.js
   var vZ;
-  function init46() {
+  function init47() {
     const KEY2 = "v3winpos";
     let POS = {};
     try {
@@ -21692,7 +21937,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/storage/backup-choice.js
   var vBackup;
-  function init47() {
+  function init48() {
     const GR = [
       ["synth", t("check.groupSynth"), ["v3state", "v3monoBanks", "v3giro"]],
       ["poly", t("check.groupPoly"), ["v3poly", "v3polyView"]],
@@ -21929,7 +22174,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/storage/program-drag.js
-  function init48() {
+  function init49() {
     const css = document.createElement("style");
     css.textContent = ".pdghost{position:fixed;z-index:99998;pointer-events:none;background:linear-gradient(#ffb066,#e08a2c);color:#1f0e02;padding:5px 12px;border-radius:6px;font:600 12px Oswald,sans-serif;letter-spacing:.06em;box-shadow:0 4px 14px #000a;white-space:nowrap}.pdover{outline:2px dashed #ffb35a;outline-offset:1px}body.pdrag,body.pdrag *{cursor:grabbing!important;user-select:none!important}";
     document.head.appendChild(css);
@@ -22094,259 +22339,6 @@ registerProcessor("volante-rec", VolanteRec);
       },
       true
     );
-  }
-
-  // src/modules/ui/bank-manager.js
-  var MONO_BANKS = 5;
-  var win = null;
-  var kind = "poly";
-  var armDelete = -1;
-  var renaming2 = false;
-  var bankFile = (instrument, name, programs) => ({
-    app: "volante3",
-    format: 1,
-    bank: { instrument, name, programs }
-  });
-  function readBankFile(data, instrument) {
-    const b = data && data.app === "volante3" && data.bank;
-    if (!b || b.instrument !== instrument || !Array.isArray(b.programs)) return null;
-    const programs = b.programs.slice(0, 8).map((p) => p && typeof p.n === "string" && p.p && typeof p.p === "object" ? { n: p.n, p: p.p } : null);
-    return { name: typeof b.name === "string" ? b.name : null, programs };
-  }
-  function model() {
-    if (kind === "poly") {
-      return {
-        count: polyBankOps.count(),
-        name: (k) => polyBankOps.name(k),
-        isFactory: (k) => polyBankOps.isFactory(k),
-        slotName: (i) => (polyBankOps.programs(Math.floor(i / 8))[i % 8] || {}).n,
-        cur: polyState.cur,
-        editable: true
-      };
-    }
-    const mb = monoBank && monoBank.get();
-    return {
-      count: MONO_BANKS,
-      name: (k) => monoBank.ops.bankName(k),
-      isFactory: () => false,
-      slotName: (i) => mb.slots[i].n,
-      cur: mb.cur,
-      editable: false
-    };
-  }
-  var esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  function render() {
-    if (!win || !win.classList.contains("show") || renaming2) return;
-    const m = model();
-    win.querySelectorAll(".bmTabs button").forEach((b) => b.classList.toggle("on", b.dataset.k === kind));
-    win.querySelector(".bmInfo").textContent = t("fmt.bmInfo", m.count, m.count * 8);
-    const list = win.querySelector(".bmList");
-    let html = "";
-    for (let k = 0; k < m.count; k++) {
-      const fac = m.isFactory(k), own = m.editable && !fac;
-      let chips = "";
-      for (let p = 0; p < 8; p++) {
-        const i = k * 8 + p, n = m.slotName(i);
-        const label = kind === "poly" ? polyProgramLabel(i) : k + 1 + "·" + (p + 1);
-        chips += '<button class="bmChip' + (n ? "" : " empty") + (i === m.cur ? " on" : "") + '" data-pk="' + kind + '" data-pi="' + i + '" title="' + esc(t("check.dragProgramToSwap")) + '"><i>' + label + "</i><b>" + esc(n ? tName(n) : t("bm.empty")) + "</b></button>";
-      }
-      let acts = "";
-      if (m.editable) {
-        acts += (own ? '<button data-a="rename" title="' + esc(t("bm.rename")) + '">✎</button>' : "") + '<button data-a="duplicate" title="' + esc(fac ? t("bm.duplicateMine") : t("bm.duplicate")) + '">⧉</button><button data-a="export" title="' + esc(t("bm.export")) + '">⇩</button>' + (own ? '<button data-a="delete" class="bmDel' + (armDelete === k ? " arm" : "") + '" title="' + esc(t("bm.delete")) + '">' + (armDelete === k ? "?" : "✕") + "</button>" : '<span class="bmLock" title="' + esc(t("bm.locked")) + '">🔒</span>');
-      } else {
-        acts += '<button data-a="export" title="' + esc(t("bm.export")) + '">⇩</button>';
-      }
-      html += '<div class="bmRow' + (Math.floor(m.cur / 8) === k ? " cur" : "") + (fac ? " fac" : "") + '" data-bank="' + k + '"><span class="bmGrip"' + (own ? ' title="' + esc(t("bm.dragBank")) + '"' : ' style="visibility:hidden"') + '>⋮⋮</span><span class="bmNum">' + (k + 1) + '</span><span class="bmName"><span class="bmN">' + esc(m.name(k)) + '</span><small class="' + (fac ? "" : "mine") + '">' + (fac ? t("bm.factory") : m.editable ? t("bm.mine") : "") + '</small></span><span class="bmChips">' + chips + '</span><span class="bmActs">' + acts + "</span></div>";
-    }
-    list.innerHTML = html;
-    const add = win.querySelector(".bmAdd"), imp = win.querySelector(".bmImp");
-    add.disabled = imp.disabled = !m.editable || !polyBankOps.canAdd();
-    add.hidden = imp.hidden = !m.editable;
-    win.querySelector(".bmHint").innerHTML = m.editable ? t("bm.hint") : t("bm.hintMini");
-  }
-  function openBankManager(k) {
-    kind = k === "mono" ? "mono" : "poly";
-    armDelete = -1;
-    win.classList.add("show");
-    render();
-    win.querySelector(".bmX").focus();
-  }
-  function close() {
-    win.classList.remove("show");
-  }
-  function exportBank(k) {
-    const m = model();
-    const programs = kind === "poly" ? polyBankOps.programs(k) : Array.from({ length: 8 }, (_, p) => JSON.parse(JSON.stringify(monoBank.get().slots[k * 8 + p])));
-    const data = bankFile(kind === "poly" ? "poly8" : "mini", m.name(k), programs);
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
-    a.download = "volante-" + (kind === "poly" ? "poli8" : "mini") + "-" + m.name(k).toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".json";
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1e3);
-  }
-  function startRename(k) {
-    const row = win.querySelector('.bmRow[data-bank="' + k + '"]');
-    if (!row || polyBankOps.isFactory(k) || kind !== "poly") return;
-    const span = row.querySelector(".bmN");
-    const before = span.textContent;
-    renaming2 = true;
-    const inp = document.createElement("input");
-    inp.className = "bmInput";
-    inp.maxLength = 18;
-    inp.value = span.textContent;
-    inp.setAttribute("aria-label", t("bm.rename"));
-    span.replaceWith(inp);
-    inp.focus();
-    inp.select();
-    let done = false;
-    const end = (save) => {
-      if (done) return;
-      done = true;
-      renaming2 = false;
-      if (save && inp.value.trim().toUpperCase() !== before) polyBankOps.rename(k, inp.value);
-      render();
-    };
-    inp.onkeydown = (e) => {
-      e.stopPropagation();
-      if (e.key === "Enter") end(true);
-      if (e.key === "Escape") end(false);
-    };
-    inp.onblur = () => end(true);
-  }
-  function onAction(a, k) {
-    if (a !== "delete") armDelete = -1;
-    if (a === "rename") return startRename(k);
-    if (a === "export") return exportBank(k);
-    if (a === "duplicate") {
-      const b = polyBankOps.duplicate(k);
-      if (b === false) toast(t("msg.ownBanksFull"), 3500);
-      else toast(t("fmt.bankAdded", b + 1));
-    }
-    if (a === "delete") {
-      if (armDelete !== k) {
-        armDelete = k;
-        toast(t("fmt.bankDeleteArm", k + 1, polyBankOps.name(k)), 3e3);
-        setTimeout(() => {
-          if (armDelete === k) {
-            armDelete = -1;
-            render();
-          }
-        }, 3e3);
-      } else {
-        armDelete = -1;
-        polyBankOps.remove(k);
-        toast(t("fmt.bankDeleted", k + 1));
-      }
-    }
-    render();
-  }
-  function wireBankDrag(list) {
-    let from = -1, over = null;
-    const rowAt = (x, y) => {
-      const el = document.elementFromPoint(x, y);
-      return el && el.closest ? el.closest(".bmRow:not(.fac)") : null;
-    };
-    list.addEventListener("pointerdown", (e) => {
-      const g = e.target.closest(".bmGrip");
-      if (!g || kind !== "poly") return;
-      const row = g.closest(".bmRow");
-      if (row.classList.contains("fac")) return;
-      from = +row.dataset.bank;
-      row.classList.add("lift");
-      g.setPointerCapture(e.pointerId);
-      e.preventDefault();
-    });
-    list.addEventListener("pointermove", (e) => {
-      if (from < 0) return;
-      const r = rowAt(e.clientX, e.clientY);
-      if (r !== over) {
-        if (over) over.classList.remove("drop");
-        over = r && +r.dataset.bank !== from ? r : null;
-        if (over) over.classList.add("drop");
-      }
-    });
-    const end = () => {
-      if (from < 0) return;
-      const to = over ? +over.dataset.bank : -1;
-      if (to >= 0) {
-        polyBankOps.move(from, to);
-        toast(t("fmt.bankMoved", from + 1, to + 1));
-      }
-      from = -1;
-      over = null;
-      render();
-    };
-    list.addEventListener("pointerup", end);
-    list.addEventListener("pointercancel", end);
-  }
-  function init49() {
-    win = document.createElement("div");
-    win.id = "bankMgr";
-    win.className = "bmWrap";
-    win.innerHTML = '<div class="bmBox" role="dialog" aria-modal="true" aria-labelledby="bmTitle"><div class="bmHd"><h2 id="bmTitle">' + t("bm.title") + '</h2><div class="bmTabs"><button data-k="mono">MINI</button><button data-k="poly">POLI 8</button></div><span class="bmInfo"></span><button class="bmX" aria-label="' + t("bm.close") + '">✕</button></div><div class="bmList"></div><div class="bmFt"><button class="btn bmAdd">' + t("bm.newBank") + '</button><button class="btn bmImp">' + t("bm.importBank") + '</button><input type="file" accept=".json,application/json" hidden><span class="bmHint"></span></div></div>';
-    document.body.appendChild(win);
-    const list = win.querySelector(".bmList"), file = win.querySelector("input[type=file]");
-    win.addEventListener("click", (e) => {
-      if (e.target === win || e.target.closest(".bmX")) return close();
-      const tab = e.target.closest(".bmTabs button");
-      if (tab) {
-        kind = tab.dataset.k;
-        armDelete = -1;
-        return render();
-      }
-      const act = e.target.closest(".bmActs button");
-      if (act) return onAction(act.dataset.a, +act.closest(".bmRow").dataset.bank);
-      const chip = e.target.closest(".bmChip");
-      if (chip) {
-        initAudio();
-        const i = +chip.dataset.pi;
-        if (kind === "poly") loadPolyProgram(i);
-        else monoBank.load(i);
-        return render();
-      }
-      if (e.target.closest(".bmAdd")) {
-        const b = polyBankOps.add();
-        if (b === false) toast(t("msg.ownBanksFull"), 3500);
-        else {
-          toast(t("fmt.bankAdded", b + 1));
-          render();
-          list.lastElementChild && list.lastElementChild.scrollIntoView({ block: "nearest" });
-          startRename(b);
-        }
-        return;
-      }
-      if (e.target.closest(".bmImp")) file.click();
-    });
-    list.addEventListener("dblclick", (e) => {
-      const n = e.target.closest(".bmName");
-      if (n) startRename(+n.closest(".bmRow").dataset.bank);
-    });
-    file.onchange = async () => {
-      const f = file.files[0];
-      file.value = "";
-      if (!f) return;
-      let b = null;
-      try {
-        b = readBankFile(JSON.parse(await f.text()), "poly8");
-      } catch (_) {
-      }
-      if (!b) return toast(t("msg.bankFileBad"), 3500);
-      const k = polyBankOps.add(b.name, b.programs);
-      if (k === false) return toast(t("msg.ownBanksFull"), 3500);
-      toast(t("fmt.bankImported", k + 1, polyBankOps.name(k)));
-      render();
-    };
-    wireBankDrag(list);
-    document.addEventListener("click", (e) => {
-      const b = e.target.closest && e.target.closest("[data-bank-manager]");
-      if (b) openBankManager(b.dataset.bankManager);
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && win.classList.contains("show")) close();
-    });
-    afterRenderPolyPrograms(render);
-    document.addEventListener("pointerup", () => setTimeout(render, 0));
   }
 
   // src/modules/effects/fx-window.js
@@ -22717,54 +22709,54 @@ registerProcessor("volante-rec", VolanteRec);
   // src/modules/main.js
   staticTexts();
   init();
-  init32();
-  init17();
-  init19();
+  init33();
+  init18();
+  init20();
   init5();
   init2();
-  init20();
-  init18();
-  init33();
+  init21();
+  init19();
+  init34();
   init4();
-  init25();
+  init26();
+  init32();
+  init29();
+  init27();
+  init30();
   init31();
   init28();
-  init26();
-  init29();
-  init30();
-  init27();
-  init16();
-  init34();
-  init22();
+  init17();
   init35();
-  init6();
-  init21();
-  init7();
   init23();
-  init24();
-  init3();
   init36();
+  init6();
+  init22();
+  init7();
+  init24();
+  init25();
+  init3();
   init37();
   init38();
-  init9();
   init39();
-  init10();
+  init9();
   init40();
-  init13();
+  init10();
   init41();
-  init42();
-  init8();
-  init11();
-  init15();
   init14();
-  init12();
+  init42();
   init43();
+  init8();
+  init12();
+  init16();
+  init15();
+  init13();
   init44();
   init45();
   init46();
   init47();
   init48();
   init49();
+  init11();
   init50();
   exposeConsole();
 })();
