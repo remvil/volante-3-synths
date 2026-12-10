@@ -20,7 +20,7 @@ Effetti, nuovi nomi, l'inglese e i pannelli che si staccano.
 - **MPK Mini.** Collegando con LEARN più manopole una dopo l'altra, quelle già collegate continuano a funzionare. Una manopola non collegata non muove più parametri nascosti. Se cambi programma sulla MPK, la fila impara i numeri nuovi.
 - **Pitch bend**: zona morta al centro e fondo corsa pieno, la nota non resta più leggermente stonata a ruota ferma.
 - **Guida nuova** in `docs/v2.9/`, con le schermate e il PDF.
-- **Codice** (per chi ci lavora): fase 2 del refactor conclusa (`docs/refactor/FASE-2.md`). Tutto il codice è in moduli JavaScript in `src/modules/`, gli effetti (compressore e limiter compresi) in `src/modules/effects/`, i testi passano da `t("chiave")` (`src/i18n/`). Test automatici per effetti, finestre staccate, testate e lingue dentro `npm test`.
+- **Codice** (per chi ci lavora): fase 2 del refactor conclusa (issue #18). Tutto il codice è in moduli JavaScript in `src/modules/`, gli effetti (compressore e limiter compresi) in `src/modules/effects/`, i testi passano da `t("chiave")` (`src/i18n/`). Test automatici per effetti, finestre staccate, testate e lingue dentro `npm test`.
 
 ## V2.8.1 — 06/12/2026
 Correzioni per la SL MkIII e la MPK Mini, BACKUP sempre a portata di mano, codice riordinato.

@@ -113,6 +113,9 @@ Oggi si staccano il registro MIDI, ONDA ed EFFETTI.
 
 ## Come lavorare
 
+Le regole per scrivere codice nuovo (dipendenze tra layer, principi, cose da non fare) sono in
+`AGENTS.md` alla radice e in un `AGENTS.md` per ogni cartella di `modules/`.
+
 ```
 npm run build                 # ricrea app/index.html dai file di src/
 npm run build:min             # la stessa pagina compatta, senza commenti e spazi (la usano i comandi dist)

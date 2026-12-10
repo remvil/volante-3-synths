@@ -51,7 +51,7 @@ volante-3-synths/
 └── LICENSE                  testo della licenza GPL v3
 ```
 
-Il codice è diviso per funzionalità in moduli JavaScript (fase 2 del riordino, [docs/refactor/FASE-2.md](docs/refactor/FASE-2.md)). Come sono collegati i moduli e da dove partire: [src/LEGGIMI.md](src/LEGGIMI.md).
+Il codice è diviso per funzionalità in moduli JavaScript (fase 2 del riordino, issue #18). Come sono collegati i moduli e da dove partire: [src/LEGGIMI.md](src/LEGGIMI.md). Regole per chi scrive codice, layer per layer: [AGENTS.md](AGENTS.md).
 
 ## Installazione
 

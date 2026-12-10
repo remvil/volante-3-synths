@@ -3,7 +3,7 @@
 Documenti del riordino del codice.
 
 - `PIANO.md`: fase 1 (codice in `src/`, nomi leggibili), fatta e su `main` da V2.8.1.
-- `FASE-2.md`: fase 2 (moduli JavaScript, cartelle per funzionalità), issue #18.
+- Fase 2 (moduli JavaScript, cartelle per funzionalità, issue #18): conclusa. Il piano dei passi resta nella storia di git; le regole che ne derivano e quello che resta da sistemare sono negli `AGENTS.md` (alla radice e in ogni cartella di `src/modules/`).
 
 Gli strumenti della fase 1 (`rinomina.mjs`, `dipendenze.mjs`, `intestazioni.py`) servivano per gli
 script classici, che si vedevano tra loro solo per nome. Con i moduli non servono più: gli `import`

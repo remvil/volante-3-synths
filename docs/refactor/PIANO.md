@@ -25,7 +25,7 @@
 ### Fase 2: moduli e cartelle per funzionalità
 
 Fatta nel ramo `refactor-fase-2` (issue #18): tutto il codice è in moduli JavaScript divisi per
-funzionalità, senza variabili globali. Passi, verifiche e quello che resta: [FASE-2.md](FASE-2.md).
+funzionalità, senza variabili globali. Conclusa (issue #18); quello che resta da sistemare è nella sezione «Debito» degli `AGENTS.md` di `src/modules/`.
 
 ### Fase 3: bassa urgenza
 
