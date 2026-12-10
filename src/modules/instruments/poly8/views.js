@@ -8,7 +8,7 @@ import { POLY_DEFAULTS } from "./defaults.js";
 import { loadPolyProgram, polyParams, polyProgramName, polyState } from "./engine.js";
 import { addPolyKnob, addPolyToggle } from "./panel.js";
 import {
-  POLY_BANK_NAMES,
+  polyBankNames,
   polyBank,
   polySaveToMode,
   renderPolyPrograms,
@@ -88,7 +88,7 @@ export function init() {
     [...$(row).querySelectorAll(".knob")].find((k) => (k.querySelector(".kl") || {}).textContent === label);
 
   // ---------- fila dei programmi (STILE 5) e blocco programmi (STILE 800) ----------
-  // bank letter of the STILE 800 display: A, B, C… (bank 6 is F)
+  // bank letter of the STILE 800 display: A, B, C… (bank 6, the first own bank, is F)
   const bankLetter = (k) => String.fromCharCode(65 + k);
   const row5 = document.createElement("div");
   row5.className = "yp5";
@@ -122,7 +122,7 @@ export function init() {
     }
     loadPolyProgram(i);
   }
-  POLY_BANK_NAMES.forEach((n, k) => {
+  polyBankNames().forEach((n, k) => {
     const b = document.createElement("button");
     b.className = "btn";
     b.textContent = k + 1;
@@ -158,7 +158,7 @@ export function init() {
   };
   function progR() {
     row5.querySelectorAll(".yp5bk .btn").forEach((b, k) => b.classList.toggle("on", k === polyBank));
-    row5.querySelector("#yP5bn").textContent = t("fmt.programCategory", POLY_BANK_NAMES[polyBank]);
+    row5.querySelector("#yP5bn").textContent = t("fmt.programCategory", polyBankNames()[polyBank]);
     progBtns.forEach((b, k) => {
       const i = polyBank * 8 + k;
       b.dataset.pk = "poly";
@@ -176,7 +176,7 @@ export function init() {
     blk8.querySelector("#y8seg").textContent =
       polyBank === cb ? bankLetter(cb) + "-" + (cp + 1) : bankLetter(polyBank) + "-·";
     blk8.querySelector("#y8nm").textContent =
-      tName(polyProgramName(polyState.cur)) + " · " + POLY_BANK_NAMES[cb];
+      tName(polyProgramName(polyState.cur)) + " · " + polyBankNames()[cb];
   }
   afterRenderPolyPrograms(() => progR());
 

@@ -1,5 +1,5 @@
 // ------------------------------------------------------------------------------------------------
-// Poli 8 "classics": banks 7–11, 40 slots in the order of a classic 5-voice polysynth of 1978
+// Poli 8 "classics": banks 1–5, 40 slots in the order of a classic 5-voice polysynth of 1978
 // (bank-program 1-1 … 5-8). Transcribed by eye from the factory patch sheets of the original
 // manual: each knob (0–10) is mapped to the same position of the Poli 8 knob (cutoff and LFO rate on
 // the exponential curve, envelope times on the cubic one). Slots 5-7 and 5-8 were duplicates in the

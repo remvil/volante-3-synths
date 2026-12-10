@@ -6,8 +6,8 @@
 import { audioCtx, comp, fxRack, initAudio } from "../../audio/engine.js";
 import { readJSON, writeJSON } from "../../core/storage.js";
 import { POLY_DEFAULTS } from "./defaults.js";
-import { POLY_FACTORY_PROGRAMS } from "./factory-programs.js";
 import { POLY_CLASSIC_PROGRAMS } from "./factory-classics.js";
+import { POLY_LAYOUT, migratePolyLayout, polyBanksFor } from "./layout.js";
 import { yDown } from "./keyboard.js";
 import { renderPolyPrograms, setPolyBank } from "./programs.js";
 import { refreshSlDisplay } from "../../midi/sl-mk3.js";
@@ -15,7 +15,7 @@ import { $, renders } from "../../ui/dom.js";
 import { toast } from "../../ui/toast.js";
 import { t, tName } from "../../../i18n/index.js";
 
-export let polyState = { cur: 0, user: {} };
+export let polyState = { cur: 0, user: {}, layout: POLY_LAYOUT };
 
 export let savePolyStateTimer;
 
@@ -30,31 +30,25 @@ export const savePolyState = () => {
 };
 
 /**
- * Banks of the Poli 8: 5 of factory sounds (programs 0–39), bank 6 for the player's own sounds
- * (40–47, empty), banks 7–11 with the classics (48–87, see factory-classics.js).
+ * Banks of the Poli 8: 1–5 the classics (programs 0–39, see factory-classics.js), from 6 on the
+ * player's own (empty until saved). See layout.js. Grows when saved data needs more banks.
  */
-export const POLY_BANK_COUNT = 11;
-
-/** First program of the classics (bank 7). */
-const POLY_CLASSICS_START = 48;
-
-/** Factory sound of program i ([name, params]), or undefined for an empty slot. */
-const polyFactory = (i) =>
-  i < POLY_CLASSICS_START
-    ? POLY_FACTORY_PROGRAMS[i]
-    : POLY_CLASSIC_PROGRAMS[i - POLY_CLASSICS_START] || undefined;
+export let POLY_BANK_COUNT = polyBanksFor({});
 
 /** How many programs the Poli 8 has: 8 per bank. */
-export const POLY_PROGRAM_COUNT = POLY_BANK_COUNT * 8;
+export let POLY_PROGRAM_COUNT = POLY_BANK_COUNT * 8;
+
+/** Factory sound of program i ([name, params]), or undefined for an empty slot. */
+const polyFactory = (i) => POLY_CLASSIC_PROGRAMS[i] || undefined;
 
 /** Name shown for a program slot with no factory sound and nothing saved. */
 export const POLY_EMPTY_NAME = "—";
 
-/** True when program i has no factory sound and the player has saved nothing there (bank 6). */
+/** True when program i has no factory sound and the player has saved nothing there (from bank 6). */
 export const isEmptyPolyProgram = (i) => !polyState.user[i] && !polyFactory(i);
 
 /**
- * Parameters of Poli 8 program i: defaults, factory program (none in bank 6), then the user's
+ * Parameters of Poli 8 program i: defaults, factory program (none from bank 6), then the user's
  * version if saved.
  */
 export const polyProgramParams = (i) =>
@@ -186,8 +180,13 @@ export function setYEdited(value) {
 export function init() {
   try {
     const s = readJSON("v3poly", null);
-    if (s && typeof s.cur === "number") polyState = Object.assign({ cur: 0, user: {} }, s);
+    if (s && typeof s.cur === "number") {
+      polyState = Object.assign({ cur: 0, user: {} }, migratePolyLayout(s));
+      if (s.layout !== POLY_LAYOUT) writeJSON("v3poly", polyState);
+    }
   } catch (_) {}
+  POLY_BANK_COUNT = polyBanksFor(polyState.user);
+  POLY_PROGRAM_COUNT = POLY_BANK_COUNT * 8;
   polyParams = polyState.edit
     ? Object.assign({}, POLY_DEFAULTS, polyState.edit)
     : polyProgramParams(polyState.cur);

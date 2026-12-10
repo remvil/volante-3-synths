@@ -343,33 +343,48 @@ def main() -> int:
         check("nessun errore JavaScript (parte 9)", not app.errors, "; ".join(app.errors))
         app.close()
 
-        # 12. Poli 8, banco 6 «I MIEI SUONI»: posti vuoti, Program Change, scambi con un posto vuoto
+        # 12. Poli 8: classici nei banchi 1–5, suoni propri dal banco 6, conversione dei dati vecchi
         fuga = {"n": "FUGA", "p": {"cut": 650, "ar": 3}}
-        app = App(p, {"v3poly": json.dumps({"cur": 9, "user": {"9": fuga}})})
+        mine = {"n": "MIO 6-1", "p": {}}
+        coro = {"n": "CORO", "p": {}}
+        app = App(p, {"v3poly": json.dumps({"cur": 9, "user": {"9": fuga, "40": mine, "13": coro}})})
         app.pg.evaluate("() => volante.setScreen(2)")
-        names = app.pg.evaluate("() => [40, 41, 47].map((i) => volante.polyProgramName(i))")
-        check("banco 6: i posti senza suono si chiamano «—»", names == ["—", "—", "—"], str(names))
-        app.midi([0xC2, 41, 0], port="sl")
-        app.pg.wait_for_timeout(100)
-        check("Program Change 41 porta al programma 6·2", app.pg.evaluate("() => volante.polyState.cur") == 41,
-              str(app.pg.evaluate("() => volante.polyState.cur")))
-        app.pg.evaluate("() => volante.polyOps.swap(9, 40)")
         user = app.pg.evaluate("() => volante.polyState.user")
-        check("scambiando FUGA con un posto vuoto del banco 6: FUGA va al 6·1",
-              user.get("40", {}).get("n") == "FUGA", str(user.keys()))
-        check("…e il posto di prima torna al suono di fabbrica, senza un programma «—»",
-              "9" not in user and app.pg.evaluate("() => volante.polyProgramName(9)") != "—", str(user.keys()))
-        app.pg.evaluate("() => volante.polyOps.copy(42, 40)")
-        check("copiando un posto vuoto sul 6·1 il posto torna vuoto",
-              "40" not in app.pg.evaluate("() => volante.polyState.user"))
-        names = app.pg.evaluate("() => [48, 55, 85, 86, 87].map((i) => volante.polyProgramName(i))")
-        check("banchi 7–11: i classici, con i posti 11·7 e 11·8 vuoti",
+        check("dati vecchi: il 6·1 resta dov'è, i suoni sopra la fabbrica vanno nei posti liberi dal 6·2",
+              [user.get(k, {}).get("n") for k in ("40", "41", "42")] == ["MIO 6-1", "FUGA", "CORO"]
+              and not any(int(k) < 40 for k in user), str(user.keys()))
+        check("…il programma corrente segue il suo suono (FUGA al 6·2)",
+              app.pg.evaluate("() => volante.polyState.cur") == 41)
+        saved = app.pg.evaluate("() => JSON.parse(localStorage.getItem('v3poly'))")
+        check("…e la conversione è salvata subito, una volta sola (layout 2)", saved.get("layout") == 2, str(saved.get("layout")))
+        again = app.pg.evaluate("(s) => volante.migratePolyLayout(s)", saved)
+        check("…riconvertire dati già convertiti non cambia niente", again == saved)
+        many = app.pg.evaluate("() => volante.migratePolyLayout({cur: 0, user: Object.fromEntries([...Array(20).keys()].map((k) => [k, {n: 'S' + k, p: {}}]))})")
+        check("20 suoni vecchi finiscono tutti dal banco 6 in poi, senza perderne",
+              sorted(int(k) for k in many["user"]) == list(range(40, 60)), str(sorted(many["user"])))
+        names = app.pg.evaluate("() => [0, 7, 37, 38, 39].map((i) => volante.polyProgramName(i))")
+        check("banchi 1–5: i classici, con i posti 5·7 e 5·8 vuoti",
               names == ["BRASS", "PERCUSSIVE ORGAN", "RESONANCE BELLS", "—", "—"], str(names))
-        app.pg.evaluate("() => volante.loadPolyProgram(48)")
+        check("7 banchi: 5 classici e 2 propri", app.pg.evaluate("() => volante.polyBankCount") == 7)
+        names = app.pg.evaluate("() => [43, 47, 55].map((i) => volante.polyProgramName(i))")
+        check("i posti propri senza suono si chiamano «—»", names == ["—", "—", "—"], str(names))
+        app.midi([0xC2, 50, 0], port="sl")
+        app.pg.wait_for_timeout(100)
+        check("Program Change 50 porta al programma 7·3", app.pg.evaluate("() => volante.polyState.cur") == 50,
+              str(app.pg.evaluate("() => volante.polyState.cur")))
+        app.pg.evaluate("() => volante.polyOps.swap(41, 50)")
+        user = app.pg.evaluate("() => volante.polyState.user")
+        check("scambiando FUGA con un posto vuoto: FUGA va al 7·3 e il 6·2 resta vuoto",
+              user.get("50", {}).get("n") == "FUGA" and "41" not in user
+              and app.pg.evaluate("() => volante.polyProgramName(41)") == "—", str(user.keys()))
+        app.pg.evaluate("() => volante.polyOps.copy(52, 50)")
+        check("copiando un posto vuoto sul 7·3 il posto torna vuoto",
+              "50" not in app.pg.evaluate("() => volante.polyState.user"))
+        app.pg.evaluate("() => volante.loadPolyProgram(0)")
         check("un classico si carica con i suoi parametri (BRASS: B un'ottava sopra, sega su A)",
               app.pg.evaluate("() => [volante.polyParams.bFreq, volante.polyParams.aSaw]") == [12, 1])
-        app.pg.evaluate("() => volante.loadPolyProgram(88)")
-        check("dopo l'11·8 si torna all'1·1", app.pg.evaluate("() => volante.polyState.cur") == 0)
+        app.pg.evaluate("() => volante.loadPolyProgram(56)")
+        check("dopo il 7·8 si torna all'1·1", app.pg.evaluate("() => volante.polyState.cur") == 0)
         check("nessun errore JavaScript (parte 10)", not app.errors, "; ".join(app.errors))
         app.close()
 

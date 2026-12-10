@@ -8,7 +8,14 @@ import * as i18n from "../i18n/index.js";
 import { analyser, applyGlobals, fxRack } from "./audio/engine.js";
 import { volanteFx } from "./effects/index.js";
 import { selectedPad, setSelectedPad } from "./instruments/drumpad/programs.js";
-import { loadPolyProgram, polyParams, polyProgramName, polyState } from "./instruments/poly8/engine.js";
+import {
+  POLY_BANK_COUNT,
+  loadPolyProgram,
+  polyParams,
+  polyProgramName,
+  polyState,
+} from "./instruments/poly8/engine.js";
+import { migratePolyLayout } from "./instruments/poly8/layout.js";
 import { yProgOps } from "./instruments/poly8/programs.js";
 import { keyOff, keyOn } from "./instruments/synth/notes.js";
 import { setSynthParams, synthParams } from "./instruments/synth/state.js";
@@ -29,6 +36,7 @@ export function exposeConsole() {
     setScreen: (s) => setScreen(s),
     loadPolyProgram,
     polyProgramName,
+    migratePolyLayout,
     toSlAscii,
     flushSaves,
     knobRegistry,
@@ -57,6 +65,9 @@ export function exposeConsole() {
     },
     set synthParams(p) {
       setSynthParams(p);
+    },
+    get polyBankCount() {
+      return POLY_BANK_COUNT;
     },
     get polyOps() {
       return yProgOps;

@@ -18,7 +18,7 @@ import {
   renderPolyLcd,
 } from "../instruments/poly8/engine.js";
 import { DEFAULT_CC_POLY } from "../instruments/poly8/midi.js";
-import { POLY_BANK_NAMES, renderPolyPrograms } from "../instruments/poly8/programs.js";
+import { polyBankNames, renderPolyPrograms } from "../instruments/poly8/programs.js";
 import { monoBank } from "../instruments/synth/banks.js";
 import { vCatName } from "../live/live-page.js";
 import { DEFAULT_CC_SYNTH } from "../midi/default-cc.js";
@@ -62,18 +62,20 @@ export function init() {
     if (ddFor === "poly") {
       dd.innerHTML =
         '<div class="pdbk">' +
-        POLY_BANK_NAMES.map(
-          (n, k) =>
-            '<button data-b="' +
-            k +
-            '" class="' +
-            (k === ddBank ? "on" : "") +
-            '" title="' +
-            n +
-            '">' +
-            t("fmt.bankNumber", k + 1) +
-            "</button>",
-        ).join("") +
+        polyBankNames()
+          .map(
+            (n, k) =>
+              '<button data-b="' +
+              k +
+              '" class="' +
+              (k === ddBank ? "on" : "") +
+              '" title="' +
+              n +
+              '">' +
+              t("fmt.bankNumber", k + 1) +
+              "</button>",
+          )
+          .join("") +
         "</div>" +
         Array.from({ length: 8 }, (_, j) => {
           const i = ddBank * 8 + j;

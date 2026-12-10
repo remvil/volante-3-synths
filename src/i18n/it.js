@@ -640,5 +640,6 @@ export default {
     "fmt.programCopied": "Copiato «{1}» in {2}",
     "fmt.programsSwapped": "Scambiati «{1}» e «{2}»",
     "fmt.classicsBank": "CLASSICI {1}",
+    "fmt.myBankN": "I MIEI SUONI {1}",
   },
 };

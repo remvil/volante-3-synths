@@ -11,7 +11,7 @@ agganci di `ui/screens.js` (`currentScreen`, `beforeScreenChange`, `afterScreenC
 ## Regole
 
 - **Dati, motore, pannello separati.** I dati di fabbrica stanno in file di soli dati
-  (`defaults.js`, `factory-programs.js`, `presets.js`). Il motore fa suonare e non tocca il DOM. Il
+  (`defaults.js`, `factory-classics.js`, `presets.js`). Il motore fa suonare e non tocca il DOM. Il
   pannello disegna i controlli e chiama il motore con funzioni esportate.
 - **Uno strumento non conosce gli altri.** Se due strumenti hanno bisogno della stessa cosa, quella
   cosa scende in `components/`, `audio/` o `core/`. Se uno strumento deve reagire a un altro (per
@@ -27,9 +27,10 @@ agganci di `ui/screens.js` (`currentScreen`, `beforeScreenChange`, `afterScreenC
   un identificatore stabile; se è collegabile con LEARN, nel `knobRegistry`.
 - Un programma di fabbrica: una voce nel file dei dati, con le impostazioni degli effetti (`fx`) se
   servono.
-- Un banco del Poli 8: `POLY_BANK_COUNT` in `poly8/engine.js` e il nome in `POLY_BANK_NAMES`
-  (`poly8/programs.js`). Oggi: banchi 1–5 di fabbrica (`factory-programs.js`), banco 6 «I MIEI
-  SUONI» vuoto, banchi 7–11 i classici (`factory-classics.js`). Un posto senza suono di fabbrica
+- I banchi del Poli 8 stanno in `poly8/layout.js`: banchi 1–5 i classici (`factory-classics.js`),
+  dal banco 6 i banchi propri, almeno 2 («I MIEI SUONI», «I MIEI SUONI 2»), di più se i dati salvati
+  ne hanno bisogno (`polyBanksFor`). I nomi vengono da `polyBankNames()` in `poly8/programs.js`.
+  I dati salvati prima del layout 2 si convertono al caricamento con `migratePolyLayout` (pura). Un posto senza suono di fabbrica
   è vuoto (`isEmptyPolyProgram`) finché la persona non ci salva o importa un suono. I suoni
   personali non vanno nel codice pubblico: si consegnano come file da importare.
 - Il reset di fabbrica di uno strumento sta in `factory/` alla radice: un file da importare che
@@ -58,4 +59,4 @@ agganci di `ui/screens.js` (`currentScreen`, `beforeScreenChange`, `afterScreenC
   `synth/keyboard.js` → `setScreen`; `synth/transport.js`, `synth/autosave.js` → `ui/dock.js`;
   `synth/banks.js`, `poly8/views.js` → `ui/wide-view.js`.
 - **DOM nei motori:** `bass/engine.js`, `poly8/engine.js`.
-- **File lunghi:** `synth/banks.js` (~990 righe), `poly8/factory-programs.js` (dati, va bene).
+- **File lunghi:** `synth/banks.js` (~990 righe), `poly8/factory-classics.js` (dati, va bene).

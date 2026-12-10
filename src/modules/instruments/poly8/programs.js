@@ -5,6 +5,7 @@
 import { createHook } from "../../core/hooks.js";
 import { initAudio } from "../../audio/engine.js";
 import {
+  POLY_BANK_COUNT,
   isEmptyPolyProgram,
   loadPolyProgram,
   polyParams,
@@ -16,6 +17,7 @@ import {
   savePolyState,
   setYEdited,
 } from "./engine.js";
+import { POLY_FACTORY_BANKS } from "./layout.js";
 import { $ } from "../../ui/dom.js";
 import { toast } from "../../ui/toast.js";
 import { t, tName } from "../../../i18n/index.js";
@@ -25,16 +27,15 @@ export let yProgOps;
 export let polySaveToMode = false,
   yFacArm = 0;
 
-export const POLY_BANK_NAMES = [
-  t("poly.brass"),
-  t("poly.strings"),
-  t("poly.keys"),
-  t("synth.basses"),
-  t("pad.effects"),
-  t("poly.myBank"),
-  // banks 7–11: the classics
-  ...[1, 2, 3, 4, 5].map((n) => t("fmt.classicsBank", n)),
-];
+/** Names of the Poli 8 banks: CLASSICI 1–5, then I MIEI SUONI, I MIEI SUONI 2… */
+export const polyBankNames = () =>
+  Array.from({ length: POLY_BANK_COUNT }, (_, k) =>
+    k < POLY_FACTORY_BANKS
+      ? t("fmt.classicsBank", k + 1)
+      : k === POLY_FACTORY_BANKS
+        ? t("poly.myBank")
+        : t("fmt.myBankN", k - POLY_FACTORY_BANKS + 1),
+  );
 
 export let polyBank;
 
@@ -50,7 +51,7 @@ export function renderPolyPrograms() {
 function drawPolyPrograms() {
   const bk = $("#ybanks");
   bk.innerHTML = "";
-  POLY_BANK_NAMES.forEach((n, k) => {
+  polyBankNames().forEach((n, k) => {
     const b = document.createElement("button");
     b.title = t("check.dragBankToCopy");
     b.textContent = k + 1 + " " + n;
@@ -135,7 +136,7 @@ export function init() {
   $("#ySave").onclick = () => storePolyProgram(polyState.cur);
   yProgOps = {
     name: (i) => polyProgramName(i),
-    bankName: (k) => POLY_BANK_NAMES[k],
+    bankName: (k) => polyBankNames()[k],
     swap(i, j) {
       // an empty slot of bank 6 stays empty: it is not turned into a program called "—"
       const a = isEmptyPolyProgram(i) ? null : polyProgramSnapshot(i),
