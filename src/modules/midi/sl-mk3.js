@@ -13,6 +13,7 @@ import { padRelease, triggerPad } from "../instruments/drumpad/audio.js";
 import { renderPad, setProg } from "../instruments/drumpad/edit.js";
 import { drumPrograms, setSelectedPad } from "../instruments/drumpad/programs.js";
 import {
+  POLY_BANK_COUNT,
   loadPolyProgram,
   polyProgramLabel,
   polyProgramName,
@@ -341,7 +342,9 @@ export function bankStep(d) {
     return;
   }
   if (currentScreen === 2)
-    loadPolyProgram(((Math.floor(polyState.cur / 8) + d + 5) % 5) * 8 + (polyState.cur % 8));
+    loadPolyProgram(
+      ((Math.floor(polyState.cur / 8) + d + POLY_BANK_COUNT) % POLY_BANK_COUNT) * 8 + (polyState.cur % 8),
+    );
   else if (currentScreen === 1) setProg((drumPrograms.cur + d + 10) % 10);
 }
 

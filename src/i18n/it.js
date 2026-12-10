@@ -636,5 +636,8 @@ export default {
     "fmt.bankCopied": "Banco {1} copiato sul banco {2}",
     "fmt.logPortOn": "porta {1}: COLLEGATA",
     "fmt.logPortOff": "porta {1}: SCOLLEGATA",
+    "poly.myBank": "I MIEI SUONI",
+    "fmt.programCopied": "Copiato «{1}» in {2}",
+    "fmt.programsSwapped": "Scambiati «{1}» e «{2}»",
   },
 };

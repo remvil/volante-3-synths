@@ -14,7 +14,7 @@ import {
   selectedPad,
   setSelectedPad,
 } from "../instruments/drumpad/programs.js";
-import { loadPolyProgram } from "../instruments/poly8/engine.js";
+import { POLY_PROGRAM_COUNT, loadPolyProgram } from "../instruments/poly8/engine.js";
 import { polyKey, polyPitchWheel, yDown } from "../instruments/poly8/keyboard.js";
 import { heldNotes, keyOff, keyOn } from "../instruments/synth/notes.js";
 import { pitchWheel } from "../instruments/synth/wheels.js";
@@ -113,7 +113,7 @@ export function handleMidiMessage(ev) {
     else if (currentScreen === 0) pitchWheel(bv);
     else if (currentScreen === 3) bassPitchWheel(bv);
   } else if (ty === 0xc0) {
-    if (currentScreen === 2) loadPolyProgram(a % 40);
+    if (currentScreen === 2) loadPolyProgram(a % POLY_PROGRAM_COUNT);
     else if (currentScreen === 1) setProg(a % 10);
   }
 }

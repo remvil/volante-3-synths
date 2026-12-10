@@ -627,6 +627,9 @@ const EN = {
     "fmt.bankCopied": "Bank {1} copied onto bank {2}",
     "fmt.logPortOn": "port {1}: CONNECTED",
     "fmt.logPortOff": "port {1}: DISCONNECTED",
+    "poly.myBank": "MY SOUNDS",
+    "fmt.programCopied": "Copied «{1}» to {2}",
+    "fmt.programsSwapped": "Swapped «{1}» and «{2}»",
   },
 };
 

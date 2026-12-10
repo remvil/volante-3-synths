@@ -5,6 +5,7 @@
 import { createHook } from "../../core/hooks.js";
 import { initAudio } from "../../audio/engine.js";
 import {
+  isEmptyPolyProgram,
   loadPolyProgram,
   polyParams,
   polyProgramLabel,
@@ -30,6 +31,7 @@ export const POLY_BANK_NAMES = [
   t("poly.keys"),
   t("synth.basses"),
   t("pad.effects"),
+  t("poly.myBank"),
 ];
 
 export let polyBank;
@@ -103,6 +105,12 @@ export const polyProgramSnapshot = (i) => ({
   p: Object.assign({}, polyProgramParams(i)),
 });
 
+/** Puts program p ({ n, p }) in slot i; null empties a slot of bank 6 or restores the factory sound. */
+function putPolyProgram(i, p) {
+  if (p) polyState.user[i] = p;
+  else delete polyState.user[i];
+}
+
 /** Sets polyBank from another module. */
 export function setPolyBank(value) {
   return (polyBank = value);
@@ -127,10 +135,11 @@ export function init() {
     name: (i) => polyProgramName(i),
     bankName: (k) => POLY_BANK_NAMES[k],
     swap(i, j) {
-      const a = polyProgramSnapshot(i),
-        b = polyProgramSnapshot(j);
-      polyState.user[i] = b;
-      polyState.user[j] = a;
+      // an empty slot of bank 6 stays empty: it is not turned into a program called "—"
+      const a = isEmptyPolyProgram(i) ? null : polyProgramSnapshot(i),
+        b = isEmptyPolyProgram(j) ? null : polyProgramSnapshot(j);
+      putPolyProgram(i, b);
+      putPolyProgram(j, a);
       if (polyState.cur === i) polyState.cur = j;
       else if (polyState.cur === j) polyState.cur = i;
       savePolyState();
@@ -138,7 +147,7 @@ export function init() {
       renderPolyPrograms();
     },
     copy(i, j) {
-      polyState.user[j] = polyProgramSnapshot(i);
+      putPolyProgram(j, isEmptyPolyProgram(i) ? null : polyProgramSnapshot(i));
       savePolyState();
       renderPolyLcd();
       renderPolyPrograms();
@@ -148,7 +157,10 @@ export function init() {
       renderPolyPrograms();
     },
     copyBank(a, b) {
-      for (let k = 0; k < 8; k++) polyState.user[b * 8 + k] = polyProgramSnapshot(a * 8 + k);
+      for (let k = 0; k < 8; k++) {
+        const i = a * 8 + k;
+        putPolyProgram(b * 8 + k, isEmptyPolyProgram(i) ? null : polyProgramSnapshot(i));
+      }
       savePolyState();
       renderPolyLcd();
       renderPolyPrograms();

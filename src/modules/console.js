@@ -9,6 +9,7 @@ import { analyser, applyGlobals, fxRack } from "./audio/engine.js";
 import { volanteFx } from "./effects/index.js";
 import { selectedPad, setSelectedPad } from "./instruments/drumpad/programs.js";
 import { loadPolyProgram, polyParams, polyProgramName, polyState } from "./instruments/poly8/engine.js";
+import { yProgOps } from "./instruments/poly8/programs.js";
 import { keyOff, keyOn } from "./instruments/synth/notes.js";
 import { setSynthParams, synthParams } from "./instruments/synth/state.js";
 import { vFx } from "./effects/fx-window.js";
@@ -56,6 +57,9 @@ export function exposeConsole() {
     },
     set synthParams(p) {
       setSynthParams(p);
+    },
+    get polyOps() {
+      return yProgOps;
     },
     get polyState() {
       return polyState;

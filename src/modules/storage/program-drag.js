@@ -142,10 +142,10 @@ export function init() {
         if (j === x.i) return;
         if (e.altKey) {
           o.copy(x.i, j);
-          toast("Copiato «" + o.name(x.i) + "» in " + (Math.floor(j / 8) + 1) + "·" + ((j % 8) + 1));
+          toast(t("fmt.programCopied", o.name(x.i), Math.floor(j / 8) + 1 + "·" + ((j % 8) + 1)));
         } else {
           o.swap(x.i, j);
-          toast("Scambiati «" + o.name(x.i) + "» e «" + o.name(j) + "»");
+          toast(t("fmt.programsSwapped", o.name(x.i), o.name(j)));
         }
       } else {
         const b = bankOf(el);

@@ -28,15 +28,37 @@ export const savePolyState = () => {
   }, 300);
 };
 
+/** Banks of the Poli 8: 5 of factory sounds (programs 0–39), then bank 6 for the player's own sounds. */
+export const POLY_BANK_COUNT = 6;
+
+/** How many programs the Poli 8 has: 8 per bank. */
+export const POLY_PROGRAM_COUNT = POLY_BANK_COUNT * 8;
+
+/** Name shown for a program slot with no factory sound and nothing saved. */
+export const POLY_EMPTY_NAME = "—";
+
+/** True when program i has no factory sound and the player has saved nothing there (bank 6). */
+export const isEmptyPolyProgram = (i) => !polyState.user[i] && !POLY_FACTORY_PROGRAMS[i];
+
 /**
- * Parameters of Poli 8 program i (0–39): defaults, factory program, then the user's version if
- * saved.
+ * Parameters of Poli 8 program i: defaults, factory program (none in bank 6), then the user's
+ * version if saved.
  */
 export const polyProgramParams = (i) =>
-  Object.assign({}, POLY_DEFAULTS, POLY_FACTORY_PROGRAMS[i][1], polyState.user[i] ? polyState.user[i].p : {});
+  Object.assign(
+    {},
+    POLY_DEFAULTS,
+    POLY_FACTORY_PROGRAMS[i] ? POLY_FACTORY_PROGRAMS[i][1] : {},
+    polyState.user[i] ? polyState.user[i].p : {},
+  );
 
-/** Name of Poli 8 program i: the user's one if saved, otherwise the factory one. */
-export const polyProgramName = (i) => (polyState.user[i] ? polyState.user[i].n : POLY_FACTORY_PROGRAMS[i][0]);
+/** Name of Poli 8 program i: the user's one if saved, otherwise the factory one, otherwise "—". */
+export const polyProgramName = (i) =>
+  polyState.user[i]
+    ? polyState.user[i].n
+    : POLY_FACTORY_PROGRAMS[i]
+      ? POLY_FACTORY_PROGRAMS[i][0]
+      : POLY_EMPTY_NAME;
 
 /** Bank and number of Poli 8 program i, like "2·5". */
 export const polyProgramLabel = (i) => Math.floor(i / 8) + 1 + "·" + ((i % 8) + 1);
@@ -114,11 +136,11 @@ export function onPolyParamsChanged() {
 }
 
 /**
- * Loads Poli 8 program i (0–39, wraps around): stops the notes, redraws everything, updates the SL
+ * Loads Poli 8 program i (0 to POLY_PROGRAM_COUNT - 1, wraps around): stops the notes, redraws everything, updates the SL
  * display.
  */
 export function loadPolyProgram(i) {
-  polyState.cur = ((i % 40) + 40) % 40;
+  polyState.cur = ((i % POLY_PROGRAM_COUNT) + POLY_PROGRAM_COUNT) % POLY_PROGRAM_COUNT;
   setPolyBank(Math.floor(polyState.cur / 8));
   polyParams = polyProgramParams(polyState.cur);
   yEdited = false;

@@ -343,6 +343,30 @@ def main() -> int:
         check("nessun errore JavaScript (parte 9)", not app.errors, "; ".join(app.errors))
         app.close()
 
+        # 12. Poli 8, banco 6 «I MIEI SUONI»: posti vuoti, Program Change, scambi con un posto vuoto
+        fuga = {"n": "FUGA", "p": {"cut": 650, "ar": 3}}
+        app = App(p, {"v3poly": json.dumps({"cur": 9, "user": {"9": fuga}})})
+        app.pg.evaluate("() => volante.setScreen(2)")
+        names = app.pg.evaluate("() => [40, 41, 47].map((i) => volante.polyProgramName(i))")
+        check("banco 6: i posti senza suono si chiamano «—»", names == ["—", "—", "—"], str(names))
+        app.midi([0xC2, 41, 0], port="sl")
+        app.pg.wait_for_timeout(100)
+        check("Program Change 41 porta al programma 6·2", app.pg.evaluate("() => volante.polyState.cur") == 41,
+              str(app.pg.evaluate("() => volante.polyState.cur")))
+        app.pg.evaluate("() => volante.polyOps.swap(9, 40)")
+        user = app.pg.evaluate("() => volante.polyState.user")
+        check("scambiando FUGA con un posto vuoto del banco 6: FUGA va al 6·1",
+              user.get("40", {}).get("n") == "FUGA", str(user.keys()))
+        check("…e il posto di prima torna al suono di fabbrica, senza un programma «—»",
+              "9" not in user and app.pg.evaluate("() => volante.polyProgramName(9)") != "—", str(user.keys()))
+        app.pg.evaluate("() => volante.polyOps.copy(42, 40)")
+        check("copiando un posto vuoto sul 6·1 il posto torna vuoto",
+              "40" not in app.pg.evaluate("() => volante.polyState.user"))
+        app.pg.evaluate("() => volante.loadPolyProgram(47); volante.loadPolyProgram(48)")
+        check("dopo il 6·8 si torna all'1·1", app.pg.evaluate("() => volante.polyState.cur") == 0)
+        check("nessun errore JavaScript (parte 10)", not app.errors, "; ".join(app.errors))
+        app.close()
+
     ok = all(RESULTS)
     print(f"{'TUTTO OK' if ok else 'CI SONO PROBLEMI'}: {sum(RESULTS)} controlli su {len(RESULTS)} passati")
     return 0 if ok else 1

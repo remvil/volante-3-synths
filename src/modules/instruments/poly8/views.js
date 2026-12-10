@@ -88,7 +88,8 @@ export function init() {
     [...$(row).querySelectorAll(".knob")].find((k) => (k.querySelector(".kl") || {}).textContent === label);
 
   // ---------- fila dei programmi (STILE 5) e blocco programmi (STILE 800) ----------
-  const L5 = ["A", "B", "C", "D", "E"];
+  // bank letter of the STILE 800 display: A, B, C… (bank 6 is F)
+  const bankLetter = (k) => String.fromCharCode(65 + k);
   const row5 = document.createElement("div");
   row5.className = "yp5";
   row5.id = "yP5";
@@ -173,7 +174,7 @@ export function init() {
     const cb = Math.floor(polyState.cur / 8),
       cp = polyState.cur % 8;
     blk8.querySelector("#y8seg").textContent =
-      polyBank === cb ? L5[cb] + "-" + (cp + 1) : L5[polyBank] + "-·";
+      polyBank === cb ? bankLetter(cb) + "-" + (cp + 1) : bankLetter(polyBank) + "-·";
     blk8.querySelector("#y8nm").textContent =
       tName(polyProgramName(polyState.cur)) + " · " + POLY_BANK_NAMES[cb];
   }
