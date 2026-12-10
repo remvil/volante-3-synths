@@ -857,6 +857,12 @@ export function init() {
         saveMB();
         mbR();
       },
+      /** Puts a sound ({ n, p, s }) in slot i, from a file. */
+      put(i, slot) {
+        MB.slots[i] = clone(slot);
+        saveMB();
+        mbR();
+      },
     },
   };
 

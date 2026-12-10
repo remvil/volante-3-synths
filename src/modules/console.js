@@ -16,9 +16,13 @@ import {
   polyState,
 } from "./instruments/poly8/engine.js";
 import { migratePolyLayout } from "./instruments/poly8/layout.js";
-import { openBankManager, readBankFile } from "./ui/bank-manager.js";
+
 import { polyBankOps, yProgOps } from "./instruments/poly8/programs.js";
+import { readBankFile } from "./storage/bank-files.js";
+import { openBankManager } from "./ui/bank-manager.js";
+import { openTransferWizard } from "./ui/transfer-wizard.js";
 import { keyOff, keyOn } from "./instruments/synth/notes.js";
+import { monoBank } from "./instruments/synth/banks.js";
 import { setSynthParams, synthParams } from "./instruments/synth/state.js";
 import { vFx } from "./effects/fx-window.js";
 import { slDisplayOn, slMk3Active, toSlAscii } from "./midi/sl-mk3.js";
@@ -40,6 +44,7 @@ export function exposeConsole() {
     migratePolyLayout,
     polyBankOps,
     openBankManager,
+    openTransferWizard,
     readBankFile,
     toSlAscii,
     flushSaves,
@@ -69,6 +74,9 @@ export function exposeConsole() {
     },
     set synthParams(p) {
       setSynthParams(p);
+    },
+    get monoBank() {
+      return monoBank;
     },
     get polyBankCount() {
       return POLY_BANK_COUNT;

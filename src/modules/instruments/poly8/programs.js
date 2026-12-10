@@ -21,6 +21,7 @@ import {
 import { POLY_FACTORY_BANKS } from "./layout.js";
 import {
   addPolyBank,
+  placeInFreeSlots,
   canAddPolyBank,
   deletePolyBank,
   firstFreePolySlot,
@@ -212,6 +213,13 @@ export const polyBankOps = {
   move(a, b) {
     if (isFactoryBank(a) || isFactoryBank(b)) return false;
     applyPolyBankState(movePolyBank(polyState, a, b));
+    return true;
+  },
+  /** Puts programs (8 or fewer, { n, p }) in the first free own slots; false when no room. */
+  place(list) {
+    const ns = placeInFreeSlots(polyState, list);
+    if (!ns) return false;
+    applyPolyBankState(ns);
     return true;
   },
   rename(k, name) {

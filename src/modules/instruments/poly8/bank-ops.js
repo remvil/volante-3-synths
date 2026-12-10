@@ -93,3 +93,22 @@ export function firstFreePolySlot(s) {
   for (let i = POLY_USER_START; i < end; i++) if (!s.user[i]) return i;
   return -1;
 }
+
+/**
+ * Places programs one after another in the first free own slots, adding own banks when needed.
+ * Returns the new state, or null when there is not enough room (16 banks at most).
+ */
+export function placeInFreeSlots(s, list) {
+  let st = s;
+  for (const pr of list) {
+    let i = firstFreePolySlot(st);
+    if (i < 0) {
+      const r = addPolyBank(st);
+      if (!r) return null;
+      st = r.state;
+      i = r.bank * 8;
+    }
+    st = Object.assign({}, st, { user: Object.assign({}, st.user, { [i]: pr }) });
+  }
+  return st;
+}

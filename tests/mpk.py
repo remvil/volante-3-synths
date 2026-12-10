@@ -1,3 +1,4 @@
+import os
 """Test delle associazioni MIDI della MPK Mini, con una MPK Mini 3 simulata.
 
 Impostazioni di fabbrica della MPK Mini 3: manopole CC 70–77 sul canale 1,
@@ -456,7 +457,7 @@ def main() -> int:
               and pg.locator("#ySaveTo").evaluate("(e) => e.classList.contains('on')"))
         good = {"app": "volante3", "format": 1, "bank": {"instrument": "poly8", "name": "X", "programs": [{"n": "A", "p": {}}, None, 5]}}
         check("un file di banco si legge (posti non validi diventano vuoti)",
-              pg.evaluate("(d) => volante.readBankFile(d, 'poly8')", good) == {"name": "X", "programs": [{"n": "A", "p": {}}, None, None]})
+              pg.evaluate("(d) => volante.readBankFile(d, 'poly8')", good) == {"instrument": "poly8", "name": "X", "programs": [{"n": "A", "p": {}}, None, None]})
         check("un file di un altro strumento non si legge come banco del Poli 8",
               pg.evaluate("(d) => volante.readBankFile(d, 'mini')", good) is None)
         pg.evaluate("() => volante.setScreen(0)")
@@ -479,6 +480,74 @@ def main() -> int:
         check("scheda MINI: 5 banchi, senza aggiungere né eliminare",
               pg.locator(".bmRow").count() == 5 and pg.locator(".bmDel").count() == 0 and pg.locator(".bmAdd").is_hidden())
         check("nessun errore JavaScript (parte 12)", not app.errors, "; ".join(app.errors))
+        app.close()
+
+        # 15. SALVA E CARICA: import di un banco intero, di suoni singoli, export di un banco
+        import tempfile as _tf
+        tmpd = _tf.mkdtemp()
+        bank_path = os.path.join(tmpd, "banco.json")
+        loose_path = os.path.join(tmpd, "suoni.json")
+        with open(bank_path, "w", encoding="utf-8") as fh:
+            json.dump({"app": "volante3", "format": 1, "bank": {"instrument": "poly8", "name": "PROVA BANCO", "programs": [
+                {"n": f"S{k}", "p": {}} if k != 3 else None for k in range(8)]}}, fh)
+        with open(loose_path, "w", encoding="utf-8") as fh:
+            json.dump({"app": "volante3", "format": 1, "bank": {"instrument": "poly8", "name": "X", "programs": [
+                {"n": "LOOSE A", "p": {}}, {"n": "LOOSE B", "p": {}}, {"n": "LOOSE C", "p": {}}]}}, fh)
+        app = App(p, {"v3poly": json.dumps({"cur": 0, "user": {}, "layout": 2})})
+        pg = app.pg
+        pg.evaluate("() => volante.setScreen(2)")
+        n0 = pg.evaluate("() => volante.polyBankCount")
+        pg.evaluate("() => volante.openTransferWizard('poly8')")
+        pg.wait_for_timeout(120)
+        pg.click('.twCard[data-op="import"]')
+        pg.click('[data-a="next"]')
+        pg.click('[data-a="next"]')
+        with pg.expect_file_chooser() as fc:
+            pg.click('[data-a="pick"]')
+        fc.value.set_files(bank_path)
+        pg.wait_for_timeout(150)
+        check("SALVA E CARICA legge un banco: una riga, 7 suoni",
+              pg.locator(".twRow").count() == 1 and pg.locator(".twChip:not(.empty)").count() == 7,
+              str(pg.locator(".twRow").count()))
+        pg.click('.twCb[data-r="0"]')
+        pg.wait_for_timeout(80)
+        pg.click('[data-a="next"]')
+        check("prendendo tutto il banco, il riepilogo dice 1 banco intero",
+              "1 banchi interi" in pg.inner_text(".twBody") or "1 whole banks" in pg.inner_text(".twBody"),
+              pg.inner_text(".twBody")[:200])
+        pg.click('[data-a="go"]')
+        pg.wait_for_timeout(120)
+        check("il banco intero entra come banco nuovo, con il suo nome",
+              pg.evaluate("() => volante.polyBankCount") == n0 + 1
+              and pg.evaluate("() => volante.polyBankOps.name(volante.polyBankCount - 1)") == "PROVA BANCO")
+        pg.evaluate("() => volante.openTransferWizard('poly8')")
+        pg.click('.twCard[data-op="import"]')
+        pg.click('[data-a="next"]')
+        pg.click('[data-a="next"]')
+        with pg.expect_file_chooser() as fc:
+            pg.click('[data-a="pick"]')
+        fc.value.set_files(loose_path)
+        pg.wait_for_timeout(150)
+        pg.click('.twChip[data-r="0"][data-j="0"]')
+        pg.click('.twChip[data-r="0"][data-j="2"]')
+        pg.click('[data-a="next"]')
+        pg.click('[data-a="go"]')
+        pg.wait_for_timeout(120)
+        check("due suoni singoli vanno nei primi posti liberi dei banchi tuoi",
+              pg.evaluate("() => [volante.polyProgramName(40), volante.polyProgramName(41)]") == ["LOOSE A", "LOOSE C"],
+              str(pg.evaluate("() => Object.entries(volante.polyState.user).map(([k, v]) => k + ':' + v.n)")))
+        pg.evaluate("() => volante.openTransferWizard('poly8')")
+        pg.click('.twCard[data-op="export"]')
+        pg.click('[data-a="next"]')
+        pg.click('[data-a="next"]')
+        pg.click('.twCb[data-bk="%d"]' % (pg.evaluate("() => volante.polyBankCount") - 1))
+        pg.wait_for_timeout(80)
+        with pg.expect_download() as dl:
+            pg.click('[data-a="next"]')
+            pg.click('[data-a="go"]')
+        check("esportare un banco scarica il file con il suo nome",
+              dl.value.suggested_filename.startswith("volante-poli8-prova-banco"), dl.value.suggested_filename)
+        check("nessun errore JavaScript (parte 15)", not app.errors, "; ".join(app.errors))
         app.close()
 
         # 13. i file di factory/: con i dati degli strumenti a null tutto riparte da fabbrica

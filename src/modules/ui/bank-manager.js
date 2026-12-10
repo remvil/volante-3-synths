@@ -3,10 +3,12 @@
 // ------------------------------------------------------------------------------------------------
 // Sounds are moved and copied by the drag of storage/program-drag.js (the chips carry data-pk and
 // data-pi like the program buttons). Here: open and close, the rows, the order of the own banks
-// (grip ⋮⋮), rename, duplicate, delete, add, and a bank saved to or read from a file.
+// (grip ⋮⋮), rename, duplicate, delete, add, and a bank saved to a file (the wizard SALVA E CARICA reads them).
 // Opened by any button with data-bank-manager="poly" or "mono".
 
 import { polyBankOps, afterRenderPolyPrograms } from "../instruments/poly8/programs.js";
+import { openTransferWizard } from "./transfer-wizard.js";
+import { bankFile, bankFileName } from "../storage/bank-files.js";
 import { loadPolyProgram, polyProgramLabel, polyState } from "../instruments/poly8/engine.js";
 import { monoBank } from "../instruments/synth/banks.js";
 import { initAudio } from "../audio/engine.js";
@@ -19,23 +21,6 @@ let win = null,
   kind = "poly",
   armDelete = -1,
   renaming = false;
-
-/** Format of a bank file: one bank of 8 sounds of one instrument. */
-export const bankFile = (instrument, name, programs) => ({
-  app: "volante3",
-  format: 1,
-  bank: { instrument, name, programs },
-});
-
-/** Pure: the bank inside a bank file of `instrument`, or null when the file is not one. */
-export function readBankFile(data, instrument) {
-  const b = data && data.app === "volante3" && data.bank;
-  if (!b || b.instrument !== instrument || !Array.isArray(b.programs)) return null;
-  const programs = b.programs
-    .slice(0, 8)
-    .map((p) => (p && typeof p.n === "string" && p.p && typeof p.p === "object" ? { n: p.n, p: p.p } : null));
-  return { name: typeof b.name === "string" ? b.name : null, programs };
-}
 
 /** What the window shows of one instrument: banks, names, sounds and what can be changed. */
 function model() {
@@ -300,11 +285,10 @@ export function init() {
     '">✕</button></div><div class="bmList"></div><div class="bmFt"><button class="btn bmAdd">' +
     t("bm.newBank") +
     '</button><button class="btn bmImp">' +
-    t("bm.importBank") +
-    '</button><input type="file" accept=".json,application/json" hidden><span class="bmHint"></span></div></div>';
+    t("tw.open") +
+    '</button><span class="bmHint"></span></div></div>';
   document.body.appendChild(win);
-  const list = win.querySelector(".bmList"),
-    file = win.querySelector("input[type=file]");
+  const list = win.querySelector(".bmList");
 
   win.addEventListener("click", (e) => {
     if (e.target === win || e.target.closest(".bmX")) return close();
@@ -335,26 +319,12 @@ export function init() {
       }
       return;
     }
-    if (e.target.closest(".bmImp")) file.click();
+    if (e.target.closest(".bmImp")) openTransferWizard(kind === "poly" ? "poly8" : "mini");
   });
   list.addEventListener("dblclick", (e) => {
     const n = e.target.closest(".bmName");
     if (n) startRename(+n.closest(".bmRow").dataset.bank);
   });
-  file.onchange = async () => {
-    const f = file.files[0];
-    file.value = "";
-    if (!f) return;
-    let b = null;
-    try {
-      b = readBankFile(JSON.parse(await f.text()), "poly8");
-    } catch (_) {}
-    if (!b) return toast(t("msg.bankFileBad"), 3500);
-    const k = polyBankOps.add(b.name, b.programs);
-    if (k === false) return toast(t("msg.ownBanksFull"), 3500);
-    toast(t("fmt.bankImported", k + 1, polyBankOps.name(k)));
-    render();
-  };
   wireBankDrag(list);
 
   document.addEventListener("keydown", (e) => {

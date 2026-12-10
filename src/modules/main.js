@@ -56,6 +56,7 @@ import { init as uiWindows } from "./ui/windows.js";
 import { init as storageBackupChoice } from "./storage/backup-choice.js";
 import { init as storageProgramDrag } from "./storage/program-drag.js";
 import { init as uiBankManager } from "./ui/bank-manager.js";
+import { init as uiTransferWizard } from "./ui/transfer-wizard.js";
 import { init as effectsFxWindow } from "./effects/fx-window.js";
 import { exposeConsole } from "./console.js";
 
@@ -109,5 +110,6 @@ uiWindows();
 storageBackupChoice();
 storageProgramDrag();
 uiBankManager();
+uiTransferWizard();
 effectsFxWindow();
 exposeConsole();
