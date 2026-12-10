@@ -276,6 +276,60 @@ def main() -> int:
         check("nessun errore JavaScript (parte 7)", not app.errors, "; ".join(app.errors))
         app.close()
 
+        # 10. senza tastiera, fila a forma di 49SL: fader, interruttori sui tasti, ruote, pad
+        app = App(p, {
+            "v3route": json.dumps({"G": "SL"}),
+            "v3slt": json.dumps({"b": ["c1:60"], "p": []}),
+        })
+        app.pg.evaluate("() => { __midiPlug('mpk', false); __midiPlug('sl', false); }")
+        app.pg.click("#midiS")
+        app.pg.wait_for_timeout(150)
+        ls = lambda k: app.pg.evaluate(f"() => JSON.parse(localStorage.getItem('{k}') || '{{}}')")
+
+        def drag(src_js, dst_sel):
+            a = app.pg.evaluate("""([src, dst]) => {
+                const box = (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+                const s = (new Function('return ' + src))();
+                return [box(s), box(document.querySelector('#mlive + .flbox ' + dst))];
+            }""", [src_js, dst_sel])
+            app.pg.mouse.move(*a[0])
+            app.pg.mouse.down()
+            app.pg.mouse.move(a[0][0] + 20, a[0][1] + 20, steps=3)
+            app.pg.mouse.move(*a[1], steps=5)
+            app.pg.mouse.up()
+            app.pg.wait_for_timeout(200)
+
+        knob = "(k => { const e = [...document.querySelectorAll('[data-kid=\"' + k + '\"]')].find((x) => !x.closest('.flbox')); return e.firstElementChild || e; })"
+        drag(knob + "('filt:Enfasi:0')", '.flc[data-n="f0"]')
+        midi = ls("v3midi")
+        check("senza tastiera un controllo va sul fader 1 della fila (CC 41)",
+              any(k.endswith(":41") and v == "filt:Enfasi:0" for k, v in midi.items()), str(midi))
+
+        drag(knob + "('filt:Taglio:0')", '[data-w="mod"]')
+        check("senza tastiera la ruota MOD si collega subito al Taglio", ls("v3wh").get("mod") == "filt:Taglio:0",
+              str(ls("v3wh")))
+
+        switch = "[...document.querySelectorAll('button.tgk')].find((b) => !b.closest('.live') && b.offsetParent)"
+        drag(switch, '[data-t="b0"]')
+        tg = ls("v3tg")
+        check("senza tastiera un interruttore va sul tasto 1 e prende il tasto già salvato (CC 60)",
+              list(tg.keys()) == ["c1:60"], str(tg))
+        drag(switch.replace(".find(", ".filter(").replace("b.offsetParent)", "b.offsetParent)[1]"), '[data-t="b1"]')
+        check("senza tastiera un tasto mai imparato non si collega", list(ls("v3tg").keys()) == ["c1:60"],
+              str(ls("v3tg")))
+        check("…e un messaggio dice di collegare una tastiera",
+              "tastiera" in app.pg.inner_text("#toast").lower(), app.pg.inner_text("#toast"))
+
+        app.pg.click("#midiS")
+        app.pg.evaluate("() => volante.setScreen(1)")
+        app.pg.wait_for_timeout(200)
+        app.pg.evaluate("() => document.querySelector('#pMidiN').click()")
+        app.pg.wait_for_timeout(150)
+        check("senza tastiera COLLEGA NOTA del pad avvisa invece di aspettare",
+              "tastiera" in app.pg.inner_text("#toast").lower(), app.pg.inner_text("#toast"))
+        check("nessun errore JavaScript (parte 8)", not app.errors, "; ".join(app.errors))
+        app.close()
+
     ok = all(RESULTS)
     print(f"{'TUTTO OK' if ok else 'CI SONO PROBLEMI'}: {sum(RESULTS)} controlli su {len(RESULTS)} passati")
     return 0 if ok else 1

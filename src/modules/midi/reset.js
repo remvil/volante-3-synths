@@ -5,7 +5,7 @@
 import { initAudio } from "../audio/engine.js";
 import { renderPad } from "../instruments/drumpad/edit.js";
 import { drumPrograms, saveDrumPrograms, selectedPad } from "../instruments/drumpad/programs.js";
-import { midiInit } from "./input.js";
+import { midiInit, needMIDI } from "./input.js";
 import { midiAccess, padLearn, setPadLearn } from "./map.js";
 import { $ } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
@@ -24,6 +24,11 @@ export function init() {
   $("#pMidiN").onclick = async () => {
     initAudio();
     if (!midiAccess && !(await midiInit(false))) return;
+    // learning a pad note needs a keyboard that can send it
+    if (!padLearn && !needMIDI()) {
+      toast(t("msg.learnNeedsDevice"), 4000);
+      return;
+    }
     setPadLearn(!padLearn);
     toast(padLearn ? t("fmt.padLinkPrompt", selectedPad + 1) : t("live.cancelled"), 3500);
   };

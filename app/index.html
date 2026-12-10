@@ -13915,6 +13915,35 @@ registerProcessor("volante-rec", VolanteRec);
       return m ? m.label : id.replace("tg:", "");
     };
     let busy = false;
+    function linkWheel(wn, target) {
+      confirmRepl(wheelConflict(wn, target), () => {
+        Object.keys(WH).forEach((q) => {
+          if (WH[q] === target) delete WH[q];
+        });
+        WH[wn] = target;
+        save();
+        toast((wn === "mod" ? "MOD" : "PITCH") + " → " + whName(target) + " ✓", 2200);
+        setPend(null);
+        paint();
+      });
+    }
+    function linkSlotKey(si, target) {
+      const k = SLT.b[si];
+      if (!k) {
+        toast(t("msg.learnNeedsDevice"), 4e3);
+        paint();
+        return;
+      }
+      confirmRepl(keyConflicts(k, target, si), () => {
+        Object.keys(TG).forEach((q) => {
+          if (TG[q] === target) delete TG[q];
+        });
+        TG[k] = target;
+        save();
+        toast("Tasto → " + label(target) + " ✓", 2200);
+        paint();
+      });
+    }
     const physK = (k) => (k[0] === "n" ? "Nota " : "CC ") + k.slice(1).split(":")[1];
     const oldOfKey = (k) => {
       if (TG[k]) return label(TG[k]);
@@ -14007,11 +14036,19 @@ registerProcessor("volante-rec", VolanteRec);
             toast("Le ruote comandano manopole e fader", 2500);
             return true;
           }
+          if (!needMIDI()) {
+            linkWheel(c.dataset.w, id);
+            return true;
+          }
           slotArm = { t: "w", n: c.dataset.w, target: id };
           toast("Ora muovi la ruota " + (c.dataset.w === "mod" ? "MOD" : "PITCH") + " sulla tastiera", 4500);
         } else {
           if (!isT) {
             toast("Ai tasti si collegano gli interruttori, non le manopole", 2500);
+            return true;
+          }
+          if (!needMIDI()) {
+            linkSlotKey(+c.dataset.t.slice(1), id);
             return true;
           }
           slotArm = { t: "b", i: +c.dataset.t.slice(1), target: id };
@@ -14116,6 +14153,10 @@ registerProcessor("volante-rec", VolanteRec);
           markArmedKnob();
           toast(t("msg.mappingRemoved"));
           paint();
+          return;
+        }
+        if (!needMIDI()) {
+          toast(t("msg.learnNeedsDevice"), 4e3);
           return;
         }
         setLearnArmedId(id);
@@ -14300,6 +14341,17 @@ registerProcessor("volante-rec", VolanteRec);
         try {
           markArmedKnob();
         } catch (_) {
+        }
+        if (!needMIDI()) {
+          if (w) {
+            setPend({ w: w.dataset.w });
+            toast(
+              (w.dataset.w === "mod" ? "MOD" : "PITCH") + " scelta: ora tocca la manopola o il fader del pannello da collegare",
+              4500
+            );
+          } else toast(t("msg.learnNeedsDevice"), 4e3);
+          paint();
+          return;
         }
         slotArm = w ? { t: "w", n: w.dataset.w } : { t: "b", i: +c0.dataset.t.slice(1) };
         toast(
@@ -18309,6 +18361,10 @@ registerProcessor("volante-rec", VolanteRec);
     $("#pMidiN").onclick = async () => {
       initAudio();
       if (!midiAccess && !await midiInit(false)) return;
+      if (!padLearn && !needMIDI()) {
+        toast(t("msg.learnNeedsDevice"), 4e3);
+        return;
+      }
       setPadLearn(!padLearn);
       toast(padLearn ? t("fmt.padLinkPrompt", selectedPad + 1) : t("live.cancelled"), 3500);
     };

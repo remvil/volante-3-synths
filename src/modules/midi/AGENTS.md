@@ -34,7 +34,13 @@ CC predefiniti (`default-cc.js`), registro (`midi-log.js`), display e luci della
 - Senza dispositivo il pulsante MIDI entra lo stesso in LEARN, ma solo per **associare**: il posto
   cambia controllo e tiene il CC salvato; toccare un controllo per imparare un CC dà un avviso
   (`armKnobForLearn`) invece di metterlo in attesa. I badge con i CC salvati si vedono anche così.
-- Codice nuovo che aspetta un CC controlla `needMIDI()` prima di mettersi in attesa.
+- Interruttori sui tasti e sui pad della fila (`learn-switches.js`): senza dispositivo un
+  interruttore trascinato su un posto prende il tasto già salvato per quel posto; un posto mai
+  imparato avvisa che serve la tastiera. Toccare un interruttore per impararlo avvisa allo stesso modo.
+- Ruote PITCH e MOD: non hanno un CC da imparare, quindi senza dispositivo il collegamento si salva
+  subito (trascinando il controllo sulla ruota, o toccando la ruota e poi il controllo).
+- COLLEGA NOTA del pad (`reset.js`): senza dispositivo avvisa invece di aspettare una nota.
+- Codice nuovo che aspetta un CC o una nota controlla `needMIDI()` prima di mettersi in attesa.
 
 ## Come aggiungere
 

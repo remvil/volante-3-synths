@@ -6,6 +6,7 @@ import { initAudio } from "../audio/engine.js";
 import { readJSON, writeJSON } from "../core/storage.js";
 import { vCatName } from "../live/live-page.js";
 import { addMidiLayer } from "./dispatch.js";
+import { needMIDI } from "./input.js";
 import { vKbd } from "./keyboards.js";
 import {
   applyCcToKnob,
@@ -182,6 +183,40 @@ export function init() {
   };
   // conferma prima di sostituire un collegamento esistente
   let busy = false;
+  /** Links wheel wn (pitch or mod) to control target, asking first if it drives something else. */
+  function linkWheel(wn, target) {
+    confirmRepl(wheelConflict(wn, target), () => {
+      Object.keys(WH).forEach((q) => {
+        if (WH[q] === target) delete WH[q];
+      });
+      WH[wn] = target;
+      save();
+      toast((wn === "mod" ? "MOD" : "PITCH") + " → " + whName(target) + " ✓", 2200);
+      setPend(null);
+      paint();
+    });
+  }
+  /**
+   * Without a device: puts switch target on slot si using the key the slot already has. A slot
+   * with no saved key needs a keyboard to learn one.
+   */
+  function linkSlotKey(si, target) {
+    const k = SLT.b[si];
+    if (!k) {
+      toast(t("msg.learnNeedsDevice"), 4000);
+      paint();
+      return;
+    }
+    confirmRepl(keyConflicts(k, target, si), () => {
+      Object.keys(TG).forEach((q) => {
+        if (TG[q] === target) delete TG[q];
+      });
+      TG[k] = target;
+      save();
+      toast("Tasto → " + label(target) + " ✓", 2200);
+      paint();
+    });
+  }
   const physK = (k) => (k[0] === "n" ? "Nota " : "CC ") + k.slice(1).split(":")[1];
   const oldOfKey = (k) => {
     if (TG[k]) return label(TG[k]);
@@ -283,11 +318,21 @@ export function init() {
           toast("Le ruote comandano manopole e fader", 2500);
           return true;
         }
+        // without a device the wheel cannot be moved, and it has no CC to learn: link it at once
+        if (!needMIDI()) {
+          linkWheel(c.dataset.w, id);
+          return true;
+        }
         slotArm = { t: "w", n: c.dataset.w, target: id };
         toast("Ora muovi la ruota " + (c.dataset.w === "mod" ? "MOD" : "PITCH") + " sulla tastiera", 4500);
       } else {
         if (!isT) {
           toast("Ai tasti si collegano gli interruttori, non le manopole", 2500);
+          return true;
+        }
+        // without a device: the slot keeps the key it already has, or it cannot be learned now
+        if (!needMIDI()) {
+          linkSlotKey(+c.dataset.t.slice(1), id);
           return true;
         }
         slotArm = { t: "b", i: +c.dataset.t.slice(1), target: id };
@@ -395,6 +440,10 @@ export function init() {
         markArmedKnob();
         toast(t("msg.mappingRemoved"));
         paint();
+        return;
+      }
+      if (!needMIDI()) {
+        toast(t("msg.learnNeedsDevice"), 4000);
         return;
       }
       setLearnArmedId(id);
@@ -605,6 +654,19 @@ export function init() {
       try {
         markArmedKnob();
       } catch (_) {}
+      if (!needMIDI()) {
+        if (w) {
+          // the wheel is known without moving it: now tap the control to link
+          setPend({ w: w.dataset.w });
+          toast(
+            (w.dataset.w === "mod" ? "MOD" : "PITCH") +
+              " scelta: ora tocca la manopola o il fader del pannello da collegare",
+            4500,
+          );
+        } else toast(t("msg.learnNeedsDevice"), 4000);
+        paint();
+        return;
+      }
       slotArm = w ? { t: "w", n: w.dataset.w } : { t: "b", i: +c0.dataset.t.slice(1) };
       toast(
         w
