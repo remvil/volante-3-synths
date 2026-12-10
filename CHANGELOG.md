@@ -1,5 +1,17 @@
 # Novità di Volante
 
+## V2.9.1 — 10/12/2026
+Banchi del Poli 8 riordinati, gestione banchi e SALVA E CARICA per importare ed esportare.
+
+**Prima di aggiornare fai un BACKUP.** Il Poli 8 cambia l'ordine dei suoi banchi: i classici (suoni di fabbrica) sono ora nei banchi 1–5, i tuoi suoni dal 6 in poi. Al primo avvio i tuoi suoni che stavano sopra i vecchi posti vengono spostati nei posti liberi dal banco 6, nello stesso ordine: il programma che avevi caricato segue il suo suono. **Dopo l'aggiornamento i numeri di program change dei classici e dei tuoi suoni sono cambiati**: se li richiami dalla 49SL o dalla MPK con un numero preciso, va rifatto il collegamento.
+
+- **GESTIONE BANCHI.** Dal menu dei programmi, con **TUTTI I PROGRAMMI ›**, si apre la finestra con tutti i banchi del Poli 8 e del MINI, otto suoni per riga. Si trascina un suono su un altro posto per scambiarlo (con **Alt** si copia). Nei banchi tuoi si riordinano i banchi (⋮⋮), si rinominano (doppio clic sul nome), si duplicano (⧉), si salvano in un file (⇩) e si eliminano (✕, con conferma). **+ NUOVO BANCO** ne aggiunge uno; al massimo ce ne sono 16.
+- **I classici sono protetti.** Non si modificano: **SALVA** su un classico mette il suono nel primo posto libero dei tuoi banchi, e **SALVA IN…** chiede un posto tuo. Trascinando un suono tuo su un classico, il suono non va; trascinando un classico su un tuo posto, si copia.
+- **SALVA E CARICA.** Un percorso guidato, dal tasto **SALVA E CARICA…** nella gestione banchi: scegli se **IMPORTARE** o **ESPORTARE**, poi lo strumento (MINI o POLI 8). Importando, il file mostra i suoi banchi e puoi prendere un banco intero o solo alcuni suoni. I banchi interi vanno in banchi nuovi; i suoni singoli nei primi posti liberi (il Poli 8 aggiunge un banco se serve). Nel MINI i suoni scelti sovrascrivono il banco di destinazione, e il riepilogo lo dice prima di confermare. Esportando, scegli banchi o suoni e salvi un file.
+- **Il MINI ha TUTTI I PROGRAMMI** come il Poli 8, con la stessa gestione banchi.
+- **STILE 800: BANCO ◀ ▶** scorre tutti i banchi, non solo i primi cinque.
+- **Codice** (per chi ci lavora): i banchi del Poli 8 stanno in `poly8/layout.js` (conversione pura dei dati vecchi) e `poly8/bank-ops.js` (operazioni pure); la finestra in `ui/bank-manager.js`, il percorso guidato in `ui/transfer-wizard.js`, i file in `storage/bank-files.js`. I testi sono in `src/i18n/`. Test automatici per banchi, file e percorso guidato dentro `npm run test:min`.
+
 ## V2.9.0 — 09/12/2026
 Effetti, nuovi nomi, l'inglese e i pannelli che si staccano.
 
