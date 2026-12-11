@@ -96,11 +96,11 @@ export function init() {
         t("ui.allPrograms") +
         "</button>";
     } else if (ddFor === "mono") {
-      // 5 banchi da 8 suoni, come i SUONI del pannello
+      // i banchi da 8 suoni, come i SUONI del pannello
       const cur = monoBank.get().cur;
       dd.innerHTML =
         '<div class="pdbk">' +
-        [0, 1, 2, 3, 4]
+        Array.from({ length: monoBank.ops.count() }, (_, k) => k)
           .map(
             (k) =>
               '<button data-b="' +

@@ -1,6 +1,7 @@
 // ------------------------------------------------------------------------------------------------
 // Bank and program files (.json): the format written by ⇩ and by SALVA E CARICA, and its reading.
-// Pure: no DOM, no storage. A file holds programs in order; a bank is 8 of them.
+// Pure: no DOM, no storage. Format 1 holds the programs of one instrument in order (a bank is 8 of
+// them); format 2 holds several banks, also of different instruments.
 // ------------------------------------------------------------------------------------------------
 
 /** Most programs one file can hold (a bank is 8; a selection may be longer). */
@@ -38,14 +39,41 @@ export function readBankFile(data, expected = null) {
   };
 }
 
+/**
+ * A file with several banks ([{ instrument, name, programs }]). A single one is written in format 1,
+ * which older versions read too.
+ */
+export const volanteFile = (banks) =>
+  banks.length === 1
+    ? bankFile(banks[0].instrument, banks[0].name, banks[0].programs)
+    : { app: "volante3", format: 2, banks };
+
+/**
+ * Pure: every bank of a file of either format, as [{ instrument, name, programs }] with at most 8
+ * programs each; null when the data is not a bank file. Banks with no program are left out.
+ */
+export function readVolanteFile(data) {
+  if (!data || data.app !== "volante3") return null;
+  const list = Array.isArray(data.banks) ? data.banks : data.bank ? [data.bank] : [];
+  const out = [];
+  for (const b of list) {
+    const r = readBankFile({ app: "volante3", bank: b });
+    if (!r) return null;
+    for (const row of splitIntoBanks(r.name, r.programs))
+      if (row.programs.some(Boolean))
+        out.push({ instrument: r.instrument, name: r.name ? row.name : "", programs: row.programs });
+  }
+  return out.length ? out : null;
+}
+
 /** The file name used for a download: volante-<instrument>-<name>.json. */
 export function bankFileName(instrument, name) {
-  const inst = instrument === "poly8" ? "poli8" : "mini";
+  const inst = instrument === "poly8" ? "poli8-" : instrument === "mini" ? "mini-" : "";
   const slug = String(name || "suoni")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  return "volante-" + inst + "-" + (slug || "suoni") + ".json";
+  return "volante-" + inst + (slug || "suoni") + ".json";
 }
 
 /**

@@ -7,6 +7,18 @@ import { readJSON, writeJSON } from "../../core/storage.js";
 import { clone, merge, noteName } from "../../core/util.js";
 
 import { interceptProgramAction } from "../poly8/midi.js";
+import {
+  MONO_FACTORY_BANKS,
+  addMonoBank,
+  canAddMonoBank,
+  deleteMonoBank,
+  emptyMonoSlot,
+  isEmptyMonoSlot,
+  isMonoState,
+  monoBankCount,
+  moveMonoBank,
+  renameMonoBank,
+} from "./bank-ops.js";
 import { PRESETS, SYNTH_DEFAULTS } from "./defaults.js";
 import { panic } from "./notes.js";
 import { envAfter } from "./panel.js";
@@ -23,7 +35,7 @@ import { t, tName } from "../../../i18n/index.js";
 export let monoBank, vProgName0;
 
 /**
- * At start: adds the 5 banks of 8 Synth sounds, the '70s style panel and the row of sequencer
+ * At start: adds the banks of 8 Synth sounds, the '70s style panel and the row of sequencer
  * steps.
  */
 export function init() {
@@ -682,7 +694,7 @@ export function init() {
   let MB = { slots: clone(FACT), cur: 8 };
   try {
     const s = readJSON("v3monoBanks", null);
-    if (s && s.slots && s.slots.length === 40) MB = s;
+    if (isMonoState(s)) MB = s;
   } catch (_) {}
   let bank = Math.floor(MB.cur / 8),
     armSave = false,
@@ -713,18 +725,30 @@ export function init() {
     "</button></span>";
   const bk = box.querySelector(".mbk"),
     sl = $("#mSlots");
-  BANKS.forEach((n, i) => {
-    const b = document.createElement("button");
-    b.className = "btn";
-    b.textContent = i + 1;
-    b.title = t("fmt.bankDragTitle", n);
-    b.setAttribute("aria-label", n);
-    b.onclick = () => {
-      bank = i;
-      mbR();
-    };
-    bk.appendChild(b);
-  });
+  const bankName = (k) =>
+    k < MONO_FACTORY_BANKS
+      ? BANKS[k]
+      : (MB.banks && MB.banks[k - MONO_FACTORY_BANKS]) || t("fmt.bankNumber", k + 1);
+  // one button per bank: rebuilt when banks are added, removed or renamed
+  function bankButtons() {
+    const count = monoBankCount(MB);
+    while (bk.children.length > count) bk.lastChild.remove();
+    while (bk.children.length < count) {
+      const i = bk.children.length;
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.textContent = i + 1;
+      b.onclick = () => {
+        bank = i;
+        mbR();
+      };
+      bk.appendChild(b);
+    }
+    [...bk.children].forEach((b, i) => {
+      b.title = t("fmt.bankDragTitle", bankName(i));
+      b.setAttribute("aria-label", bankName(i));
+    });
+  }
   for (let k = 0; k < 8; k++) {
     const b = document.createElement("button");
     b.className = "btn";
@@ -742,8 +766,13 @@ export function init() {
     sl.appendChild(b);
   }
   function mbR() {
+    bank = Math.min(bank, monoBankCount(MB) - 1);
+    bankButtons();
     bk.querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === bank));
-    $("#mBankName").textContent = BANKS[bank];
+    $("#mBankName").textContent = bankName(bank);
+    const shown = bk.children[bank];
+    if (shown && bk.scrollWidth > bk.clientWidth)
+      bk.scrollLeft = shown.offsetLeft - bk.offsetLeft - bk.clientWidth / 2;
     sl.querySelectorAll("button").forEach((b, k) => {
       const i = bank * 8 + k;
       b.dataset.pk = "mono";
@@ -755,7 +784,7 @@ export function init() {
     if (document.activeElement !== $("#mName") && !armSave) $("#mName").value = MB.slots[MB.cur].n;
   }
   function mLoad(i) {
-    i = ((i % 40) + 40) % 40;
+    i = ((i % MB.slots.length) + MB.slots.length) % MB.slots.length;
     initAudio();
     const wasPlaying = playing;
     voices.slice().forEach((v) => v.stop());
@@ -812,11 +841,19 @@ export function init() {
     if (armSave) toast(t("synth.tapTheSoundSlot"), 3000);
   };
   $("#mFact").onclick = () => {
-    MB.slots[MB.cur] = clone(FACT[MB.cur]);
+    MB.slots[MB.cur] = FACT[MB.cur] ? clone(FACT[MB.cur]) : emptyMonoSlot();
     mLoad(MB.cur);
     toast(t("msg.factorySoundRestored"));
   };
   $("#mName").addEventListener("keydown", (e) => e.stopPropagation());
+  // a new set of banks from bank-ops.js: saves and redraws; reloads the sound if it changed place
+  function applyBanks(state, reload) {
+    MB = state;
+    bank = Math.min(bank, monoBankCount(MB) - 1);
+    if (reload) return mLoad(MB.cur);
+    saveMB();
+    mbR();
+  }
   mbR();
   vProgName0 = () => bank + 1 + "·" + ((MB.cur % 8) + 1) + "  " + (MB.slots[MB.cur].n || "").toUpperCase();
   // ◀ ▶ nella testata, come sugli altri strumenti
@@ -833,7 +870,61 @@ export function init() {
     get: () => MB,
     ops: {
       name: (i) => MB.slots[i].n,
-      bankName: (k) => BANKS[k],
+      bankName,
+      count: () => monoBankCount(MB),
+      isEmpty: (i) => isEmptyMonoSlot(MB.slots[i]),
+      /** True when own bank k has no name of its own. */
+      isUnnamed: (k) => k >= MONO_FACTORY_BANKS && !(MB.banks && MB.banks[k - MONO_FACTORY_BANKS]),
+      canAdd: () => canAddMonoBank(MB),
+      /** Adds an own bank; returns its index, or false when there is no room. */
+      add(name = null, programs = []) {
+        const r = addMonoBank(MB, name, clone(programs));
+        if (!r) return false;
+        applyBanks(r.state);
+        return r.bank;
+      },
+      duplicate(k) {
+        return this.add(
+          k < MONO_FACTORY_BANKS ? null : MB.banks[k - MONO_FACTORY_BANKS],
+          MB.slots.slice(k * 8, k * 8 + 8),
+        );
+      },
+      remove(k) {
+        if (k < MONO_FACTORY_BANKS) return false;
+        applyBanks(deleteMonoBank(MB, k), Math.floor(MB.cur / 8) === k);
+        return true;
+      },
+      move(a, b) {
+        if (a < MONO_FACTORY_BANKS || b < MONO_FACTORY_BANKS) return false;
+        applyBanks(moveMonoBank(MB, a, b));
+        return true;
+      },
+      rename(k, name) {
+        if (k < MONO_FACTORY_BANKS) return false;
+        applyBanks(renameMonoBank(MB, k, name));
+        return true;
+      },
+      /**
+       * An import: `added` own banks to create (their names), `renames` as [bank, name] and `puts`
+       * as [slot, sound].
+       */
+      importSounds({ added, renames, puts }) {
+        let s = MB;
+        for (const name of added) {
+          const r = addMonoBank(s, name);
+          if (!r) return false;
+          s = r.state;
+        }
+        for (const [k, name] of renames) s = renameMonoBank(s, k, name);
+        const slots = s.slots.slice();
+        let reload = false;
+        for (const [i, p] of puts) {
+          slots[i] = clone(p);
+          reload = reload || i === s.cur;
+        }
+        applyBanks(Object.assign({}, s, { slots }), reload);
+        return true;
+      },
       swap(i, j) {
         const t = MB.slots[i];
         MB.slots[i] = MB.slots[j];

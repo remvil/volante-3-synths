@@ -477,76 +477,113 @@ def main() -> int:
         check("nessun pulsante ≡ rimasto", pg.locator(".bmOpen").count() == 0)
         pg.evaluate("() => volante.openBankManager('mono')")
         pg.wait_for_timeout(100)
-        check("scheda MINI: 5 banchi, senza aggiungere né eliminare",
-              pg.locator(".bmRow").count() == 5 and pg.locator(".bmDel").count() == 0 and pg.locator(".bmAdd").is_hidden())
+        check("scheda MINI: 5 banchi, si possono aggiungere, SALVA E CARICA visibile",
+              pg.locator(".bmRow").count() == 5 and pg.locator(".bmDel").count() == 0
+              and pg.locator(".bmAdd").is_visible() and pg.locator(".bmImp").is_visible())
+        pg.click(".bmAdd")
+        pg.keyboard.type("stranger")
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(100)
+        check("+ NUOVO BANCO sul MINI aggiunge il banco 6 con il suo nome",
+              pg.evaluate("() => [volante.monoBank.ops.count(), volante.monoBank.ops.bankName(5)]") == [6, "STRANGER"])
+        pg.keyboard.press("Escape")
+        app.midi([0xC0, 0, 0], port="sl")
+        pg.evaluate("() => volante.monoBank.load(47)")
+        check("il suono 6·8 si carica", pg.evaluate("() => volante.monoBank.get().cur") == 47)
+        pg.reload()
+        pg.wait_for_timeout(700)
+        check("il banco 6 del MINI resta dopo la riapertura",
+              pg.evaluate("() => [volante.monoBank.ops.count(), volante.monoBank.ops.bankName(5)]") == [6, "STRANGER"])
         check("nessun errore JavaScript (parte 12)", not app.errors, "; ".join(app.errors))
         app.close()
 
-        # 15. SALVA E CARICA: import di un banco intero, di suoni singoli, export di un banco
+        # 15. SALVA E CARICA: un file con 1 banco del Poli 8 e 2 del MINI, posti proposti, trascinamento, export
         import tempfile as _tf
         tmpd = _tf.mkdtemp()
-        bank_path = os.path.join(tmpd, "banco.json")
-        loose_path = os.path.join(tmpd, "suoni.json")
-        with open(bank_path, "w", encoding="utf-8") as fh:
-            json.dump({"app": "volante3", "format": 1, "bank": {"instrument": "poly8", "name": "PROVA BANCO", "programs": [
-                {"n": f"S{k}", "p": {}} if k != 3 else None for k in range(8)]}}, fh)
-        with open(loose_path, "w", encoding="utf-8") as fh:
-            json.dump({"app": "volante3", "format": 1, "bank": {"instrument": "poly8", "name": "X", "programs": [
-                {"n": "LOOSE A", "p": {}}, {"n": "LOOSE B", "p": {}}, {"n": "LOOSE C", "p": {}}]}}, fh)
+        def sounds(prefix, n):
+            return [{"n": f"{prefix}{k}", "p": {"vol": 0.5}} for k in range(n)]
+        mixed = os.path.join(tmpd, "colonna.json")
+        with open(mixed, "w", encoding="utf-8") as fh:
+            json.dump({"app": "volante3", "format": 2, "banks": [
+                {"instrument": "poly8", "name": "COLONNA", "programs": sounds("P", 5)},
+                {"instrument": "mini", "name": "STRANGER", "programs": sounds("A", 3)},
+                {"instrument": "mini", "name": "POLIZIESCO", "programs": sounds("B", 8)}]}, fh)
+        one = os.path.join(tmpd, "uno.json")
+        with open(one, "w", encoding="utf-8") as fh:
+            json.dump({"app": "volante3", "format": 1, "bank": {"instrument": "mini", "name": "X", "programs": sounds("SOLO", 1)}}, fh)
         app = App(p, {"v3poly": json.dumps({"cur": 0, "user": {}, "layout": 2})})
         pg = app.pg
-        pg.evaluate("() => volante.setScreen(2)")
-        n0 = pg.evaluate("() => volante.polyBankCount")
-        pg.evaluate("() => volante.openTransferWizard('poly8')")
-        pg.wait_for_timeout(120)
-        pg.click('.twCard[data-op="import"]')
-        pg.click('[data-a="next"]')
-        pg.click('[data-a="next"]')
-        with pg.expect_file_chooser() as fc:
-            pg.click('[data-a="pick"]')
-        fc.value.set_files(bank_path)
-        pg.wait_for_timeout(150)
-        check("SALVA E CARICA legge un banco: una riga, 7 suoni",
-              pg.locator(".twRow").count() == 1 and pg.locator(".twChip:not(.empty)").count() == 7,
-              str(pg.locator(".twRow").count()))
-        pg.click('.twCb[data-r="0"]')
-        pg.wait_for_timeout(80)
-        pg.click('[data-a="next"]')
-        check("prendendo tutto il banco, il riepilogo dice 1 banco intero",
-              "1 banchi interi" in pg.inner_text(".twBody") or "1 whole banks" in pg.inner_text(".twBody"),
-              pg.inner_text(".twBody")[:200])
+
+        def open_import(*paths):
+            pg.evaluate("() => volante.openTransferWizard()")
+            pg.click('.twCard[data-op="import"]')
+            pg.click('[data-a="next"]')
+            with pg.expect_file_chooser() as fc:
+                pg.click('[data-a="pick"]')
+            fc.value.set_files(list(paths))
+            pg.wait_for_timeout(200)
+            pg.click('[data-a="next"]')
+            pg.wait_for_timeout(150)
+
+        def drag(a, b):
+            pg.locator(b).scroll_into_view_if_needed()
+            s, d = pg.locator(a).bounding_box(), pg.locator(b).bounding_box()
+            pg.mouse.move(s["x"] + 20, s["y"] + 10)
+            pg.mouse.down()
+            pg.mouse.move(s["x"] + 45, s["y"] + 20, steps=3)
+            pg.mouse.move(d["x"] + d["width"] / 2, d["y"] + d["height"] / 2, steps=8)
+            pg.mouse.up()
+            pg.wait_for_timeout(200)
+
+        before = pg.evaluate("() => volante.monoBank.get().slots.map((s) => s.n)")
+        open_import(mixed)
+        check("il file con più strumenti mostra 3 gruppi e 16 suoni",
+              pg.locator(".twGroup").count() == 3 and pg.locator(".twItem").count() == 16)
+        check("i posti proposti non sostituiscono niente",
+              pg.locator(".twSum").inner_text().startswith("16 di 16") and "· 0 " in pg.locator(".twSum").inner_text(),
+              pg.locator(".twSum").inner_text())
+        check("la striscia dei suoni scorre in orizzontale",
+              pg.evaluate("() => { const t = document.querySelector('.twTray'); return t.scrollWidth > t.clientWidth; }"))
+        drag('.twItem[data-item="5"]', '.twSlot[data-inst="mini"][data-slot="2"]')
+        check("un suono trascinato va nel posto scelto",
+              "1·3" in pg.inner_text('.twItem[data-item="5"]'), pg.inner_text('.twItem[data-item="5"]'))
+        pg.click('.twItem[data-item="6"]')
+        pg.click('.twSlot[data-inst="mini"][data-slot="9"]')
+        check("anche clic sul suono e clic sul posto", "2·2" in pg.inner_text('.twItem[data-item="6"]'))
+        drag('.twItem[data-item="0"]', '.twSlot[data-inst="mini"][data-slot="0"]')
+        check("un suono del Poli 8 non entra nel MINI", "6·1" in pg.inner_text('.twItem[data-item="0"]'))
+        pg.click('[data-skip="7"]')
+        check("✕ toglie un suono dall'importazione", pg.locator(".twSum").inner_text().startswith("15 di 16"),
+              pg.locator(".twSum").inner_text())
         pg.click('[data-a="go"]')
-        pg.wait_for_timeout(120)
-        check("il banco intero entra come banco nuovo, con il suo nome",
-              pg.evaluate("() => volante.polyBankCount") == n0 + 1
-              and pg.evaluate("() => volante.polyBankOps.name(volante.polyBankCount - 1)") == "PROVA BANCO")
-        pg.evaluate("() => volante.openTransferWizard('poly8')")
-        pg.click('.twCard[data-op="import"]')
-        pg.click('[data-a="next"]')
-        pg.click('[data-a="next"]')
-        with pg.expect_file_chooser() as fc:
-            pg.click('[data-a="pick"]')
-        fc.value.set_files(loose_path)
-        pg.wait_for_timeout(150)
-        pg.click('.twChip[data-r="0"][data-j="0"]')
-        pg.click('.twChip[data-r="0"][data-j="2"]')
-        pg.click('[data-a="next"]')
+        pg.wait_for_timeout(200)
+        got = pg.evaluate("() => [volante.polyProgramName(40), volante.polyProgramName(44), volante.polyBankOps.name(5)]")
+        check("il banco del Poli 8 entra nel primo banco tuo vuoto con il suo nome", got == ["P0", "P4", "COLONNA"], str(got))
+        got = pg.evaluate("() => [volante.monoBank.ops.name(2), volante.monoBank.ops.name(9), volante.monoBank.ops.count()]")
+        check("i suoni spostati a mano sono al loro posto", got[:2] == ["A0", "A1"], str(got))
+        got = pg.evaluate("() => { const o = volante.monoBank.ops, k = o.count() - 1; return [o.bankName(k), o.name(k * 8), o.name(k * 8 + 7)]; }")
+        check("il banco intero del MINI è un banco nuovo", got == ["POLIZIESCO", "B0", "B7"], str(got))
+        after = pg.evaluate("() => volante.monoBank.get().slots.map((s) => s.n)")
+        check("gli altri suoni di fabbrica non cambiano",
+              [i for i in range(40) if before[i] != after[i]] == [2, 9])
+        open_import(one)
+        n = pg.evaluate("() => volante.monoBank.ops.count()")
+        drag('.twGh[data-group="0"]', '.twNew[data-inst="mini"]')
         pg.click('[data-a="go"]')
-        pg.wait_for_timeout(120)
-        check("due suoni singoli vanno nei primi posti liberi dei banchi tuoi",
-              pg.evaluate("() => [volante.polyProgramName(40), volante.polyProgramName(41)]") == ["LOOSE A", "LOOSE C"],
-              str(pg.evaluate("() => Object.entries(volante.polyState.user).map(([k, v]) => k + ':' + v.n)")))
-        pg.evaluate("() => volante.openTransferWizard('poly8')")
+        check("trascinando su + NUOVO BANCO si crea il banco",
+              pg.evaluate("() => volante.monoBank.ops.count()") == n + 1)
+        pg.evaluate("() => volante.openTransferWizard()")
         pg.click('.twCard[data-op="export"]')
         pg.click('[data-a="next"]')
+        pg.click('.twCb[data-inst="poly8"][data-bk="5"]')
+        pg.click('.twCb[data-inst="mini"][data-bk="0"]')
         pg.click('[data-a="next"]')
-        pg.click('.twCb[data-bk="%d"]' % (pg.evaluate("() => volante.polyBankCount") - 1))
-        pg.wait_for_timeout(80)
         with pg.expect_download() as dl:
-            pg.click('[data-a="next"]')
             pg.click('[data-a="go"]')
-        check("esportare un banco scarica il file con il suo nome",
-              dl.value.suggested_filename.startswith("volante-poli8-prova-banco"), dl.value.suggested_filename)
+        data = json.loads(pathlib.Path(dl.value.path()).read_text())
+        check("esportando i due strumenti il file ha un banco per ciascuno",
+              data["format"] == 2 and [b["instrument"] for b in data["banks"]] == ["poly8", "mini"],
+              str(data.get("format")))
         check("nessun errore JavaScript (parte 15)", not app.errors, "; ".join(app.errors))
         app.close()
 

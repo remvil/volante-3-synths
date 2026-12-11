@@ -15,12 +15,13 @@ import { initAudio } from "../audio/engine.js";
 import { toast } from "./toast.js";
 import { t, tName } from "../../i18n/index.js";
 
-const MONO_BANKS = 5;
-
 let win = null,
   kind = "poly",
   armDelete = -1,
   renaming = false;
+
+/** Bank operations of the instrument shown. */
+const ops = () => (kind === "poly" ? polyBankOps : monoBank.ops);
 
 /** What the window shows of one instrument: banks, names, sounds and what can be changed. */
 function model() {
@@ -31,17 +32,18 @@ function model() {
       isFactory: (k) => polyBankOps.isFactory(k),
       slotName: (i) => (polyBankOps.programs(Math.floor(i / 8))[i % 8] || {}).n,
       cur: polyState.cur,
-      editable: true,
+      own: (k) => !polyBankOps.isFactory(k),
     };
   }
   const mb = monoBank && monoBank.get();
   return {
-    count: MONO_BANKS,
+    count: monoBank.ops.count(),
     name: (k) => monoBank.ops.bankName(k),
     isFactory: () => false,
-    slotName: (i) => mb.slots[i].n,
+    slotName: (i) => (monoBank.ops.isEmpty(i) ? "" : mb.slots[i].n),
     cur: mb.cur,
-    editable: false,
+    // the 5 factory banks of the MINI can be changed sound by sound, not renamed or deleted
+    own: (k) => k >= 5,
   };
 }
 
@@ -58,7 +60,7 @@ function render() {
   let html = "";
   for (let k = 0; k < m.count; k++) {
     const fac = m.isFactory(k),
-      own = m.editable && !fac;
+      own = m.own(k);
     let chips = "";
     for (let p = 0; p < 8; p++) {
       const i = k * 8 + p,
@@ -80,28 +82,25 @@ function render() {
         esc(n ? tName(n) : t("bm.empty")) +
         "</b></button>";
     }
-    let acts = "";
-    if (m.editable) {
-      acts +=
-        (own ? '<button data-a="rename" title="' + esc(t("bm.rename")) + '">✎</button>' : "") +
-        '<button data-a="duplicate" title="' +
-        esc(fac ? t("bm.duplicateMine") : t("bm.duplicate")) +
-        '">⧉</button>' +
-        '<button data-a="export" title="' +
-        esc(t("bm.export")) +
-        '">⇩</button>' +
-        (own
-          ? '<button data-a="delete" class="bmDel' +
-            (armDelete === k ? " arm" : "") +
-            '" title="' +
-            esc(t("bm.delete")) +
-            '">' +
-            (armDelete === k ? "?" : "✕") +
-            "</button>"
-          : '<span class="bmLock" title="' + esc(t("bm.locked")) + '">🔒</span>');
-    } else {
-      acts += '<button data-a="export" title="' + esc(t("bm.export")) + '">⇩</button>';
-    }
+    const acts =
+      (own ? '<button data-a="rename" title="' + esc(t("bm.rename")) + '">✎</button>' : "") +
+      '<button data-a="duplicate" title="' +
+      esc(fac ? t("bm.duplicateMine") : t("bm.duplicate")) +
+      '">⧉</button>' +
+      '<button data-a="export" title="' +
+      esc(t("bm.export")) +
+      '">⇩</button>' +
+      (own
+        ? '<button data-a="delete" class="bmDel' +
+          (armDelete === k ? " arm" : "") +
+          '" title="' +
+          esc(t("bm.delete")) +
+          '">' +
+          (armDelete === k ? "?" : "✕") +
+          "</button>"
+        : fac
+          ? '<span class="bmLock" title="' + esc(t("bm.locked")) + '">🔒</span>'
+          : '<span class="bmLock"></span>');
     html +=
       '<div class="bmRow' +
       (Math.floor(m.cur / 8) === k ? " cur" : "") +
@@ -117,7 +116,7 @@ function render() {
       '</span><small class="' +
       (fac ? "" : "mine") +
       '">' +
-      (fac ? t("bm.factory") : m.editable ? t("bm.mine") : "") +
+      (fac ? t("bm.factory") : own ? t("bm.mine") : "") +
       '</small></span><span class="bmChips">' +
       chips +
       '</span><span class="bmActs">' +
@@ -125,11 +124,8 @@ function render() {
       "</span></div>";
   }
   list.innerHTML = html;
-  const add = win.querySelector(".bmAdd"),
-    imp = win.querySelector(".bmImp");
-  add.disabled = imp.disabled = !m.editable || !polyBankOps.canAdd();
-  add.hidden = imp.hidden = !m.editable;
-  win.querySelector(".bmHint").innerHTML = m.editable ? t("bm.hint") : t("bm.hintMini");
+  win.querySelector(".bmAdd").disabled = !ops().canAdd();
+  win.querySelector(".bmHint").innerHTML = t("bm.hint");
 }
 
 /** Opens the window on the MINI ("mono") or the Poli 8 ("poly"). */
@@ -151,7 +147,11 @@ function exportBank(k) {
   const programs =
     kind === "poly"
       ? polyBankOps.programs(k)
-      : Array.from({ length: 8 }, (_, p) => JSON.parse(JSON.stringify(monoBank.get().slots[k * 8 + p])));
+      : Array.from({ length: 8 }, (_, p) =>
+          monoBank.ops.isEmpty(k * 8 + p)
+            ? null
+            : JSON.parse(JSON.stringify(monoBank.get().slots[k * 8 + p])),
+        );
   const data = bankFile(kind === "poly" ? "poly8" : "mini", m.name(k), programs);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
@@ -172,7 +172,7 @@ function exportBank(k) {
 /** Starts the rename of own bank k: the name becomes a text box (Enter saves, Esc cancels). */
 function startRename(k) {
   const row = win.querySelector('.bmRow[data-bank="' + k + '"]');
-  if (!row || polyBankOps.isFactory(k) || kind !== "poly") return;
+  if (!row || !model().own(k)) return;
   const span = row.querySelector(".bmN");
   const before = span.textContent;
   renaming = true;
@@ -190,7 +190,7 @@ function startRename(k) {
     done = true;
     renaming = false;
     // the same name as before is not stored: a default name keeps following the language
-    if (save && inp.value.trim().toUpperCase() !== before) polyBankOps.rename(k, inp.value);
+    if (save && inp.value.trim().toUpperCase() !== before) ops().rename(k, inp.value);
     render();
   };
   inp.onkeydown = (e) => {
@@ -206,14 +206,14 @@ function onAction(a, k) {
   if (a === "rename") return startRename(k);
   if (a === "export") return exportBank(k);
   if (a === "duplicate") {
-    const b = polyBankOps.duplicate(k);
+    const b = ops().duplicate(k);
     if (b === false) toast(t("msg.ownBanksFull"), 3500);
     else toast(t("fmt.bankAdded", b + 1));
   }
   if (a === "delete") {
     if (armDelete !== k) {
       armDelete = k;
-      toast(t("fmt.bankDeleteArm", k + 1, polyBankOps.name(k)), 3000);
+      toast(t("fmt.bankDeleteArm", k + 1, model().name(k)), 3000);
       setTimeout(() => {
         if (armDelete === k) {
           armDelete = -1;
@@ -222,7 +222,7 @@ function onAction(a, k) {
       }, 3000);
     } else {
       armDelete = -1;
-      polyBankOps.remove(k);
+      ops().remove(k);
       toast(t("fmt.bankDeleted", k + 1));
     }
   }
@@ -235,13 +235,14 @@ function wireBankDrag(list) {
     over = null;
   const rowAt = (x, y) => {
     const el = document.elementFromPoint(x, y);
-    return el && el.closest ? el.closest(".bmRow:not(.fac)") : null;
+    const row = el && el.closest ? el.closest(".bmRow") : null;
+    return row && model().own(+row.dataset.bank) ? row : null;
   };
   list.addEventListener("pointerdown", (e) => {
     const g = e.target.closest(".bmGrip");
-    if (!g || kind !== "poly") return;
+    if (!g) return;
     const row = g.closest(".bmRow");
-    if (row.classList.contains("fac")) return;
+    if (!model().own(+row.dataset.bank)) return;
     from = +row.dataset.bank;
     row.classList.add("lift");
     g.setPointerCapture(e.pointerId);
@@ -260,7 +261,7 @@ function wireBankDrag(list) {
     if (from < 0) return;
     const to = over ? +over.dataset.bank : -1;
     if (to >= 0) {
-      polyBankOps.move(from, to);
+      ops().move(from, to);
       toast(t("fmt.bankMoved", from + 1, to + 1));
     }
     from = -1;
@@ -309,7 +310,7 @@ export function init() {
       return render();
     }
     if (e.target.closest(".bmAdd")) {
-      const b = polyBankOps.add();
+      const b = ops().add();
       if (b === false) toast(t("msg.ownBanksFull"), 3500);
       else {
         toast(t("fmt.bankAdded", b + 1));
@@ -319,7 +320,7 @@ export function init() {
       }
       return;
     }
-    if (e.target.closest(".bmImp")) openTransferWizard(kind === "poly" ? "poly8" : "mini");
+    if (e.target.closest(".bmImp")) openTransferWizard();
   });
   list.addEventListener("dblclick", (e) => {
     const n = e.target.closest(".bmName");
