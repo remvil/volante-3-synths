@@ -1,4 +1,14 @@
-# Volante · Manuale (V2.9)
+# Volante · Manuale (V2.9.1)
+
+## Novità della 2.9.1
+
+- **Poly 8: banchi riordinati.** I cinque banchi di fabbrica (i classici, programmi 1–40) stanno ora nei banchi 1–5. I tuoi banchi partono dal 6, fino a 16 in tutto. Vedi la sezione 6.
+- **GESTIONE BANCHI.** Una finestra unica per vedere, spostare, copiare, rinominare, cancellare ed esportare i banchi di POLI e MINI. Si apre da **TUTTI I PROGRAMMI** nel menu a tendina.
+- **SALVA E CARICA.** Una procedura guidata per importare o esportare interi banchi o singoli suoni, con file separati per POLI e MINI.
+- **MINI: TUTTI I PROGRAMMI.** Il MINI ha lo stesso accesso alla gestione dei banchi. Il tasto ≡ è stato tolto.
+- **STILE 800: BANCO ◀ ▶.** Nel pannello STILE 800 i tasti banco cambiano banco anche con le frecce, girando su tutti i banchi disponibili.
+
+**Attenzione:** nella 2.9.1 i programmi del POLI cambiano numero. Il numero di Program Change che il tuo controllore manda al POLI non corrisponde più agli stessi suoni di prima. Fai un **backup** (BACKUP, dalla testata) prima di aggiornare, e ricontrolla le associazioni della 49SL o dell'MPK Mini se ne usi.
 
 ## 1. I quattro strumenti
 
@@ -82,7 +92,42 @@ Il fader 8 della 49SL resta sempre il **master**. I suoni salvati non si toccano
 
 Su MINI e POLI i **banchi** stanno sotto i pannelli. Qui scegli il programma, lo salvi (**SALVA**, **SALVA IN…**) e torni al suono originale con **FABBRICA**.
 
-**Spostare e copiare (con il mouse):** trascina un programma su un altro per scambiarli; tieni premuto **Alt** (Opt sul Mac) per copiarlo. Durante il trascinamento, fermandoti un attimo su un tasto banco cambi banco. Per copiare un banco intero trascina il suo tasto banco su un altro banco e conferma.
+### Come sono fatti i banchi (POLI)
+
+- **Banchi 1–5: i classici di fabbrica.** Sono 40 programmi (BRASS, LOW STRINGS, MUTED CLAV, FLUTES, SYNC I…). Non si modificano: se provi a salvarci sopra, Volante salva il suono nel primo posto libero dei tuoi banchi.
+- **Banchi 6–16: i tuoi.** Puoi averne fino a 16 in tutto, cioè 11 tuoi, ognuno con 8 programmi. Quando i tuoi banchi sono pieni, **+ NUOVO BANCO** dalla gestione ne crea un altro, fino al limite.
+- **FABBRICA** riporta il programma a come era di fabbrica (nel POLI: posto vuoto, parametri azzerati). Non tocca i banchi.
+
+### Gestione banchi
+
+Apri **TUTTI I PROGRAMMI** dal menu a tendina in alto, su POLI o su MINI. Si apre la finestra **GESTIONE BANCHI**, con un riquadro per ogni banco:
+
+- **Spostare un programma:** trascinalo su un altro posto per scambiarli.
+- **Copiare un programma:** tieni premuto **Alt** (Opt sul Mac) mentre trascini.
+- **Copiare un banco intero:** trascina il suo nome su un altro banco.
+- **Riordinare i banchi:** trascina il banco con la maniglia **⋮⋮**. Cambia il numero del banco, quindi anche il numero di Program Change.
+- **Rinominare:** doppio clic sul nome del banco.
+- **Cancellare un banco:** clicca **?** e poi **✕** per confermare. Il banco sparisce e i suoi suoni vanno via con lui: esporta prima se ti servono.
+- **Esportare un banco:** il tasto **⇩** del banco salva un file con quel banco.
+- **+ NUOVO BANCO** aggiunge un banco vuoto tra i tuoi.
+- **SALVA E CARICA…** apre la procedura guidata (sotto).
+
+I banchi di fabbrica (1–5) non si spostano, non si copiano e non si cancellano. Il tasto banco resta il modo più veloce per associarli alla 49SL: non serve passare dalla gestione.
+
+### SALVA, SALVA IN… e i banchi
+
+**SALVA** scrive il programma nel suo posto, ma solo se è uno dei tuoi. **SALVA IN…** ti fa scegliere il posto tra i tuoi banchi. Non si può salvare nei classici: Volante te lo dice e ti porta al primo posto libero.
+
+### SALVA E CARICA (import ed export)
+
+Dalla gestione banchi, **SALVA E CARICA…** ti guida in quattro passi:
+
+1. **Cosa:** **IMPORTA** un file o **ESPORTA** dei banchi.
+2. **Strumento:** POLI o MINI.
+3. **Contenuto:** per importare, scegli il file e spunta i banchi o i singoli suoni che vuoi. Per esportare, scegli i banchi o i suoni da mettere nel file. Un banco pieno si riconosce dalla riga di 8 suoni.
+4. **Conferma:** leggi il riepilogo e applica. Per il MINI, se un posto è già occupato, Volante ti avvisa prima di sovrascrivere.
+
+I file si chiamano per esempio `volante-poli8-<nome>.json` o `volante-mini-<nome>.json`. Sono quelli che puoi tenere come copia di sicurezza o portare su un altro computer.
 
 ## 7. Effetti
 
@@ -219,3 +264,53 @@ Dentro Volante le finestre si **trascinano** dalla barra del titolo; **doppio cl
 | Il display della SL non si accende | Vedi la [guida 49SL](guida-sl49.md) |
 | Un pannello staccato non si apre (browser) | Consenti le finestre popup per la pagina di Volante |
 | Un suono di fabbrica non ha più l'eco | Il vecchio eco interno non c'è più: alza **ECO 1** o **ECO 2** nella scheda dello strumento (§7) |
+
+## 15. Come si costruisce un suono (MINI e POLI)
+
+Questa sezione è per chi non ha mai programmato un synth. Un suono nasce da una catena semplice: un **oscillatore** fa il suono grezzo, un **filtro** lo rende più scuro o più chiaro, un **inviluppo** decide come cambia nel tempo, e un **LFO** lo muove. Il **mixer** dice quanto di ciascuna parte arriva all'uscita.
+
+### Le parole chiave
+
+- **Oscillatore (OSC)**: genera l'onda di base. Ogni forma d'onda ha un suono diverso: la **sinusoide** è pura e morbida, la **sawtooth** (dente di sega) è piena e ricca, la **quadra** e l'**impulso** sono più nasali e vuote.
+- **Piedi**: l'altezza dell'oscillatore, in ottave. Su MINI va da 32′ (grave) a 2′ (acuto). L'8′ è l'altezza di partenza.
+- **Filtro**: toglie frequenze. Il **taglio** (cutoff) decide da dove si comincia a togliere; l'**enfasi** (risonanza) accentua le frequenze vicine al taglio, e con valori alti il filtro «canta» da solo.
+- **Inviluppo**: una curva che si attiva quando suoni una nota. **Attacco** è quanto ci mette a salire, **decadimento** a scendere al livello di **sostegno**, **rilascio** a spegnersi quando lasci il tasto.
+- **LFO**: un'onda lenta che muove un parametro (intonazione, filtro, forma) su e giù in continuazione. Serve per vibrato, tremolo e movimento.
+- **Mixer**: il livello di ogni oscillatore e del rumore, più il volume generale.
+
+### MINI: i pannelli
+
+![Il pannello MINI](img/02-mini.png)
+
+- **CONTROLLI** (in basso a sinistra): **GLIDE** fa scivolare da una nota all'altra, **BEND** è la rotella di intonazione e decide di quanti semitoni si piega. Sotto, l'**LFO** con la sua velocità, la scelta del tipo d'onda, e le quantità verso intonazione (**→ PITCH**) e filtro (**→ FILTRO**).
+- **OSCILLATORI**: tre righe, una per oscillatore. In ogni riga scegli la forma d'onda (sinusoide, triangolo, Sharktooth, sawtooth, quadra, impulso), i **piedi** e l'**intonazione** (fine, da −12 a +12).
+- **MIXER**: tre fader per gli oscillatori (**OSC 1, 2, 3**) con il loro **livello**, il **RUMORE** e il **VOLUME**. I tasti OSC 1, 2 e 3 accendono e spengono ciascun oscillatore.
+- **FILTRO 24 dB**: **TAGLIO**, **ENFASI**, **DRIVE** (spinge il segnale nel filtro, più sporco e caldo), **INVILUPPO** (quanto l'inviluppo del filtro lo muove), **TASTIERA** (quanto il filtro segue l'altezza della nota).
+- **INVILUPPO FILTRO** e **INVILUPPO VOLUME**: ciascuno con **attacco, decadimento, sostegno, rilascio**. Il primo decide come si apre e si chiude il filtro, il secondo come cresce e cala il volume.
+- **ECO**: **R-ECHO** e **TAMBURO** (vedi sezione 7).
+- **CLOCK · ARP · SEQUENCER**: **TEMPO** in battiti al minuto, **SWING** che sposta una nota su due, **GATE** per quanto dura ogni nota, **DIVISIONE** (1/4, 1/8, 1/8 con terzine, …) e **PASSI**. Con **PATTERN CASUALE** e **PATTERN BASE** hai subito dei ritmi da cui partire.
+- **Barra in basso**: **TASTI / ARP / SEQ** scegli se il synth suona le note che premi, un arpeggio o la sequenza dei passi.
+
+### POLI: il pannello
+
+![Il pannello POLI](img/05-poli.png)
+
+Il POLI ha otto voci, cioè può suonare otto note insieme, e il suo pannello è pensato per i suoni più ricchi.
+
+- **OSCILLATORE A** e **OSCILLATORE B**: il primo ha **FREQ** e **FINE** per l'altezza. Con **SAW**, **TRI**, **QUADRA** e **IMPULSO** scegli la forma. L'oscillatore A ha anche **SYNC** (si aggancia all'altro) e **PW**, la larghezza dell'impulso.
+- **LFO · RUOTA MOD**: **VELOCITÀ**, **QUANTITÀ** e **RUMORE** del vibrato. I pulsanti sotto dicono dove va: **FREQ A**, **FREQ B**, **PW A**, **PW B**, **FILTRO**. La ruota di modulazione del controllore regola la quantità.
+- **POLY-MOD**: fa muovere un oscillatore con l'altro. **OSC B** e **INV. FILTRO** sono le sorgenti da mandare a **FREQ A**, **PW A** o **FILTRO**.
+- **FILTRO 24 dB**: come sul MINI, con **TAGLIO**, **RISONANZA**, **INVILUPPO**, **RUMORE**, e la **TASTIERA** che ha tre posizioni: OFF, ½ e 1.
+- **AMPLIFICATORE**: l'inviluppo del volume, con **VOLUME** generale.
+- **VOCE ED ESECUZIONE**: **GLIDE**, **DETUNE** (fa suonare le voci un po' scordate tra loro, per un suono più largo), **VELOCITY** (quanto conta la forza con cui premi), **BEND**, e le mandate agli echi.
+
+### Ricetta per il primo suono
+
+1. Parti da un programma vicino a quello che vuoi, o da **FABBRICA** per uno vuoto.
+2. Suona una nota e alza il **TAGLIO** del filtro finché la voce diventa chiara.
+3. Aggiungi **ENFASI** per dare carattere, poi **INVILUPPO FILTRO** per farlo aprire quando suoni.
+4. Regola l'**INVILUPPO VOLUME**: un **attacco** corto per un suono pizzicato, lungo per un pad.
+5. Muovi un **LFO** verso il filtro o l'intonazione per dare vita.
+6. Quando ti piace, dai un **nome** e premi **SALVA**. Per tenerlo in un posto preciso usa **SALVA IN…**.
+
+Ogni controllo ha un nome che puoi collegare a un controllore con **LEARN** (sezione 8): così lo muovi dal vivo con una manopola della tastiera.
