@@ -1,11 +1,11 @@
 # Volante · Manuale V2.9
 
-Guida all'uso di Volante aggiornata alla V2.9.0: strumenti MINI, SAMP, POLI e BASS, effetti R-ECHO, TAMBURO ed ENSEMBLE, pannelli che si staccano, RESET MIDI a due livelli, italiano e inglese.
+Guida all'uso di Volante aggiornata alla V2.9.1: strumenti MINI, SAMP, POLI e BASS, effetti R-ECHO, TAMBURO ed ENSEMBLE, pannelli che si staccano, RESET MIDI a due livelli, italiano e inglese.
 
 | Documento | Cosa trovi |
 |---|---|
 | [Volante-Manuale-V2.9.pdf](Volante-Manuale-V2.9.pdf) | Tutto in un PDF con le schermate |
-| [manuale.md](manuale.md) | Come si usa Volante: strumenti, testata, barra MIDI, effetti, LIVE, backup |
+| [manuale.md](manuale.md) | Come si usa Volante: novità 2.9.1, banchi e gestione banchi, come si costruisce un suono, effetti, LIVE, backup |
 | [guida-sl49.md](guida-sl49.md) | Novation SL 49 MkIII: display, manopole, fader, tasti |
 | [guida-mpk-mini.md](guida-mpk-mini.md) | Akai MPK Mini: manopole, pad, LEARN |
 
