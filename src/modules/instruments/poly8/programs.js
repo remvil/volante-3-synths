@@ -222,6 +222,30 @@ export const polyBankOps = {
     applyPolyBankState(ns);
     return true;
   },
+  /** True when own bank k has no name of its own. */
+  isUnnamed: (k) => !isFactoryBank(k) && !(polyState.banks && polyState.banks[k - POLY_FACTORY_BANKS]),
+  /**
+   * An import: `added` own banks to create (their names), `renames` as [bank, name] and `puts` as
+   * [slot, program]. All or nothing: false when there is no room.
+   */
+  importSounds({ added, renames, puts }) {
+    let s = polyState;
+    for (const name of added) {
+      const r = addPolyBank(s, name);
+      if (!r) return false;
+      s = r.state;
+    }
+    for (const [k, name] of renames) s = renamePolyBank(s, k, name);
+    const user = Object.assign({}, s.user);
+    let reload = false;
+    for (const [i, p] of puts) {
+      if (isFactorySlot(i)) continue;
+      user[i] = p;
+      reload = reload || i === s.cur;
+    }
+    applyPolyBankState(Object.assign({}, s, { user }), reload);
+    return true;
+  },
   rename(k, name) {
     if (isFactoryBank(k)) return false;
     applyPolyBankState(renamePolyBank(polyState, k, name));
