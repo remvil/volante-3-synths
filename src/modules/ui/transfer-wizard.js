@@ -6,7 +6,7 @@
 // written through the bank operations of each instrument (polyBankOps, monoBank.ops).
 // ------------------------------------------------------------------------------------------------
 
-import { bankFileName, readVolanteFile, volanteFile } from "../storage/bank-files.js";
+import { bankFileName, readBackupFile, readVolanteFile, volanteFile } from "../storage/bank-files.js";
 import {
   addBank,
   bankTotal,
@@ -370,7 +370,34 @@ function render() {
   wiz.querySelector(".twErr").textContent = st.error;
 }
 
-/** Reads the chosen files and adds their banks. */
+const soundKey = (inst, p) => JSON.stringify([inst, p.n, p.p, p.s || null]);
+
+/**
+ * The player's own sounds of a backup: without the unchanged factory sounds of the MINI and without
+ * those already read from another file. Banks left empty are dropped.
+ */
+function ownSounds(banks) {
+  const seen = new Set(
+    st.files.flatMap((f) =>
+      f.banks.flatMap((b) => b.programs.filter(Boolean).map((p) => soundKey(b.instrument, p))),
+    ),
+  );
+  return banks
+    .map((b) => {
+      const programs = b.programs.map((p, j) => {
+        if (!p || (b.instrument === "mini" && monoBank.ops.isFactorySound(b.bank * 8 + j, p))) return null;
+        const key = soundKey(b.instrument, p);
+        if (seen.has(key)) return null;
+        seen.add(key);
+        return p;
+      });
+      const name = b.name || t(b.instrument === "mini" ? "tw.backupMini" : "tw.backupPoly", b.bank + 1);
+      return { instrument: b.instrument, name, programs };
+    })
+    .filter((b) => b.programs.some(Boolean));
+}
+
+/** Reads the chosen files (bank files or backups) and adds their banks. */
 async function readFiles(list) {
   st.error = "";
   for (const f of list) {
@@ -378,10 +405,14 @@ async function readFiles(list) {
     try {
       data = JSON.parse(await f.text());
     } catch (_) {}
-    const banks = readVolanteFile(data);
+    let banks = readVolanteFile(data);
     if (!banks) {
-      st.error = t("tw.notBankFile", f.name);
-      continue;
+      const saved = readBackupFile(data);
+      banks = saved && ownSounds(saved);
+      if (!banks || !banks.length) {
+        st.error = t(saved ? "tw.nothingNew" : "tw.notBankFile", f.name);
+        continue;
+      }
     }
     const name = f.name.replace(/\.json$/i, "");
     st.files.push({ name: f.name, banks: banks.map((b) => Object.assign({}, b, { name: b.name || name })) });

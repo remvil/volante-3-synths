@@ -584,6 +584,20 @@ def main() -> int:
         check("esportando i due strumenti il file ha un banco per ciascuno",
               data["format"] == 2 and [b["instrument"] for b in data["banks"]] == ["poly8", "mini"],
               str(data.get("format")))
+        backup = os.path.join(tmpd, "backup.json")
+        pg.evaluate("() => volante.flushSaves()")
+        factory = pg.evaluate("() => volante.monoBank.get().slots.slice(32, 40)")
+        factory[1] = {"n": "MIO MINI", "p": {"vol": 0.4}, "s": None}
+        keys = {"v3poly": json.dumps({"cur": 0, "user": {"9": {"n": "VECCHIO", "p": {"cut": 99}}}}),
+                "v3monoBanks": json.dumps({"cur": 0, "slots": [{"n": "—", "p": {}, "s": None}] * 32 + factory})}
+        for shape, content in (("nuovo", {"app": "volante3", "format": 1, "data": keys}), ("vecchio", keys)):
+            with open(backup, "w", encoding="utf-8") as fh:
+                json.dump(content, fh)
+            open_import(backup)
+            names = pg.locator(".twItem b").all_inner_texts()
+            check(f"da un backup ({shape}) arrivano solo i suoni propri",
+                  "VECCHIO" in names and "MIO MINI" in names and "Sirena" not in names and "Sparo" not in names, str(names))
+            pg.click(".twX")
         check("nessun errore JavaScript (parte 15)", not app.errors, "; ".join(app.errors))
         app.close()
 

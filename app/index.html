@@ -6637,7 +6637,7 @@ registerProcessor("volante-rec", VolanteRec);
       "fmt.savedToFree": "Classico protetto: salvato al {1} come {2}",
       "tw.filesQ": "SCEGLI UNO O PIÙ FILE",
       "tw.dropHere": "Scegli i file .json",
-      "tw.dropHelp": "banchi o suoni salvati con ⇩ o con SALVA E CARICA, anche più file insieme",
+      "tw.dropHelp": "banchi, suoni o backup, anche più file insieme",
       "tw.fileLine": "{1} · {2} banchi, {3} suoni",
       "tw.addFiles": "aggiungi file",
       "tw.clearFiles": "ricomincia",
@@ -6652,6 +6652,9 @@ registerProcessor("volante-rec", VolanteRec);
       "tw.placedSum": "{1} di {2} suoni con un posto · {3} sostituiti",
       "tw.notBankFile": "{1}: non è un banco o dei suoni di Volante",
       "tw.sumExport": "{1} suoni in un file",
+      "tw.backupPoly": "BACKUP BANCO {1}",
+      "tw.backupMini": "BACKUP MINI {1}",
+      "tw.nothingNew": "{1}: nessun suono tuo da aggiungere",
       "tw.title": "SALVA E CARICA",
       "tw.open": "SALVA E CARICA…",
       "tw.back": "‹ INDIETRO",
@@ -7295,7 +7298,7 @@ registerProcessor("volante-rec", VolanteRec);
       "fmt.savedToFree": "Classic protected: saved to {1} as {2}",
       "tw.filesQ": "CHOOSE ONE OR MORE FILES",
       "tw.dropHere": "Choose the .json files",
-      "tw.dropHelp": "banks or sounds saved with ⇩ or with SAVE AND LOAD, also several files at once",
+      "tw.dropHelp": "banks, sounds or backups, also several files at once",
       "tw.fileLine": "{1} · {2} banks, {3} sounds",
       "tw.addFiles": "add files",
       "tw.clearFiles": "start over",
@@ -7310,6 +7313,9 @@ registerProcessor("volante-rec", VolanteRec);
       "tw.placedSum": "{1} of {2} sounds with a slot · {3} replaced",
       "tw.notBankFile": "{1}: not a Volante bank or sounds file",
       "tw.sumExport": "{1} sounds into a file",
+      "tw.backupPoly": "BACKUP BANK {1}",
+      "tw.backupMini": "BACKUP MINI {1}",
+      "tw.nothingNew": "{1}: no sounds of yours to add",
       "tw.title": "SAVE AND LOAD",
       "tw.open": "SAVE AND LOAD…",
       "tw.back": "‹ BACK",
@@ -14384,6 +14390,11 @@ registerProcessor("volante-rec", VolanteRec);
         /** True when own bank k has no name of its own. */
         isUnnamed: (k) => k >= MONO_FACTORY_BANKS && !(MB.banks && MB.banks[k - MONO_FACTORY_BANKS]),
         canAdd: () => canAddMonoBank(MB),
+        /** True when `sound` is the factory sound of slot i, unchanged. */
+        isFactorySound(i, sound) {
+          const key = (x) => JSON.stringify([x.n, x.p, x.s || null]);
+          return !!FACT[i] && key(FACT[i]) === key(sound);
+        },
         /** Adds an own bank; returns its index, or false when there is no room. */
         add(name = null, programs = []) {
           const r = addMonoBank(MB, name, clone(programs));
@@ -14609,6 +14620,52 @@ registerProcessor("volante-rec", VolanteRec);
           out.push({ instrument: r.instrument, name: r.name ? row.name : "", programs: row.programs });
     }
     return out.length ? out : null;
+  }
+  function backupKeys(data) {
+    if (!data || typeof data !== "object") return null;
+    if (data.app === "volante3") return data.data || null;
+    if (data.app === "volante") return data.ls || null;
+    return data.v3poly || data.v3monoBanks ? data : null;
+  }
+  var parse = (text) => {
+    try {
+      return JSON.parse(text);
+    } catch (_) {
+      return null;
+    }
+  };
+  function readBackupFile(data) {
+    const keys = backupKeys(data);
+    if (!keys) return null;
+    const out = [];
+    const add = (instrument, slots, names2, firstNamed) => {
+      const banks = {};
+      for (const [i, s] of slots) {
+        if (!s || typeof s.n !== "string" || !s.p || typeof s.p !== "object") continue;
+        const k = Math.floor(i / 8);
+        banks[k] = banks[k] || Array(8).fill(null);
+        banks[k][i % 8] = s.s ? { n: s.n, p: s.p, s: s.s } : { n: s.n, p: s.p };
+      }
+      for (const [k, programs] of Object.entries(banks))
+        out.push({ instrument, name: names2 && names2[k - firstNamed] || "", programs, bank: +k });
+    };
+    const poly = parse(keys.v3poly);
+    if (poly && poly.user)
+      add(
+        "poly8",
+        Object.entries(poly.user).map(([i, s]) => [+i, s]),
+        poly.banks,
+        5
+      );
+    const mini = parse(keys.v3monoBanks);
+    if (mini && Array.isArray(mini.slots))
+      add(
+        "mini",
+        mini.slots.map((s, i) => [i, s]),
+        mini.banks,
+        5
+      );
+    return out;
   }
   function bankFileName(instrument, name) {
     const inst = instrument === "poly8" ? "poli8-" : instrument === "mini" ? "mini-" : "";
@@ -14870,6 +14927,25 @@ registerProcessor("volante-rec", VolanteRec);
     wiz.querySelector(".twFt").innerHTML = (st.step > 1 ? '<button class="btn" data-a="back">' + t("tw.back") + "</button>" : "") + '<button class="btn pri" data-a="' + (st.step < 3 ? "next" : "go") + '"' + (canNext() ? "" : " disabled") + ">" + (st.step < 3 ? t("tw.next") : t(st.op === "import" ? "tw.doImport" : "tw.doExport")) + '</button><span class="twSum">' + summary() + "</span>";
     wiz.querySelector(".twErr").textContent = st.error;
   }
+  var soundKey = (inst, p) => JSON.stringify([inst, p.n, p.p, p.s || null]);
+  function ownSounds(banks) {
+    const seen = new Set(
+      st.files.flatMap(
+        (f) => f.banks.flatMap((b) => b.programs.filter(Boolean).map((p) => soundKey(b.instrument, p)))
+      )
+    );
+    return banks.map((b) => {
+      const programs = b.programs.map((p, j) => {
+        if (!p || b.instrument === "mini" && monoBank.ops.isFactorySound(b.bank * 8 + j, p)) return null;
+        const key = soundKey(b.instrument, p);
+        if (seen.has(key)) return null;
+        seen.add(key);
+        return p;
+      });
+      const name = b.name || t(b.instrument === "mini" ? "tw.backupMini" : "tw.backupPoly", b.bank + 1);
+      return { instrument: b.instrument, name, programs };
+    }).filter((b) => b.programs.some(Boolean));
+  }
   async function readFiles(list) {
     st.error = "";
     for (const f of list) {
@@ -14878,10 +14954,14 @@ registerProcessor("volante-rec", VolanteRec);
         data = JSON.parse(await f.text());
       } catch (_) {
       }
-      const banks = readVolanteFile(data);
+      let banks = readVolanteFile(data);
       if (!banks) {
-        st.error = t("tw.notBankFile", f.name);
-        continue;
+        const saved = readBackupFile(data);
+        banks = saved && ownSounds(saved);
+        if (!banks || !banks.length) {
+          st.error = t(saved ? "tw.nothingNew" : "tw.notBankFile", f.name);
+          continue;
+        }
       }
       const name = f.name.replace(/\.json$/i, "");
       st.files.push({ name: f.name, banks: banks.map((b) => Object.assign({}, b, { name: b.name || name })) });
@@ -21996,7 +22076,7 @@ registerProcessor("volante-rec", VolanteRec);
       const m = /^([A-G])(#|b)?(\d)$/.exec(t2);
       return m ? 12 * (+m[3] + 1) + PC[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) : null;
     };
-    const parse = (bars) => bars.map((b) => {
+    const parse2 = (bars) => bars.map((b) => {
       const t2 = b.trim().split(/\s+/), ev = [];
       let last = null;
       t2.forEach((x, i) => {
@@ -22016,7 +22096,7 @@ registerProcessor("volante-rec", VolanteRec);
       });
       return ev;
     });
-    const GR = G.map(([n, bpm, b]) => ({ n, bpm, bars: parse(b) }));
+    const GR = G.map(([n, bpm, b]) => ({ n, bpm, bars: parse2(b) }));
     let sel2 = 0;
     sel2 = Math.min(GR.length - 1, +readText("v3giro") || 0);
     let on = false, t0 = 0, step = 0, timer2 = null, cur = null;

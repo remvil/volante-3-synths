@@ -66,6 +66,62 @@ export function readVolanteFile(data) {
   return out.length ? out : null;
 }
 
+/** The saved keys of a backup of any version, or null when the data is not a backup. */
+function backupKeys(data) {
+  if (!data || typeof data !== "object") return null;
+  if (data.app === "volante3") return data.data || null;
+  if (data.app === "volante") return data.ls || null;
+  // the oldest exports are the keys alone
+  return data.v3poly || data.v3monoBanks ? data : null;
+}
+
+const parse = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    return null;
+  }
+};
+
+/**
+ * Pure: the sounds saved in a backup, as [{ instrument, name, programs, bank }] where `bank` is the
+ * bank they were in (0-based) and `programs` keeps their places; null when the data is not a backup.
+ * The MINI banks come with every slot, factory sounds included.
+ */
+export function readBackupFile(data) {
+  const keys = backupKeys(data);
+  if (!keys) return null;
+  const out = [];
+  const add = (instrument, slots, names, firstNamed) => {
+    const banks = {};
+    for (const [i, s] of slots) {
+      if (!s || typeof s.n !== "string" || !s.p || typeof s.p !== "object") continue;
+      const k = Math.floor(i / 8);
+      banks[k] = banks[k] || Array(8).fill(null);
+      banks[k][i % 8] = s.s ? { n: s.n, p: s.p, s: s.s } : { n: s.n, p: s.p };
+    }
+    for (const [k, programs] of Object.entries(banks))
+      out.push({ instrument, name: (names && names[k - firstNamed]) || "", programs, bank: +k });
+  };
+  const poly = parse(keys.v3poly);
+  if (poly && poly.user)
+    add(
+      "poly8",
+      Object.entries(poly.user).map(([i, s]) => [+i, s]),
+      poly.banks,
+      5,
+    );
+  const mini = parse(keys.v3monoBanks);
+  if (mini && Array.isArray(mini.slots))
+    add(
+      "mini",
+      mini.slots.map((s, i) => [i, s]),
+      mini.banks,
+      5,
+    );
+  return out;
+}
+
 /** The file name used for a download: volante-<instrument>-<name>.json. */
 export function bankFileName(instrument, name) {
   const inst = instrument === "poly8" ? "poli8-" : instrument === "mini" ? "mini-" : "";

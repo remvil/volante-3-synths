@@ -876,6 +876,11 @@ export function init() {
       /** True when own bank k has no name of its own. */
       isUnnamed: (k) => k >= MONO_FACTORY_BANKS && !(MB.banks && MB.banks[k - MONO_FACTORY_BANKS]),
       canAdd: () => canAddMonoBank(MB),
+      /** True when `sound` is the factory sound of slot i, unchanged. */
+      isFactorySound(i, sound) {
+        const key = (x) => JSON.stringify([x.n, x.p, x.s || null]);
+        return !!FACT[i] && key(FACT[i]) === key(sound);
+      },
       /** Adds an own bank; returns its index, or false when there is no room. */
       add(name = null, programs = []) {
         const r = addMonoBank(MB, name, clone(programs));
