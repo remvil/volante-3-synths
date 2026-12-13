@@ -4,8 +4,8 @@ Guida all'uso di Volante aggiornata alla V2.9.1: strumenti MINI, SAMP, POLI e BA
 
 | Documento | Cosa trovi |
 |---|---|
-| [Volante-Manuale-V2.9.1.pdf](Volante-Manuale-V2.9.pdf) | Tutto in un PDF con le schermate |
-| [manuale.md](manuale.md) | Come si usa Volante: novità 2.9.1, banchi e gestione banchi, come si costruisce un suono, effetti, LIVE, backup |
+| [Volante-Manuale-V2.9.1.pdf](Volante-Manuale-V2.9.1.pdf) | Tutto in un PDF con le schermate |
+| [manuale.md](manuale.md) | Come si usa Volante: novità 2.9.1, banchi di POLI e MINI, gestione banchi, SALVA E CARICA (anche dai backup), come si costruisce un suono, effetti, LIVE, backup |
 | [guida-sl49.md](guida-sl49.md) | Novation SL 49 MkIII: display, manopole, fader, tasti |
 | [guida-mpk-mini.md](guida-mpk-mini.md) | Akai MPK Mini: manopole, pad, LEARN |
 

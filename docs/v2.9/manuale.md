@@ -4,8 +4,8 @@
 
 - **Poly 8: banchi riordinati.** I cinque banchi di fabbrica (i classici, programmi 1–40) stanno ora nei banchi 1–5. I tuoi banchi partono dal 6, fino a 16 in tutto. Vedi la sezione 6.
 - **GESTIONE BANCHI.** Una finestra unica per vedere, spostare, copiare, rinominare, cancellare ed esportare i banchi di POLI e MINI. Si apre da **TUTTI I PROGRAMMI** nel menu a tendina.
-- **SALVA E CARICA.** Una procedura guidata per importare o esportare interi banchi o singoli suoni, con file separati per POLI e MINI.
-- **MINI: TUTTI I PROGRAMMI.** Il MINI ha lo stesso accesso alla gestione dei banchi. Il tasto ≡ è stato tolto.
+- **SALVA E CARICA.** Una procedura guidata per importare o esportare interi banchi o singoli suoni. Si importano più file insieme, anche i file di BACKUP di qualunque versione, e si trascinano i suoni sui posti che vuoi.
+- **MINI: TUTTI I PROGRAMMI e banchi tuoi.** Il MINI ha lo stesso accesso alla gestione dei banchi e, dopo i 5 banchi di fabbrica, può avere banchi tuoi fino a 16 in tutto. Il tasto ≡ è stato tolto.
 - **STILE 800: BANCO ◀ ▶.** Nel pannello STILE 800 i tasti banco cambiano banco anche con le frecce, girando su tutti i banchi disponibili.
 
 **Attenzione:** nella 2.9.1 i programmi del POLI cambiano numero. Il numero di Program Change che il tuo controllore manda al POLI non corrisponde più agli stessi suoni di prima. Fai un **backup** (BACKUP, dalla testata) prima di aggiornare, e ricontrolla le associazioni della 49SL o dell'MPK Mini se ne usi.
@@ -98,21 +98,27 @@ Su MINI e POLI i **banchi** stanno sotto i pannelli. Qui scegli il programma, lo
 - **Banchi 6–16: i tuoi.** Puoi averne fino a 16 in tutto, cioè 11 tuoi, ognuno con 8 programmi. Quando i tuoi banchi sono pieni, **+ NUOVO BANCO** dalla gestione ne crea un altro, fino al limite.
 - **FABBRICA** riporta il programma a come era di fabbrica (nel POLI: posto vuoto, parametri azzerati). Non tocca i banchi.
 
+### Come sono fatti i banchi (MINI)
+
+- **Banchi 1–5: quelli di fabbrica.** I loro suoni si cambiano e si salvano uno per uno, ma i banchi non si rinominano, non si spostano e non si cancellano.
+- **Dal banco 6: i tuoi.** Come sul POLI, fino a 16 banchi in tutto, 8 suoni ciascuno. Li crei con **+ NUOVO BANCO** (o con ⧉, che duplica un banco) e li gestisci dalla stessa finestra. Un posto vuoto di un banco tuo suona il suono di partenza del MINI.
+
 ### Gestione banchi
 
-Apri **TUTTI I PROGRAMMI** dal menu a tendina in alto, su POLI o su MINI. Si apre la finestra **GESTIONE BANCHI**, con un riquadro per ogni banco:
+Apri **TUTTI I PROGRAMMI** dal menu a tendina in alto, su POLI o su MINI. Si apre la finestra **GESTIONE BANCHI**, con un riquadro per ogni banco. Le stesse cose valgono per tutti e due gli strumenti:
 
 - **Spostare un programma:** trascinalo su un altro posto per scambiarli.
 - **Copiare un programma:** tieni premuto **Alt** (Opt sul Mac) mentre trascini.
 - **Copiare un banco intero:** trascina il suo nome su un altro banco.
 - **Riordinare i banchi:** trascina il banco con la maniglia **⋮⋮**. Cambia il numero del banco, quindi anche il numero di Program Change.
-- **Rinominare:** doppio clic sul nome del banco.
+- **Rinominare:** doppio clic sul nome del banco (o **✎**).
+- **Duplicare un banco:** **⧉** ne fa una copia tra i tuoi (anche di un banco di fabbrica).
 - **Cancellare un banco:** clicca **?** e poi **✕** per confermare. Il banco sparisce e i suoi suoni vanno via con lui: esporta prima se ti servono.
 - **Esportare un banco:** il tasto **⇩** del banco salva un file con quel banco.
 - **+ NUOVO BANCO** aggiunge un banco vuoto tra i tuoi.
 - **SALVA E CARICA…** apre la procedura guidata (sotto).
 
-I banchi di fabbrica (1–5) non si spostano, non si copiano e non si cancellano. Il tasto banco resta il modo più veloce per associarli alla 49SL: non serve passare dalla gestione.
+I banchi di fabbrica (1–5) non si spostano, non si rinominano e non si cancellano (🔒); con ⧉ ne fai una copia tua. Il tasto banco resta il modo più veloce per associarli alla 49SL: non serve passare dalla gestione.
 
 ### SALVA, SALVA IN… e i banchi
 
@@ -120,12 +126,25 @@ I banchi di fabbrica (1–5) non si spostano, non si copiano e non si cancellano
 
 ### SALVA E CARICA (import ed export)
 
-Dalla gestione banchi, **SALVA E CARICA…** ti guida in quattro passi:
+Dalla gestione banchi, su POLI o su MINI, **SALVA E CARICA…** apre la procedura guidata. Il primo passo chiede cosa vuoi fare: **IMPORTA** o **ESPORTA**.
 
-1. **Cosa:** **IMPORTA** un file o **ESPORTA** dei banchi.
-2. **Strumento:** POLI o MINI.
-3. **Contenuto:** per importare, scegli il file e spunta i banchi o i singoli suoni che vuoi. Per esportare, scegli i banchi o i suoni da mettere nel file. Un banco pieno si riconosce dalla riga di 8 suoni.
-4. **Conferma:** leggi il riepilogo e applica. Per il MINI, se un posto è già occupato, Volante ti avvisa prima di sovrascrivere.
+**Importare**
+
+1. **File:** scegli uno o più file `.json`, anche insieme. Vanno bene i banchi e i suoni salvati con **⇩** o con SALVA E CARICA (anche con banchi di POLI e MINI nello stesso file) e i **file di BACKUP**, di qualunque versione di Volante. Per ogni file vedi quanti banchi e suoni contiene. **aggiungi file** ne aggiunge altri, **ricomincia** svuota l'elenco.
+   Da un backup arrivano solo **i tuoi suoni**: i suoni di fabbrica del MINI che non hai cambiato non vengono proposti, e un suono che c'è già in un altro file scelto compare una volta sola. I banchi del backup si chiamano come erano, oppure *BACKUP BANCO 6*, *BACKUP MINI 2*…
+2. **Posti:** in alto i suoni dei file, raggruppati per banco; sotto i banchi di POLI e MINI. Volante ha già proposto un posto per ogni suono, e la proposta **non sostituisce mai un suono che hai**: uno o due suoni vanno nei primi posti liberi, un banco intero va in un banco vuoto o in un banco nuovo. Se non c'è più posto (16 banchi), il suono resta *non importato*.
+   Per cambiare la proposta:
+   - trascina un suono su un posto, oppure clicca il suono e poi il posto;
+   - trascina **⠿ trascina tutto** per mettere un banco intero in un altro banco, con i suoni negli stessi posti;
+   - trascina un suono o un banco su **＋ NUOVO BANCO** per crearne uno;
+   - **✕** sul suono: quel suono non viene importato.
+
+   Se lasci un suono su un posto già occupato, il suono che c'era viene **sostituito**. Il riepilogo in basso dice quanti suoni hanno un posto e quanti ne sostituiscono. Sul POLI i classici (banchi 1–5) sono bloccati. Premi **IMPORTA** per scrivere tutto.
+
+**Esportare**
+
+1. **Suoni:** clicca i suoni che vuoi, o il pallino di un banco per prenderlo tutto. Puoi mescolare suoni di POLI e di MINI.
+2. **Conferma:** controlla il riepilogo e premi **ESPORTA**: Volante salva il file.
 
 I file si chiamano per esempio `volante-poli8-<nome>.json` o `volante-mini-<nome>.json`. Sono quelli che puoi tenere come copia di sicurezza o portare su un altro computer.
 
@@ -251,6 +270,7 @@ Dentro Volante le finestre si **trascinano** dalla barra del titolo; **doppio cl
 - Suoni, banchi, effetti e collegamenti sono salvati nell'app (Mac: `~/Library/Application Support/Volante`, Windows: `%APPDATA%\Volante`) o nel browser.
 - **BACKUP** (in ogni schermata, nella schermata iniziale e nel tasto `?`) → **ESPORTA** chiede cosa salvare: MINI, POLI, SAMP, BASS, Effetti, LIVE, MIDI, impostazioni, campioni audio. **IMPORTA** legge il file e chiede cosa ripristinare; poi l'app si ricarica. Fallo prima di cambiare computer, reinstallare o aggiornare.
 - **⬇ ESPORTA BACKUP / ⬆ IMPORTA BACKUP** nel pannello RITMO del MINI fanno la stessa cosa.
+- **Prendere solo dei suoni da un backup**, senza toccare il resto: usa **SALVA E CARICA › IMPORTA** dalla gestione banchi e scegli il file di backup (§6). I tuoi suoni vengono aggiunti nei posti liberi e l'app non si ricarica.
 
 ## 14. Problemi comuni
 
