@@ -2574,6 +2574,10 @@ button.lcd {
 .mbank .mbk {
   display: flex;
   flex: none;
+  /* more than 5 banks: the row of bank buttons scrolls */
+  max-width: 204px;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 .mbank .mbk .btn {
   min-width: 34px;
@@ -3919,6 +3923,7 @@ body.liveOn #liveScreen {
 }
 .pdbk {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin-bottom: 4px;
 }
