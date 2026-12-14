@@ -114,16 +114,23 @@ def tour(p, lang):
         pg.wait_for_timeout(300)
         grab(f"finestra EFFETTI {t}")
     click("#fxClose")
-    if click(".bkHead"):
-        grab("BACKUP")
-        if click("#bkMenu .row button"):
-            grab("BACKUP, esporta")
-            click("#bkOv [data-a=x]")
     if click("#mSaveIn"):
         grab("SALVA IN")
         click("#mSaveIn")
     if click(".lvnav"):
         grab("pagina LIVE")
+        if click(".sladdnote"):
+            grab("LIVE, post-it")
+        if click(".slpiece.add"):
+            grab("LIVE, modifica del pezzo")
+            click(".slpick")
+            grab("LIVE, scelta del programma")
+            click(".slrow .btn >> nth=0")
+        if click(".slbackup"):
+            grab("BACKUP")
+            if click("#bkMenu .row button"):
+                grab("BACKUP, esporta")
+                click("#bkOv [data-a=x]")
     out["(errori)"] = errors
     out["(ids)"] = pg.evaluate("""() => [...new Set([...Object.keys(volante.knobRegistry),
       ...[...document.querySelectorAll('[data-kid]')].map((e) => e.dataset.kid)])].sort()""")

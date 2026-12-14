@@ -170,7 +170,6 @@ SORDINA
 SUB PROFONDO
 TUBA
 # Pagina LIVE: nome del primo pannello
-CONCERTO 1
 # Poli 8: nomi dei classici (banchi 1–5), uguali in ogni lingua
 BRASS
 LOW STRINGS
@@ -210,3 +209,14 @@ DESCENDING BELLS
 DESCENDING PWM
 HELICOPTER
 RESONANCE BELLS
+POST-IT
+# MINI factory sounds: their names are the same in every language, on purpose
+Allarme banca
+Lead Moog
+Sirena americana
+Oboe sintetico
+Fischio
+Tromba sintetica
+Segnale orario
+Radar
+MASTER KEYBOARD MAPPING

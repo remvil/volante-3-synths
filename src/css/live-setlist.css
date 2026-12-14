@@ -1,0 +1,562 @@
+/* ===== LIVE: setlists and post-its ===== */
+/* the 16 control slots are shown in place of the setlist only from MAPPING, until finished */
+#liveScreen:not(.mapping) .lvsub,
+#liveScreen:not(.mapping) .lvbody,
+#liveScreen.mapping .slpage {
+  display: none;
+}
+.slpage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #1f1915;
+  color: #e8dcc8;
+}
+.slbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 28px;
+  border-bottom: 1px solid #3a2e26;
+}
+.slbar .btn svg {
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+.slbar .btn:disabled,
+.slpage .btn:disabled,
+.slwin .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.slbar .sllock {
+  margin-left: 14px;
+}
+.slbar .slmapping {
+  margin-left: auto;
+}
+.slrename {
+  font:
+    600 13px Oswald,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: #e8dcc8;
+  color: #2a211c;
+  border: 2px solid #e08a3c;
+  border-radius: 6px;
+  padding: 7px 10px;
+  width: 200px;
+}
+.slbody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.slpage h4 {
+  margin: 0 0 8px;
+  font:
+    600 13px Oswald,
+    sans-serif;
+  letter-spacing: 0.2em;
+  color: #b9a88f;
+}
+.slnotes {
+  width: 320px;
+  flex: none;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 18px 22px;
+  background: #19130f;
+  border-right: 1px solid #3a2e26;
+}
+.slnotes[hidden] {
+  display: none;
+}
+.slmain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 40px 14px;
+}
+.slhelp {
+  margin: 0 0 24px;
+  font-size: 13px;
+  color: #b9a88f;
+}
+.slgrid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 20px;
+  padding: 10px 8px;
+}
+.slpostit {
+  align-self: center;
+  margin-top: 10px;
+  padding: 9px 24px;
+  font:
+    600 14px Oswald,
+    sans-serif;
+  letter-spacing: 0.14em;
+  color: #8d7d68;
+  background: none;
+  border: 1px solid #5a4636;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.slpostit.on {
+  color: #e8dcc8;
+  border-color: #e08a3c;
+  box-shadow: 0 0 0 1px #e08a3c66;
+}
+.slpiece {
+  position: relative;
+  box-sizing: border-box;
+  width: 170px;
+  height: 170px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  color: #e8dcc8;
+  background: #322720;
+  border: 2px solid #5a4636;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+  font-family: inherit;
+}
+.locked .slpiece {
+  touch-action: auto;
+}
+.slpiece.cur {
+  border-color: #e08a3c;
+  background: #3a2b1f;
+}
+.slpiece.missing .slp {
+  color: #ff8a6a;
+}
+.slpiece .sln {
+  font:
+    600 20px/1.15 Oswald,
+    sans-serif;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+  max-height: 69px;
+  overflow: hidden;
+  padding-right: 12px;
+}
+.slpiece .slp {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #cdbda3;
+}
+.slpiece .sli {
+  font:
+    500 11px Oswald,
+    sans-serif;
+  letter-spacing: 0.22em;
+  color: #b9a88f;
+}
+.slnum {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e08a3c;
+  color: #2a1a0c;
+  font:
+    700 13px/26px Oswald,
+    sans-serif;
+  text-align: center;
+}
+.slpen {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 6px;
+  font-size: 15px;
+  color: #b9a88f;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.slhas {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+}
+/* the post-its of a piece, shown while the mouse is on its icon */
+.slpeek {
+  position: fixed;
+  z-index: 9500;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  box-shadow: 0 6px 16px #0008;
+}
+.slpeek .pnote {
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: none;
+}
+/* the text cut to its lines (set by postit-peek.js), with … at the end */
+.slpeek .pnote .ptext {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.slpeek .pnote[data-more]::after {
+  content: attr(data-more);
+  position: absolute;
+  right: 6px;
+  bottom: 3px;
+  font-weight: 600;
+}
+.slpiece.add {
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: none;
+  border-style: dashed;
+  color: #b9a88f;
+}
+.slpiece.add b {
+  font-size: 30px;
+  font-weight: 400;
+}
+.slpiece.add small {
+  font:
+    500 12px Oswald,
+    sans-serif;
+  letter-spacing: 0.18em;
+}
+.slover {
+  outline: 3px dashed #ffb35a !important;
+  outline-offset: 2px;
+}
+.slghost {
+  position: fixed !important;
+  margin: 0 !important;
+  z-index: 100000;
+  pointer-events: none;
+  opacity: 0.85;
+  box-shadow: 0 10px 30px #000a;
+}
+
+/* post-its */
+.pnote {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 8px 6px;
+  color: #2a211c;
+  font:
+    14px/1.4 Inter,
+    system-ui,
+    sans-serif;
+  text-align: left;
+  box-shadow: 0 6px 16px #0008;
+}
+.pnote.pink {
+  background: #f4b6c8;
+}
+.pnote.blue {
+  background: #a9d8f0;
+}
+.pnote.green {
+  background: #bfe3a6;
+}
+.pnote.yellow {
+  background: #f3e27a;
+}
+.pnote .ptext {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pnote textarea {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  resize: none;
+  font: inherit;
+  color: inherit;
+  background: #ffffff80;
+  border: 1px dashed #2a211c80;
+  padding: 2px 4px;
+  box-sizing: border-box;
+}
+.pacts2 {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  display: flex;
+  gap: 2px;
+}
+.pacts2 button {
+  padding: 2px 6px;
+  font-size: 14px;
+  color: #5a4636;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.slnotes .pnote {
+  width: 200px;
+  height: 200px;
+  margin-bottom: 16px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.locked .slnotes .pnote {
+  cursor: default;
+  touch-action: auto;
+}
+.pon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  max-height: 34px;
+  overflow: auto;
+  margin: 4px 0;
+}
+.pon > * {
+  padding: 0;
+  font:
+    700 10px Inter,
+    system-ui,
+    sans-serif;
+  color: #5a4636;
+  background: none;
+  border: 0;
+}
+.pon button {
+  cursor: pointer;
+}
+.pdots {
+  display: flex;
+  gap: 10px;
+}
+.pdots button {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #0003;
+  cursor: pointer;
+}
+.pdots .pink {
+  background: #e8638c;
+}
+.pdots .blue {
+  background: #3d9bd6;
+}
+.pdots .green {
+  background: #63b33f;
+}
+.pdots .yellow {
+  background: #e8c51e;
+}
+.pdots .sel {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #2a211c;
+}
+.sladdnote {
+  margin-top: 4px;
+}
+.pnlayer .pnote {
+  position: fixed;
+  z-index: 35;
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+.pgrip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border-left: 18px solid transparent;
+  border-bottom: 18px solid #0005;
+  cursor: nwse-resize;
+}
+.scrseg + .lvnav,
+.lvnavseg + .lvnav {
+  margin-left: 8px;
+}
+.btn.pnbtn {
+  position: relative;
+  padding: 4px 9px;
+  line-height: 0;
+  color: #b9a88f;
+}
+.btn.pnbtn.off {
+  opacity: 0.35;
+}
+.btn.pnbtn.on {
+  background: linear-gradient(#ffb066, #e08a2c);
+}
+.pnbtn b {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 17px;
+  height: 17px;
+  border-radius: 9px;
+  background: #e8dcc8;
+  color: #2a211c;
+  font:
+    700 11px/17px Oswald,
+    sans-serif;
+}
+
+/* edit window of a piece */
+.slmodal {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000a;
+}
+.slwin {
+  box-sizing: border-box;
+  width: 440px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  padding: 20px 22px;
+  color: #e8dcc8;
+  background: #241c17;
+  border: 1px solid #6a5a48;
+  border-radius: 10px;
+  box-shadow: 0 16px 50px #000;
+}
+.slwin h4 {
+  margin: 0 0 14px;
+  font:
+    600 16px Oswald,
+    sans-serif;
+  letter-spacing: 0.14em;
+  color: #ffb35a;
+}
+.slfld {
+  display: block;
+  margin-bottom: 14px;
+}
+.slfld > span {
+  display: block;
+  margin-bottom: 6px;
+  font:
+    500 11px Oswald,
+    sans-serif;
+  letter-spacing: 0.18em;
+  color: #b9a88f;
+}
+.slname,
+.slsearch,
+.slpick {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 12px;
+  font:
+    600 15px Oswald,
+    sans-serif;
+  letter-spacing: 0.05em;
+  color: #2a211c;
+  background: #e8dcc8;
+  border: 0;
+  border-radius: 6px;
+}
+.slname {
+  text-transform: uppercase;
+}
+.slpick {
+  display: flex;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.slmenu {
+  margin-top: 6px;
+  padding: 8px;
+  background: #18120e;
+  border: 1px solid #5a4636;
+  border-radius: 6px;
+}
+.sllist {
+  max-height: 220px;
+  overflow: auto;
+  margin-top: 6px;
+}
+.slgrp {
+  padding: 8px 6px 4px;
+  font:
+    500 11px Oswald,
+    sans-serif;
+  letter-spacing: 0.16em;
+  color: #b9a88f;
+}
+.slit {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  text-align: left;
+  font-size: 13px;
+  color: #e8dcc8;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.slit:hover,
+.slit.on {
+  background: #e08a3c;
+  color: #2a1a0c;
+}
+.slchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.slrow {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+.slrow .del {
+  color: #ff8a6a;
+}
+@media (max-width: 700px) {
+  .slnotes {
+    width: 240px;
+    padding: 14px 12px;
+  }
+  .slmain {
+    padding: 14px;
+  }
+}
+.btn.lvnav.on {
+  color: #1f0e02 !important;
+}

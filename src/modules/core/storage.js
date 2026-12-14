@@ -8,6 +8,7 @@
 //   v3pads       drumpad programs                          v3live       LIVE page panels
 //   v3midi       MIDI mappings                             v3mpk        MPK Mini mapping
 //   v3kb3        third keyboard                            v3route      who plays which instrument
+//   v3setlist    setlists, pieces and post-its
 //   v3fx         shared R-ECHO and drum echo settings      v3lang       interface language
 //   …and a few small view settings (v3wh, v3tg, v3flt, v3slt, v3slk, v3detach).
 // ------------------------------------------------------------------------------------------------

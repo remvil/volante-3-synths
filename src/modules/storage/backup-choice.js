@@ -8,7 +8,10 @@ import { b64dec, b64enc, flushSaves, idbAll } from "./backup.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 
-export let vBackup;
+let menu = () => {};
+
+/** Opens the small BACKUP window: export, import, close. */
+export const openBackupMenu = () => menu();
 
 /** At start: replaces BACKUP and IMPORTA with a window to choose what to export or import. */
 export function init() {
@@ -18,7 +21,7 @@ export function init() {
     ["pads", t("check.groupPads"), ["v3pads"]],
     ["bass", t("check.groupBass"), ["v3bass"]],
     ["fx", t("fx.backupGroup"), ["v3fx"]],
-    ["live", t("check.groupLive"), ["v3live", "v3lock", "v3lvShow"]],
+    ["live", t("check.groupLive"), ["v3setlist", "v3live", "v3lock", "v3lvShow"]],
     [
       "midi",
       t("check.groupMidi"),
@@ -213,7 +216,6 @@ export function init() {
     };
     inp.click();
   }
-  vBackup = { exp: exportar, imp: importar };
   const mk = (t, fn) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -225,17 +227,15 @@ export function init() {
     };
     return b;
   };
-  // dopo l'accensione: pulsante BACKUP accanto a SYNTH · PAD · POLI 8 · BASSO in ogni schermata.
-  // Apre una piccola finestra con ESPORTA e IMPORTA (le stesse della schermata iniziale).
+  // il BACKUP si apre dalla pagina LIVE: una piccola finestra con ESPORTA e IMPORTA
   const bkCss = document.createElement("style");
   bkCss.textContent =
-    ".bkHead{margin-left:8px;align-self:center;font-size:11px;padding:4px 9px;letter-spacing:.08em}" +
     "#bkMenu{position:fixed;inset:0;z-index:99998;background:#0009;display:flex;align-items:center;justify-content:center;font-family:Oswald,sans-serif}" +
     "#bkMenu .bk{background:#1b1612;border:1px solid #6a5a48;border-radius:10px;padding:18px 22px;color:#efe8d8;box-shadow:0 10px 40px #000;text-align:center}" +
     "#bkMenu h3{margin:0 0 12px;letter-spacing:.12em;font-size:15px;color:#ffb35a}" +
     "#bkMenu .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}";
   document.head.appendChild(bkCss);
-  function backupMenu() {
+  menu = function () {
     if (document.getElementById("bkMenu")) return;
     const ov = document.createElement("div");
     ov.id = "bkMenu";
@@ -249,15 +249,7 @@ export function init() {
       if (e.target === ov) close();
     };
     document.body.appendChild(ov);
-  }
-  ["#toSynth", "#yToSynth", "#bToSynth", "header .navseg"].forEach((sel) => {
-    const el = document.querySelector(sel),
-      seg = el && (el.classList.contains("seg") ? el : el.closest(".seg"));
-    if (!seg || (seg.nextElementSibling && seg.nextElementSibling.classList.contains("bkHead"))) return;
-    const b = mk("BACKUP", backupMenu);
-    b.classList.add("bkHead");
-    seg.insertAdjacentElement("afterend", b);
-  });
+  };
   // i vecchi pulsanti nel pannello Ritmo del Synth usano anch'essi la scelta di cosa salvare
   const oldExp = document.getElementById("bkExp"),
     oldImp = document.getElementById("bkImp");

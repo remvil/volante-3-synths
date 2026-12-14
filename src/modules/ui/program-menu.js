@@ -21,7 +21,7 @@ import { DEFAULT_CC_POLY } from "../instruments/poly8/midi.js";
 import { polyBankNames, renderPolyPrograms } from "../instruments/poly8/programs.js";
 import { monoBank } from "../instruments/synth/banks.js";
 import { openBankManager } from "./bank-manager.js";
-import { vCatName } from "../live/live-page.js";
+import { catalogName } from "./control-catalog.js";
 import { DEFAULT_CC_SYNTH } from "../midi/default-cc.js";
 import { needMIDI } from "../midi/input.js";
 import { vKbd } from "../midi/keyboards.js";
@@ -289,7 +289,7 @@ export function init() {
     const g = gsel();
     if (g === "SL") return "SL";
     if (g === "MPK") return "MPK";
-    if (g === "VOX" || g === "ALTRA") return "K3";
+    if (g === "ALTRA") return "K3";
     return FL[s] || (readText("v3mpk") ? "MPK" : "SL");
   };
   const k3 = () => {
@@ -330,7 +330,7 @@ export function init() {
     comp = {},
     pickId = {};
   function shortName(id) {
-    return vCatName ? vCatName(id).split(" · ")[1] : knobRegistry[id] ? knobRegistry[id].o.label : id;
+    return catalogName(id).split(" · ")[1];
   }
   function slotKnob(cell, s, id) {
     const T = knobRegistry[id];
@@ -703,7 +703,7 @@ export function init() {
     };
     build(s);
   });
-  // la forma della fila segue la tastiera scelta con i tasti in alto (49SL · MPK · VOX · ALTRA)
+  // la forma della fila segue la tastiera scelta con i tasti in alto (49SL · MPK · ALTRA)
   let lastG = gsel();
   setInterval(() => {
     const g = gsel();

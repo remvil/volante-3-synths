@@ -613,6 +613,18 @@ def main() -> int:
         check("nessun errore JavaScript con tutti i dati a null (parte 11)", not app.errors, "; ".join(app.errors))
         app.close()
 
+    # ---------- a saved VOX choice (button removed) is read as the other keyboard ----------
+    with sync_playwright() as p:
+        app = App(p)
+        app.pg.evaluate("() => localStorage.setItem('v3route', JSON.stringify({G: 'VOX'}))")
+        app.pg.reload()
+        app.pg.wait_for_timeout(700)
+        app.pg.click("#start button")
+        app.pg.wait_for_timeout(400)
+        chosen = app.pg.evaluate("() => document.querySelector('.kbdrow .seg button.on')?.dataset.p")
+        check("la vecchia scelta VOX diventa ALTRA", chosen == "ALTRA", str(chosen))
+        app.close()
+
     ok = all(RESULTS)
     print(f"{'TUTTO OK' if ok else 'CI SONO PROBLEMI'}: {sum(RESULTS)} controlli su {len(RESULTS)} passati")
     return 0 if ok else 1

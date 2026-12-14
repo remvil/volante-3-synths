@@ -174,7 +174,7 @@ export function init() {
   addEventListener("resize", () => placeScreenOverlay(0, false));
   // tastiera del computer: 1–8 sui pad
   document.addEventListener("keydown", (e) => {
-    if (!currentScreen || e.repeat || e.target.tagName === "INPUT") return;
+    if (!currentScreen || e.repeat || e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
     const n = +e.key;
     if (n >= 1 && n <= 8) {
       setSelectedPad(n - 1);

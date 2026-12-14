@@ -23,18 +23,19 @@ import { t } from "../../i18n/index.js";
 
 export let vKbd;
 
+import { withoutVox } from "./route-compat.js";
+
 /**
  * At start: recognises each keyboard from its port name, lets each one play its own instrument
  * (SUONA DA), and builds the guided map of the MPK Mini.
  */
 export function init() {
-  const PROFS = ["SL", "MPK", "VOX", "ALTRA"];
+  const PROFS = ["SL", "MPK", "ALTRA"];
   // riconosce la tastiera dal nome della porta USB
   const prof = (src) => {
     const n = (src && src.name) || "";
     if (n && vKb3Port && n === vKb3Port()) return "ALTRA";
     if (/mpk|mk\s*mini/i.test(n)) return "MPK";
-    if (/continental|\bvox\b|korg/i.test(n)) return "VOX";
     if (/sl\s*mk|novation|usb midi interface/i.test(n)) return "SL";
     return "ALTRA";
   };
@@ -42,7 +43,7 @@ export function init() {
   let RT = { 0: "TUTTE", 2: "TUTTE", 3: "TUTTE" },
     MPK = null;
   try {
-    Object.assign(RT, readJSON("v3route", {}));
+    Object.assign(RT, withoutVox(readJSON("v3route", {})));
     MPK = readJSON("v3mpk", null);
   } catch (_) {}
   const saveRT = () => {

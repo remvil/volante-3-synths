@@ -1,8 +1,16 @@
 # Layer live
 
-**Cosa fa:** la pagina LIVE (`live-page.js`): fino a 16 posti, ognuno collegato a un controllo di
-uno dei quattro strumenti e, se c'è, a un controllo della tastiera; salvati in `v3live`. La
-SHORTCUT LIVE (`shortcut-live.js`): mostra e nasconde il cruscotto.
+**Cosa fa:** la pagina LIVE: le **scalette** con i loro pezzi (uno strumento + un programma) e i
+post-it, salvate in `v3setlist`. `live-page.js` costruisce la pagina e la sua testata (display,
+MIDI, strumenti, REC, MASTER) e la apre; le viste ci si aggiungono. I 16 posti di controllo, visibili
+solo da MASTER KEYBOARD MAPPING (`mapping-view.js`): `control-slots.js` li disegna, `slots-store.js`
+li salva in `v3live`, `slot-learn.js` gestisce i loro collegamenti MIDI; il nome dei controlli viene
+da `ui/control-catalog.js`. Il display lo scrive solo la vista mostrata, con `setLiveDisplay`.
+`setlist-model.js` sono i dati, senza DOM;
+`setlist-store.js` li salva; `programs.js` vede i programmi dei quattro strumenti allo stesso modo;
+`setlist-page.js`, `piece-editor.js` e `postit-column.js` sono la pagina; `postit-overlay.js` sono i
+post-it sugli strumenti; `postit-peek.js` mostra i post-it di un pezzo col mouse sulla sua icona; `program-drop.js` il programma trascinato su LIVE. La SHORTCUT LIVE
+(`shortcut-live.js`) mostra e nasconde il cruscotto.
 
 **Può importare:** i layer sotto, `midi/` (per i collegamenti), `ui/`, `src/i18n/`.
 
@@ -19,6 +27,10 @@ SHORTCUT LIVE (`shortcut-live.js`): mostra e nasconde il cruscotto.
 - Un posto il cui controllo non esiste più (strumento cambiato, programma diverso) si mostra vuoto,
   non sparisce dai dati.
 
+- **Una scaletta bloccata non cambia:** il controllo sta in `setlist-model.js`, non solo nei pulsanti.
+  Unica eccezione: la posizione dei post-it sugli strumenti (`moveNote`).
+- **Un pezzo segue il suo programma** se viene spostato o rinominato (`findProgram`).
+
 ## Come aggiungere
 
 - Un tipo di posto nuovo (interruttore, pad...): una funzione che dato l'identificatore disegna il
@@ -32,5 +44,7 @@ SHORTCUT LIVE (`shortcut-live.js`): mostra e nasconde il cruscotto.
 
 ## Debito
 
-- `live-page.js` (~780 righe) ha tutto dentro `init()`. Va diviso: disegno della fila, salvataggio
-  dei posti, LEARN dei posti (oggi con `interceptMidiCC` di `midi/cc.js`).
+- `control-slots.js` (~440 righe) ridisegna i valori dei posti ogni 250 ms mentre sono mostrati,
+  invece di reagire a un cambio del controllo.
+- `midi/free-mapping.js` e `midi/midi-log.js` leggono i posti da `slots-store.js` (import da `midi/`
+  verso `live/`).
