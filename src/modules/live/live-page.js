@@ -306,7 +306,6 @@ export function init() {
   });
   $l("#midiL").onclick = async () => {
     await toggleMidi();
-    if (learnMode) toast(t("live.learnLiveTapA"), 4200);
   };
 
   function lcd() {

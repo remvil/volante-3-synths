@@ -12,7 +12,7 @@ import { openPieceEditor } from "./piece-editor.js";
 import { hit, pointerDrag } from "./pointer-drag.js";
 import { drawColumn } from "./postit-column.js";
 import { escapeHtml, noteIcon } from "./postit-card.js";
-import { instrumentNames, locate, openProgram, programName, programRef } from "./programs.js";
+import { followPrograms, instrumentNames, locate, openProgram, programName } from "./programs.js";
 import {
   NAME_MAX,
   addSet,
@@ -38,6 +38,7 @@ const LOCK = (closed) =>
 
 let root,
   renaming = false,
+  finishRename = null,
   lastPiece = null;
 
 const button = (parent, cls, html, fn) => {
@@ -49,25 +50,6 @@ const button = (parent, cls, html, fn) => {
   parent.appendChild(b);
   return b;
 };
-
-/**
- * Follows the programs that were moved or renamed: the piece keeps the new place, name and
- * fingerprint. Returns the index of each piece's program (-1: gone).
- */
-function follow(set) {
-  const found = set.pieces.map((p) => (p.ref ? locate(p.ref) : -1));
-  let moved = false;
-  set.pieces.forEach((p, k) => {
-    if (found[k] < 0) return;
-    const ref = programRef(p.ref.inst, found[k]);
-    if (ref.i !== p.ref.i || ref.n !== p.ref.n || ref.fp !== p.ref.fp) {
-      p.ref = ref;
-      moved = true;
-    }
-  });
-  if (moved) changeQuietly(() => {});
-  return found;
-}
 
 /** The display of the page: the setlist, its pieces and who the keys play. */
 function writeDisplay() {
@@ -92,8 +74,9 @@ function draw() {
   column.hidden = !setlists.column;
   if (setlists.column) drawColumn(column, draw);
   root.querySelector(".slhelp").textContent = set.lock ? t("setlist.helpLocked") : t("setlist.help");
+  if (followPrograms(set.pieces)) changeQuietly(() => {});
   const grid = root.querySelector(".slgrid"),
-    found = follow(set);
+    found = set.pieces.map((p) => (p.ref ? locate(p.ref) : -1));
   grid.innerHTML = "";
   set.pieces.forEach((piece, k) => grid.appendChild(square(set, piece, k, found[k])));
   if (!set.lock)
@@ -114,7 +97,10 @@ function drawBar(bar, set) {
       bar,
       "btn sltab" + (k === setlists.cur ? " on" : ""),
       (s.lock ? LOCK(true) : "") + escapeHtml(s.name),
-      () => change((state) => (state.cur = k)),
+      () => {
+        finishRename?.(); // the name being typed is kept before changing setlist
+        change((state) => (state.cur = k));
+      },
     );
     tab.dataset.set = k;
   });
@@ -126,7 +112,7 @@ function drawBar(bar, set) {
   const remove = button(bar, "btn", escapeHtml(t("setlist.delete")), () => {
     if (setlists.sets.length < 2) return toast(t("setlist.onlyOne"), 2500);
     askLearnConfirm(
-      t("setlist.deleteAsk", set.name),
+      t("setlist.deleteAsk", escapeHtml(set.name)),
       () => change(deleteSet),
       () => {},
     );
@@ -150,7 +136,8 @@ function renameBox(set) {
   const done = (keep) => {
     if (!renaming) return;
     renaming = false;
-    if (keep) change((s) => renameSet(s, box.value));
+    finishRename = null;
+    if (keep) change((s) => renameSet(s, box.value, set.id));
     else draw();
   };
   box.onkeydown = (e) => {
@@ -159,7 +146,9 @@ function renameBox(set) {
     if (e.key === "Escape") done(false);
   };
   box.onkeyup = (e) => e.stopPropagation();
-  box.onblur = () => done(true);
+  finishRename = () => done(true);
+  // later, so that the button pressed outside the box still gets its click
+  box.onblur = () => box.isConnected && setTimeout(() => done(true), 150);
   setTimeout(() => box.select(), 0);
   return box;
 }
@@ -188,7 +177,7 @@ function square(set, piece, k, index) {
     openProgram(ref);
   };
   el.onkeydown = (e) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
+    if (e.target !== el || (e.key !== "Enter" && e.key !== " ")) return;
     e.preventDefault();
     e.stopPropagation();
     open();

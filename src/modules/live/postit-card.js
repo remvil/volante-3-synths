@@ -39,7 +39,16 @@ export function noteCard(note, edit) {
     if (e.key === "Escape") box.blur();
   };
   box.onkeyup = (e) => e.stopPropagation();
-  box.onblur = () => edit.done();
+  // a press anywhere else ends the writing, also on knobs and keys that do not take the focus:
+  // otherwise the computer keyboard would go on writing here instead of playing
+  const outside = (e) => {
+    if (!card.contains(e.target)) box.blur();
+  };
+  box.onfocus = () => document.addEventListener("pointerdown", outside, true);
+  box.onblur = () => {
+    document.removeEventListener("pointerdown", outside, true);
+    edit.done();
+  };
   card.appendChild(box);
   setTimeout(() => {
     box.focus();

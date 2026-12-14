@@ -8,14 +8,16 @@ import { currentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 import { noteButton, noteCard, noteIcon } from "./postit-card.js";
-import { currentProgram, locate } from "./programs.js";
+import { currentProgram, followPrograms, locate } from "./programs.js";
 import { currentSet, updateNote } from "./setlist-model.js";
 import { afterSetlistChange, change, changeQuietly, setlists } from "./setlist-store.js";
 
 const buttons = [];
 let layer,
   drawn = "",
-  editing = null;
+  editing = null,
+  editingOn = "",
+  ticks = 0;
 
 /** The post-its of the program loaded on the current screen (from the current setlist). */
 function notesOnScreen() {
@@ -57,9 +59,14 @@ function update() {
     editing,
     notes.map((n) => [n.id, n.text, n.color]),
   ]);
-  // while a post-it is being written it is not rebuilt under the cursor
-  if (signature === drawn || (editing !== null && layer.querySelector("textarea") === document.activeElement))
-    return;
+  // while a post-it is being written it is not rebuilt under the cursor, unless the screen or the
+  // program changes under it (from the MIDI keyboard)
+  const box = layer.querySelector("textarea");
+  if (editing !== null && box && box === document.activeElement) {
+    if (key === editingOn && !live) return;
+    box.blur();
+  }
+  if (signature === drawn) return;
   drawn = signature;
   buttons.forEach((b) => {
     b.classList.toggle("off", !notes.length);
@@ -99,7 +106,8 @@ function sticky(set, note, k) {
   );
   el.classList.add("sticky");
   // place as a fraction of the window, size in pixels
-  const pos = Object.assign({ x: 0.74 - k * 0.15, y: 0.34 + k * 0.03, w: 180, h: 180 }, note.pos);
+  const fresh = { x: 0.74 - (k % 4) * 0.15, y: 0.34 + Math.floor(k / 4) * 0.22 + (k % 4) * 0.03 };
+  const pos = Object.assign({ ...fresh, w: 180, h: 180 }, note.pos);
   const place = () => {
     el.style.width = pos.w + "px";
     el.style.height = pos.h + "px";
@@ -131,6 +139,7 @@ function sticky(set, note, k) {
   };
   const edit = () => {
     editing = note.id;
+    editingOn = currentScreen + ":" + currentProgram(currentScreen);
     redraw();
   };
   if (editing !== note.id) noteButton(el, "✎", t("setlist.edit"), edit);
@@ -175,5 +184,10 @@ export function init() {
   afterSetlistChange(redraw);
   addEventListener("resize", redraw);
   // programs change from many places (keys, menu, MIDI): look a few times a second
-  setInterval(update, 250);
+  setInterval(() => {
+    update();
+    // every few seconds also the pieces follow the programs saved or moved in the meantime
+    if (++ticks % 12 || document.getElementById("start")) return;
+    if (setlists.sets.map((s) => followPrograms(s.pieces)).some(Boolean)) changeQuietly(() => {});
+  }, 250);
 }

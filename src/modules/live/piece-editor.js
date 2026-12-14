@@ -2,10 +2,18 @@
 // The window that edits a piece: name, instrument, program (by bank, with a search), setlist.
 // ------------------------------------------------------------------------------------------------
 
+import { currentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 import { escapeHtml } from "./postit-card.js";
-import { instrumentNames, locate, programGroups, programName, programRef } from "./programs.js";
+import {
+  currentProgram,
+  instrumentNames,
+  locate,
+  programGroups,
+  programName,
+  programRef,
+} from "./programs.js";
 import { NAME_MAX, addPiece, currentSet, deletePiece, movePieceToSet } from "./setlist-model.js";
 import { change, setlists } from "./setlist-store.js";
 
@@ -16,8 +24,9 @@ export function openPieceEditor(piece) {
     index = ref ? locate(ref) : -1;
   const draft = {
     name: piece ? piece.name : "",
-    inst: ref ? ref.inst : 2,
-    i: ref ? index : -1,
+    // a new piece starts from the instrument in use and the program loaded on it
+    inst: ref ? ref.inst : currentScreen,
+    i: ref ? index : currentProgram(currentScreen),
     set: setlists.cur,
     menu: false,
     search: "",
@@ -35,7 +44,8 @@ export function openPieceEditor(piece) {
     : currentSet(setlists).pieces.length + 1;
 
   const first = () => programGroups(draft.inst)[0]?.items[0]?.i ?? -1;
-  if (draft.i < 0) draft.i = first();
+  // a piece whose program is gone stays without one until the player picks it
+  if (!piece && !programName(draft.inst, draft.i)) draft.i = first();
 
   function save() {
     if (draft.i < 0) return toast(t("setlist.pickProgram"), 2500);
@@ -51,7 +61,7 @@ export function openPieceEditor(piece) {
 
   function draw() {
     bg.innerHTML =
-      '<div class="slwin" role="dialog" aria-modal="true"><h4></h4>' +
+      '<div class="slwin" role="dialog" aria-modal="true" tabindex="-1"><h4></h4>' +
       '<label class="slfld"><span></span><input class="slname" maxlength="' +
       NAME_MAX +
       '"></label><div class="slfld"><span></span><div class="slchips inst"></div></div>' +
@@ -66,6 +76,7 @@ export function openPieceEditor(piece) {
     labels[3].textContent = t("setlist.setlist");
     const name = win.querySelector(".slname");
     name.value = draft.name;
+    name.placeholder = draft.i < 0 ? "" : programName(draft.inst, draft.i).toUpperCase();
     name.oninput = () => (draft.name = name.value);
     name.onkeydown = (e) => e.key === "Enter" && save();
 
@@ -95,6 +106,8 @@ export function openPieceEditor(piece) {
       draw();
     };
     if (draft.menu) menu(pick.parentNode);
+    // redrawn: the focus stays in the window, so that ESC works and the keys do not play
+    else if (bg.isConnected) setTimeout(() => bg.contains(document.activeElement) || win.focus(), 0);
     setlists.sets.forEach((s, k) => {
       const b = chip(win.querySelector(".sets .slchips"), s.name, k === draft.set, () => {
         draft.set = k;
@@ -149,6 +162,8 @@ export function openPieceEditor(piece) {
       draft.search = search.value;
       fill();
     };
+    // ENTER in the search takes the first program found
+    search.onkeydown = (e) => e.key === "Enter" && list.querySelector(".slit")?.click();
     list.onclick = (e) => {
       const b = e.target.closest(".slit");
       if (!b) return;
@@ -158,9 +173,14 @@ export function openPieceEditor(piece) {
     };
     fill();
     field.appendChild(box);
-    setTimeout(() => search.focus(), 0);
+    setTimeout(() => {
+      search.focus();
+      const on = list.querySelector(".slit.on");
+      if (on) list.scrollTop = on.offsetTop - list.offsetTop - list.clientHeight / 2;
+    }, 0);
   }
 
   draw();
+  bg.firstChild.focus();
   if (!piece) setTimeout(() => bg.querySelector(".slname").focus(), 0);
 }

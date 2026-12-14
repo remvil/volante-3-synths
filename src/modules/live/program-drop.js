@@ -2,6 +2,7 @@
 // A program dragged from an instrument onto its LIVE button becomes a piece of a setlist.
 // ------------------------------------------------------------------------------------------------
 
+import { currentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 import { interceptProgramDrop } from "../storage/program-drag.js";
@@ -38,25 +39,26 @@ function dropOnLive(kind, i, el) {
   return true;
 }
 
-// Bass presets and drumpad programs are not moved around like the others: they are dragged from here.
-const OTHER_LISTS = [
-  { list: "#bpresets", item: ".bp", inst: "bass" },
-  { list: "#plist", item: ".prow", inst: "pad" },
+// Besides the programs that can be moved around (storage/program-drag.js): the BASS presets and the
+// programs listed in the menu of the display, the only list the drumpad has.
+const LISTS = [
+  { item: "#bpresets .bp", index: (b) => [...b.parentNode.children].indexOf(b) },
+  { item: ".progdd .pdit[data-i]", index: (b) => +b.dataset.i },
 ];
+const KINDS = ["mono", "pad", "poly", "bass"];
 
 /** At start: listens to the programs dragged onto LIVE. */
 export function init() {
   interceptProgramDrop(dropOnLive);
-  OTHER_LISTS.forEach(({ list, item, inst }) => {
-    const box = document.querySelector(list);
-    box?.addEventListener("pointerdown", (e) => {
-      const b = e.target.closest(item);
-      if (!b || b.querySelector("input") || e.pointerType === "touch") return;
-      const i = [...box.querySelectorAll(item)].indexOf(b);
-      pointerDrag(e, b, {
-        move: (under) => hit(under, "[data-live-drop]")?.classList.add("slover"),
-        drop: (under) => dropOnLive(inst, i, hit(under, "[data-live-drop]")),
-      });
+  document.addEventListener("pointerdown", (e) => {
+    const list = LISTS.find((l) => e.target.closest?.(l.item));
+    if (!list || e.pointerType === "touch") return;
+    const b = e.target.closest(list.item),
+      i = list.index(b),
+      kind = KINDS[currentScreen];
+    pointerDrag(e, b, {
+      move: (under) => hit(under, "[data-live-drop]")?.classList.add("slover"),
+      drop: (under) => dropOnLive(kind, i, hit(under, "[data-live-drop]")),
     });
   });
 }

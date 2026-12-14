@@ -107,6 +107,24 @@ export function programGroups(inst) {
     .filter((g) => g.items.length);
 }
 
+/**
+ * Keeps the pieces on their programs when these are moved or renamed: each piece takes the new
+ * place, name and fingerprint. Returns true when something changed.
+ */
+export function followPrograms(pieces) {
+  let moved = false;
+  pieces.forEach((p) => {
+    const i = p.ref ? locate(p.ref) : -1;
+    if (i < 0) return;
+    const ref = programRef(p.ref.inst, i);
+    if (ref.i !== p.ref.i || ref.n !== p.ref.n || ref.fp !== p.ref.fp) {
+      p.ref = ref;
+      moved = true;
+    }
+  });
+  return moved;
+}
+
 /** Shows the instrument of `ref` with its program loaded. False when the program is gone. */
 export function openProgram(ref) {
   const i = locate(ref);

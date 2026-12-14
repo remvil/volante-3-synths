@@ -696,6 +696,7 @@ const EN = {
     "tw.exported": "File saved",
     "tw.selectionName": "SELECTION",
     "setlist.postits": "POST-IT",
+    "setlist.deleteNoteAsk": "Delete the post-it? Its text cannot be brought back.",
     "setlist.programs": "PROGRAMS",
     "setlist.readOnlyBank": "{1} · READ ONLY",
     "setlist.notesTitle": "SETLIST POST-ITS",

@@ -7205,6 +7205,7 @@ registerProcessor("volante-rec", VolanteRec);
       "tw.exported": "File salvato",
       "tw.selectionName": "SELEZIONE",
       "setlist.postits": "POST-IT",
+      "setlist.deleteNoteAsk": "Eliminare il post-it? Il testo non si recupera.",
       "setlist.programs": "PROGRAMMI",
       "setlist.readOnlyBank": "{1} · SOLA LETTURA",
       "setlist.notesTitle": "POST-IT DELLA SCALETTA",
@@ -7906,6 +7907,7 @@ registerProcessor("volante-rec", VolanteRec);
       "tw.exported": "File saved",
       "tw.selectionName": "SELECTION",
       "setlist.postits": "POST-IT",
+      "setlist.deleteNoteAsk": "Delete the post-it? Its text cannot be brought back.",
       "setlist.programs": "PROGRAMS",
       "setlist.readOnlyBank": "{1} · READ ONLY",
       "setlist.notesTitle": "SETLIST POST-ITS",
@@ -13622,7 +13624,6 @@ registerProcessor("volante-rec", VolanteRec);
     });
     $l("#midiL").onclick = async () => {
       await toggleMidi();
-      if (learnMode) toast(t("live.learnLiveTapA"), 4200);
     };
     function lcd() {
       const p = PN(), n = p.slots.slice(0, p.n).filter(live).length;
@@ -20950,10 +20951,10 @@ registerProcessor("volante-rec", VolanteRec);
   function knob2(parent, o) {
     const w = document.createElement("div");
     w.className = "knob";
-    let ticks = "";
+    let ticks2 = "";
     for (let i = 0; i < 11; i++)
-      ticks += '<i class="tk" style="transform:rotate(' + (-135 + 27 * i) + 'deg)"></i>';
-    w.innerHTML = '<div class="kwrap">' + ticks + '<div class="dial"><div class="cap"></div><div class="ptr"></div></div></div><div class="kl">' + o.label + '</div><div class="kv"></div>';
+      ticks2 += '<i class="tk" style="transform:rotate(' + (-135 + 27 * i) + 'deg)"></i>';
+    w.innerHTML = '<div class="kwrap">' + ticks2 + '<div class="dial"><div class="cap"></div><div class="ptr"></div></div></div><div class="kl">' + o.label + '</div><div class="kv"></div>';
     parent.appendChild(w);
     const wrap = w.firstChild, dial = wrap.querySelector(".dial"), kv = w.lastChild, { min, max } = o, pw = o.pow || 1;
     const toN = (v) => o.exp ? Math.log(v / min) / Math.log(max / min) : Math.pow((v - min) / (max - min), 1 / pw);
@@ -23252,9 +23253,9 @@ registerProcessor("volante-rec", VolanteRec);
     state.sets.push(newSet(state, "CONCERTO " + nextSetNumber(state)));
     state.cur = state.sets.length - 1;
   }
-  function renameSet(state, name) {
-    const s = currentSet(state), v = String(name).trim().toUpperCase().slice(0, NAME_MAX);
-    if (s.lock || !v) return false;
+  function renameSet(state, name, id = currentSet(state).id) {
+    const s = state.sets.find((x) => x.id === id), v = String(name).trim().toUpperCase().slice(0, NAME_MAX);
+    if (!s || s.lock || !v) return false;
     s.name = v;
     return true;
   }
@@ -23396,7 +23397,14 @@ registerProcessor("volante-rec", VolanteRec);
       if (e.key === "Escape") box.blur();
     };
     box.onkeyup = (e) => e.stopPropagation();
-    box.onblur = () => edit.done();
+    const outside = (e) => {
+      if (!card2.contains(e.target)) box.blur();
+    };
+    box.onfocus = () => document.addEventListener("pointerdown", outside, true);
+    box.onblur = () => {
+      document.removeEventListener("pointerdown", outside, true);
+      edit.done();
+    };
     card2.appendChild(box);
     setTimeout(() => {
       box.focus();
@@ -23484,6 +23492,19 @@ registerProcessor("volante-rec", VolanteRec);
       items: range(g.size).map((k) => g.from + k).filter((i) => names2[i]).map((i) => ({ i, name: tName(names2[i]) }))
     })).filter((g) => g.items.length);
   }
+  function followPrograms(pieces) {
+    let moved = false;
+    pieces.forEach((p) => {
+      const i = p.ref ? locate(p.ref) : -1;
+      if (i < 0) return;
+      const ref = programRef(p.ref.inst, i);
+      if (ref.i !== p.ref.i || ref.n !== p.ref.n || ref.fp !== p.ref.fp) {
+        p.ref = ref;
+        moved = true;
+      }
+    });
+    return moved;
+  }
   function openProgram(ref) {
     const i = locate(ref);
     initAudio();
@@ -23499,8 +23520,9 @@ registerProcessor("volante-rec", VolanteRec);
     const ref = piece && piece.ref, index = ref ? locate(ref) : -1;
     const draft = {
       name: piece ? piece.name : "",
-      inst: ref ? ref.inst : 2,
-      i: ref ? index : -1,
+      // a new piece starts from the instrument in use and the program loaded on it
+      inst: ref ? ref.inst : currentScreen,
+      i: ref ? index : currentProgram(currentScreen),
       set: setlists.cur,
       menu: false,
       search: ""
@@ -23515,7 +23537,7 @@ registerProcessor("volante-rec", VolanteRec);
     document.body.appendChild(bg);
     const number = piece ? currentSet(setlists).pieces.indexOf(piece) + 1 : currentSet(setlists).pieces.length + 1;
     const first = () => programGroups(draft.inst)[0]?.items[0]?.i ?? -1;
-    if (draft.i < 0) draft.i = first();
+    if (!piece && !programName(draft.inst, draft.i)) draft.i = first();
     function save() {
       if (draft.i < 0) return toast(t("setlist.pickProgram"), 2500);
       const name = draft.name.trim().toUpperCase() || programName(draft.inst, draft.i).toUpperCase();
@@ -23528,7 +23550,7 @@ registerProcessor("volante-rec", VolanteRec);
       bg.remove();
     }
     function draw2() {
-      bg.innerHTML = '<div class="slwin" role="dialog" aria-modal="true"><h4></h4><label class="slfld"><span></span><input class="slname" maxlength="' + NAME_MAX + '"></label><div class="slfld"><span></span><div class="slchips inst"></div></div><div class="slfld"><span></span><button type="button" class="slpick"></button></div><div class="slfld sets"><span></span><div class="slchips"></div></div><div class="slrow"></div></div>';
+      bg.innerHTML = '<div class="slwin" role="dialog" aria-modal="true" tabindex="-1"><h4></h4><label class="slfld"><span></span><input class="slname" maxlength="' + NAME_MAX + '"></label><div class="slfld"><span></span><div class="slchips inst"></div></div><div class="slfld"><span></span><button type="button" class="slpick"></button></div><div class="slfld sets"><span></span><div class="slchips"></div></div><div class="slrow"></div></div>';
       const win2 = bg.firstChild, labels = win2.querySelectorAll(".slfld > span");
       win2.querySelector("h4").textContent = t("setlist.editPiece", number);
       labels[0].textContent = t("setlist.pieceName");
@@ -23537,6 +23559,7 @@ registerProcessor("volante-rec", VolanteRec);
       labels[3].textContent = t("setlist.setlist");
       const name = win2.querySelector(".slname");
       name.value = draft.name;
+      name.placeholder = draft.i < 0 ? "" : programName(draft.inst, draft.i).toUpperCase();
       name.oninput = () => draft.name = name.value;
       name.onkeydown = (e) => e.key === "Enter" && save();
       const chip = (parent, text, on, fn) => {
@@ -23565,6 +23588,7 @@ registerProcessor("volante-rec", VolanteRec);
         draw2();
       };
       if (draft.menu) menu2(pick.parentNode);
+      else if (bg.isConnected) setTimeout(() => bg.contains(document.activeElement) || win2.focus(), 0);
       setlists.sets.forEach((s, k) => {
         const b = chip(win2.querySelector(".sets .slchips"), s.name, k === draft.set, () => {
           draft.set = k;
@@ -23603,6 +23627,7 @@ registerProcessor("volante-rec", VolanteRec);
         draft.search = search.value;
         fill();
       };
+      search.onkeydown = (e) => e.key === "Enter" && list.querySelector(".slit")?.click();
       list.onclick = (e) => {
         const b = e.target.closest(".slit");
         if (!b) return;
@@ -23612,9 +23637,14 @@ registerProcessor("volante-rec", VolanteRec);
       };
       fill();
       field.appendChild(box);
-      setTimeout(() => search.focus(), 0);
+      setTimeout(() => {
+        search.focus();
+        const on = list.querySelector(".slit.on");
+        if (on) list.scrollTop = on.offsetTop - list.offsetTop - list.clientHeight / 2;
+      }, 0);
     }
     draw2();
+    bg.firstChild.focus();
     if (!piece) setTimeout(() => bg.querySelector(".slname").focus(), 0);
   }
 
@@ -23716,7 +23746,14 @@ registerProcessor("volante-rec", VolanteRec);
       redraw2();
     };
     noteButton(el, "✎", t("setlist.edit"), edit);
-    noteButton(el, "✕", t("setlist.delete"), () => change((s) => deleteNote(s, note.id)));
+    const remove = () => change((s) => deleteNote(s, note.id));
+    noteButton(
+      el,
+      "✕",
+      t("setlist.delete"),
+      () => note.text.trim() ? askLearnConfirm(t("setlist.deleteNoteAsk"), remove, () => {
+      }) : remove()
+    );
     const dots = document.createElement("div");
     dots.className = "pdots";
     NOTE_COLORS.forEach((color) => {
@@ -23750,6 +23787,7 @@ registerProcessor("volante-rec", VolanteRec);
   var LOCK = (closed) => '<svg width="13" height="15" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1.5" y="7" width="11" height="8" rx="1.5" fill="' + (closed ? "currentColor" : "none") + '"/><path d="' + (closed ? "M4 7V4.5a3 3 0 016 0V7" : "M4 7V4.5a3 3 0 015.8-1") + '"/></svg>';
   var root;
   var renaming3 = false;
+  var finishRename = null;
   var lastPiece = null;
   var button2 = (parent, cls, html, fn) => {
     const b = document.createElement("button");
@@ -23760,21 +23798,6 @@ registerProcessor("volante-rec", VolanteRec);
     parent.appendChild(b);
     return b;
   };
-  function follow(set) {
-    const found = set.pieces.map((p) => p.ref ? locate(p.ref) : -1);
-    let moved = false;
-    set.pieces.forEach((p, k) => {
-      if (found[k] < 0) return;
-      const ref = programRef(p.ref.inst, found[k]);
-      if (ref.i !== p.ref.i || ref.n !== p.ref.n || ref.fp !== p.ref.fp) {
-        p.ref = ref;
-        moved = true;
-      }
-    });
-    if (moved) changeQuietly(() => {
-    });
-    return found;
-  }
   function writeDisplay() {
     const set = currentSet(setlists);
     document.getElementById("lvA").textContent = set.name;
@@ -23794,7 +23817,9 @@ registerProcessor("volante-rec", VolanteRec);
     column.hidden = !setlists.column;
     if (setlists.column) drawColumn(column, draw);
     root.querySelector(".slhelp").textContent = set.lock ? t("setlist.helpLocked") : t("setlist.help");
-    const grid = root.querySelector(".slgrid"), found = follow(set);
+    if (followPrograms(set.pieces)) changeQuietly(() => {
+    });
+    const grid = root.querySelector(".slgrid"), found = set.pieces.map((p) => p.ref ? locate(p.ref) : -1);
     grid.innerHTML = "";
     set.pieces.forEach((piece, k) => grid.appendChild(square(set, piece, k, found[k])));
     if (!set.lock)
@@ -23817,7 +23842,10 @@ registerProcessor("volante-rec", VolanteRec);
         bar,
         "btn sltab" + (k === setlists.cur ? " on" : ""),
         (s.lock ? LOCK(true) : "") + escapeHtml(s.name),
-        () => change((state) => state.cur = k)
+        () => {
+          finishRename?.();
+          change((state) => state.cur = k);
+        }
       );
       tab.dataset.set = k;
     });
@@ -23829,7 +23857,7 @@ registerProcessor("volante-rec", VolanteRec);
     const remove = button2(bar, "btn", escapeHtml(t("setlist.delete")), () => {
       if (setlists.sets.length < 2) return toast(t("setlist.onlyOne"), 2500);
       askLearnConfirm(
-        t("setlist.deleteAsk", set.name),
+        t("setlist.deleteAsk", escapeHtml(set.name)),
         () => change(deleteSet),
         () => {
         }
@@ -23853,7 +23881,8 @@ registerProcessor("volante-rec", VolanteRec);
     const done = (keep) => {
       if (!renaming3) return;
       renaming3 = false;
-      if (keep) change((s) => renameSet(s, box.value));
+      finishRename = null;
+      if (keep) change((s) => renameSet(s, box.value, set.id));
       else draw();
     };
     box.onkeydown = (e) => {
@@ -23862,7 +23891,8 @@ registerProcessor("volante-rec", VolanteRec);
       if (e.key === "Escape") done(false);
     };
     box.onkeyup = (e) => e.stopPropagation();
-    box.onblur = () => done(true);
+    finishRename = () => done(true);
+    box.onblur = () => box.isConnected && setTimeout(() => done(true), 150);
     setTimeout(() => box.select(), 0);
     return box;
   }
@@ -23885,7 +23915,7 @@ registerProcessor("volante-rec", VolanteRec);
       openProgram(ref);
     };
     el.onkeydown = (e) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
+      if (e.target !== el || e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();
       e.stopPropagation();
       open();
@@ -23933,6 +23963,8 @@ registerProcessor("volante-rec", VolanteRec);
   var layer;
   var drawn = "";
   var editing2 = null;
+  var editingOn = "";
+  var ticks = 0;
   function notesOnScreen() {
     const set = currentSet(setlists), program = currentProgram(currentScreen);
     const ids = set.pieces.filter(
@@ -23960,8 +23992,12 @@ registerProcessor("volante-rec", VolanteRec);
       editing2,
       notes.map((n) => [n.id, n.text, n.color])
     ]);
-    if (signature === drawn || editing2 !== null && layer.querySelector("textarea") === document.activeElement)
-      return;
+    const box = layer.querySelector("textarea");
+    if (editing2 !== null && box && box === document.activeElement) {
+      if (key === editingOn && !live) return;
+      box.blur();
+    }
+    if (signature === drawn) return;
     drawn = signature;
     buttons.forEach((b) => {
       b.classList.toggle("off", !notes.length);
@@ -23996,7 +24032,8 @@ registerProcessor("volante-rec", VolanteRec);
       } : null
     );
     el.classList.add("sticky");
-    const pos = Object.assign({ x: 0.74 - k * 0.15, y: 0.34 + k * 0.03, w: 180, h: 180 }, note.pos);
+    const fresh = { x: 0.74 - k % 4 * 0.15, y: 0.34 + Math.floor(k / 4) * 0.22 + k % 4 * 0.03 };
+    const pos = Object.assign({ ...fresh, w: 180, h: 180 }, note.pos);
     const place = () => {
       el.style.width = pos.w + "px";
       el.style.height = pos.h + "px";
@@ -24026,6 +24063,7 @@ registerProcessor("volante-rec", VolanteRec);
     };
     const edit = () => {
       editing2 = note.id;
+      editingOn = currentScreen + ":" + currentProgram(currentScreen);
       redraw();
     };
     if (editing2 !== note.id) noteButton(el, "✎", t("setlist.edit"), edit);
@@ -24066,7 +24104,12 @@ registerProcessor("volante-rec", VolanteRec);
     });
     afterSetlistChange(redraw);
     addEventListener("resize", redraw);
-    setInterval(update, 250);
+    setInterval(() => {
+      update();
+      if (++ticks % 12 || document.getElementById("start")) return;
+      if (setlists.sets.map((s) => followPrograms(s.pieces)).some(Boolean)) changeQuietly(() => {
+      });
+    }, 250);
   }
 
   // src/modules/storage/program-drag.js
@@ -24262,22 +24305,20 @@ registerProcessor("volante-rec", VolanteRec);
     toast(t("setlist.added", name, set), 2500);
     return true;
   }
-  var OTHER_LISTS = [
-    { list: "#bpresets", item: ".bp", inst: "bass" },
-    { list: "#plist", item: ".prow", inst: "pad" }
+  var LISTS = [
+    { item: "#bpresets .bp", index: (b) => [...b.parentNode.children].indexOf(b) },
+    { item: ".progdd .pdit[data-i]", index: (b) => +b.dataset.i }
   ];
+  var KINDS = ["mono", "pad", "poly", "bass"];
   function init49() {
     interceptProgramDrop(dropOnLive);
-    OTHER_LISTS.forEach(({ list, item, inst }) => {
-      const box = document.querySelector(list);
-      box?.addEventListener("pointerdown", (e) => {
-        const b = e.target.closest(item);
-        if (!b || b.querySelector("input") || e.pointerType === "touch") return;
-        const i = [...box.querySelectorAll(item)].indexOf(b);
-        pointerDrag(e, b, {
-          move: (under) => hit(under, "[data-live-drop]")?.classList.add("slover"),
-          drop: (under) => dropOnLive(inst, i, hit(under, "[data-live-drop]"))
-        });
+    document.addEventListener("pointerdown", (e) => {
+      const list = LISTS.find((l) => e.target.closest?.(l.item));
+      if (!list || e.pointerType === "touch") return;
+      const b = e.target.closest(list.item), i = list.index(b), kind2 = KINDS[currentScreen];
+      pointerDrag(e, b, {
+        move: (under) => hit(under, "[data-live-drop]")?.classList.add("slover"),
+        drop: (under) => dropOnLive(kind2, i, hit(under, "[data-live-drop]"))
       });
     });
   }

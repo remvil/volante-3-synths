@@ -123,6 +123,11 @@ def main() -> int:
         pg.mouse.click(5, 300)
         pg.wait_for_timeout(300)
         check("testo modificato sullo strumento", pg.evaluate(DATA)["sets"][0]["notes"][0]["text"] == "asdf 123")
+        pg.dblclick(".pnlayer .pnote")
+        pg.wait_for_timeout(150)
+        pg.mouse.click(200, 190)  # una manopola: non prende il fuoco
+        pg.wait_for_timeout(300)
+        check("toccando altrove si smette di scrivere", pg.locator(".pnlayer textarea").count() == 0)
         x, y = centre(pg, ".pnlayer .pgrip")
         w0 = pg.locator(".pnlayer .pnote").bounding_box()["width"]
         pg.mouse.move(x, y)
@@ -161,6 +166,37 @@ def main() -> int:
         check("pezzo spostato sull'altra scaletta", len(d["sets"][1]["pieces"]) == 1 and len(d["sets"][0]["pieces"]) == 4)
         check("la nota lo segue e resta anche di qua", len(d["sets"][1]["notes"]) == 1 and len(d["sets"][0]["notes"]) == 1,
               str(d["sets"]))
+        # rinomina: passando a un'altra scaletta il nome resta a quella giusta
+        pg.locator(".slbar .btn", has_text="RINOMINA").click()
+        pg.fill(".slrename", "prova <b>")
+        pg.locator(".sltab").nth(0).click()
+        pg.wait_for_timeout(400)
+        check("cambiando scaletta la rinomina resta a quella giusta",
+              [x["name"] for x in pg.evaluate(DATA)["sets"]] == ["PROVA <B>", "CONCERTO 2"], str(pg.evaluate(DATA)["sets"]))
+        pg.locator(".sltab").nth(0).click()
+
+        # post-it scritto: chiede prima di eliminarlo
+        notes = pg.locator(".slnotes .pnote").count()
+        pg.locator(".slnotes .pacts2 button").nth(1).click()
+        pg.get_by_role("button", name="ANNULLA").click()
+        check("ANNULLA non elimina il post-it", pg.locator(".slnotes .pnote").count() == notes)
+
+        # un pezzo nuovo parte dal programma in uso
+        pg.click(".slpiece.add")
+        used = pg.inner_text(".slpick span >> nth=0")
+        check("pezzo nuovo: proposto il programma in uso", used.upper() == pg.inner_text("#blB").upper(), used)
+        pg.keyboard.press("Escape")
+        check("ESC chiude la finestra del pezzo", pg.locator(".slmodal").count() == 0)
+
+        # dal menu del display del SAMP a LIVE
+        pg.locator("#liveScreen .lvnavseg button").nth(1).click()
+        pg.wait_for_timeout(800)
+        pg.click("#lcdBtn")
+        drag(pg, ".progdd .pdit >> nth=0", LIVE[1])
+        last = pg.evaluate(DATA)["sets"][-1]["pieces"][-1]
+        check("anche un programma del SAMP, in fondo all'ultima scaletta", last["ref"]["inst"] == 1, str(last))
+        pg.locator(".sltab").nth(0).click()
+
         pg.click(".sllock")
         before = names(pg)
         drag(pg, ".slpiece >> nth=2", ".slpiece >> nth=0")

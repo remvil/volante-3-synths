@@ -46,11 +46,11 @@ export function addSet(state) {
   state.cur = state.sets.length - 1;
 }
 
-/** Renames the current setlist. False when it is locked or the name is empty. */
-export function renameSet(state, name) {
-  const s = currentSet(state),
+/** Renames a setlist (the current one if no id). False when it is locked or the name is empty. */
+export function renameSet(state, name, id = currentSet(state).id) {
+  const s = state.sets.find((x) => x.id === id),
     v = String(name).trim().toUpperCase().slice(0, NAME_MAX);
-  if (s.lock || !v) return false;
+  if (!s || s.lock || !v) return false;
   s.name = v;
   return true;
 }

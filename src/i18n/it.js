@@ -705,6 +705,7 @@ export default {
     "tw.exported": "File salvato",
     "tw.selectionName": "SELEZIONE",
     "setlist.postits": "POST-IT",
+    "setlist.deleteNoteAsk": "Eliminare il post-it? Il testo non si recupera.",
     "setlist.programs": "PROGRAMMI",
     "setlist.readOnlyBank": "{1} · SOLA LETTURA",
     "setlist.notesTitle": "POST-IT DELLA SCALETTA",
