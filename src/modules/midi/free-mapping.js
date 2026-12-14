@@ -49,6 +49,7 @@ export function init() {
     },
     { id: "oxy49", name: "M-Audio Oxygen Pro 49", keys: 49, k: 8, f: 9, p: 8, re: /oxygen/i },
     { id: "ks49", name: "M-Audio Keystation 49 MK3", keys: 49, k: 0, f: 1, p: 0, re: /keystation/i },
+    { id: "voxcont", name: "Vox Continental", keys: 61, k: 0, f: 9, p: 0, re: /continental|\bvox\b/i },
     { id: "mkair37", name: "Korg microKEY Air 37", keys: 37, k: 0, f: 0, p: 0, re: /microkey/i },
     { id: "nano2", name: "Korg nanoKONTROL2", keys: 0, k: 8, f: 8, p: 0, re: /nanokontrol/i },
     { id: "lx25", name: "Nektar Impact LX25+", keys: 25, k: 8, f: 1, p: 8, re: /impact/i },

@@ -30,6 +30,8 @@ import { t } from "../../i18n/index.js";
 
 export let vMidiReset;
 
+import { withoutVox } from "./route-compat.js";
+
 /**
  * At start: keeps a MIDI map per instrument, gives learned links priority over the default map, and
  * wires RESET MIDI.
@@ -40,13 +42,12 @@ export function init() {
     const n = (src && src.name) || "";
     if (n && vKb3Port && n === vKb3Port()) return "ALTRA";
     if (/mpk|mk\s*mini/i.test(n)) return "MPK";
-    if (/continental|\bvox\b|korg/i.test(n)) return "VOX";
     if (/sl\s*mk|novation|usb midi interface/i.test(n)) return "SL";
     return "";
   };
   const route = () => {
     try {
-      return readJSON("v3route", {});
+      return withoutVox(readJSON("v3route", {}));
     } catch (_) {
       return {};
     }
