@@ -144,6 +144,19 @@ export function updateNote(state, noteId, changes) {
   return true;
 }
 
+/**
+ * Puts a post-it of the current setlist somewhere else on the instrument screens. This one is allowed
+ * also when the setlist is locked (it only changes the view), but then its size stays as it was.
+ */
+export function moveNote(state, noteId, pos) {
+  const s = currentSet(state),
+    note = s.notes.find((n) => n.id === noteId);
+  if (!note) return false;
+  const size = s.lock && note.pos ? note.pos : pos;
+  note.pos = { x: pos.x, y: pos.y, w: size.w, h: size.h };
+  return true;
+}
+
 export function deleteNote(state, noteId) {
   const s = currentSet(state);
   if (s.lock) return false;
