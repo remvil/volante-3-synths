@@ -4910,6 +4910,538 @@ body.learn .tgk {
 .twFt .pri{background:var(--amber);color:#1b0f04;border-color:var(--amber)}
 .twSum{margin-left:auto;color:var(--dim);font-size:12px}
 .twSum b{color:var(--cream);font-weight:400}
+/* ===== LIVE: setlists and post-its ===== */
+/* the 16 control slots stay in the code, hidden until that function is finished */
+#liveScreen .lvsub,
+#liveScreen .lvbody {
+  display: none;
+}
+.slpage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #1f1915;
+  color: #e8dcc8;
+}
+.slbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 28px;
+  border-bottom: 1px solid #3a2e26;
+}
+.slbar .btn svg {
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+.slbar .btn:disabled,
+.slpage .btn:disabled,
+.slwin .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.slbar .sllock {
+  margin-left: 14px;
+}
+.slbar .slbackup {
+  margin-left: auto;
+}
+.slrename {
+  font:
+    600 13px Oswald,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: #e8dcc8;
+  color: #2a211c;
+  border: 2px solid #e08a3c;
+  border-radius: 6px;
+  padding: 7px 10px;
+  width: 200px;
+}
+.slbody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.slpage h4 {
+  margin: 0 0 8px;
+  font:
+    600 13px Oswald,
+    sans-serif;
+  letter-spacing: 0.2em;
+  color: #b9a88f;
+}
+.slnotes {
+  width: 320px;
+  flex: none;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 18px 22px;
+  background: #19130f;
+  border-right: 1px solid #3a2e26;
+}
+.slnotes[hidden] {
+  display: none;
+}
+.slmain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 40px 14px;
+}
+.slhelp {
+  margin: 0 0 24px;
+  font-size: 13px;
+  color: #b9a88f;
+}
+.slgrid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 20px;
+  padding: 10px 8px;
+}
+.slpostit {
+  align-self: center;
+  margin-top: 10px;
+  padding: 9px 24px;
+  font:
+    600 14px Oswald,
+    sans-serif;
+  letter-spacing: 0.14em;
+  color: #8d7d68;
+  background: none;
+  border: 1px solid #5a4636;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.slpostit.on {
+  color: #e8dcc8;
+  border-color: #e08a3c;
+  box-shadow: 0 0 0 1px #e08a3c66;
+}
+.slpiece {
+  position: relative;
+  box-sizing: border-box;
+  width: 170px;
+  height: 170px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  color: #e8dcc8;
+  background: #322720;
+  border: 2px solid #5a4636;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+  font-family: inherit;
+}
+.locked .slpiece {
+  touch-action: auto;
+}
+.slpiece.cur {
+  border-color: #e08a3c;
+  background: #3a2b1f;
+}
+.slpiece.missing .slp {
+  color: #ff8a6a;
+}
+.slpiece .sln {
+  font:
+    600 20px/1.15 Oswald,
+    sans-serif;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+  max-height: 69px;
+  overflow: hidden;
+  padding-right: 12px;
+}
+.slpiece .slp {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #cdbda3;
+}
+.slpiece .sli {
+  font:
+    500 11px Oswald,
+    sans-serif;
+  letter-spacing: 0.22em;
+  color: #b9a88f;
+}
+.slnum {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e08a3c;
+  color: #2a1a0c;
+  font:
+    700 13px/26px Oswald,
+    sans-serif;
+  text-align: center;
+}
+.slpen {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 6px;
+  font-size: 15px;
+  color: #b9a88f;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.slhas {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+}
+.slpiece.add {
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: none;
+  border-style: dashed;
+  color: #b9a88f;
+}
+.slpiece.add b {
+  font-size: 30px;
+  font-weight: 400;
+}
+.slpiece.add small {
+  font:
+    500 12px Oswald,
+    sans-serif;
+  letter-spacing: 0.18em;
+}
+.slover {
+  outline: 3px dashed #ffb35a !important;
+  outline-offset: 2px;
+}
+.slghost {
+  position: fixed !important;
+  margin: 0 !important;
+  z-index: 100000;
+  pointer-events: none;
+  opacity: 0.85;
+  box-shadow: 0 10px 30px #000a;
+}
+
+/* post-its */
+.pnote {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 14px 12px;
+  color: #2a211c;
+  font:
+    14px/1.4 Inter,
+    system-ui,
+    sans-serif;
+  text-align: left;
+  box-shadow: 0 6px 16px #0008;
+}
+.pnote.pink {
+  background: #f4b6c8;
+}
+.pnote.blue {
+  background: #a9d8f0;
+}
+.pnote.green {
+  background: #bfe3a6;
+}
+.pnote.yellow {
+  background: #f3e27a;
+}
+.pnote .ptext {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pnote textarea {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  resize: none;
+  font: inherit;
+  color: inherit;
+  background: #ffffff80;
+  border: 1px dashed #2a211c80;
+  padding: 2px 4px;
+  box-sizing: border-box;
+}
+.pacts2 {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  display: flex;
+  gap: 2px;
+}
+.pacts2 button {
+  padding: 2px 6px;
+  font-size: 14px;
+  color: #5a4636;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.slnotes .pnote {
+  width: 200px;
+  height: 200px;
+  margin-bottom: 16px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.locked .slnotes .pnote {
+  cursor: default;
+  touch-action: auto;
+}
+.pon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  max-height: 34px;
+  overflow: auto;
+  margin: 4px 0;
+}
+.pon > * {
+  padding: 0;
+  font:
+    700 10px Inter,
+    system-ui,
+    sans-serif;
+  color: #5a4636;
+  background: none;
+  border: 0;
+}
+.pon button {
+  cursor: pointer;
+}
+.pdots {
+  display: flex;
+  gap: 10px;
+}
+.pdots button {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #0003;
+  cursor: pointer;
+}
+.pdots .pink {
+  background: #e8638c;
+}
+.pdots .blue {
+  background: #3d9bd6;
+}
+.pdots .green {
+  background: #63b33f;
+}
+.pdots .yellow {
+  background: #e8c51e;
+}
+.pdots .sel {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #2a211c;
+}
+.sladdnote {
+  margin-top: 4px;
+}
+.pnlayer .pnote {
+  position: fixed;
+  z-index: 35;
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+.pgrip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border-left: 18px solid transparent;
+  border-bottom: 18px solid #0005;
+  cursor: nwse-resize;
+}
+.scrseg + .lvnav,
+.lvnavseg + .lvnav {
+  margin-left: 8px;
+}
+.btn.pnbtn {
+  position: relative;
+  padding: 4px 9px;
+  line-height: 0;
+  color: #b9a88f;
+}
+.btn.pnbtn.off {
+  opacity: 0.35;
+}
+.btn.pnbtn.on {
+  background: linear-gradient(#ffb066, #e08a2c);
+}
+.pnbtn b {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 17px;
+  height: 17px;
+  border-radius: 9px;
+  background: #e8dcc8;
+  color: #2a211c;
+  font:
+    700 11px/17px Oswald,
+    sans-serif;
+}
+
+/* edit window of a piece */
+.slmodal {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000a;
+}
+.slwin {
+  box-sizing: border-box;
+  width: 440px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  padding: 20px 22px;
+  color: #e8dcc8;
+  background: #241c17;
+  border: 1px solid #6a5a48;
+  border-radius: 10px;
+  box-shadow: 0 16px 50px #000;
+}
+.slwin h4 {
+  margin: 0 0 14px;
+  font:
+    600 16px Oswald,
+    sans-serif;
+  letter-spacing: 0.14em;
+  color: #ffb35a;
+}
+.slfld {
+  display: block;
+  margin-bottom: 14px;
+}
+.slfld > span {
+  display: block;
+  margin-bottom: 6px;
+  font:
+    500 11px Oswald,
+    sans-serif;
+  letter-spacing: 0.18em;
+  color: #b9a88f;
+}
+.slname,
+.slsearch,
+.slpick {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 12px;
+  font:
+    600 15px Oswald,
+    sans-serif;
+  letter-spacing: 0.05em;
+  color: #2a211c;
+  background: #e8dcc8;
+  border: 0;
+  border-radius: 6px;
+}
+.slname {
+  text-transform: uppercase;
+}
+.slpick {
+  display: flex;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.slmenu {
+  margin-top: 6px;
+  padding: 8px;
+  background: #18120e;
+  border: 1px solid #5a4636;
+  border-radius: 6px;
+}
+.sllist {
+  max-height: 220px;
+  overflow: auto;
+  margin-top: 6px;
+}
+.slgrp {
+  padding: 8px 6px 4px;
+  font:
+    500 11px Oswald,
+    sans-serif;
+  letter-spacing: 0.16em;
+  color: #b9a88f;
+}
+.slit {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  text-align: left;
+  font-size: 13px;
+  color: #e8dcc8;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.slit:hover,
+.slit.on {
+  background: #e08a3c;
+  color: #2a1a0c;
+}
+.slchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.slrow {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+.slrow .del {
+  color: #ff8a6a;
+}
+@media (max-width: 700px) {
+  .slnotes {
+    width: 240px;
+    padding: 14px 12px;
+  }
+  .slmain {
+    padding: 14px;
+  }
+}
+.btn.lvnav.on {
+  color: #1f0e02 !important;
+}
 </style>
 </head>
 <body>
@@ -6671,7 +7203,47 @@ registerProcessor("volante-rec", VolanteRec);
       "tw.soundsToExport": "suoni da esportare",
       "tw.done": "Fatto",
       "tw.exported": "File salvato",
-      "tw.selectionName": "SELEZIONE"
+      "tw.selectionName": "SELEZIONE",
+      "setlist.postits": "POST-IT",
+      "setlist.programs": "PROGRAMMI",
+      "setlist.readOnlyBank": "{1} · SOLA LETTURA",
+      "setlist.notesTitle": "POST-IT DELLA SCALETTA",
+      "setlist.newNote": "NUOVO POST-IT",
+      "setlist.noteText": "Testo del post-it",
+      "setlist.detach": "Stacca da {1}",
+      "setlist.edit": "Modifica",
+      "setlist.delete": "ELIMINA",
+      "setlist.color.pink": "Rosa",
+      "setlist.color.blue": "Blu",
+      "setlist.color.green": "Verde",
+      "setlist.color.yellow": "Giallo",
+      "setlist.resize": "Trascina per ridimensionare",
+      "setlist.piecesTitle": "PEZZI DELLA SCALETTA",
+      "setlist.help": "Trascina un pezzo per cambiare l'ordine, o sul nome di un'altra scaletta per spostarlo · ✎ modifica · un clic apre lo strumento.",
+      "setlist.helpLocked": "Scaletta bloccata: i pezzi si aprono, ma non si modifica niente.",
+      "setlist.newPiece": "NUOVO PEZZO",
+      "setlist.newSetlist": "Nuova scaletta",
+      "setlist.lock": "BLOCCA",
+      "setlist.isLocked": "BLOCCATA",
+      "setlist.locked": "La scaletta è bloccata",
+      "setlist.allLocked": "Tutte le scalette sono bloccate",
+      "setlist.onlyOne": "È l'unica scaletta: non si può eliminare",
+      "setlist.deleteAsk": "Eliminare {1} con i suoi pezzi e post-it?",
+      "setlist.movedTo": "{1} spostato in {2}",
+      "setlist.added": "{1} aggiunto in {2}",
+      "setlist.missing": "Programma non trovato",
+      "setlist.editPiece": "PEZZO {1}",
+      "setlist.pieceName": "NOME DEL PEZZO",
+      "setlist.instrument": "STRUMENTO",
+      "setlist.program": "PROGRAMMA · {1}",
+      "setlist.setlist": "SCALETTA",
+      "setlist.search": "cerca un programma…",
+      "setlist.noProgram": "Nessun programma",
+      "setlist.pickProgram": "Scegli un programma",
+      "setlist.lcd": "{1} PEZZI · TASTI → {2}",
+      "setlist.noNotes": "Nessun post-it per questo programma",
+      "setlist.showNotes": "Mostra i post-it",
+      "setlist.hideNotes": "Nascondi i post-it"
     }
   };
 
@@ -7332,7 +7904,47 @@ registerProcessor("volante-rec", VolanteRec);
       "tw.soundsToExport": "sounds to export",
       "tw.done": "Done",
       "tw.exported": "File saved",
-      "tw.selectionName": "SELECTION"
+      "tw.selectionName": "SELECTION",
+      "setlist.postits": "POST-IT",
+      "setlist.programs": "PROGRAMS",
+      "setlist.readOnlyBank": "{1} · READ ONLY",
+      "setlist.notesTitle": "SETLIST POST-ITS",
+      "setlist.newNote": "NEW POST-IT",
+      "setlist.noteText": "Post-it text",
+      "setlist.detach": "Unlink from {1}",
+      "setlist.edit": "Edit",
+      "setlist.delete": "DELETE",
+      "setlist.color.pink": "Pink",
+      "setlist.color.blue": "Blue",
+      "setlist.color.green": "Green",
+      "setlist.color.yellow": "Yellow",
+      "setlist.resize": "Drag to resize",
+      "setlist.piecesTitle": "PIECES IN THE SETLIST",
+      "setlist.help": "Drag a piece to change the order, or onto another setlist's name to move it · ✎ edit · a click opens the instrument.",
+      "setlist.helpLocked": "Setlist locked: pieces can be opened, but nothing can be changed.",
+      "setlist.newPiece": "NEW PIECE",
+      "setlist.newSetlist": "New setlist",
+      "setlist.lock": "LOCK",
+      "setlist.isLocked": "LOCKED",
+      "setlist.locked": "The setlist is locked",
+      "setlist.allLocked": "All setlists are locked",
+      "setlist.onlyOne": "This is the only setlist: it cannot be deleted",
+      "setlist.deleteAsk": "Delete {1} with its pieces and post-its?",
+      "setlist.movedTo": "{1} moved to {2}",
+      "setlist.added": "{1} added to {2}",
+      "setlist.missing": "Program not found",
+      "setlist.editPiece": "PIECE {1}",
+      "setlist.pieceName": "PIECE NAME",
+      "setlist.instrument": "INSTRUMENT",
+      "setlist.program": "PROGRAM · {1}",
+      "setlist.setlist": "SETLIST",
+      "setlist.search": "search a program…",
+      "setlist.noProgram": "No program",
+      "setlist.pickProgram": "Pick a program",
+      "setlist.lcd": "{1} PIECES · KEYS → {2}",
+      "setlist.noNotes": "No post-its for this program",
+      "setlist.showNotes": "Show the post-its",
+      "setlist.hideNotes": "Hide the post-its"
     }
   };
   var en_default = EN;
@@ -8207,17 +8819,17 @@ registerProcessor("volante-rec", VolanteRec);
     const kn = d.querySelector(".fx-kn"), out = d.querySelector("output");
     kn.setAttribute("aria-label", label);
     const min = o.min ?? 0, max = o.max ?? 1, span = max - min, fmt = o.fmt || pct;
-    const draw = () => {
+    const draw2 = () => {
       const v = ctx.get(key), n = clamp2((v - min) / span, 0, 1);
       kn.style.setProperty("--a", -135 + 270 * n + "deg");
       kn.querySelector(".fx-tk").style.setProperty("--p", n * 75 + "%");
       out.textContent = fmt(v);
       kn.setAttribute("aria-valuetext", fmt(v));
     };
-    const { ctl, armed } = learnable(ctx, d, label, key, o, draw);
+    const { ctl, armed } = learnable(ctx, d, label, key, o, draw2);
     const set = (v) => {
       ctl.set(v);
-      draw();
+      draw2();
       o.after && o.after();
     };
     let y0, v0;
@@ -8237,8 +8849,8 @@ registerProcessor("volante-rec", VolanteRec);
       if (e.key === "ArrowUp" || e.key === "ArrowRight") set(ctx.get(key) + s), e.preventDefault();
       if (e.key === "ArrowDown" || e.key === "ArrowLeft") set(ctx.get(key) - s), e.preventDefault();
     });
-    draw();
-    return { draw, el: d, out };
+    draw2();
+    return { draw: draw2, el: d, out };
   }
   function slider(host, ctx, key, label, o = {}) {
     const d = document.createElement("div");
@@ -8248,24 +8860,24 @@ registerProcessor("volante-rec", VolanteRec);
     host.appendChild(d);
     const i = d.querySelector("input"), out = d.querySelector("output"), fmt = o.fmt || pct;
     i.setAttribute("aria-label", label);
-    const draw = () => {
+    const draw2 = () => {
       out.textContent = fmt(ctx.get(key));
       i.value = Math.round(ctx.get(key) * 1e3);
     };
-    const { ctl, armed } = learnable(ctx, d, label, key, o, draw);
+    const { ctl, armed } = learnable(ctx, d, label, key, o, draw2);
     i.addEventListener("pointerdown", (e) => armed(e));
     i.oninput = () => {
       ctl.set(i.value / 1e3);
-      draw();
+      draw2();
       o.after && o.after();
     };
     i.ondblclick = () => {
       ctl.set(ctl.def);
-      draw();
+      draw2();
       o.after && o.after();
     };
-    draw();
-    return { draw, el: d };
+    draw2();
+    return { draw: draw2, el: d };
   }
   function button(host, label, onClick2, cls = "") {
     const b = document.createElement("button");
@@ -8378,10 +8990,10 @@ registerProcessor("volante-rec", VolanteRec);
   var SPAN = 120;
   function mountREchoPanel(host, ctx) {
     injectPanelCss();
-    const root = document.createElement("section");
-    root.className = "fx-k fx-panel fx-recho";
-    root.setAttribute("aria-label", "R-ECHO");
-    root.innerHTML = `
+    const root2 = document.createElement("section");
+    root2.className = "fx-k fx-panel fx-recho";
+    root2.setAttribute("aria-label", "R-ECHO");
+    root2.innerHTML = `
   <div class="fx-row1">
     <div>
       <div class="fx-brand"><b>R-ECHO</b><span>${t("fx.rEchoSub")}</span></div>
@@ -8403,8 +9015,8 @@ registerProcessor("volante-rec", VolanteRec);
     </div>
   </div>
   <div class="fx-sliders" data-r="sl" aria-label="${t("check.fineAdjustments")}"></div>`;
-    host.appendChild(root);
-    const $2 = (r) => root.querySelector(`[data-r="${r}"]`);
+    host.appendChild(root2);
+    const $2 = (r) => root2.querySelector(`[data-r="${r}"]`);
     const get = ctx.get, headT = () => headTime(get("rate"));
     const draws = [];
     const tape = $2("tape");
@@ -8444,7 +9056,7 @@ registerProcessor("volante-rec", VolanteRec);
     draws.push(drawTape);
     const vu = vuMeter($2("vu")), tp = tape.querySelector(".tp");
     let dash = 0;
-    animate(root, (dt) => {
+    animate(root2, (dt) => {
       dash -= dt * 16 / headT();
       tp.setAttribute("stroke-dashoffset", dash.toFixed(1));
       vu.update(ctx.analyser());
@@ -8573,7 +9185,7 @@ registerProcessor("volante-rec", VolanteRec);
       draws.forEach((f) => f());
     }
     refresh();
-    return { refresh, el: root };
+    return { refresh, el: root2 };
   }
 
   // src/modules/effects/echo/drum-echo/panel.js
@@ -8596,10 +9208,10 @@ registerProcessor("volante-rec", VolanteRec);
   var hAng = (k) => (-90 + 72 * k) * Math.PI / 180;
   function mountDrumPanel(host, ctx) {
     injectPanelCss();
-    const root = document.createElement("section");
-    root.className = "fx-k fx-panel fx-drum";
-    root.setAttribute("aria-label", t("fx.drum"));
-    root.innerHTML = `
+    const root2 = document.createElement("section");
+    root2.className = "fx-k fx-panel fx-drum";
+    root2.setAttribute("aria-label", t("fx.drum"));
+    root2.innerHTML = `
   <div class="fx-row1">
     <div>
       <div class="fx-brand"><b>${t("fx.drum")}</b><span>${t("fx.drumSub")}</span></div>
@@ -8620,8 +9232,8 @@ registerProcessor("volante-rec", VolanteRec);
     </div>
   </div>
   <div class="fx-sliders" data-r="sl" aria-label="${t("check.fineAdjustments")}"></div>`;
-    host.appendChild(root);
-    const $2 = (r) => root.querySelector(`[data-r="${r}"]`);
+    host.appendChild(root2);
+    const $2 = (r) => root2.querySelector(`[data-r="${r}"]`);
     const get = ctx.get, headT = () => headTime2(get("speed"));
     const draws = [];
     const drum = $2("drum");
@@ -8674,7 +9286,7 @@ registerProcessor("volante-rec", VolanteRec);
     draws.push(drawDrum);
     const vu = vuMeter($2("vu")), rot = drum.querySelector(".rot");
     let ang = 0;
-    animate(root, (dt) => {
+    animate(root2, (dt) => {
       ang = (ang + dt * 72 / headT() / 6) % 360;
       rot.setAttribute("transform", `rotate(${ang.toFixed(2)} ${CX} ${CY})`);
       vu.update(ctx.analyser());
@@ -8744,7 +9356,7 @@ registerProcessor("volante-rec", VolanteRec);
       draws.forEach((f) => f());
     }
     refresh();
-    return { refresh, el: root };
+    return { refresh, el: root2 };
   }
 
   // src/modules/effects/modulation/ensemble/panel.js
@@ -8771,10 +9383,10 @@ registerProcessor("volante-rec", VolanteRec);
   var PAN = [t("fx.panLeft"), "C", t("fx.panRight")];
   function mountEnsemblePanel(host, ctx, opts = {}) {
     injectPanelCss();
-    const root = document.createElement("section");
-    root.className = "fx-k fx-panel fx-ens";
-    root.setAttribute("aria-label", t("fx.ensemble"));
-    root.innerHTML = `
+    const root2 = document.createElement("section");
+    root2.className = "fx-k fx-panel fx-ens";
+    root2.setAttribute("aria-label", t("fx.ensemble"));
+    root2.innerHTML = `
   <div class="fx-row1">
     <div class="fx-col1">
       <div class="fx-brand"><b>${t("fx.ensemble")}</b><span data-r="sub">${t("fx.ensSub")}</span></div>
@@ -8793,8 +9405,8 @@ registerProcessor("volante-rec", VolanteRec);
     </div>
   </div>
   <div class="fx-sliders" data-r="sl" aria-label="${t("check.fineAdjustments")}"></div>`;
-    host.appendChild(root);
-    const $2 = (r) => root.querySelector(`[data-r="${r}"]`);
+    host.appendChild(root2);
+    const $2 = (r) => root2.querySelector(`[data-r="${r}"]`);
     const get = ctx.get, draws = [];
     if (opts.title) $2("sub").textContent = opts.title;
     const svg = $2("lines"), HIST = [[], [], []];
@@ -8816,7 +9428,7 @@ registerProcessor("volante-rec", VolanteRec);
     }
     const q = (c) => svg.querySelector("." + c);
     let phS = 0, phF = 0, lvl = 0, meter = null;
-    animate(root, (dt) => {
+    animate(root2, (dt) => {
       const hz = lfoHz(get("rate")), sw = sweep(get("depth"), get("mode"));
       if (!HIST[0].length)
         for (let j = N; j > 0; j--)
@@ -8893,7 +9505,7 @@ registerProcessor("volante-rec", VolanteRec);
         pw.textContent = on ? t("fx.on") : t("fx.off");
         pw.setAttribute("aria-pressed", on);
       }
-      root.classList.toggle("fx-off", !on);
+      root2.classList.toggle("fx-off", !on);
       modeBtns.forEach((b) => {
         const sel2 = on && b.dataset.m === get("mode");
         b.classList.toggle("on", sel2);
@@ -8948,7 +9560,7 @@ registerProcessor("volante-rec", VolanteRec);
       draws.forEach((f) => f());
     }
     refresh();
-    return { refresh, el: root };
+    return { refresh, el: root2 };
   }
 
   // src/modules/effects/index.js
@@ -12291,9 +12903,9 @@ registerProcessor("volante-rec", VolanteRec);
       });
     }
     $("#rnd").onclick = () => {
-      const root = steps[0].n;
+      const root2 = steps[0].n;
       steps.forEach((s, i) => {
-        s.n = i === 0 ? root : root + MINOR[Math.floor(Math.random() * MINOR.length)] - (Math.random() < 0.25 ? 12 : 0);
+        s.n = i === 0 ? root2 : root2 + MINOR[Math.floor(Math.random() * MINOR.length)] - (Math.random() < 0.25 ? 12 : 0);
         s.on = i === 0 || Math.random() > 0.2 ? 1 : 0;
         s.acc = Math.random() < 0.25 ? 1 : 0;
         s.sl = Math.random() < 0.15 ? 1 : 0;
@@ -12811,6 +13423,12 @@ registerProcessor("volante-rec", VolanteRec);
   var vCatName;
   var vCatScr;
   var vLive;
+  var opened = createHook();
+  var displayed = createHook();
+  var page;
+  var liveElement = () => page;
+  var afterLiveOpen = (fn) => opened.add(fn);
+  var afterLiveDisplay = (fn) => displayed.add(fn);
   function init8() {
     const STR = ["MINI", "SAMP", "POLI", "BASS"];
     const GRP = {
@@ -12905,8 +13523,9 @@ registerProcessor("volante-rec", VolanteRec);
     el.id = "liveScreen";
     el.setAttribute("role", "region");
     el.setAttribute("aria-label", t("check.livePage"));
-    el.innerHTML = '<div class="cheek"></div><div class="pbody"><div class="ptop" id="lvtop"><div class="pbrand"><b>VOLANTE<span>-LIVE</span></b><small><span>' + t("head.concertPanel") + '</span> · V2.9.1</small></div><div class="lcd" id="lvLcd"><span id="lvA"></span><span id="lvB"></span></div><button class="btn midib" id="midiL"><i></i><span>MIDI</span></button><button class="btn mreset" id="lvReset">' + t("msg.resetMidi") + '</button><div class="seg lvnavseg scrseg"><button data-s="0">MINI</button><button data-s="1">SAMP</button><button data-s="2">POLI</button><button data-s="3">' + t("nav.bass") + '</button><button class="on">LIVE</button></div></div><div class="lvsub"><span class="lab">' + t("live.panel") + '</span><div class="seg" id="lvPanels"></div><span class="lab">' + t("live.slots") + '</span><div class="seg" id="lvN"><button data-n="8">8</button><button data-n="12">12</button><button data-n="16">16</button></div><button class="btn lvpbtn" id="lvRen">' + t("pad.rename") + '</button><button class="btn lvpbtn" id="lvDel">' + t("live.delete") + '</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvMpk">' + t("live.mapMpkTo1") + '</button><button class="btn" id="lvComp">' + t("live.build") + '</button></div><div class="lvbody"><div class="lvmain"><div class="lvpanel"><div class="lvrt"><b>' + t("live.knobs18") + "</b><span>" + t("live.the8MpkMini") + '</span></div><div class="lvgrid" id="lvRow1"></div></div><div class="lvpanel" id="lvP2"><div class="lvrt"><b>' + t("live.row916") + "</b><span>" + t("live.slidersOrKnobsFor") + '</span></div><div class="lvgrid" id="lvRow2"></div></div><p class="lvnote" id="lvNote"></p></div><aside class="lvdrawer" id="lvDrawer"><div class="lvrt"><b>' + t("live.instrumentControls") + '</b></div><div class="seg lvtabs" id="lvTabs">' + STR.map((t2, i) => '<button data-s="' + i + '">' + t2 + "</button>").join("") + '</div><div class="lvcat" id="lvCat"></div><p class="lvnote">' + t("live.howToUse") + '</p></aside></div></div><div class="cheek"></div>';
+    el.innerHTML = '<div class="cheek"></div><div class="pbody"><div class="ptop" id="lvtop"><div class="pbrand"><b>VOLANTE<span>-LIVE</span></b><small><span>' + t("head.concertPanel") + '</span> · V2.9.1</small></div><div class="lcd" id="lvLcd"><span id="lvA"></span><span id="lvB"></span></div><button class="btn midib" id="midiL"><i></i><span>MIDI</span></button><button class="btn mreset" id="lvReset">' + t("msg.resetMidi") + '</button><div class="seg lvnavseg scrseg"><button data-s="0">MINI</button><button data-s="1">SAMP</button><button data-s="2">POLI</button><button data-s="3">' + t("nav.bass") + '</button></div><button class="btn lvnav on" aria-current="page">LIVE</button></div><div class="lvsub"><span class="lab">' + t("live.panel") + '</span><div class="seg" id="lvPanels"></div><span class="lab">' + t("live.slots") + '</span><div class="seg" id="lvN"><button data-n="8">8</button><button data-n="12">12</button><button data-n="16">16</button></div><button class="btn lvpbtn" id="lvRen">' + t("pad.rename") + '</button><button class="btn lvpbtn" id="lvDel">' + t("live.delete") + '</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvMpk">' + t("live.mapMpkTo1") + '</button><button class="btn" id="lvComp">' + t("live.build") + '</button></div><div class="lvbody"><div class="lvmain"><div class="lvpanel"><div class="lvrt"><b>' + t("live.knobs18") + "</b><span>" + t("live.the8MpkMini") + '</span></div><div class="lvgrid" id="lvRow1"></div></div><div class="lvpanel" id="lvP2"><div class="lvrt"><b>' + t("live.row916") + "</b><span>" + t("live.slidersOrKnobsFor") + '</span></div><div class="lvgrid" id="lvRow2"></div></div><p class="lvnote" id="lvNote"></p></div><aside class="lvdrawer" id="lvDrawer"><div class="lvrt"><b>' + t("live.instrumentControls") + '</b></div><div class="seg lvtabs" id="lvTabs">' + STR.map((t2, i) => '<button data-s="' + i + '">' + t2 + "</button>").join("") + '</div><div class="lvcat" id="lvCat"></div><p class="lvnote">' + t("live.howToUse") + '</p></aside></div></div><div class="cheek"></div>';
     document.body.appendChild(el);
+    page = el;
     const $l = (s) => el.querySelector(s);
     {
       const r0 = $(".recb"), top = el.querySelector("#lvtop");
@@ -12977,6 +13596,7 @@ registerProcessor("volante-rec", VolanteRec);
       if (on) {
         build();
         lcd();
+        opened.run();
       }
     }
     vLive = { open: () => show(true), close: () => show(false), get: () => L };
@@ -12989,15 +13609,16 @@ registerProcessor("volante-rec", VolanteRec);
     ["#hToPad", "#toSynth", "#yToSynth", "#bToSynth"].forEach((s) => {
       const b0 = $(s);
       if (!b0) return;
-      const b = document.createElement("button");
-      b.className = "lvnav";
+      const seg2 = b0.parentNode, b = document.createElement("button");
+      b.className = "btn lvnav" + (seg2.classList.contains("pv-play") ? " pv-play" : "");
       b.textContent = "LIVE";
+      b.dataset.liveDrop = "1";
       b.onclick = (e) => {
         e.stopPropagation();
         initAudio();
         show(true);
       };
-      b0.parentNode.appendChild(b);
+      seg2.insertAdjacentElement("afterend", b);
     });
     $l("#midiL").onclick = async () => {
       await toggleMidi();
@@ -13008,6 +13629,7 @@ registerProcessor("volante-rec", VolanteRec);
       $l("#lvA").textContent = p.name;
       $l("#lvB").textContent = t("fmt.liveKeysTo", n + "/" + p.n, STR[currentScreen]);
       $l("#lvCount").textContent = t("fmt.controlsCount", n, p.n);
+      displayed.run();
     }
     function build() {
       const p = PN();
@@ -14819,8 +15441,8 @@ registerProcessor("volante-rec", VolanteRec);
   }));
   var tag = (inst) => '<span class="twTag ' + inst + '">' + LABEL[inst] + "</span>";
   function renderWhat() {
-    const card = (op, title, text) => '<button class="twCard' + (st.op === op ? " on" : "") + '" data-op="' + op + '"><span class="twRadio"></span><div><b>' + title + "</b><small>" + text + "</small></div></button>";
-    return '<div class="twLab">' + t("tw.whatQ") + "</div>" + card("import", t("tw.import"), t("tw.importHelp")) + card("export", t("tw.export"), t("tw.exportHelp"));
+    const card2 = (op, title, text) => '<button class="twCard' + (st.op === op ? " on" : "") + '" data-op="' + op + '"><span class="twRadio"></span><div><b>' + title + "</b><small>" + text + "</small></div></button>";
+    return '<div class="twLab">' + t("tw.whatQ") + "</div>" + card2("import", t("tw.import"), t("tw.importHelp")) + card2("export", t("tw.export"), t("tw.exportHelp"));
   }
   function renderFiles() {
     const list = st.files.map(
@@ -15046,8 +15668,8 @@ registerProcessor("volante-rec", VolanteRec);
       const tg = targets();
       const inst = what.item !== void 0 ? st.items[what.item].inst : st.groups[what.group].inst;
       const slot = el.closest("[data-slot]"), row = el.closest("[data-bankrow]"), fresh = el.closest("[data-new]");
-      const hit = fresh || slot || row;
-      if (!hit || hit.dataset.inst !== inst) return false;
+      const hit2 = fresh || slot || row;
+      if (!hit2 || hit2.dataset.inst !== inst) return false;
       let bank = -1;
       if (fresh) {
         const name = st.groups[what.item !== void 0 ? st.items[what.item].group : what.group].name;
@@ -15141,9 +15763,9 @@ registerProcessor("volante-rec", VolanteRec);
   function onClick(e) {
     if (performance.now() - dragEnded < 120) return;
     if (e.target === wiz || e.target.closest(".twX")) return close();
-    const card = e.target.closest(".twCard");
-    if (card) {
-      st.op = card.dataset.op;
+    const card2 = e.target.closest(".twCard");
+    if (card2) {
+      st.op = card2.dataset.op;
       st.error = "";
       return render();
     }
@@ -16134,7 +16756,7 @@ registerProcessor("volante-rec", VolanteRec);
     function push(r) {
       LOG.push(r);
       if (LOG.length > MAX) LOG.shift();
-      if (box && box.style.display !== "none") draw();
+      if (box && box.style.display !== "none") draw2();
     }
     function note(text) {
       push({ t: ts(), port: "", p: "", msg: text, outcome: "", ev: 1 });
@@ -16266,7 +16888,7 @@ registerProcessor("volante-rec", VolanteRec);
       }
       return next(ev);
     });
-    function draw() {
+    function draw2() {
       if (!box) return;
       const ins = typeof midiInputs === "function" ? midiInputs().map((i) => i.name) : [];
       box.querySelector(".lg-ports").textContent = ins.length ? t("fmt.logPorts", ins.join(" · ")) : t("log.noKeyboard");
@@ -16292,12 +16914,12 @@ registerProcessor("volante-rec", VolanteRec);
           height: 560,
           onAttach: (closedByUser) => {
             box.style.display = closedByUser ? "none" : "flex";
-            draw();
+            draw2();
           }
         });
         box.querySelector("#lgClr").onclick = () => {
           LOG.length = 0;
-          draw();
+          draw2();
         };
         box.querySelector("#lgCopy").onclick = async () => {
           const txt = logText(), doc = box.ownerDocument;
@@ -16319,7 +16941,7 @@ registerProcessor("volante-rec", VolanteRec);
         box.querySelector("#lgWave").onclick = () => waveToggle();
       }
       box.style.display = "flex";
-      draw();
+      draw2();
       if (sep.detached()) sep.focus();
     }
     document.addEventListener("click", (e) => {
@@ -16871,7 +17493,7 @@ registerProcessor("volante-rec", VolanteRec);
       add("tg:fx", t("pad.effects"), document.getElementById("fxOn"));
       const NO = ".live,.progdd,#midiLog,.kbmap,.kbdrow,.flseg,.lvh,.lang,#start,.tabs,.fxbox";
       const BAD = (e) => e.closest(NO) || e.matches(
-        ".midib,.recb,.bkHead,.fxHead,.kbhelp,.lvnav,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove"
+        ".midib,.recb,.bkHead,.fxHead,.kbhelp,.lvnav,.pnbtn,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove"
       ) || e.closest("#ptop,#ytop") && !e.dataset.act || e.closest("#ytabs,#modeSeg") || e.closest("#pads,.ytop") || !(e.textContent.trim() || e.getAttribute("aria-label") || e.dataset.v);
       const WV = { sine: "SIN", triangle: "TRI", shark: "SHARK", sawtooth: "SAW", square: "SQR", pulse: "PUL" };
       const cnt = {};
@@ -16992,10 +17614,10 @@ registerProcessor("volante-rec", VolanteRec);
       if (TG[k]) return label(TG[k]);
       const m = /^c(\d+):(\d+)$/.exec(k);
       if (!m) return null;
-      const hit = Object.keys(midiMap).find(
+      const hit2 = Object.keys(midiMap).find(
         (q) => q.endsWith("|" + m[1] + ":" + m[2]) && midiMap[q] && midiMap[q] !== "none"
       );
-      return hit ? controlName(midiMap[hit]) : null;
+      return hit2 ? controlName(midiMap[hit2]) : null;
     };
     function confirmRepl(lines, yes) {
       if (!lines.length) {
@@ -20242,7 +20864,7 @@ registerProcessor("volante-rec", VolanteRec);
     $("#yToPad").onclick = () => setScreen(1);
     addEventListener("resize", () => placeScreenOverlay(0, false));
     document.addEventListener("keydown", (e) => {
-      if (!currentScreen || e.repeat || e.target.tagName === "INPUT") return;
+      if (!currentScreen || e.repeat || e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
       const n = +e.key;
       if (n >= 1 && n <= 8) {
         setSelectedPad(n - 1);
@@ -22402,15 +23024,15 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/ui/language.js
   var ATTRS = ["title", "aria-label", "placeholder"];
-  function staticTexts(root = document) {
+  function staticTexts(root2 = document) {
     const lang = getLanguage();
     document.documentElement.lang = lang;
     if (lang === SOURCE) return;
-    root.querySelectorAll("[data-i18n]").forEach((el) => {
+    root2.querySelectorAll("[data-i18n]").forEach((el) => {
       el.textContent = t(el.dataset.i18n);
     });
     ATTRS.forEach(
-      (a) => root.querySelectorAll("[data-i18n-" + a + "]").forEach((el) => {
+      (a) => root2.querySelectorAll("[data-i18n-" + a + "]").forEach((el) => {
         el.setAttribute(a, t(el.getAttribute("data-i18n-" + a)));
       })
     );
@@ -22604,8 +23226,1064 @@ registerProcessor("volante-rec", VolanteRec);
     );
   }
 
-  // src/modules/ui/midi-bar.js
+  // src/modules/live/setlist-model.js
+  var NOTE_COLORS = ["pink", "blue", "green", "yellow"];
+  var NAME_MAX = 24;
+  var newSet = (state, name) => ({ id: ++state.seq, name, lock: false, pieces: [], notes: [] });
+  var nextSetNumber = (state) => state.sets.reduce((m, s) => Math.max(m, +(/(\d+)\s*$/.exec(s.name) || [0, 0])[1]), 0) + 1;
+  function emptyState() {
+    const state = { v: 1, cur: 0, column: true, seq: 0, hidden: {}, sets: [] };
+    state.sets.push(newSet(state, "CONCERTO 1"));
+    return state;
+  }
+  function readState(data) {
+    if (!data || !Array.isArray(data.sets) || !data.sets.length) return emptyState();
+    const state = Object.assign({ v: 1, cur: 0, column: true, seq: 0, hidden: {} }, data);
+    state.sets.forEach((s) => {
+      s.pieces = s.pieces || [];
+      s.notes = s.notes || [];
+      s.notes.forEach((n) => n.on = n.on || []);
+    });
+    state.cur = Math.min(Math.max(0, state.cur | 0), state.sets.length - 1);
+    return state;
+  }
+  var currentSet = (state) => state.sets[state.cur];
+  function addSet(state) {
+    state.sets.push(newSet(state, "CONCERTO " + nextSetNumber(state)));
+    state.cur = state.sets.length - 1;
+  }
+  function renameSet(state, name) {
+    const s = currentSet(state), v = String(name).trim().toUpperCase().slice(0, NAME_MAX);
+    if (s.lock || !v) return false;
+    s.name = v;
+    return true;
+  }
+  function deleteSet(state) {
+    if (currentSet(state).lock || state.sets.length < 2) return false;
+    state.sets.splice(state.cur, 1);
+    state.cur = Math.max(0, state.cur - 1);
+    return true;
+  }
+  function dropTargetSet(state) {
+    for (let i = state.sets.length - 1; i >= 0; i--) if (!state.sets[i].lock) return i;
+    return -1;
+  }
+  function addPiece(state, k, name, ref) {
+    const s = state.sets[k];
+    if (!s || s.lock) return null;
+    const piece = { id: ++state.seq, name, ref };
+    s.pieces.push(piece);
+    return piece;
+  }
+  function reorderPiece(state, pieceId, overId) {
+    const s = currentSet(state), from = s.pieces.findIndex((p) => p.id === pieceId), to = s.pieces.findIndex((p) => p.id === overId);
+    if (s.lock || from < 0 || to < 0 || from === to) return false;
+    s.pieces.splice(to, 0, s.pieces.splice(from, 1)[0]);
+    return true;
+  }
+  function movePieceToSet(state, pieceId, k) {
+    const from = currentSet(state), to = state.sets[k], i = from.pieces.findIndex((p) => p.id === pieceId);
+    if (!to || to === from || from.lock || to.lock || i < 0) return false;
+    to.pieces.push(from.pieces.splice(i, 1)[0]);
+    from.notes = from.notes.filter((n) => {
+      if (!n.on.includes(pieceId)) return true;
+      n.on = n.on.filter((id) => id !== pieceId);
+      if (!n.on.length) {
+        n.on = [pieceId];
+        to.notes.push(n);
+        return false;
+      }
+      to.notes.push(Object.assign({}, n, { id: ++state.seq, on: [pieceId], pos: n.pos && { ...n.pos } }));
+      return true;
+    });
+    return true;
+  }
+  function deletePiece(state, pieceId) {
+    const s = currentSet(state);
+    if (s.lock) return false;
+    s.pieces = s.pieces.filter((p) => p.id !== pieceId);
+    s.notes.forEach((n) => n.on = n.on.filter((id) => id !== pieceId));
+    return true;
+  }
+  function addNote(state) {
+    const s = currentSet(state);
+    if (s.lock) return null;
+    const note = {
+      id: ++state.seq,
+      text: "",
+      color: NOTE_COLORS[s.notes.length % NOTE_COLORS.length],
+      on: [],
+      pos: null
+    };
+    s.notes.push(note);
+    return note;
+  }
+  function updateNote(state, noteId, changes) {
+    const s = currentSet(state), note = s.notes.find((n) => n.id === noteId);
+    if (s.lock || !note) return false;
+    Object.assign(note, changes);
+    return true;
+  }
+  function deleteNote(state, noteId) {
+    const s = currentSet(state);
+    if (s.lock) return false;
+    s.notes = s.notes.filter((n) => n.id !== noteId);
+    return true;
+  }
+  function attachNote(state, noteId, pieceId) {
+    const note = currentSet(state).notes.find((n) => n.id === noteId);
+    if (!note || note.on.includes(pieceId)) return false;
+    return updateNote(state, noteId, { on: [...note.on, pieceId] });
+  }
+  function detachNote(state, noteId, pieceId) {
+    const note = currentSet(state).notes.find((n) => n.id === noteId);
+    return !!note && updateNote(state, noteId, { on: note.on.filter((id) => id !== pieceId) });
+  }
+  function hashText(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+    return h >>> 0;
+  }
+  function findProgram(ref, names2, fp) {
+    if (ref.n && names2[ref.i] === ref.n) return ref.i;
+    const sameName = names2.map((n, i) => n && n === ref.n ? i : -1).filter((i) => i >= 0);
+    if (sameName.length) return sameName.find((i) => fp(i) === ref.fp) ?? sameName[0];
+    if (names2[ref.i] && fp(ref.i) === ref.fp) return ref.i;
+    return names2.findIndex((n, i) => n && fp(i) === ref.fp);
+  }
+
+  // src/modules/live/setlist-store.js
+  var setlists;
+  var changed = createHook();
+  var afterSetlistChange = (fn) => changed.add(fn);
+  function change(fn) {
+    const out = fn(setlists);
+    writeJSON("v3setlist", setlists);
+    changed.run();
+    return out;
+  }
+  function changeQuietly(fn) {
+    const out = fn(setlists);
+    writeJSON("v3setlist", setlists);
+    return out;
+  }
   function init45() {
+    setlists = readState(readJSON("v3setlist", null));
+  }
+
+  // src/modules/live/postit-card.js
+  var escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  var noteIcon = (shown) => shown ? '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v12l-6 6H3z" fill="#f3e27a" stroke="#2a211c" stroke-width="1.5"/><path d="M15 21v-6h6" fill="#d8c558" stroke="#2a211c" stroke-width="1.5"/><path d="M7 8h10M7 12h7" stroke="#2a211c" stroke-width="1.5"/></svg>' : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3h18v12l-6 6H3z"/><path d="M15 21v-6h6"/><path d="M2 22L22 2" stroke="#e08a3c" stroke-width="2.2"/></svg>';
+  function noteCard(note, edit) {
+    const card2 = document.createElement("div");
+    card2.className = "pnote " + note.color;
+    card2.dataset.note = note.id;
+    if (!edit) {
+      const text = document.createElement("div");
+      text.className = "ptext";
+      text.textContent = note.text;
+      card2.appendChild(text);
+      return card2;
+    }
+    const box = document.createElement("textarea");
+    box.value = note.text;
+    box.maxLength = 400;
+    box.setAttribute("aria-label", t("setlist.noteText"));
+    box.oninput = () => edit.save(box.value);
+    box.onpointerdown = (e) => e.stopPropagation();
+    box.onkeydown = (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") box.blur();
+    };
+    box.onkeyup = (e) => e.stopPropagation();
+    box.onblur = () => edit.done();
+    card2.appendChild(box);
+    setTimeout(() => {
+      box.focus();
+      box.setSelectionRange(box.value.length, box.value.length);
+    }, 0);
+    return card2;
+  }
+  function noteButton(parent, sign, label, fn) {
+    let bar = parent.querySelector(".pacts2");
+    if (!bar) {
+      bar = document.createElement("span");
+      bar.className = "pacts2";
+      parent.appendChild(bar);
+    }
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = sign;
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    b.onpointerdown = (e) => e.stopPropagation();
+    b.onclick = (e) => {
+      e.stopPropagation();
+      fn();
+    };
+    bar.appendChild(b);
+  }
+
+  // src/modules/live/programs.js
+  var instrumentNames = () => ["MINI", "SAMP", "POLI", t("nav.bass")];
+  var range = (n) => Array.from({ length: n }, (_, i) => i);
+  var INSTRUMENTS2 = [
+    {
+      names: () => monoBank.get().slots.map((s, i) => monoBank.ops.isEmpty(i) ? "" : s.n),
+      groups: () => range(monoBank.ops.count()).map((k) => ({ label: monoBank.ops.bankName(k), from: k * 8, size: 8 })),
+      print: (i) => {
+        const s = monoBank.get().slots[i];
+        return JSON.stringify([s.p, s.s || null]);
+      },
+      current: () => monoBank.get().cur,
+      load: (i) => monoBank.load(i)
+    },
+    {
+      names: () => drumPrograms.progs.map((p) => p.name),
+      groups: () => [{ label: t("setlist.programs"), from: 0, size: drumPrograms.progs.length }],
+      print: (i) => JSON.stringify(drumPrograms.progs[i].pads.map((p) => [p.name, p.file, p.demo])),
+      current: () => drumPrograms.cur,
+      load: (i) => {
+        setProg(i);
+        setView("play");
+      }
+    },
+    {
+      names: () => range(polyBankNames().length * 8).map((i) => isEmptyPolyProgram(i) ? "" : polyProgramName(i)),
+      groups: () => polyBankNames().map((n, k) => ({
+        label: k < POLY_FACTORY_BANKS ? t("setlist.readOnlyBank", n) : n,
+        from: k * 8,
+        size: 8
+      })),
+      print: (i) => JSON.stringify(polyProgramParams(i)),
+      current: () => polyState.cur,
+      load: (i) => loadPolyProgram(i)
+    },
+    {
+      names: () => BASS_PRESETS.map((p) => p[0]),
+      groups: () => [{ label: "PRESET", from: 0, size: BASS_PRESETS.length }],
+      print: (i) => BASS_PRESETS[i][0],
+      current: () => bassState.cur,
+      load: (i) => loadBassPreset(i)
+    }
+  ];
+  var fingerprint = (inst, i) => hashText(INSTRUMENTS2[inst].print(i));
+  var programRef = (inst, i) => ({
+    inst,
+    i,
+    n: INSTRUMENTS2[inst].names()[i] || "",
+    fp: fingerprint(inst, i)
+  });
+  var locate = (ref, names2 = INSTRUMENTS2[ref.inst].names()) => findProgram(ref, names2, (i) => fingerprint(ref.inst, i));
+  var currentProgram = (inst) => INSTRUMENTS2[inst].current();
+  var programName = (inst, i) => tName(INSTRUMENTS2[inst].names()[i] || "");
+  function programGroups(inst) {
+    const names2 = INSTRUMENTS2[inst].names();
+    return INSTRUMENTS2[inst].groups().map((g) => ({
+      label: g.label,
+      items: range(g.size).map((k) => g.from + k).filter((i) => names2[i]).map((i) => ({ i, name: tName(names2[i]) }))
+    })).filter((g) => g.items.length);
+  }
+  function openProgram(ref) {
+    const i = locate(ref);
+    initAudio();
+    setScreen(ref.inst);
+    if (i < 0) return false;
+    INSTRUMENTS2[ref.inst].load(i);
+    return true;
+  }
+
+  // src/modules/live/piece-editor.js
+  function openPieceEditor(piece) {
+    if (currentSet(setlists).lock) return toast(t("setlist.locked"), 3e3);
+    const ref = piece && piece.ref, index = ref ? locate(ref) : -1;
+    const draft = {
+      name: piece ? piece.name : "",
+      inst: ref ? ref.inst : 2,
+      i: ref ? index : -1,
+      set: setlists.cur,
+      menu: false,
+      search: ""
+    };
+    const bg = document.createElement("div");
+    bg.className = "slmodal";
+    bg.onkeydown = (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") bg.remove();
+    };
+    bg.onkeyup = (e) => e.stopPropagation();
+    document.body.appendChild(bg);
+    const number = piece ? currentSet(setlists).pieces.indexOf(piece) + 1 : currentSet(setlists).pieces.length + 1;
+    const first = () => programGroups(draft.inst)[0]?.items[0]?.i ?? -1;
+    if (draft.i < 0) draft.i = first();
+    function save() {
+      if (draft.i < 0) return toast(t("setlist.pickProgram"), 2500);
+      const name = draft.name.trim().toUpperCase() || programName(draft.inst, draft.i).toUpperCase();
+      const data = { name: name.slice(0, NAME_MAX), ref: programRef(draft.inst, draft.i) };
+      change((state) => {
+        if (!piece) return addPiece(state, draft.set, data.name, data.ref);
+        Object.assign(piece, data);
+        movePieceToSet(state, piece.id, draft.set);
+      });
+      bg.remove();
+    }
+    function draw2() {
+      bg.innerHTML = '<div class="slwin" role="dialog" aria-modal="true"><h4></h4><label class="slfld"><span></span><input class="slname" maxlength="' + NAME_MAX + '"></label><div class="slfld"><span></span><div class="slchips inst"></div></div><div class="slfld"><span></span><button type="button" class="slpick"></button></div><div class="slfld sets"><span></span><div class="slchips"></div></div><div class="slrow"></div></div>';
+      const win2 = bg.firstChild, labels = win2.querySelectorAll(".slfld > span");
+      win2.querySelector("h4").textContent = t("setlist.editPiece", number);
+      labels[0].textContent = t("setlist.pieceName");
+      labels[1].textContent = t("setlist.instrument");
+      labels[2].textContent = t("setlist.program", instrumentNames()[draft.inst]);
+      labels[3].textContent = t("setlist.setlist");
+      const name = win2.querySelector(".slname");
+      name.value = draft.name;
+      name.oninput = () => draft.name = name.value;
+      name.onkeydown = (e) => e.key === "Enter" && save();
+      const chip = (parent, text, on, fn) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn" + (on ? " on" : "");
+        b.textContent = text;
+        b.onclick = fn;
+        parent.appendChild(b);
+        return b;
+      };
+      instrumentNames().forEach(
+        (n, k) => chip(win2.querySelector(".inst"), n, k === draft.inst, () => {
+          draft.inst = k;
+          draft.i = first();
+          draft.search = "";
+          draw2();
+        })
+      );
+      const pick = win2.querySelector(".slpick");
+      pick.innerHTML = "<span></span><span>▾</span>";
+      pick.firstChild.textContent = draft.i < 0 ? t("setlist.pickProgram") : programName(draft.inst, draft.i);
+      pick.setAttribute("aria-expanded", draft.menu);
+      pick.onclick = () => {
+        draft.menu = !draft.menu;
+        draw2();
+      };
+      if (draft.menu) menu2(pick.parentNode);
+      setlists.sets.forEach((s, k) => {
+        const b = chip(win2.querySelector(".sets .slchips"), s.name, k === draft.set, () => {
+          draft.set = k;
+          draw2();
+        });
+        b.disabled = s.lock;
+      });
+      const row = win2.querySelector(".slrow");
+      chip(row, t("keyboards.cancel"), false, () => bg.remove());
+      if (piece)
+        chip(row, t("setlist.delete"), false, () => {
+          change((s) => deletePiece(s, piece.id));
+          bg.remove();
+        }).classList.add("del");
+      chip(row, t("poly.save"), true, save);
+    }
+    function menu2(field) {
+      const box = document.createElement("div");
+      box.className = "slmenu";
+      box.innerHTML = '<input class="slsearch"><div class="sllist"></div>';
+      const search = box.firstChild, list = box.lastChild;
+      search.placeholder = t("setlist.search");
+      search.value = draft.search;
+      const fill = () => {
+        const q = draft.search.toLowerCase();
+        const html = programGroups(draft.inst).map((g) => {
+          const items = g.items.filter((x) => x.name.toLowerCase().includes(q));
+          if (!items.length) return "";
+          return '<div class="slgrp">' + escapeHtml(g.label) + "</div>" + items.map(
+            (x) => '<button type="button" class="slit' + (x.i === draft.i ? " on" : "") + '" data-i="' + x.i + '">' + escapeHtml(x.name) + "</button>"
+          ).join("");
+        });
+        list.innerHTML = html.join("") || '<div class="slgrp">' + escapeHtml(t("setlist.noProgram")) + "</div>";
+      };
+      search.oninput = () => {
+        draft.search = search.value;
+        fill();
+      };
+      list.onclick = (e) => {
+        const b = e.target.closest(".slit");
+        if (!b) return;
+        draft.i = +b.dataset.i;
+        draft.menu = false;
+        draw2();
+      };
+      fill();
+      field.appendChild(box);
+      setTimeout(() => search.focus(), 0);
+    }
+    draw2();
+    if (!piece) setTimeout(() => bg.querySelector(".slname").focus(), 0);
+  }
+
+  // src/modules/live/pointer-drag.js
+  function pointerDrag(e, node, { click, move, drop }) {
+    if (e.button) return;
+    e.preventDefault();
+    const x0 = e.clientX, y0 = e.clientY, box = node.getBoundingClientRect();
+    let ghost = null, under = [];
+    const clear = () => document.querySelectorAll(".slover").forEach((x) => x.classList.remove("slover"));
+    const onMove = (ev) => {
+      if (!ghost) {
+        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 7) return;
+        ghost = node.cloneNode(true);
+        ghost.classList.add("slghost");
+        ghost.style.width = box.width + "px";
+        ghost.style.height = box.height + "px";
+        document.body.appendChild(ghost);
+      }
+      ghost.style.left = ev.clientX - (x0 - box.left) + "px";
+      ghost.style.top = ev.clientY - (y0 - box.top) + "px";
+      under = document.elementsFromPoint(ev.clientX, ev.clientY).filter((x) => !ghost.contains(x));
+      clear();
+      move && move(under);
+    };
+    const end = (ev) => {
+      removeEventListener("pointermove", onMove);
+      removeEventListener("pointerup", end);
+      removeEventListener("pointercancel", end);
+      clear();
+      if (ghost) {
+        ghost.remove();
+        if (ev.type === "pointerup") drop && drop(under);
+      } else if (ev.type === "pointerup") click && click();
+    };
+    addEventListener("pointermove", onMove);
+    addEventListener("pointerup", end);
+    addEventListener("pointercancel", end);
+  }
+  function hit(under, selector) {
+    for (const x of under) {
+      const m = x.closest(selector);
+      if (m) return m;
+    }
+    return null;
+  }
+
+  // src/modules/live/postit-column.js
+  var editing = null;
+  function drawColumn(column, redraw2) {
+    const set = currentSet(setlists), top = column.scrollTop;
+    column.innerHTML = "<h4></h4>";
+    column.firstChild.textContent = t("setlist.notesTitle");
+    set.notes.forEach((note) => column.appendChild(card(set, note, redraw2)));
+    const add = document.createElement("button");
+    add.className = "btn sladdnote";
+    add.textContent = "+ " + t("setlist.newNote");
+    add.disabled = set.lock;
+    add.onclick = () => {
+      const n = change(addNote);
+      if (!n) return;
+      editing = n.id;
+      redraw2();
+      column.scrollTop = column.scrollHeight;
+    };
+    column.appendChild(add);
+    column.scrollTop = top;
+  }
+  function card(set, note, redraw2) {
+    const el = noteCard(
+      note,
+      editing === note.id && !set.lock ? {
+        save: (text) => changeQuietly((s) => updateNote(s, note.id, { text })),
+        done: () => setTimeout(() => {
+          if (editing !== note.id) return;
+          editing = null;
+          redraw2();
+        }, 150)
+      } : null
+    );
+    const on = document.createElement("div");
+    on.className = "pon";
+    note.on.forEach((id) => {
+      const piece = set.pieces.find((p) => p.id === id);
+      if (!piece) return;
+      const chip = document.createElement(set.lock ? "span" : "button");
+      chip.textContent = "→ " + piece.name + (set.lock ? "" : " ✕");
+      if (!set.lock) {
+        chip.title = t("setlist.detach", piece.name);
+        chip.onpointerdown = (e) => e.stopPropagation();
+        chip.onclick = () => change((s) => detachNote(s, note.id, id));
+      }
+      on.appendChild(chip);
+    });
+    el.appendChild(on);
+    if (set.lock) return el;
+    const edit = () => {
+      editing = note.id;
+      redraw2();
+    };
+    noteButton(el, "✎", t("setlist.edit"), edit);
+    noteButton(el, "✕", t("setlist.delete"), () => change((s) => deleteNote(s, note.id)));
+    const dots = document.createElement("div");
+    dots.className = "pdots";
+    NOTE_COLORS.forEach((color) => {
+      const dot = document.createElement("button");
+      dot.className = color + (note.color === color ? " sel" : "");
+      dot.title = t("setlist.color." + color);
+      dot.setAttribute("aria-label", dot.title);
+      dot.setAttribute("aria-pressed", note.color === color);
+      dot.onpointerdown = (e) => e.stopPropagation();
+      dot.onclick = () => change((s) => updateNote(s, note.id, { color }));
+      dots.appendChild(dot);
+    });
+    el.appendChild(dots);
+    el.ondblclick = edit;
+    el.onpointerdown = (e) => {
+      if (editing === note.id) return;
+      pointerDrag(e, el, {
+        move: (under) => hit(under, "[data-piece]")?.classList.add("slover"),
+        drop: (under) => {
+          const piece = hit(under, "[data-piece]");
+          if (piece) change((s) => attachNote(s, note.id, +piece.dataset.piece));
+        }
+      });
+    };
+    return el;
+  }
+
+  // src/modules/live/setlist-page.js
+  var backupAsked = createHook();
+  var onBackupRequest = (fn) => backupAsked.add(fn);
+  var LOCK = (closed) => '<svg width="13" height="15" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1.5" y="7" width="11" height="8" rx="1.5" fill="' + (closed ? "currentColor" : "none") + '"/><path d="' + (closed ? "M4 7V4.5a3 3 0 016 0V7" : "M4 7V4.5a3 3 0 015.8-1") + '"/></svg>';
+  var root;
+  var renaming3 = false;
+  var lastPiece = null;
+  var button2 = (parent, cls, html, fn) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    b.innerHTML = html;
+    b.onclick = fn;
+    parent.appendChild(b);
+    return b;
+  };
+  function follow(set) {
+    const found = set.pieces.map((p) => p.ref ? locate(p.ref) : -1);
+    let moved = false;
+    set.pieces.forEach((p, k) => {
+      if (found[k] < 0) return;
+      const ref = programRef(p.ref.inst, found[k]);
+      if (ref.i !== p.ref.i || ref.n !== p.ref.n || ref.fp !== p.ref.fp) {
+        p.ref = ref;
+        moved = true;
+      }
+    });
+    if (moved) changeQuietly(() => {
+    });
+    return found;
+  }
+  function writeDisplay() {
+    const set = currentSet(setlists);
+    document.getElementById("lvA").textContent = set.name;
+    document.getElementById("lvB").textContent = t(
+      "setlist.lcd",
+      set.pieces.length,
+      instrumentNames()[currentScreen]
+    );
+  }
+  function draw() {
+    if (!document.body.classList.contains("liveOn")) return;
+    writeDisplay();
+    const set = currentSet(setlists), bar = root.querySelector(".slbar"), scroll = root.querySelector(".slgrid").scrollTop;
+    root.classList.toggle("locked", set.lock);
+    drawBar(bar, set);
+    const column = root.querySelector(".slnotes");
+    column.hidden = !setlists.column;
+    if (setlists.column) drawColumn(column, draw);
+    root.querySelector(".slhelp").textContent = set.lock ? t("setlist.helpLocked") : t("setlist.help");
+    const grid = root.querySelector(".slgrid"), found = follow(set);
+    grid.innerHTML = "";
+    set.pieces.forEach((piece, k) => grid.appendChild(square(set, piece, k, found[k])));
+    if (!set.lock)
+      button2(
+        grid,
+        "slpiece add",
+        "<b>+</b><small>" + escapeHtml(t("setlist.newPiece")) + "</small>",
+        () => openPieceEditor(null)
+      );
+    grid.scrollTop = scroll;
+    const toggle2 = root.querySelector(".slpostit");
+    toggle2.classList.toggle("on", setlists.column);
+    toggle2.setAttribute("aria-pressed", setlists.column);
+  }
+  function drawBar(bar, set) {
+    bar.innerHTML = "";
+    setlists.sets.forEach((s, k) => {
+      if (renaming3 && k === setlists.cur) return bar.appendChild(renameBox(s));
+      const tab = button2(
+        bar,
+        "btn sltab" + (k === setlists.cur ? " on" : ""),
+        (s.lock ? LOCK(true) : "") + escapeHtml(s.name),
+        () => change((state) => state.cur = k)
+      );
+      tab.dataset.set = k;
+    });
+    button2(bar, "btn", "+", () => change(addSet)).title = t("setlist.newSetlist");
+    const rename = button2(bar, "btn", escapeHtml(t("pad.rename")), () => {
+      renaming3 = true;
+      draw();
+    });
+    const remove = button2(bar, "btn", escapeHtml(t("setlist.delete")), () => {
+      if (setlists.sets.length < 2) return toast(t("setlist.onlyOne"), 2500);
+      askLearnConfirm(
+        t("setlist.deleteAsk", set.name),
+        () => change(deleteSet),
+        () => {
+        }
+      );
+    });
+    rename.disabled = remove.disabled = set.lock;
+    const lock = button2(
+      bar,
+      "btn sllock" + (set.lock ? " on" : ""),
+      LOCK(set.lock) + escapeHtml(set.lock ? t("setlist.isLocked") : t("setlist.lock")),
+      () => change((state) => currentSet(state).lock = !set.lock)
+    );
+    lock.setAttribute("aria-pressed", set.lock);
+    button2(bar, "btn slbackup", "BACKUP", () => backupAsked.run());
+  }
+  function renameBox(set) {
+    const box = document.createElement("input");
+    box.className = "slrename";
+    box.maxLength = NAME_MAX;
+    box.value = set.name;
+    const done = (keep) => {
+      if (!renaming3) return;
+      renaming3 = false;
+      if (keep) change((s) => renameSet(s, box.value));
+      else draw();
+    };
+    box.onkeydown = (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") done(true);
+      if (e.key === "Escape") done(false);
+    };
+    box.onkeyup = (e) => e.stopPropagation();
+    box.onblur = () => done(true);
+    setTimeout(() => box.select(), 0);
+    return box;
+  }
+  function square(set, piece, k, index) {
+    const el = document.createElement("div"), ref = piece.ref, missing = index < 0;
+    el.className = "slpiece" + (piece.id === lastPiece ? " cur" : "") + (missing ? " missing" : "");
+    el.dataset.piece = piece.id;
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+    el.innerHTML = '<span class="slnum">' + (k + 1) + '</span><div><div class="sln"></div><div class="slp"></div></div><div class="sli"></div>';
+    el.querySelector(".sln").textContent = piece.name;
+    el.querySelector(".slp").textContent = missing ? t("setlist.missing") : programName(ref.inst, index);
+    el.querySelector(".sli").textContent = ref ? instrumentNames()[ref.inst] : "";
+    if (setlists.column && set.notes.some((n) => n.on.includes(piece.id)))
+      el.insertAdjacentHTML("beforeend", '<span class="slhas">' + noteIcon(true) + "</span>");
+    const open = () => {
+      lastPiece = piece.id;
+      if (missing) return set.lock ? toast(t("setlist.missing"), 2500) : openPieceEditor(piece);
+      vLive.close();
+      openProgram(ref);
+    };
+    el.onkeydown = (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      e.stopPropagation();
+      open();
+    };
+    if (!set.lock) {
+      const pen = button2(el, "slpen", "✎", (e) => {
+        e.stopPropagation();
+        openPieceEditor(piece);
+      });
+      pen.title = t("setlist.edit");
+      pen.onpointerdown = (e) => e.stopPropagation();
+    }
+    el.onpointerdown = (e) => pointerDrag(e, el, {
+      click: open,
+      move: (under) => !set.lock && (hit(under, "[data-set]") || hit(under, "[data-piece]"))?.classList.add("slover"),
+      drop: (under) => {
+        if (set.lock) return toast(t("setlist.locked"), 3e3);
+        const tab = hit(under, "[data-set]"), over = hit(under, "[data-piece]");
+        if (tab) {
+          const to = setlists.sets[+tab.dataset.set];
+          if (to.lock) return toast(t("setlist.locked"), 3e3);
+          if (change((s) => movePieceToSet(s, piece.id, +tab.dataset.set)))
+            toast(t("setlist.movedTo", piece.name, to.name), 2500);
+        } else if (over) change((s) => reorderPiece(s, piece.id, +over.dataset.piece));
+      }
+    });
+    return el;
+  }
+  function init46() {
+    const page2 = liveElement();
+    root = document.createElement("div");
+    root.className = "slpage";
+    root.innerHTML = '<div class="slbar"></div><div class="slbody"><div class="slnotes"></div><div class="slmain"><h4></h4><p class="slhelp"></p><div class="slgrid"></div><button type="button" class="slpostit"></button></div></div>';
+    root.querySelector(".slmain h4").textContent = t("setlist.piecesTitle");
+    root.querySelector(".slpostit").textContent = t("setlist.postits");
+    root.querySelector(".slpostit").onclick = () => change((s) => s.column = !s.column);
+    page2.querySelector(".ptop").insertAdjacentElement("afterend", root);
+    afterLiveOpen(draw);
+    afterLiveDisplay(writeDisplay);
+    afterSetlistChange(draw);
+  }
+
+  // src/modules/live/postit-overlay.js
+  var buttons = [];
+  var layer;
+  var drawn = "";
+  var editing2 = null;
+  function notesOnScreen() {
+    const set = currentSet(setlists), program = currentProgram(currentScreen);
+    const ids = set.pieces.filter(
+      (p) => p.ref && p.ref.inst === currentScreen && set.notes.some((n) => n.on.includes(p.id)) && locate(p.ref) === program
+    ).map((p) => p.id);
+    return {
+      set,
+      key: currentScreen + ":" + program,
+      notes: set.notes.filter((n) => n.on.some((id) => ids.includes(id)))
+    };
+  }
+  function redraw() {
+    drawn = "";
+    update();
+  }
+  function update() {
+    if (!layer || document.getElementById("start")) return;
+    const live = document.body.classList.contains("liveOn");
+    const { set, key, notes } = notesOnScreen(), shown = notes.length > 0 && !setlists.hidden[key];
+    const signature = JSON.stringify([
+      live,
+      key,
+      shown,
+      set.lock,
+      editing2,
+      notes.map((n) => [n.id, n.text, n.color])
+    ]);
+    if (signature === drawn || editing2 !== null && layer.querySelector("textarea") === document.activeElement)
+      return;
+    drawn = signature;
+    buttons.forEach((b) => {
+      b.classList.toggle("off", !notes.length);
+      b.classList.toggle("on", shown);
+      b.setAttribute("aria-pressed", shown);
+      b.title = !notes.length ? t("setlist.noNotes") : shown ? t("setlist.hideNotes") : t("setlist.showNotes");
+      b.setAttribute("aria-label", b.title);
+      b.innerHTML = noteIcon(shown) + (notes.length ? "<b>" + notes.length + "</b>" : "");
+    });
+    layer.innerHTML = "";
+    if (live || !shown) return;
+    notes.forEach((note, k) => layer.appendChild(sticky(set, note, k)));
+  }
+  function toggle() {
+    const { key, notes } = notesOnScreen();
+    if (!notes.length) return toast(t("setlist.noNotes"), 2200);
+    editing2 = null;
+    change((s) => {
+      if (s.hidden[key]) delete s.hidden[key];
+      else s.hidden[key] = true;
+    });
+  }
+  function sticky(set, note, k) {
+    const el = noteCard(
+      note,
+      editing2 === note.id && !set.lock ? {
+        save: (text) => changeQuietly((s) => updateNote(s, note.id, { text })),
+        done: () => {
+          editing2 = null;
+          setTimeout(redraw, 0);
+        }
+      } : null
+    );
+    el.classList.add("sticky");
+    const pos = Object.assign({ x: 0.74 - k * 0.15, y: 0.34 + k * 0.03, w: 180, h: 180 }, note.pos);
+    const place = () => {
+      el.style.width = pos.w + "px";
+      el.style.height = pos.h + "px";
+      el.style.left = clamp(pos.x * innerWidth, 0, Math.max(0, innerWidth - pos.w)) + "px";
+      el.style.top = clamp(pos.y * innerHeight, 0, Math.max(0, innerHeight - pos.h)) + "px";
+    };
+    place();
+    if (set.lock) return el;
+    const track = (e, apply) => {
+      if (e.button) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const x0 = e.clientX, y0 = e.clientY, from = { ...pos, left: el.offsetLeft, top: el.offsetTop };
+      const move = (ev) => {
+        apply(from, ev.clientX - x0, ev.clientY - y0);
+        place();
+      };
+      const end = () => {
+        removeEventListener("pointermove", move);
+        removeEventListener("pointerup", end);
+        removeEventListener("pointercancel", end);
+        changeQuietly((s) => updateNote(s, note.id, { pos: { ...pos } }));
+      };
+      addEventListener("pointermove", move);
+      addEventListener("pointerup", end);
+      addEventListener("pointercancel", end);
+    };
+    const edit = () => {
+      editing2 = note.id;
+      redraw();
+    };
+    if (editing2 !== note.id) noteButton(el, "✎", t("setlist.edit"), edit);
+    el.ondblclick = edit;
+    el.onpointerdown = (e) => {
+      if (editing2 !== note.id)
+        track(e, (from, dx, dy) => {
+          pos.x = clamp(from.left + dx, 0, innerWidth - pos.w) / innerWidth;
+          pos.y = clamp(from.top + dy, 0, innerHeight - pos.h) / innerHeight;
+        });
+    };
+    const grip = document.createElement("span");
+    grip.className = "pgrip";
+    grip.title = t("setlist.resize");
+    grip.onpointerdown = (e) => track(e, (from, dx, dy) => {
+      pos.w = clamp(from.w + dx, 100, 600);
+      pos.h = clamp(from.h + dy, 70, 600);
+    });
+    el.appendChild(grip);
+    return el;
+  }
+  function init47() {
+    layer = document.createElement("div");
+    layer.className = "pnlayer";
+    document.body.appendChild(layer);
+    ["#hToPad", "#toSynth", "#yToSynth", "#bToSynth"].forEach((sel2) => {
+      const live = document.querySelector(sel2)?.parentNode.nextElementSibling;
+      if (!live) return;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn pnbtn" + (live.classList.contains("pv-play") ? " pv-play" : "");
+      b.onclick = (e) => {
+        e.stopPropagation();
+        toggle();
+      };
+      live.insertAdjacentElement("afterend", b);
+      buttons.push(b);
+    });
+    afterSetlistChange(redraw);
+    addEventListener("resize", redraw);
+    setInterval(update, 250);
+  }
+
+  // src/modules/storage/program-drag.js
+  var dropped = createHook();
+  var interceptProgramDrop = (fn) => dropped.add(fn);
+  function init48() {
+    const css = document.createElement("style");
+    css.textContent = ".pdghost{position:fixed;z-index:99998;pointer-events:none;background:linear-gradient(#ffb066,#e08a2c);color:#1f0e02;padding:5px 12px;border-radius:6px;font:600 12px Oswald,sans-serif;letter-spacing:.06em;box-shadow:0 4px 14px #000a;white-space:nowrap}.pdover{outline:2px dashed #ffb35a;outline-offset:1px}body.pdrag,body.pdrag *{cursor:grabbing!important;user-select:none!important}";
+    document.head.appendChild(css);
+    const OPS = (k) => k === "poly" ? yProgOps : monoBank && monoBank.ops;
+    const BSEL = ".ybanks button,.yp5bk .btn,.mbk button";
+    const slotOf = (e) => e && e.closest ? e.closest("[data-pk][data-pi]") : null;
+    const bankOf = (e) => {
+      const b = e && e.closest ? e.closest(BSEL) : null;
+      if (!b) return null;
+      const kind2 = b.closest(".mbk") ? "mono" : "poly";
+      return { el: b, kind: kind2, k: Array.prototype.indexOf.call(b.parentElement.children, b) };
+    };
+    let d = null, sup = 0, over = null, dwell = null;
+    const clr = () => {
+      if (over) {
+        over.classList.remove("pdover");
+        over = null;
+      }
+      clearTimeout(dwell);
+      dwell = null;
+    };
+    document.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (e.button !== 0 || e.pointerType === "touch" || typeof learnMode !== "undefined" && learnMode)
+          return;
+        const s = slotOf(e.target), b = s ? null : bankOf(e.target);
+        if (s)
+          d = {
+            t: "s",
+            kind: s.dataset.pk,
+            i: +s.dataset.pi,
+            x: e.clientX,
+            y: e.clientY,
+            on: false,
+            label: (s.textContent || "").replace(/\s+/g, " ").trim()
+          };
+        else if (b)
+          d = {
+            t: "b",
+            kind: b.kind,
+            i: b.k,
+            x: e.clientX,
+            y: e.clientY,
+            on: false,
+            label: "BANCO " + (b.k + 1)
+          };
+      },
+      true
+    );
+    document.addEventListener(
+      "pointermove",
+      (e) => {
+        if (!d) return;
+        if (!d.on) {
+          if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+          d.on = true;
+          document.body.classList.add("pdrag");
+          d.g = document.createElement("div");
+          d.g.className = "pdghost";
+          document.body.appendChild(d.g);
+        }
+        d.g.textContent = (e.altKey || d.t === "b" ? "⧉ " : "⇄ ") + d.label;
+        d.g.style.left = e.clientX + 14 + "px";
+        d.g.style.top = e.clientY + 10 + "px";
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const s = d.t === "s" ? slotOf(el) : null, b = bankOf(el);
+        let tgt = null;
+        if (s && s.dataset.pk === d.kind && +s.dataset.pi !== d.i) tgt = s;
+        else if (d.t === "b" && b && b.kind === d.kind && b.k !== d.i) tgt = b.el;
+        else if (d.t === "s") tgt = el && el.closest("[data-live-drop]");
+        if (tgt !== over) {
+          clr();
+          over = tgt;
+          if (over) over.classList.add("pdover");
+        }
+        if (d.t === "s" && b && b.kind === d.kind) {
+          if (d.dk !== b.k) {
+            clearTimeout(dwell);
+            dwell = null;
+            d.dk = b.k;
+            if (d.sw !== b.k) {
+              const kk = b.k;
+              dwell = setTimeout(() => {
+                dwell = null;
+                if (!d) return;
+                d.sw = kk;
+                const o = OPS(d.kind);
+                if (o) o.bank(kk);
+              }, 450);
+            }
+          }
+        } else if (d.dk != null || dwell) {
+          clearTimeout(dwell);
+          dwell = null;
+          d.dk = null;
+        }
+      },
+      true
+    );
+    document.addEventListener(
+      "pointerup",
+      (e) => {
+        if (!d) return;
+        const x = d;
+        d = null;
+        if (!x.on) return;
+        document.body.classList.remove("pdrag");
+        x.g && x.g.remove();
+        sup = performance.now();
+        const el = document.elementFromPoint(e.clientX, e.clientY), o = OPS(x.kind);
+        clr();
+        if (x.t === "s" && dropped.handled(x.kind, x.i, el)) return;
+        if (!o) return;
+        if (x.t === "s") {
+          const s = slotOf(el);
+          if (!s || s.dataset.pk !== x.kind) return;
+          const j = +s.dataset.pi;
+          if (j === x.i) return;
+          if (e.altKey) {
+            if (o.copy(x.i, j) === false) return;
+            toast(t("fmt.programCopied", o.name(x.i), Math.floor(j / 8) + 1 + "·" + (j % 8 + 1)));
+          } else {
+            const a = o.name(x.i);
+            const r = o.swap(x.i, j);
+            if (r === false) return;
+            if (r === "copied")
+              return toast(t("fmt.programCopied", a, Math.floor(j / 8) + 1 + "·" + (j % 8 + 1)));
+            toast(t("fmt.programsSwapped", o.name(x.i), o.name(j)));
+          }
+        } else {
+          const b = bankOf(el);
+          if (!b || b.kind !== x.kind || b.k === x.i) return;
+          const msg = t("fmt.copyBankAsk", x.i + 1, o.bankName(x.i), b.k + 1, o.bankName(b.k));
+          askLearnConfirm(
+            msg,
+            () => {
+              if (o.copyBank(x.i, b.k) === false) return;
+              toast(t("fmt.bankCopied", x.i + 1, b.k + 1));
+            },
+            () => toast(t("live.cancelled"))
+          );
+        }
+      },
+      true
+    );
+    document.addEventListener(
+      "pointercancel",
+      () => {
+        if (d && d.g) d.g.remove();
+        document.body.classList.remove("pdrag");
+        clr();
+        d = null;
+      },
+      true
+    );
+    document.addEventListener(
+      "click",
+      (e) => {
+        if (performance.now() - sup < 120) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      },
+      true
+    );
+  }
+
+  // src/modules/live/program-drop.js
+  var SCREEN_OF = { mono: 0, pad: 1, poly: 2, bass: 3 };
+  function dropOnLive(kind2, i, el) {
+    if (!el || !el.closest("[data-live-drop]")) return false;
+    const inst = SCREEN_OF[kind2], name = programName(inst, i);
+    if (!name) return true;
+    const set = change((state) => {
+      const k = dropTargetSet(state);
+      if (k < 0) return null;
+      addPiece(state, k, name.toUpperCase().slice(0, NAME_MAX), programRef(inst, i));
+      state.cur = k;
+      return state.sets[k].name;
+    });
+    if (!set) {
+      toast(t("setlist.allLocked"), 3e3);
+      return true;
+    }
+    vLive.open();
+    toast(t("setlist.added", name, set), 2500);
+    return true;
+  }
+  var OTHER_LISTS = [
+    { list: "#bpresets", item: ".bp", inst: "bass" },
+    { list: "#plist", item: ".prow", inst: "pad" }
+  ];
+  function init49() {
+    interceptProgramDrop(dropOnLive);
+    OTHER_LISTS.forEach(({ list, item, inst }) => {
+      const box = document.querySelector(list);
+      box?.addEventListener("pointerdown", (e) => {
+        const b = e.target.closest(item);
+        if (!b || b.querySelector("input") || e.pointerType === "touch") return;
+        const i = [...box.querySelectorAll(item)].indexOf(b);
+        pointerDrag(e, b, {
+          move: (under) => hit(under, "[data-live-drop]")?.classList.add("slover"),
+          drop: (under) => dropOnLive(inst, i, hit(under, "[data-live-drop]"))
+        });
+      });
+    });
+  }
+
+  // src/modules/ui/midi-bar.js
+  function init50() {
     const $2 = (q) => document.querySelector(q);
     const defs = [
       {
@@ -22671,7 +24349,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/ui/wide-banks.js
-  function init46() {
+  function init51() {
     const $2 = (q) => document.querySelector(q);
     const pre = $2("#presets"), dock2 = $2("#dock");
     let home = null;
@@ -22743,7 +24421,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/live/shortcut-live.js
-  function init47() {
+  function init52() {
     const $2 = (q) => document.querySelector(q);
     const bars = [...document.querySelectorAll(".mbar")];
     if (!bars.length) return;
@@ -22787,7 +24465,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/ui/windows.js
   var vZ;
-  function init48() {
+  function init53() {
     const KEY2 = "v3winpos";
     let POS = {};
     try {
@@ -22864,14 +24542,17 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/storage/backup-choice.js
   var vBackup;
-  function init49() {
+  var menu = () => {
+  };
+  var openBackupMenu = () => menu();
+  function init54() {
     const GR = [
       ["synth", t("check.groupSynth"), ["v3state", "v3monoBanks", "v3giro"]],
       ["poly", t("check.groupPoly"), ["v3poly", "v3polyView"]],
       ["pads", t("check.groupPads"), ["v3pads"]],
       ["bass", t("check.groupBass"), ["v3bass"]],
       ["fx", t("fx.backupGroup"), ["v3fx"]],
-      ["live", t("check.groupLive"), ["v3live", "v3lock", "v3lvShow"]],
+      ["live", t("check.groupLive"), ["v3setlist", "v3live", "v3lock", "v3lvShow"]],
       [
         "midi",
         t("check.groupMidi"),
@@ -23059,9 +24740,9 @@ registerProcessor("volante-rec", VolanteRec);
       return b;
     };
     const bkCss = document.createElement("style");
-    bkCss.textContent = ".bkHead{margin-left:8px;align-self:center;font-size:11px;padding:4px 9px;letter-spacing:.08em}#bkMenu{position:fixed;inset:0;z-index:99998;background:#0009;display:flex;align-items:center;justify-content:center;font-family:Oswald,sans-serif}#bkMenu .bk{background:#1b1612;border:1px solid #6a5a48;border-radius:10px;padding:18px 22px;color:#efe8d8;box-shadow:0 10px 40px #000;text-align:center}#bkMenu h3{margin:0 0 12px;letter-spacing:.12em;font-size:15px;color:#ffb35a}#bkMenu .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}";
+    bkCss.textContent = "#bkMenu{position:fixed;inset:0;z-index:99998;background:#0009;display:flex;align-items:center;justify-content:center;font-family:Oswald,sans-serif}#bkMenu .bk{background:#1b1612;border:1px solid #6a5a48;border-radius:10px;padding:18px 22px;color:#efe8d8;box-shadow:0 10px 40px #000;text-align:center}#bkMenu h3{margin:0 0 12px;letter-spacing:.12em;font-size:15px;color:#ffb35a}#bkMenu .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}";
     document.head.appendChild(bkCss);
-    function backupMenu() {
+    menu = function() {
       if (document.getElementById("bkMenu")) return;
       const ov = document.createElement("div");
       ov.id = "bkMenu";
@@ -23074,14 +24755,7 @@ registerProcessor("volante-rec", VolanteRec);
         if (e.target === ov) close3();
       };
       document.body.appendChild(ov);
-    }
-    ["#toSynth", "#yToSynth", "#bToSynth", "header .navseg"].forEach((sel2) => {
-      const el = document.querySelector(sel2), seg2 = el && (el.classList.contains("seg") ? el : el.closest(".seg"));
-      if (!seg2 || seg2.nextElementSibling && seg2.nextElementSibling.classList.contains("bkHead")) return;
-      const b = mk("BACKUP", backupMenu);
-      b.classList.add("bkHead");
-      seg2.insertAdjacentElement("afterend", b);
-    });
+    };
     const oldExp = document.getElementById("bkExp"), oldImp = document.getElementById("bkImp");
     if (oldExp) oldExp.onclick = exportar;
     if (oldImp) oldImp.onclick = importar;
@@ -23100,177 +24774,9 @@ registerProcessor("volante-rec", VolanteRec);
     }, 300);
   }
 
-  // src/modules/storage/program-drag.js
-  function init50() {
-    const css = document.createElement("style");
-    css.textContent = ".pdghost{position:fixed;z-index:99998;pointer-events:none;background:linear-gradient(#ffb066,#e08a2c);color:#1f0e02;padding:5px 12px;border-radius:6px;font:600 12px Oswald,sans-serif;letter-spacing:.06em;box-shadow:0 4px 14px #000a;white-space:nowrap}.pdover{outline:2px dashed #ffb35a;outline-offset:1px}body.pdrag,body.pdrag *{cursor:grabbing!important;user-select:none!important}";
-    document.head.appendChild(css);
-    const OPS = (k) => k === "poly" ? yProgOps : monoBank && monoBank.ops;
-    const BSEL = ".ybanks button,.yp5bk .btn,.mbk button";
-    const slotOf = (e) => e && e.closest ? e.closest("[data-pk][data-pi]") : null;
-    const bankOf = (e) => {
-      const b = e && e.closest ? e.closest(BSEL) : null;
-      if (!b) return null;
-      const kind2 = b.closest(".mbk") ? "mono" : "poly";
-      return { el: b, kind: kind2, k: Array.prototype.indexOf.call(b.parentElement.children, b) };
-    };
-    let d = null, sup = 0, over = null, dwell = null;
-    const clr = () => {
-      if (over) {
-        over.classList.remove("pdover");
-        over = null;
-      }
-      clearTimeout(dwell);
-      dwell = null;
-    };
-    document.addEventListener(
-      "pointerdown",
-      (e) => {
-        if (e.button !== 0 || e.pointerType === "touch" || typeof learnMode !== "undefined" && learnMode)
-          return;
-        const s = slotOf(e.target), b = s ? null : bankOf(e.target);
-        if (s)
-          d = {
-            t: "s",
-            kind: s.dataset.pk,
-            i: +s.dataset.pi,
-            x: e.clientX,
-            y: e.clientY,
-            on: false,
-            label: (s.textContent || "").replace(/\s+/g, " ").trim()
-          };
-        else if (b)
-          d = {
-            t: "b",
-            kind: b.kind,
-            i: b.k,
-            x: e.clientX,
-            y: e.clientY,
-            on: false,
-            label: "BANCO " + (b.k + 1)
-          };
-      },
-      true
-    );
-    document.addEventListener(
-      "pointermove",
-      (e) => {
-        if (!d) return;
-        if (!d.on) {
-          if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
-          d.on = true;
-          document.body.classList.add("pdrag");
-          d.g = document.createElement("div");
-          d.g.className = "pdghost";
-          document.body.appendChild(d.g);
-        }
-        d.g.textContent = (e.altKey || d.t === "b" ? "⧉ " : "⇄ ") + d.label;
-        d.g.style.left = e.clientX + 14 + "px";
-        d.g.style.top = e.clientY + 10 + "px";
-        const el = document.elementFromPoint(e.clientX, e.clientY);
-        const s = d.t === "s" ? slotOf(el) : null, b = bankOf(el);
-        let tgt = null;
-        if (s && s.dataset.pk === d.kind && +s.dataset.pi !== d.i) tgt = s;
-        else if (d.t === "b" && b && b.kind === d.kind && b.k !== d.i) tgt = b.el;
-        if (tgt !== over) {
-          clr();
-          over = tgt;
-          if (over) over.classList.add("pdover");
-        }
-        if (d.t === "s" && b && b.kind === d.kind) {
-          if (d.dk !== b.k) {
-            clearTimeout(dwell);
-            dwell = null;
-            d.dk = b.k;
-            if (d.sw !== b.k) {
-              const kk = b.k;
-              dwell = setTimeout(() => {
-                dwell = null;
-                if (!d) return;
-                d.sw = kk;
-                const o = OPS(d.kind);
-                if (o) o.bank(kk);
-              }, 450);
-            }
-          }
-        } else if (d.dk != null || dwell) {
-          clearTimeout(dwell);
-          dwell = null;
-          d.dk = null;
-        }
-      },
-      true
-    );
-    document.addEventListener(
-      "pointerup",
-      (e) => {
-        if (!d) return;
-        const x = d;
-        d = null;
-        if (!x.on) return;
-        document.body.classList.remove("pdrag");
-        x.g && x.g.remove();
-        sup = performance.now();
-        const el = document.elementFromPoint(e.clientX, e.clientY), o = OPS(x.kind);
-        clr();
-        if (!o) return;
-        if (x.t === "s") {
-          const s = slotOf(el);
-          if (!s || s.dataset.pk !== x.kind) return;
-          const j = +s.dataset.pi;
-          if (j === x.i) return;
-          if (e.altKey) {
-            if (o.copy(x.i, j) === false) return;
-            toast(t("fmt.programCopied", o.name(x.i), Math.floor(j / 8) + 1 + "·" + (j % 8 + 1)));
-          } else {
-            const a = o.name(x.i);
-            const r = o.swap(x.i, j);
-            if (r === false) return;
-            if (r === "copied")
-              return toast(t("fmt.programCopied", a, Math.floor(j / 8) + 1 + "·" + (j % 8 + 1)));
-            toast(t("fmt.programsSwapped", o.name(x.i), o.name(j)));
-          }
-        } else {
-          const b = bankOf(el);
-          if (!b || b.kind !== x.kind || b.k === x.i) return;
-          const msg = t("fmt.copyBankAsk", x.i + 1, o.bankName(x.i), b.k + 1, o.bankName(b.k));
-          askLearnConfirm(
-            msg,
-            () => {
-              if (o.copyBank(x.i, b.k) === false) return;
-              toast(t("fmt.bankCopied", x.i + 1, b.k + 1));
-            },
-            () => toast(t("live.cancelled"))
-          );
-        }
-      },
-      true
-    );
-    document.addEventListener(
-      "pointercancel",
-      () => {
-        if (d && d.g) d.g.remove();
-        document.body.classList.remove("pdrag");
-        clr();
-        d = null;
-      },
-      true
-    );
-    document.addEventListener(
-      "click",
-      (e) => {
-        if (performance.now() - sup < 120) {
-          e.stopPropagation();
-          e.preventDefault();
-        }
-      },
-      true
-    );
-  }
-
   // src/modules/effects/fx-window.js
   var vFx;
-  function init51() {
+  function init55() {
     const FX = volanteFx;
     let saved = {};
     try {
@@ -23488,16 +24994,16 @@ registerProcessor("volante-rec", VolanteRec);
     }
     const closeMenus = () => jacks.forEach((j) => j.root.classList.remove("open"));
     function mkJack() {
-      const root = document.createElement("div");
-      root.className = "fxjack";
-      root.innerHTML = '<button type="button" aria-haspopup="menu">' + jackSvg + '</button><div class="fxmenu" role="menu"></div>';
-      const menu = root.querySelector(".fxmenu"), items = [];
+      const root2 = document.createElement("div");
+      root2.className = "fxjack";
+      root2.innerHTML = '<button type="button" aria-haspopup="menu">' + jackSvg + '</button><div class="fxmenu" role="menu"></div>';
+      const menu2 = root2.querySelector(".fxmenu"), items = [];
       [
         ["strip", "BASE"],
         ["recho", "R-ECHO"],
         ["drum", t("fx.drum")]
       ].forEach(([tab2, label], i) => {
-        if (i === 1) menu.appendChild(document.createElement("hr"));
+        if (i === 1) menu2.appendChild(document.createElement("hr"));
         const b = document.createElement("button");
         b.type = "button";
         b.setAttribute("role", "menuitem");
@@ -23519,17 +25025,17 @@ registerProcessor("volante-rec", VolanteRec);
           closeMenus();
           open(tab2);
         };
-        menu.appendChild(b);
+        menu2.appendChild(b);
         items.push(b);
       });
-      root.querySelector("button").onclick = (e) => {
+      root2.querySelector("button").onclick = (e) => {
         e.stopPropagation();
-        const was = root.classList.contains("open");
+        const was = root2.classList.contains("open");
         closeMenus();
-        root.classList.toggle("open", !was);
+        root2.classList.toggle("open", !was);
       };
-      jacks.push({ root, items });
-      return root;
+      jacks.push({ root: root2, items });
+      return root2;
     }
     document.querySelectorAll(".recb").forEach((rec2) => {
       const m = rec2.nextElementSibling;
@@ -23681,15 +25187,20 @@ registerProcessor("volante-rec", VolanteRec);
   init17();
   init16();
   init14();
+  init50();
+  init51();
+  init52();
+  init53();
+  init54();
+  init48();
+  init12();
   init45();
   init46();
   init47();
-  init48();
   init49();
-  init50();
-  init12();
+  onBackupRequest(openBackupMenu);
   init11();
-  init51();
+  init55();
   exposeConsole();
 })();
 </script>

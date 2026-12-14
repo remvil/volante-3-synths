@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Pagina LIVE a scalette: pezzi, ordine, blocco, post-it sugli strumenti, trascinamento e salvataggio.
+
+Con SHOTS=<cartella> salva anche delle foto delle schermate.
+"""
+import os
+import sys
+
+from playwright.sync_api import sync_playwright
+
+import mpk
+from mpk import check
+
+SHOTS = os.environ.get("SHOTS")
+# il LIVE e il post-it della testata di ogni strumento
+HEAD = ("header", "#padScreen", "#polyScreen", "#bassScreen")
+LIVE = tuple(f"{h} .lvnav" for h in HEAD)
+POSTIT = tuple(f"{h} .pnbtn" for h in HEAD)
+DATA = "() => JSON.parse(localStorage.getItem('v3setlist'))"
+
+
+def shot(pg, name):
+    if SHOTS:
+        pg.screenshot(path=f"{SHOTS}/{name}.png")
+
+
+def centre(pg, sel):
+    b = pg.locator(sel).first.bounding_box()
+    return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+
+
+def drag(pg, src, dst, at=None):
+    x, y = at or centre(pg, src)
+    pg.mouse.move(x, y)
+    pg.mouse.down()
+    pg.mouse.move(x + 12, y + 12, steps=3)
+    pg.mouse.move(*centre(pg, dst), steps=8)
+    pg.mouse.up()
+    pg.wait_for_timeout(250)
+
+
+def live(pg, screen=2):
+    pg.evaluate(f"() => volante.setScreen({screen})")
+    pg.wait_for_timeout(700)
+    pg.click(LIVE[screen])
+    pg.wait_for_timeout(200)
+
+
+def new_piece(pg, name, inst, program=None):
+    pg.click(".slpiece.add")
+    pg.fill(".slname", name)
+    pg.locator(".slwin .inst .btn").nth(inst).click()
+    if program:
+        pg.click(".slpick")
+        pg.fill(".slsearch", program)
+        pg.locator(".slit").first.click()
+    pg.locator(".slrow .btn.on").click()
+    pg.wait_for_timeout(150)
+
+
+def names(pg):
+    return pg.locator(".slpiece:not(.add) .sln").all_inner_texts()
+
+
+def main() -> int:
+    with sync_playwright() as p:
+        app = mpk.App(p)
+        pg = app.pg
+        live(pg)
+        check("LIVE: i 16 posti non si vedono", not pg.is_visible(".lvbody") and not pg.is_visible(".lvsub"))
+        check("LIVE: c'è la prima scaletta", pg.locator(".sltab").all_inner_texts() == ["CONCERTO 1"])
+        check("LIVE: BACKUP nella pagina", pg.is_visible(".slbackup"))
+        check("il display dice quanti pezzi", "0 PEZZI" in pg.inner_text("#lvB"), pg.inner_text("#lvB"))
+        pg.click(".slbackup")
+        check("BACKUP: apre ESPORTA e IMPORTA", pg.locator("#bkMenu .btn").count() == 3)
+        pg.locator("#bkMenu .btn").nth(2).click()
+
+        new_piece(pg, "Fuga", 2)
+        new_piece(pg, "Solo", 0)
+        new_piece(pg, "Basso", 3, "acido")
+        check("tre pezzi in ordine", names(pg) == ["FUGA", "SOLO", "BASSO"], str(names(pg)))
+        pg.click(".slpiece.add")
+        pg.locator(".slrow .btn").first.click()
+        check("ANNULLA non aggiunge il pezzo", len(names(pg)) == 3)
+
+        # ordine
+        drag(pg, ".slpiece >> nth=2", ".slpiece >> nth=0")
+        check("trascinando cambia l'ordine", names(pg) == ["BASSO", "FUGA", "SOLO"], str(names(pg)))
+
+        # post-it: su due pezzi di strumenti diversi
+        pg.click(".sladdnote")
+        pg.fill(".slnotes textarea", "prova delle note")
+        pg.click(".slmain h4")
+        pg.wait_for_timeout(400)
+        drag(pg, ".slnotes .pnote", ".slpiece >> nth=1")
+        drag(pg, ".slnotes .pnote", ".slpiece >> nth=2", at=None)
+        d = pg.evaluate(DATA)
+        check("il post-it sta su due pezzi", len(d["sets"][0]["notes"][0]["on"]) == 2, str(d["sets"][0]["notes"]))
+        box = pg.locator(".slnotes .pnote").bounding_box()
+        check("post-it quadrato", round(box["width"]) == round(box["height"]), str(box))
+        pg.click(".pdots .blue")
+        check("colore scelto coi pallini", pg.evaluate(DATA)["sets"][0]["notes"][0]["color"] == "blue")
+        shot(pg, "live")
+
+        pg.click(".slpiece >> nth=1")
+        pg.wait_for_timeout(500)
+        check("clic sul pezzo apre lo strumento", app.screen() == 2 and not pg.is_visible("#liveScreen"))
+        check("il post-it è sul POLI", pg.locator(".pnlayer .pnote").count() == 1)
+        check("il pulsante post-it conta 1", pg.locator(POSTIT[2] + " b").inner_text() == "1")
+        shot(pg, "poli")
+        pg.click(POSTIT[2])
+        pg.wait_for_timeout(200)
+        check("il pulsante nasconde i post-it", pg.locator(".pnlayer .pnote").count() == 0)
+        pg.click(POSTIT[2])
+        pg.wait_for_timeout(200)
+        pg.dblclick(".pnlayer .pnote")
+        pg.wait_for_timeout(150)
+        screen = app.screen()
+        pg.fill(".pnlayer textarea", "")
+        pg.type(".pnlayer textarea", "asdf 123")
+        check("scrivendo nel post-it non si cambia schermata", app.screen() == screen)
+        check("scrivendo nel post-it non suonano i tasti", pg.locator("#ykbd .down").count() == 0)
+        pg.mouse.click(5, 300)
+        pg.wait_for_timeout(300)
+        check("testo modificato sullo strumento", pg.evaluate(DATA)["sets"][0]["notes"][0]["text"] == "asdf 123")
+        x, y = centre(pg, ".pnlayer .pgrip")
+        w0 = pg.locator(".pnlayer .pnote").bounding_box()["width"]
+        pg.mouse.move(x, y)
+        pg.mouse.down()
+        pg.mouse.move(x + 80, y - 20, steps=5)
+        pg.mouse.up()
+        w1 = pg.locator(".pnlayer .pnote").bounding_box()["width"]
+        check("si ridimensiona dall'angolo", w1 > w0 + 50, f"{w0} → {w1}")
+
+        # il post-it segue anche l'altro strumento
+        pg.evaluate("() => { volante.setScreen(0); volante.monoBank.load(0); }")  # il suono di SOLO
+        pg.wait_for_timeout(700)
+        check("sul MINI c'è la stessa nota", pg.locator(".pnlayer .pnote").count() == 1)
+        pg.click("#sNext")
+        pg.wait_for_timeout(500)
+        check("su un altro suono non c'è", pg.locator(".pnlayer .pnote").count() == 0)
+        check("e il pulsante è spento", "off" in pg.locator(POSTIT[0]).get_attribute("class"))
+        shot(pg, "mini")
+
+        # programma trascinato su LIVE
+        pg.evaluate("() => volante.setScreen(2)")
+        pg.wait_for_timeout(800)
+        drag(pg, '[data-pk=poly][data-pi="1"] >> visible=true', LIVE[2])
+        check("trascinato su LIVE: pagina aperta", pg.is_visible("#liveScreen"))
+        check("il pezzo va in fondo", len(names(pg)) == 4, str(names(pg)))
+        pg.locator("#liveScreen .lvnavseg button").nth(3).click()
+        pg.wait_for_timeout(700)
+        drag(pg, "#bpresets .bp >> nth=4", LIVE[3])
+        check("anche un preset del BASS", len(names(pg)) == 5, str(names(pg)))
+
+        # scalette
+        pg.locator(".slbar .btn", has_text="+").click()
+        pg.locator(".sltab").first.click()
+        drag(pg, ".slpiece >> nth=1", ".sltab >> nth=1")
+        d = pg.evaluate(DATA)
+        check("pezzo spostato sull'altra scaletta", len(d["sets"][1]["pieces"]) == 1 and len(d["sets"][0]["pieces"]) == 4)
+        check("la nota lo segue e resta anche di qua", len(d["sets"][1]["notes"]) == 1 and len(d["sets"][0]["notes"]) == 1,
+              str(d["sets"]))
+        pg.click(".sllock")
+        before = names(pg)
+        drag(pg, ".slpiece >> nth=2", ".slpiece >> nth=0")
+        check("bloccata: l'ordine non cambia", names(pg) == before)
+        check("bloccata: niente matita né nuovo pezzo", pg.locator(".slpen, .slpiece.add").count() == 0)
+        check("bloccata: niente nuovo post-it", pg.is_disabled(".sladdnote"))
+        shot(pg, "bloccata")
+        pg.click(".sllock")
+
+        pg.locator(".slpen").first.click()
+        pg.click(".slpick")
+        shot(pg, "modifica")
+        pg.locator(".slrow .btn").first.click()
+        pg.click(".slpostit")
+        check("POST-IT chiude la colonna", not pg.is_visible(".slnotes"))
+
+        saved = pg.evaluate("() => localStorage.getItem('v3setlist')")
+        check("nessun errore", not app.errors, str(app.errors))
+        app.br.close()
+
+        app = mpk.App(p, storage={"v3setlist": saved})
+        live(app.pg)
+        check("dopo il riavvio le scalette ci sono", app.pg.locator(".sltab").count() == 2)
+        data = app.pg.evaluate(DATA)
+        piece = next(x for x in data["sets"][0]["pieces"] if x["ref"]["inst"] == 0)
+        app.pg.evaluate("() => volante.monoBank.get()")
+        app.pg.evaluate("""(i) => { const b = volante.monoBank.get(); b.slots[i].n = 'NUOVO NOME'; }""", piece["ref"]["i"])
+        app.pg.locator(".sltab").first.click()
+        app.pg.wait_for_timeout(200)
+        check("il pezzo segue il suono rinominato", "NUOVO NOME" in app.pg.locator(".slpiece .slp").all_inner_texts(),
+              str(app.pg.locator(".slpiece .slp").all_inner_texts()))
+        check("nessun errore dopo il riavvio", not app.errors, str(app.errors))
+        app.br.close()
+    failed = mpk.RESULTS.count(False)
+    print("tutto ok" if not failed else f"{failed} controlli falliti")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

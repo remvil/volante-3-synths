@@ -1,10 +1,11 @@
 // ------------------------------------------------------------------------------------------------
-// The LIVE page: drag up to 16 controls of the four instruments and link them to the keyboard knobs
-// ("v3live").
+// The LIVE page: its header and the 16 control slots ("v3live"), hidden until that function is
+// finished; the setlists shown in it are in setlist-page.js.
 // ------------------------------------------------------------------------------------------------
 
 import { initAudio, masterVolume } from "../audio/engine.js";
 import { knob } from "../components/knob.js";
+import { createHook } from "../core/hooks.js";
 import { readJSON, writeJSON } from "../core/storage.js";
 import { clamp } from "../core/util.js";
 
@@ -26,6 +27,19 @@ import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 
 export let vCat, vCatName, vCatScr, vLive;
+
+const opened = createHook(),
+  displayed = createHook();
+let page;
+
+/** The element of the LIVE page. */
+export const liveElement = () => page;
+
+/** Calls fn() each time the LIVE page is opened. */
+export const afterLiveOpen = (fn) => opened.add(fn);
+
+/** Calls fn() after the display of the LIVE page is written (several times a second). */
+export const afterLiveDisplay = (fn) => displayed.add(fn);
 
 /**
  * At start: builds the LIVE page: the catalogue of the controls of the four instruments, the 16
@@ -147,7 +161,7 @@ export function init() {
     "</button>" +
     '<div class="seg lvnavseg scrseg"><button data-s="0">MINI</button><button data-s="1">SAMP</button><button data-s="2">POLI</button><button data-s="3">' +
     t("nav.bass") +
-    '</button><button class="on">LIVE</button></div></div>' +
+    '</button></div><button class="btn lvnav on" aria-current="page">LIVE</button></div>' +
     '<div class="lvsub"><span class="lab">' +
     t("live.panel") +
     '</span><div class="seg" id="lvPanels"></div><span class="lab">' +
@@ -184,6 +198,7 @@ export function init() {
     "</p></aside>" +
     '</div></div><div class="cheek"></div>';
   document.body.appendChild(el);
+  page = el;
   const $l = (s) => el.querySelector(s);
   // REC e MASTER anche sulla pagina LIVE: sono gli stessi di tutti gli strumenti
   {
@@ -262,6 +277,7 @@ export function init() {
     if (on) {
       build();
       lcd();
+      opened.run();
     }
   }
   vLive = { open: () => show(true), close: () => show(false), get: () => L };
@@ -276,15 +292,17 @@ export function init() {
   ["#hToPad", "#toSynth", "#yToSynth", "#bToSynth"].forEach((s) => {
     const b0 = $(s);
     if (!b0) return;
-    const b = document.createElement("button");
-    b.className = "lvnav";
+    const seg = b0.parentNode,
+      b = document.createElement("button");
+    b.className = "btn lvnav" + (seg.classList.contains("pv-play") ? " pv-play" : "");
     b.textContent = "LIVE";
+    b.dataset.liveDrop = "1";
     b.onclick = (e) => {
       e.stopPropagation();
       initAudio();
       show(true);
     };
-    b0.parentNode.appendChild(b);
+    seg.insertAdjacentElement("afterend", b);
   });
   $l("#midiL").onclick = async () => {
     await toggleMidi();
@@ -297,6 +315,7 @@ export function init() {
     $l("#lvA").textContent = p.name;
     $l("#lvB").textContent = t("fmt.liveKeysTo", n + "/" + p.n, STR[currentScreen]);
     $l("#lvCount").textContent = t("fmt.controlsCount", n, p.n);
+    displayed.run();
   }
 
   // ---------- costruzione dei posti ----------
