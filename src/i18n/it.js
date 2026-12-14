@@ -708,6 +708,7 @@ export default {
     "setlist.notesTitle": "POST-IT DELLA SCALETTA",
     "setlist.newNote": "NUOVO POST-IT",
     "setlist.noteText": "Testo del post-it",
+    "setlist.noteEmpty": "(post-it vuoto)",
     "setlist.detach": "Stacca da {1}",
     "setlist.edit": "Modifica",
     "setlist.delete": "ELIMINA",

@@ -5109,6 +5109,35 @@ body.learn .tgk {
   right: 10px;
   bottom: 8px;
 }
+/* the post-its of a piece, shown while the mouse is on its icon */
+.slpeek {
+  position: fixed;
+  z-index: 9500;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  box-shadow: 0 6px 16px #0008;
+}
+.slpeek .pnote {
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: none;
+}
+/* the text cut to its lines (set by postit-peek.js), with … at the end */
+.slpeek .pnote .ptext {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.slpeek .pnote[data-more]::after {
+  content: attr(data-more);
+  position: absolute;
+  right: 6px;
+  bottom: 3px;
+  font-weight: 600;
+}
 .slpiece.add {
   align-items: center;
   justify-content: center;
@@ -7211,6 +7240,7 @@ registerProcessor("volante-rec", VolanteRec);
       "setlist.notesTitle": "POST-IT DELLA SCALETTA",
       "setlist.newNote": "NUOVO POST-IT",
       "setlist.noteText": "Testo del post-it",
+      "setlist.noteEmpty": "(post-it vuoto)",
       "setlist.detach": "Stacca da {1}",
       "setlist.edit": "Modifica",
       "setlist.delete": "ELIMINA",
@@ -7912,6 +7942,7 @@ registerProcessor("volante-rec", VolanteRec);
       "setlist.notesTitle": "SETLIST POST-ITS",
       "setlist.newNote": "NEW POST-IT",
       "setlist.noteText": "Post-it text",
+      "setlist.noteEmpty": "(empty post-it)",
       "setlist.detach": "Unlink from {1}",
       "setlist.edit": "Edit",
       "setlist.delete": "DELETE",
@@ -23821,6 +23852,43 @@ registerProcessor("volante-rec", VolanteRec);
     return el2;
   }
 
+  // src/modules/live/postit-peek.js
+  var peek = null;
+  var MAX_LINES = 3;
+  function peekLines(count) {
+    const shown = Math.min(count, MAX_LINES), out = Array(shown).fill(Math.floor(MAX_LINES / shown));
+    if (shown) out[0] += MAX_LINES - out.reduce((a, b) => a + b, 0);
+    return out;
+  }
+  function hideNotePeek() {
+    peek?.remove();
+    peek = null;
+  }
+  function show3(icon, piece, notes) {
+    hideNotePeek();
+    peek = document.createElement("div");
+    peek.className = "slpeek";
+    peekLines(notes.length).forEach((lines, k) => {
+      const n = notes[k], card2 = noteCard(n);
+      card2.firstChild.textContent = n.text.trim() || t("setlist.noteEmpty");
+      card2.firstChild.style.webkitLineClamp = lines;
+      peek.appendChild(card2);
+    });
+    if (notes.length > MAX_LINES) peek.lastChild.dataset.more = "+" + (notes.length - MAX_LINES);
+    const p = piece.getBoundingClientRect(), r = icon.getBoundingClientRect(), w = p.width - 16;
+    peek.style.width = w + "px";
+    peek.style.left = p.left + (p.width - w) / 2 + "px";
+    document.body.appendChild(peek);
+    peek.style.top = Math.max(4, r.top - 4 - peek.offsetHeight) + "px";
+  }
+  function notePeek(icon, piece, notes) {
+    icon.onpointerenter = (e) => e.pointerType === "mouse" && show3(icon, piece, notes());
+    icon.onpointerleave = hideNotePeek;
+  }
+  function init50() {
+    document.addEventListener("pointerdown", hideNotePeek, true);
+  }
+
   // src/modules/live/setlist-page.js
   var backupAsked = createHook();
   var onBackupRequest = (fn) => backupAsked.add(fn);
@@ -23845,6 +23913,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   function draw() {
     if (!document.body.classList.contains("liveOn")) return;
+    hideNotePeek();
     writeDisplay();
     const set2 = currentSet(setlists), bar = root.querySelector(".slbar"), scroll = root.querySelector(".slgrid").scrollTop;
     root.classList.toggle("locked", set2.lock);
@@ -23943,8 +24012,11 @@ registerProcessor("volante-rec", VolanteRec);
     el2.querySelector(".sln").textContent = piece.name;
     el2.querySelector(".slp").textContent = missing ? t("setlist.missing") : programName(ref.inst, index);
     el2.querySelector(".sli").textContent = ref ? instrumentNames()[ref.inst] : "";
-    if (setlists.column && set2.notes.some((n) => n.on.includes(piece.id)))
+    const notes = () => set2.notes.filter((n) => n.on.includes(piece.id));
+    if (notes().length) {
       el2.insertAdjacentHTML("beforeend", '<span class="slhas">' + noteIcon(true) + "</span>");
+      notePeek(el2.querySelector(".slhas"), el2, notes);
+    }
     const open2 = () => {
       lastPiece = piece.id;
       if (missing) return set2.lock ? toast(t("setlist.missing"), 2500) : openPieceEditor(piece);
@@ -23981,7 +24053,7 @@ registerProcessor("volante-rec", VolanteRec);
     });
     return el2;
   }
-  function init50() {
+  function init51() {
     const page2 = liveElement();
     root = document.createElement("div");
     root.className = "slpage";
@@ -24137,7 +24209,7 @@ registerProcessor("volante-rec", VolanteRec);
     el2.appendChild(grip);
     return el2;
   }
-  function init51() {
+  function init52() {
     layer = document.createElement("div");
     layer.className = "pnlayer";
     document.body.appendChild(layer);
@@ -24169,7 +24241,7 @@ registerProcessor("volante-rec", VolanteRec);
   // src/modules/storage/program-drag.js
   var dropped = createHook();
   var interceptProgramDrop = (fn) => dropped.add(fn);
-  function init52() {
+  function init53() {
     const css = document.createElement("style");
     css.textContent = ".pdghost{position:fixed;z-index:99998;pointer-events:none;background:linear-gradient(#ffb066,#e08a2c);color:#1f0e02;padding:5px 12px;border-radius:6px;font:600 12px Oswald,sans-serif;letter-spacing:.06em;box-shadow:0 4px 14px #000a;white-space:nowrap}.pdover{outline:2px dashed #ffb35a;outline-offset:1px}body.pdrag,body.pdrag *{cursor:grabbing!important;user-select:none!important}";
     document.head.appendChild(css);
@@ -24364,7 +24436,7 @@ registerProcessor("volante-rec", VolanteRec);
     { item: ".progdd .pdit[data-i]", index: (b) => +b.dataset.i }
   ];
   var KINDS = ["mono", "pad", "poly", "bass"];
-  function init53() {
+  function init54() {
     interceptProgramDrop(dropOnLive);
     document.addEventListener("pointerdown", (e) => {
       const list = LISTS.find((l) => e.target.closest?.(l.item));
@@ -24378,7 +24450,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/ui/midi-bar.js
-  function init54() {
+  function init55() {
     const $2 = (q) => document.querySelector(q);
     const defs = [
       {
@@ -24444,7 +24516,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/ui/wide-banks.js
-  function init55() {
+  function init56() {
     const $2 = (q) => document.querySelector(q);
     const pre = $2("#presets"), dock2 = $2("#dock");
     let home = null;
@@ -24516,7 +24588,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/live/shortcut-live.js
-  function init56() {
+  function init57() {
     const $2 = (q) => document.querySelector(q);
     const bars = [...document.querySelectorAll(".mbar")];
     if (!bars.length) return;
@@ -24560,7 +24632,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/ui/windows.js
   var vZ;
-  function init57() {
+  function init58() {
     const KEY2 = "v3winpos";
     let POS = {};
     try {
@@ -24640,7 +24712,7 @@ registerProcessor("volante-rec", VolanteRec);
   var menu = () => {
   };
   var openBackupMenu = () => menu();
-  function init58() {
+  function init59() {
     const GR = [
       ["synth", t("check.groupSynth"), ["v3state", "v3monoBanks", "v3giro"]],
       ["poly", t("check.groupPoly"), ["v3poly", "v3polyView"]],
@@ -24871,7 +24943,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/effects/fx-window.js
   var vFx;
-  function init59() {
+  function init60() {
     const FX = volanteFx;
     let saved = {};
     try {
@@ -25186,6 +25258,7 @@ registerProcessor("volante-rec", VolanteRec);
       openTransferWizard,
       readBankFile,
       findProgram,
+      peekLines,
       toSlAscii,
       flushSaves,
       knobRegistry,
@@ -25286,21 +25359,22 @@ registerProcessor("volante-rec", VolanteRec);
   init17();
   init16();
   init14();
-  init54();
   init55();
   init56();
   init57();
   init58();
-  init52();
+  init59();
+  init53();
   init11();
   init49();
-  init50();
-  init46();
   init51();
-  init53();
+  init46();
+  init52();
+  init50();
+  init54();
   onBackupRequest(openBackupMenu);
   init10();
-  init59();
+  init60();
   exposeConsole();
 })();
 </script>
