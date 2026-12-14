@@ -210,3 +210,13 @@ DESCENDING BELLS
 DESCENDING PWM
 HELICOPTER
 RESONANCE BELLS
+POST-IT
+# MINI factory sounds that have no English name yet (they show the same on the panel)
+Allarme banca
+Lead Moog
+Sirena americana
+Oboe sintetico
+Fischio
+Tromba sintetica
+Segnale orario
+Radar

@@ -39,7 +39,11 @@ def main() -> int:
             btns = pg.evaluate(f"""() => [...document.querySelectorAll('{top} .scrseg button')]
                 .map((b) => [b.textContent, Math.round(b.getBoundingClientRect().width)])""")
             names = [b[0] for b in btns]
-            check(f"{want}: pulsanti MINI SAMP POLI BASS LIVE", names == ["MINI", "SAMP", "POLI", "BASS", "LIVE"], str(names))
+            check(f"{want}: pulsanti MINI SAMP POLI BASS", names == ["MINI", "SAMP", "POLI", "BASS"], str(names))
+            after = pg.evaluate(f"""() => {{ const s = document.querySelector('{top} .scrseg');
+                const a = s.nextElementSibling, b = a && a.nextElementSibling;
+                return [a && a.textContent, !!b && b.classList.contains('pnbtn')] }}""")
+            check(f"{want}: LIVE staccato, poi il post-it", after == ["LIVE", True], str(after))
             check(f"{want}: pulsanti larghi uguali", len({b[1] for b in btns}) == 1, str(btns))
             on = pg.inner_text(f"{top} .scrseg button.on")
             check(f"{want}: acceso {nav}", on == nav, on)

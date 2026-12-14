@@ -77,7 +77,7 @@ export function init() {
     const BAD = (e) =>
       e.closest(NO) ||
       e.matches(
-        ".midib,.recb,.bkHead,.fxHead,.kbhelp,.lvnav,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove",
+        ".midib,.recb,.bkHead,.fxHead,.kbhelp,.lvnav,.pnbtn,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove",
       ) ||
       (e.closest("#ptop,#ytop") && !e.dataset.act) ||
       e.closest("#ytabs,#modeSeg") ||
