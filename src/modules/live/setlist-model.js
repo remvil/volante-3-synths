@@ -8,21 +8,26 @@
 // note  = { id, text, color, on: [pieceId], pos: { x, y, w, h } | null }
 // ------------------------------------------------------------------------------------------------
 
+import { t } from "../../i18n/index.js";
+
 /** The colours of a post-it, in the order of the dots under it. */
 export const NOTE_COLORS = ["pink", "blue", "green", "yellow"];
 
 export const NAME_MAX = 24;
 
+/** The default name of a new setlist, in the language in use: once created it stays as written. */
+const setName = (n) => t("setlist.defaultName", n);
+
 const newSet = (state, name) => ({ id: ++state.seq, name, lock: false, pieces: [], notes: [] });
 
-/** The number for a new "CONCERTO n": one more than the highest in use. */
+/** The number for a new default name: one more than the highest in use. */
 export const nextSetNumber = (state) =>
   state.sets.reduce((m, s) => Math.max(m, +(/(\d+)\s*$/.exec(s.name) || [0, 0])[1]), 0) + 1;
 
 /** A first state with one empty setlist. */
 export function emptyState() {
   const state = { v: 1, cur: 0, column: true, seq: 0, hidden: {}, sets: [] };
-  state.sets.push(newSet(state, "CONCERTO 1"));
+  state.sets.push(newSet(state, setName(1)));
   return state;
 }
 
@@ -42,7 +47,7 @@ export function readState(data) {
 export const currentSet = (state) => state.sets[state.cur];
 
 export function addSet(state) {
-  state.sets.push(newSet(state, "CONCERTO " + nextSetNumber(state)));
+  state.sets.push(newSet(state, setName(nextSetNumber(state))));
   state.cur = state.sets.length - 1;
 }
 

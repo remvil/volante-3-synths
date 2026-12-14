@@ -223,11 +223,9 @@ export default {
     "live.sureDelete": "SICURO? ELIMINA",
     "live.panel": "PANNELLO",
     "live.slots": "POSTI",
-    "live.mapMpkTo1": "MAPPA LA MPK SU 1–8",
     "live.build": "✎ COMPONI",
     "live.knobs18": "MANOPOLE 1–8",
     "live.row916": "FILA 9–16",
-    "live.the8MpkMini": "= le 8 manopole della MPK Mini, nell'ordine",
     "live.slidersOrKnobsFor": "slider o manopole · per una seconda tastiera o per il mouse",
     "live.instrumentControls": "CONTROLLI DEGLI STRUMENTI",
     "live.knob": "MANOPOLA",
@@ -261,18 +259,13 @@ export default {
     "live.voice": "Voce",
     "live.noPortChosen": "○ nessuna porta scelta",
     "live.stageKeyboard": "Tastiera del palco",
-    "live.mpkKnobs18": "Manopole 1–8 della MPK collegate ai posti 1–8 della pagina LIVE",
     "live.nowTapTheSlot": "Ora tocca il posto dove metterlo",
-    "live.firstTeachVolanteThe":
-      "Prima fai conoscere la MPK a Volante: sul MINI o sul POLI premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola",
     "live.chooseTheKeyboardMidi": "Scegli prima la porta MIDI della tastiera",
     "live.noControlReceivedTry": "Nessun controllo ricevuto: riprova",
     "live.cancelled": "Annullato",
     "live.mapComplete": "Mappa completa ✓",
     "live.hitThePadOn": "Batti il pad sulla tastiera",
     "live.thisControlIsFixed": "Questo controllo è fisso: muovine un altro",
-    "live.learnLiveTapA":
-      "LEARN LIVE: tocca un posto, poi muovi un controllo della tastiera. Vale da qualunque schermata",
 
     // msg
     "msg.resetMidi": "RESET MIDI",
@@ -413,7 +406,6 @@ export default {
     "check.inputVu": "VU meter dell'ingresso",
     "check.newPanel": "Nuovo pannello",
     "check.livePage": "Pagina LIVE",
-    "check.mpkNotMapped": "MPK non ancora mappata:",
     "reset.thisInstrument": "Azzera i collegamenti MIDI di questo strumento.",
     "reset.everything":
       "Azzera tutti gli strumenti, la pagina LIVE, le manopole della MPK, PITCH e MOD. Il fader 8 resta il master.",
@@ -425,8 +417,6 @@ export default {
     "detach.waveTitle": "Onda reale in uscita · Volante",
     "detach.fxTitle": "Effetti · Volante",
     "detach.midiLogTitle": "Registro MIDI · Volante",
-    "check.mpkLearnHow":
-      "sul MINI o sul POLI premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola della MPK.",
     "check.mpkDragFirst":
       "Entra in MIDI › LEARN, trascina il controllo sul posto e gira la manopola della MPK",
     "check.pageEmptyPress": "La pagina LIVE è vuota. Premi",
@@ -708,12 +698,16 @@ export default {
     "tw.exported": "File salvato",
     "tw.selectionName": "SELEZIONE",
     "setlist.postits": "POST-IT",
+    "setlist.defaultName": "CONCERTO {1}",
+    "setlist.mapping": "MASTER KEYBOARD MAPPING",
+    "setlist.back": "← SCALETTA",
     "setlist.deleteNoteAsk": "Eliminare il post-it? Il testo non si recupera.",
     "setlist.programs": "PROGRAMMI",
     "setlist.readOnlyBank": "{1} · SOLA LETTURA",
     "setlist.notesTitle": "POST-IT DELLA SCALETTA",
     "setlist.newNote": "NUOVO POST-IT",
     "setlist.noteText": "Testo del post-it",
+    "setlist.noteEmpty": "(post-it vuoto)",
     "setlist.detach": "Stacca da {1}",
     "setlist.edit": "Modifica",
     "setlist.delete": "ELIMINA",
@@ -725,7 +719,8 @@ export default {
     "setlist.piecesTitle": "PEZZI DELLA SCALETTA",
     "setlist.help":
       "Trascina un pezzo per cambiare l'ordine, o sul nome di un'altra scaletta per spostarlo · ✎ modifica · un clic apre lo strumento.",
-    "setlist.helpLocked": "Scaletta bloccata: i pezzi si aprono, ma non si modifica niente (sugli strumenti i post-it si possono solo spostare).",
+    "setlist.helpLocked":
+      "Scaletta bloccata: i pezzi si aprono, ma non si modifica niente (sugli strumenti i post-it si possono solo spostare).",
     "setlist.newPiece": "NUOVO PEZZO",
     "setlist.newSetlist": "Nuova scaletta",
     "setlist.lock": "BLOCCA",

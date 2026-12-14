@@ -6,7 +6,8 @@
 import { readJSON, writeJSON } from "../core/storage.js";
 import { renderPad } from "../instruments/drumpad/edit.js";
 import { curProg, drumPrograms, saveDrumPrograms } from "../instruments/drumpad/programs.js";
-import { vCat, vCatName, vLive } from "../live/live-page.js";
+import { liveSlots } from "../live/slots-store.js";
+import { catalogName, controlCatalog } from "../ui/control-catalog.js";
 import { addMidiLayer } from "./dispatch.js";
 import { midiInputs } from "./input.js";
 import { vKbd } from "./keyboards.js";
@@ -49,6 +50,7 @@ export function init() {
     },
     { id: "oxy49", name: "M-Audio Oxygen Pro 49", keys: 49, k: 8, f: 9, p: 8, re: /oxygen/i },
     { id: "ks49", name: "M-Audio Keystation 49 MK3", keys: 49, k: 0, f: 1, p: 0, re: /keystation/i },
+    { id: "voxcont", name: "Vox Continental", keys: 61, k: 0, f: 9, p: 0, re: /continental|\bvox\b/i },
     { id: "mkair37", name: "Korg microKEY Air 37", keys: 37, k: 0, f: 0, p: 0, re: /microkey/i },
     { id: "nano2", name: "Korg nanoKONTROL2", keys: 0, k: 8, f: 8, p: 0, re: /nanokontrol/i },
     { id: "lx25", name: "Nektar Impact LX25+", keys: 25, k: 8, f: 1, p: 8, re: /impact/i },
@@ -71,14 +73,14 @@ export function init() {
     if (!id) return "";
     if (id.startsWith("live:")) {
       const i = +id.slice(5),
-        L = vLive && vLive.get(),
+        L = liveSlots(),
         d = L && L.panels[L.cur].slots[i];
-      return "LIVE " + (i + 1) + (d ? " · " + vCatName(d.id).split(" · ")[1] : "");
+      return "LIVE " + (i + 1) + (d ? " · " + catalogName(d.id).split(" · ")[1] : "");
     }
     if (id === "act:prev") return t("msg.programPrev");
     if (id === "act:next") return t("msg.programNext");
     if (id === "mix:Master:0") return "MASTER";
-    return knobRegistry[id] ? vCatName(id) : "";
+    return knobRegistry[id] ? catalogName(id) : "";
   }
   vCmdName = cmdName;
   const G = (ch, cc, pf) => (pf && midiMap["K" + pf + "|" + ch + ":" + cc]) || midiMap["G|" + ch + ":" + cc];
@@ -140,7 +142,7 @@ export function init() {
     let h = "";
     if (pkTab < 4) {
       const g = {};
-      vCat()
+      controlCatalog()
         .filter((x) => x.s === pkTab)
         .forEach((x) => (g[x.grp] = g[x.grp] || []).push(x));
       h = Object.entries(g)

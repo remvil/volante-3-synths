@@ -6,6 +6,7 @@
 // written through the bank operations of each instrument (polyBankOps, monoBank.ops).
 // ------------------------------------------------------------------------------------------------
 
+import { escapeHtml } from "../core/util.js";
 import { bankFileName, readBackupFile, readVolanteFile, volanteFile } from "../storage/bank-files.js";
 import {
   addBank,
@@ -43,9 +44,6 @@ function freshState() {
     error: "",
   };
 }
-
-const esc = (s) =>
-  String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 const ops = (inst) => (inst === "poly8" ? polyBankOps : monoBank.ops);
 
@@ -109,7 +107,7 @@ function renderFiles() {
         "<div>" +
         t(
           "tw.fileLine",
-          esc(f.name),
+          escapeHtml(f.name),
           f.banks.length,
           f.banks.reduce((n, b) => n + b.programs.filter(Boolean).length, 0),
         ) +
@@ -149,7 +147,7 @@ function renderTray() {
             '" data-item="' +
             id +
             '" role="button" tabindex="0"><b>' +
-            esc(tName(st.items[id].prog.n)) +
+            escapeHtml(tName(st.items[id].prog.n)) +
             "</b><small>" +
             (on ? "→ " + slotLabel(slot) : t("tw.notPlaced")) +
             "</small>" +
@@ -163,7 +161,7 @@ function renderTray() {
         k +
         '">' +
         tag(g.inst) +
-        esc(g.name) +
+        escapeHtml(g.name) +
         " · " +
         t("tw.sounds", g.items.length) +
         "<u>" +
@@ -202,11 +200,11 @@ function renderBank(inst, k, tg) {
       '" data-slot="' +
       i +
       '" role="button" tabindex="0"' +
-      (it && old ? ' title="' + esc(tName(old)) + ' →"' : "") +
+      (it && old ? ' title="' + escapeHtml(tName(old)) + ' →"' : "") +
       "><i>" +
       slotLabel(i) +
       "</i><b>" +
-      esc(n ? tName(n) : t("bm.empty")) +
+      escapeHtml(n ? tName(n) : t("bm.empty")) +
       "</b></div>";
   }
   return (
@@ -217,7 +215,7 @@ function renderBank(inst, k, tg) {
     '"><span><em>' +
     (k + 1) +
     "</em>" +
-    esc(String(name || t("fmt.bankNumber", k + 1)).toUpperCase()) +
+    escapeHtml(String(name || t("fmt.bankNumber", k + 1)).toUpperCase()) +
     '</span><span class="bmChips">' +
     slots +
     "</span></div>"
@@ -277,7 +275,7 @@ function renderExport() {
               '"' +
               (n ? "" : " disabled") +
               "><i></i><b>" +
-              (n ? esc(tName(n)) : "—") +
+              (n ? escapeHtml(tName(n)) : "—") +
               "</b></button>"
             );
           })
@@ -292,7 +290,7 @@ function renderExport() {
           '"></button><div class="twRowName">' +
           tag(inst) +
           "<b>" +
-          esc(b.name) +
+          escapeHtml(b.name) +
           '</b></div><div class="twChips">' +
           chips +
           "</div></div>"

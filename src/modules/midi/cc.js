@@ -18,7 +18,6 @@ import { DEFAULT_CC_PAD, DEFAULT_CC_SYNTH } from "./default-cc.js";
 import { isRawMpkCC } from "./dispatch.js";
 import { applyCcToKnob, markArmedKnob } from "./learn-arm.js";
 import {
-  askLearnConfirm,
   controlName,
   learnApply,
   learnCurrentTarget,
@@ -27,6 +26,7 @@ import {
   setLearnPending,
 } from "./learn.js";
 import { isKnobCC, learnArmedId, learnMode, midiMapLookup, screenOfControl, setLearnArmedId } from "./map.js";
+import { askConfirm } from "../ui/confirm.js";
 import { $ } from "../ui/dom.js";
 import { currentScreen, setScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
@@ -90,7 +90,7 @@ function handleCC(ch, cc, v) {
       setLearnArmedId(null);
       setLearnPending(true);
       markArmedKnob();
-      askLearnConfirm(
+      askConfirm(
         t("fmt.ccAlreadyDrives", physicalControlName(ch, cc), controlName(cur), controlName(arm)),
         () => {
           setLearnPending(false);

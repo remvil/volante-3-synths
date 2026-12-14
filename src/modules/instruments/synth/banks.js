@@ -3,6 +3,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { applyGlobals, initAudio, voices } from "../../audio/engine.js";
+import { createHook } from "../../core/hooks.js";
 import { readJSON, writeJSON } from "../../core/storage.js";
 import { clone, merge, noteName } from "../../core/util.js";
 
@@ -33,6 +34,11 @@ import { currentScreen } from "../../ui/screens.js";
 import { t, tName } from "../../../i18n/index.js";
 
 export let monoBank, vProgName0;
+
+const banksDrawn = createHook();
+
+/** Calls fn() when the MINI banks are drawn again: a sound was loaded, saved or moved. */
+export const afterRenderMonoBanks = (fn) => banksDrawn.add(fn);
 
 /**
  * At start: adds the banks of 8 Synth sounds, the '70s style panel and the row of sequencer
@@ -782,6 +788,7 @@ export function init() {
       b.classList.toggle("on", i === MB.cur);
     });
     if (document.activeElement !== $("#mName") && !armSave) $("#mName").value = MB.slots[MB.cur].n;
+    banksDrawn.run();
   }
   function mLoad(i) {
     i = ((i % MB.slots.length) + MB.slots.length) % MB.slots.length;

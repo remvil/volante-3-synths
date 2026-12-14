@@ -4,7 +4,11 @@
 // ------------------------------------------------------------------------------------------------
 
 import { clamp } from "../core/util.js";
-import { currentScreen } from "../ui/screens.js";
+import { afterBassPreset } from "../instruments/bass/engine.js";
+import { afterSaveDrumPrograms } from "../instruments/drumpad/programs.js";
+import { afterRenderPolyPrograms } from "../instruments/poly8/programs.js";
+import { afterRenderMonoBanks } from "../instruments/synth/banks.js";
+import { afterScreenChange, currentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 import { noteButton, noteCard, noteIcon } from "./postit-card.js";
@@ -17,7 +21,8 @@ let layer,
   drawn = "",
   editing = null,
   editingOn = "",
-  ticks = 0;
+  queued = 0,
+  following = 0;
 
 /** The post-its of the program loaded on the current screen (from the current setlist). */
 function notesOnScreen() {
@@ -79,6 +84,23 @@ function update() {
   layer.innerHTML = "";
   if (live || !shown) return;
   notes.forEach((note, k) => layer.appendChild(sticky(set, note, k)));
+}
+
+/** Something shown may have changed: looks once, after the change is complete. */
+function refresh() {
+  if (!queued)
+    queued = setTimeout(() => {
+      queued = 0;
+      update();
+    });
+  // the pieces follow the programs saved or moved: once, when the changes are over
+  clearTimeout(following);
+  following = setTimeout(follow, 1000);
+}
+
+function follow() {
+  if (document.getElementById("start")) return;
+  if (setlists.sets.map((s) => followPrograms(s.pieces)).some(Boolean)) changeQuietly(() => {});
 }
 
 function toggle() {
@@ -184,11 +206,13 @@ export function init() {
   });
   afterSetlistChange(redraw);
   addEventListener("resize", redraw);
-  // programs change from many places (keys, menu, MIDI): look a few times a second
-  setInterval(() => {
-    update();
-    // every few seconds also the pieces follow the programs saved or moved in the meantime
-    if (++ticks % 12 || document.getElementById("start")) return;
-    if (setlists.sets.map((s) => followPrograms(s.pieces)).some(Boolean)) changeQuietly(() => {});
-  }, 250);
+  [
+    afterScreenChange,
+    afterRenderMonoBanks,
+    afterRenderPolyPrograms,
+    afterSaveDrumPrograms,
+    afterBassPreset,
+  ].forEach((after) => after(refresh));
+  // LIVE opened or closed (a class of the body) and POWER ON (the start screen goes away)
+  new MutationObserver(refresh).observe(document.body, { attributeFilter: ["class"], childList: true });
 }

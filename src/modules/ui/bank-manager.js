@@ -6,6 +6,7 @@
 // (grip ⋮⋮), rename, duplicate, delete, add, and a bank saved to a file (the wizard SALVA E CARICA reads them).
 // Opened by any button with data-bank-manager="poly" or "mono".
 
+import { escapeHtml } from "../core/util.js";
 import { polyBankOps, afterRenderPolyPrograms } from "../instruments/poly8/programs.js";
 import { openTransferWizard } from "./transfer-wizard.js";
 import { bankFile, bankFileName } from "../storage/bank-files.js";
@@ -47,9 +48,6 @@ function model() {
   };
 }
 
-const esc = (s) =>
-  String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-
 /** Draws the rows of the chosen instrument. */
 function render() {
   if (!win || !win.classList.contains("show") || renaming) return;
@@ -75,31 +73,31 @@ function render() {
         '" data-pi="' +
         i +
         '" title="' +
-        esc(t("check.dragProgramToSwap")) +
+        escapeHtml(t("check.dragProgramToSwap")) +
         '"><i>' +
         label +
         "</i><b>" +
-        esc(n ? tName(n) : t("bm.empty")) +
+        escapeHtml(n ? tName(n) : t("bm.empty")) +
         "</b></button>";
     }
     const acts =
-      (own ? '<button data-a="rename" title="' + esc(t("bm.rename")) + '">✎</button>' : "") +
+      (own ? '<button data-a="rename" title="' + escapeHtml(t("bm.rename")) + '">✎</button>' : "") +
       '<button data-a="duplicate" title="' +
-      esc(fac ? t("bm.duplicateMine") : t("bm.duplicate")) +
+      escapeHtml(fac ? t("bm.duplicateMine") : t("bm.duplicate")) +
       '">⧉</button>' +
       '<button data-a="export" title="' +
-      esc(t("bm.export")) +
+      escapeHtml(t("bm.export")) +
       '">⇩</button>' +
       (own
         ? '<button data-a="delete" class="bmDel' +
           (armDelete === k ? " arm" : "") +
           '" title="' +
-          esc(t("bm.delete")) +
+          escapeHtml(t("bm.delete")) +
           '">' +
           (armDelete === k ? "?" : "✕") +
           "</button>"
         : fac
-          ? '<span class="bmLock" title="' + esc(t("bm.locked")) + '">🔒</span>'
+          ? '<span class="bmLock" title="' + escapeHtml(t("bm.locked")) + '">🔒</span>'
           : '<span class="bmLock"></span>');
     html +=
       '<div class="bmRow' +
@@ -108,11 +106,11 @@ function render() {
       '" data-bank="' +
       k +
       '"><span class="bmGrip"' +
-      (own ? ' title="' + esc(t("bm.dragBank")) + '"' : ' style="visibility:hidden"') +
+      (own ? ' title="' + escapeHtml(t("bm.dragBank")) + '"' : ' style="visibility:hidden"') +
       '>⋮⋮</span><span class="bmNum">' +
       (k + 1) +
       '</span><span class="bmName"><span class="bmN">' +
-      esc(m.name(k)) +
+      escapeHtml(m.name(k)) +
       '</span><small class="' +
       (fac ? "" : "mine") +
       '">' +

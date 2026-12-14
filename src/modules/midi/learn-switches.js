@@ -4,7 +4,7 @@
 
 import { initAudio } from "../audio/engine.js";
 import { readJSON, writeJSON } from "../core/storage.js";
-import { vCatName } from "../live/live-page.js";
+import { catalogName } from "../ui/control-catalog.js";
 import { addMidiLayer } from "./dispatch.js";
 import { needMIDI } from "./input.js";
 import { vKbd } from "./keyboards.js";
@@ -15,9 +15,10 @@ import {
   interceptArmKnobForLearn,
   startLearnArmTimeout,
 } from "./learn-arm.js";
-import { askLearnConfirm, controlName } from "./learn.js";
+import { controlName } from "./learn.js";
 import { afterMidiReset, learnArmedId, learnMode, midiMap, screenOfControl, setLearnArmedId } from "./map.js";
 import { sendToSlMk3, slDisplayOn, slMk3Active } from "./sl-mk3.js";
+import { askConfirm } from "../ui/confirm.js";
 import { knobRegistry } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
@@ -77,7 +78,7 @@ export function init() {
     const BAD = (e) =>
       e.closest(NO) ||
       e.matches(
-        ".midib,.recb,.bkHead,.fxHead,.kbhelp,.lvnav,.pnbtn,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove",
+        ".midib,.recb,.fxHead,.kbhelp,.lvnav,.pnbtn,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove",
       ) ||
       (e.closest("#ptop,#ytop") && !e.dataset.act) ||
       e.closest("#ytabs,#modeSeg") ||
@@ -173,7 +174,7 @@ export function init() {
     return null;
   }
   const whName = (id) => {
-    const n = vCatName ? vCatName(id) : "";
+    const n = catalogName(id);
     return (n.split(" · ")[1] || (knobRegistry[id] ? knobRegistry[id].o.label : id)).toUpperCase();
   };
   const label = (id) => {
@@ -240,7 +241,7 @@ export function init() {
       markArmedKnob();
     } catch (_) {}
     paint();
-    askLearnConfirm(
+    askConfirm(
       lines.join("<br>") + "<br>" + t("msg.replaceIt"),
       () => {
         busy = false;

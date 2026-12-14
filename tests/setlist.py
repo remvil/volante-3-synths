@@ -62,15 +62,48 @@ def names(pg):
     return pg.locator(".slpiece:not(.add) .sln").all_inner_texts()
 
 
+def find_program(pg):
+    """findProgram, the pure function that lets a piece follow its program: [ref, names, fingerprints, expected]."""
+    cases = {
+        "stesso posto e nome": [{"i": 1, "n": "B", "fp": 20}, ["A", "B", "C"], [10, 20, 30], 1],
+        "spostato": [{"i": 0, "n": "B", "fp": 20}, ["X", "Y", "B"], [1, 2, 20], 2],
+        "rinominato": [{"i": 1, "n": "VECCHIO", "fp": 20}, ["A", "NUOVO", "C"], [10, 20, 30], 1],
+        "rinominato e spostato": [{"i": 0, "n": "VECCHIO", "fp": 20}, ["A", "C", "NUOVO"], [10, 30, 20], 2],
+        "sparito": [{"i": 1, "n": "B", "fp": 20}, ["A", "", "C"], [10, 0, 30], -1],
+        "nome doppio: quello con lo stesso suono": [{"i": 0, "n": "PAD", "fp": 30}, ["X", "PAD", "PAD"], [1, 20, 30], 2],
+        "nome doppio, suono cambiato: il primo": [{"i": 0, "n": "PAD", "fp": 99}, ["X", "PAD", "PAD"], [1, 20, 30], 1],
+    }
+    for name, (ref, names, fps, want) in cases.items():
+        got = pg.evaluate("([r, n, f]) => volante.findProgram(r, n, (i) => f[i])", [ref, names, fps])
+        check(f"findProgram: {name}", got == want, f"{got} invece di {want}")
+
+
 def main() -> int:
     with sync_playwright() as p:
         app = mpk.App(p)
         pg = app.pg
+        find_program(pg)
         live(pg)
         check("LIVE: i 16 posti non si vedono", not pg.is_visible(".lvbody") and not pg.is_visible(".lvsub"))
         check("LIVE: c'è la prima scaletta", pg.locator(".sltab").all_inner_texts() == ["CONCERTO 1"])
         check("LIVE: BACKUP nella pagina", pg.is_visible(".slbackup"))
         check("il display dice quanti pezzi", "0 PEZZI" in pg.inner_text("#lvB"), pg.inner_text("#lvB"))
+        # one writer for the display: the view that is shown, also after the slots' redraw (250 ms)
+        pg.click(".slmapping")
+        pg.wait_for_timeout(600)
+        check("MAPPING: si vedono i 16 posti", pg.is_visible(".lvbody") and not pg.is_visible(".slpage"))
+        lcd = pg.inner_text("#lvA") + " | " + pg.inner_text("#lvB")
+        check("MAPPING: il display è quello dei posti", lcd.startswith("CONCERTO 1 | 0/8"), lcd)
+        pg.click(".slback")
+        pg.wait_for_timeout(600)
+        lcd = pg.inner_text("#lvB")
+        check("di nuovo la scaletta, anche nel display", pg.is_visible(".slpage") and "0 PEZZI" in lcd, lcd)
+        pg.evaluate("() => volante.setScreen(0)")
+        pg.wait_for_timeout(700)
+        lcd = pg.inner_text("#lvB")
+        check("il display segue lo strumento che suona", "MINI" in lcd, lcd)
+        pg.evaluate("() => volante.setScreen(2)")  # the LIVE page stays open
+        pg.wait_for_timeout(700)
         pg.click(".slbackup")
         check("BACKUP: apre ESPORTA e IMPORTA", pg.locator("#bkMenu .btn").count() == 3)
         pg.locator("#bkMenu .btn").nth(2).click()
@@ -112,6 +145,35 @@ def main() -> int:
         pg.click(".pdots .blue")
         check("colore scelto coi pallini", pg.evaluate(DATA)["sets"][0]["notes"][0]["color"] == "blue")
         shot(pg, "live")
+        # with the post-it column closed the icon stays, and the mouse on it shows the post-its
+        pg.click(".slpostit")
+        pg.wait_for_timeout(200)
+        check("colonna chiusa: l'icona resta sui pezzi", pg.locator(".slpiece .slhas").count() == 2)
+        pg.hover(".slpiece >> nth=1 >> .slhas")
+        pg.wait_for_timeout(150)
+        shot(pg, "peek")
+        peek = pg.locator(".slpeek .pnote")
+        check("col mouse sull'icona si leggono i post-it",
+              peek.count() == 1 and peek.inner_text() == "prova delle note" and "blue" in peek.get_attribute("class"),
+              str(peek.all_inner_texts()))
+        sq = pg.locator(".slpiece >> nth=1").bounding_box()
+        pk = pg.locator(".slpeek").bounding_box()
+        check("dentro il quadratino, centrato, sopra l'icona",
+              pk["x"] >= sq["x"] and pk["x"] + pk["width"] <= sq["x"] + sq["width"]
+              and abs((pk["x"] + pk["width"] / 2) - (sq["x"] + sq["width"] / 2)) < 2
+              and pk["y"] >= sq["y"] and pk["y"] + pk["height"] <= pg.locator(".slpiece >> nth=1 >> .slhas").bounding_box()["y"],
+              f"{pk} in {sq}")
+        pg.evaluate("() => { document.querySelector('.slpeek .ptext').textContent = 'una riga '.repeat(40); }")
+        shot(pg, "peek-lungo")
+        check("al massimo tre righe", pg.locator(".slpeek").bounding_box()["height"] < 70,
+              str(pg.locator(".slpeek").bounding_box()["height"]))
+        lines = pg.evaluate("() => [1, 2, 3, 5].map((n) => volante.peekLines(n))")
+        check("le tre righe divise tra i post-it", lines == [[3], [2, 1], [1, 1, 1], [1, 1, 1]], str(lines))
+        pg.mouse.move(5, 300)
+        pg.wait_for_timeout(150)
+        check("togliendo il mouse spariscono", pg.locator(".slpeek").count() == 0)
+        pg.click(".slpostit")
+        pg.wait_for_timeout(200)
 
         pg.click(".slpiece >> nth=1")
         pg.wait_for_timeout(500)
@@ -270,6 +332,30 @@ def main() -> int:
         label = app.pg.locator(".btn[data-y]").text_content()
         check("in inglese il tasto di conferma è CONFIRM", label == "CONFIRM", label)
         app.br.close()
+        # i post-it seguono subito il programma caricato (agganci, nessun giro a tempo)
+        for screen, name, prev, nxt in ((1, "SAMP", "#pPrev", "#pNext"), (3, "BASS", "#bPrev", "#bNext")):
+            app = mpk.App(p)
+            pg = app.pg
+            live(pg, screen)
+            pg.click(".slpiece.add")
+            pg.click(".slname")
+            pg.keyboard.press("Enter")
+            pg.click(".sladdnote")
+            pg.fill(".slnotes textarea", "nota")
+            pg.click(".slmain h4")
+            pg.wait_for_timeout(300)
+            drag(pg, ".slnotes .pnote", ".slpiece >> nth=0")
+            pg.locator(".slpiece").first.click()
+            pg.wait_for_timeout(800)
+            count = lambda: pg.locator(".pnlayer .pnote").count()
+            seen = [count()]
+            for button in (nxt, prev):
+                pg.click(button)
+                pg.wait_for_timeout(80)
+                seen.append(count())
+            check(f"{name}: il post-it segue il cambio di programma", seen == [1, 0, 1], str(seen))
+            app.br.close()
+
     failed = mpk.RESULTS.count(False)
     print("tutto ok" if not failed else f"{failed} controlli falliti")
     return 1 if failed else 0

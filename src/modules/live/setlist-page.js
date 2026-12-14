@@ -2,16 +2,19 @@
 // The LIVE page as a setlist: the tabs of the setlists, the square pieces and the post-it column.
 // ------------------------------------------------------------------------------------------------
 
+import { escapeHtml } from "../core/util.js";
 import { createHook } from "../core/hooks.js";
-import { askLearnConfirm } from "../midi/learn.js";
-import { currentScreen } from "../ui/screens.js";
+import { askConfirm } from "../ui/confirm.js";
+import { afterScreenChange, currentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
-import { afterLiveDisplay, afterLiveOpen, liveElement, vLive } from "./live-page.js";
+import { afterLiveOpen, isLiveOpen, liveElement, setLiveDisplay, vLive } from "./live-page.js";
+import { isMapping, openMapping } from "./mapping-view.js";
 import { openPieceEditor } from "./piece-editor.js";
 import { hit, pointerDrag } from "./pointer-drag.js";
 import { drawColumn } from "./postit-column.js";
-import { escapeHtml, noteIcon } from "./postit-card.js";
+import { noteIcon } from "./postit-card.js";
+import { hideNotePeek, notePeek } from "./postit-peek.js";
 import { followPrograms, instrumentNames, locate, openProgram, programName } from "./programs.js";
 import {
   NAME_MAX,
@@ -53,17 +56,14 @@ const button = (parent, cls, html, fn) => {
 
 /** The display of the page: the setlist, its pieces and who the keys play. */
 function writeDisplay() {
+  if (isMapping()) return;
   const set = currentSet(setlists);
-  document.getElementById("lvA").textContent = set.name;
-  document.getElementById("lvB").textContent = t(
-    "setlist.lcd",
-    set.pieces.length,
-    instrumentNames()[currentScreen],
-  );
+  setLiveDisplay(set.name, t("setlist.lcd", set.pieces.length, instrumentNames()[currentScreen]));
 }
 
 function draw() {
   if (!document.body.classList.contains("liveOn")) return;
+  hideNotePeek(); // its icon is about to be drawn again
   writeDisplay();
   const set = currentSet(setlists),
     bar = root.querySelector(".slbar"),
@@ -111,7 +111,7 @@ function drawBar(bar, set) {
   });
   const remove = button(bar, "btn", escapeHtml(t("setlist.delete")), () => {
     if (setlists.sets.length < 2) return toast(t("setlist.onlyOne"), 2500);
-    askLearnConfirm(
+    askConfirm(
       t("setlist.deleteAsk", escapeHtml(set.name)),
       () => change(deleteSet),
       () => {},
@@ -125,6 +125,7 @@ function drawBar(bar, set) {
     () => change((state) => (currentSet(state).lock = !set.lock)),
   );
   lock.setAttribute("aria-pressed", set.lock);
+  button(bar, "btn slmapping", t("setlist.mapping"), openMapping);
   button(bar, "btn slbackup", "BACKUP", () => backupAsked.run());
 }
 
@@ -168,8 +169,12 @@ function square(set, piece, k, index) {
   el.querySelector(".sln").textContent = piece.name;
   el.querySelector(".slp").textContent = missing ? t("setlist.missing") : programName(ref.inst, index);
   el.querySelector(".sli").textContent = ref ? instrumentNames()[ref.inst] : "";
-  if (setlists.column && set.notes.some((n) => n.on.includes(piece.id)))
+  // the icon stays also with the post-it column closed; the mouse on it shows the post-its
+  const notes = () => set.notes.filter((n) => n.on.includes(piece.id));
+  if (notes().length) {
     el.insertAdjacentHTML("beforeend", '<span class="slhas">' + noteIcon(true) + "</span>");
+    notePeek(el.querySelector(".slhas"), el, notes);
+  }
   const open = () => {
     lastPiece = piece.id;
     if (missing) return set.lock ? toast(t("setlist.missing"), 2500) : openPieceEditor(piece);
@@ -225,6 +230,7 @@ export function init() {
   root.querySelector(".slpostit").onclick = () => change((s) => (s.column = !s.column));
   page.querySelector(".ptop").insertAdjacentElement("afterend", root);
   afterLiveOpen(draw);
-  afterLiveDisplay(writeDisplay);
+  // the display says who the keys play
+  afterScreenChange(() => isLiveOpen() && writeDisplay());
   afterSetlistChange(draw);
 }
