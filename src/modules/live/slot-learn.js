@@ -4,14 +4,9 @@
 
 import { interceptMidiCC, midiCC } from "../midi/cc.js";
 import { markArmedKnob, renderCcBadges } from "../midi/learn-arm.js";
-import {
-  askLearnConfirm,
-  controlName,
-  learnCurrentTarget,
-  learnPending,
-  physicalControlName,
-} from "../midi/learn.js";
+import { controlName, learnCurrentTarget, learnPending, physicalControlName } from "../midi/learn.js";
 import { learnArmedId, learnMode, midiMap, saveMidiMap, setLearnArmedId } from "../midi/map.js";
+import { askConfirm } from "../ui/confirm.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 import { onLiveMidiReset } from "./live-page.js";
@@ -50,7 +45,7 @@ export function init() {
         asking = true;
         setLearnArmedId(null);
         markArmedKnob();
-        askLearnConfirm(
+        askConfirm(
           t("fmt.ccAlreadyDrives", physicalControlName(ch0, cc), nm(cur), nm(arm0)),
           () => {
             asking = false;

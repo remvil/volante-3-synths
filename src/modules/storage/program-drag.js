@@ -5,7 +5,7 @@
 import { yProgOps } from "../instruments/poly8/programs.js";
 import { monoBank } from "../instruments/synth/banks.js";
 import { createHook } from "../core/hooks.js";
-import { askLearnConfirm } from "../midi/learn.js";
+import { askConfirm } from "../ui/confirm.js";
 import { learnMode } from "../midi/map.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
@@ -168,7 +168,7 @@ export function init() {
         const b = bankOf(el);
         if (!b || b.kind !== x.kind || b.k === x.i) return;
         const msg = t("fmt.copyBankAsk", x.i + 1, o.bankName(x.i), b.k + 1, o.bankName(b.k));
-        askLearnConfirm(
+        askConfirm(
           msg,
           () => {
             if (o.copyBank(x.i, b.k) === false) return;

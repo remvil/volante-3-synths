@@ -16973,6 +16973,33 @@ registerProcessor("volante-rec", VolanteRec);
     };
   }
 
+  // src/modules/ui/confirm.js
+  function askConfirm(msg, yes, no = () => {
+  }) {
+    const o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:99999;background:#000a;display:flex;align-items:center;justify-content:center";
+    o.innerHTML = `<div style="background:#1c1814;border:1px solid #6a5a4a;border-radius:10px;padding:18px 20px;max-width:380px;color:#e9e1cf;font:14px/1.5 'IBM Plex Mono',monospace;box-shadow:0 10px 40px #000"><div style="margin-bottom:14px">` + msg + '</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-n>' + t("keyboards.cancel") + '</button><button class="btn on" data-y>' + t("msg.confirm") + "</button></div></div>";
+    const done = (f) => {
+      o.remove();
+      removeEventListener("keydown", kd, true);
+      f();
+    };
+    const kd = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        done(no);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        done(yes);
+      }
+    };
+    o.querySelector("[data-n]").onclick = () => done(no);
+    o.querySelector("[data-y]").onclick = () => done(yes);
+    addEventListener("keydown", kd, true);
+    document.body.appendChild(o);
+    o.querySelector("[data-y]").focus();
+  }
+
   // src/modules/midi/learn-switches.js
   var __led;
   var __sa;
@@ -17159,7 +17186,7 @@ registerProcessor("volante-rec", VolanteRec);
       } catch (_) {
       }
       paint();
-      askLearnConfirm(
+      askConfirm(
         lines.join("<br>") + "<br>" + t("msg.replaceIt"),
         () => {
           busy = false;
@@ -18162,30 +18189,6 @@ registerProcessor("volante-rec", VolanteRec);
   };
   var physicalControlName = (ch, cc) => ch === 1 && cc >= 21 && cc <= 28 ? t("fmt.physKnob", cc - 20) : ch === 1 && cc >= 41 && cc <= 48 ? t("fmt.physFader", cc - 40) : "CC " + cc;
   var controlName = (id) => id.startsWith("act:") ? id === "act:prev" ? t("msg.programPrev") : t("msg.programNext") : catalogName(id);
-  function askLearnConfirm(msg, yes, no) {
-    const o = document.createElement("div");
-    o.style.cssText = "position:fixed;inset:0;z-index:99999;background:#000a;display:flex;align-items:center;justify-content:center";
-    o.innerHTML = `<div style="background:#1c1814;border:1px solid #6a5a4a;border-radius:10px;padding:18px 20px;max-width:380px;color:#e9e1cf;font:14px/1.5 'IBM Plex Mono',monospace;box-shadow:0 10px 40px #000"><div style="margin-bottom:14px">` + msg + '</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-n>' + t("keyboards.cancel") + '</button><button class="btn on" data-y>' + t("msg.confirm") + "</button></div></div>";
-    const done = (f) => {
-      o.remove();
-      removeEventListener("keydown", kd, true);
-      f();
-    };
-    const kd = (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        done(no);
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        done(yes);
-      }
-    };
-    o.querySelector("[data-n]").onclick = () => done(no);
-    o.querySelector("[data-y]").onclick = () => done(yes);
-    addEventListener("keydown", kd, true);
-    document.body.appendChild(o);
-    o.querySelector("[data-y]").focus();
-  }
   function learnApply(ch, cc, arm) {
     delete midiMap[ch + ":" + cc];
     if (arm === "mix:Master:0") {
@@ -18277,7 +18280,7 @@ registerProcessor("volante-rec", VolanteRec);
         setLearnArmedId(null);
         setLearnPending(true);
         markArmedKnob();
-        askLearnConfirm(
+        askConfirm(
           t("fmt.ccAlreadyDrives", physicalControlName(ch, cc), controlName(cur), controlName(arm)),
           () => {
             setLearnPending(false);
@@ -23223,7 +23226,7 @@ registerProcessor("volante-rec", VolanteRec);
           asking = true;
           setLearnArmedId(null);
           markArmedKnob();
-          askLearnConfirm(
+          askConfirm(
             t("fmt.ccAlreadyDrives", physicalControlName(ch0, cc), nm(cur), nm(arm0)),
             () => {
               asking = false;
@@ -23789,8 +23792,7 @@ registerProcessor("volante-rec", VolanteRec);
       el2,
       "✕",
       t("setlist.delete"),
-      () => note.text.trim() ? askLearnConfirm(t("setlist.deleteNoteAsk"), remove, () => {
-      }) : remove()
+      () => note.text.trim() ? askConfirm(t("setlist.deleteNoteAsk"), remove) : remove()
     );
     const dots = document.createElement("div");
     dots.className = "pdots";
@@ -23890,7 +23892,7 @@ registerProcessor("volante-rec", VolanteRec);
     });
     const remove = button2(bar, "btn", escapeHtml(t("setlist.delete")), () => {
       if (setlists.sets.length < 2) return toast(t("setlist.onlyOne"), 2500);
-      askLearnConfirm(
+      askConfirm(
         t("setlist.deleteAsk", escapeHtml(set2.name)),
         () => change(deleteSet),
         () => {
@@ -24302,7 +24304,7 @@ registerProcessor("volante-rec", VolanteRec);
           const b = bankOf(el2);
           if (!b || b.kind !== x.kind || b.k === x.i) return;
           const msg = t("fmt.copyBankAsk", x.i + 1, o.bankName(x.i), b.k + 1, o.bankName(b.k));
-          askLearnConfirm(
+          askConfirm(
             msg,
             () => {
               if (o.copyBank(x.i, b.k) === false) return;

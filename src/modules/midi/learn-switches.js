@@ -15,9 +15,10 @@ import {
   interceptArmKnobForLearn,
   startLearnArmTimeout,
 } from "./learn-arm.js";
-import { askLearnConfirm, controlName } from "./learn.js";
+import { controlName } from "./learn.js";
 import { afterMidiReset, learnArmedId, learnMode, midiMap, screenOfControl, setLearnArmedId } from "./map.js";
 import { sendToSlMk3, slDisplayOn, slMk3Active } from "./sl-mk3.js";
+import { askConfirm } from "../ui/confirm.js";
 import { knobRegistry } from "../ui/dom.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
@@ -240,7 +241,7 @@ export function init() {
       markArmedKnob();
     } catch (_) {}
     paint();
-    askLearnConfirm(
+    askConfirm(
       lines.join("<br>") + "<br>" + t("msg.replaceIt"),
       () => {
         busy = false;
