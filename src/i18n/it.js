@@ -698,6 +698,7 @@ export default {
     "tw.exported": "File salvato",
     "tw.selectionName": "SELEZIONE",
     "setlist.postits": "POST-IT",
+    "setlist.defaultName": "CONCERTO {1}",
     "setlist.mapping": "MASTER KEYBOARD MAPPING",
     "setlist.back": "← SCALETTA",
     "setlist.deleteNoteAsk": "Eliminare il post-it? Il testo non si recupera.",

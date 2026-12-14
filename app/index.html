@@ -7232,6 +7232,7 @@ registerProcessor("volante-rec", VolanteRec);
       "tw.exported": "File salvato",
       "tw.selectionName": "SELEZIONE",
       "setlist.postits": "POST-IT",
+      "setlist.defaultName": "CONCERTO {1}",
       "setlist.mapping": "MASTER KEYBOARD MAPPING",
       "setlist.back": "← SCALETTA",
       "setlist.deleteNoteAsk": "Eliminare il post-it? Il testo non si recupera.",
@@ -7933,6 +7934,7 @@ registerProcessor("volante-rec", VolanteRec);
       "tw.exported": "File saved",
       "tw.selectionName": "SELECTION",
       "setlist.postits": "POST-IT",
+      "setlist.defaultName": "CONCERT {1}",
       "setlist.mapping": "MASTER KEYBOARD MAPPING",
       "setlist.back": "← SETLIST",
       "setlist.deleteNoteAsk": "Delete the post-it? Its text cannot be brought back.",
@@ -15569,7 +15571,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/live/slots-store.js
-  var blank = (n) => ({ name: "CONCERTO " + n, n: 8, slots: Array(16).fill(null) });
+  var blank = (n) => ({ name: t("setlist.defaultName", n), n: 8, slots: Array(16).fill(null) });
   var data = { cur: 0, panels: [blank(1)] };
   var liveSlots = () => data;
   var currentPanel = () => data.panels[data.cur];
@@ -23288,11 +23290,12 @@ registerProcessor("volante-rec", VolanteRec);
   // src/modules/live/setlist-model.js
   var NOTE_COLORS = ["pink", "blue", "green", "yellow"];
   var NAME_MAX = 24;
+  var setName = (n) => t("setlist.defaultName", n);
   var newSet = (state, name) => ({ id: ++state.seq, name, lock: false, pieces: [], notes: [] });
   var nextSetNumber = (state) => state.sets.reduce((m, s) => Math.max(m, +(/(\d+)\s*$/.exec(s.name) || [0, 0])[1]), 0) + 1;
   function emptyState() {
     const state = { v: 1, cur: 0, column: true, seq: 0, hidden: {}, sets: [] };
-    state.sets.push(newSet(state, "CONCERTO 1"));
+    state.sets.push(newSet(state, setName(1)));
     return state;
   }
   function readState(data2) {
@@ -23308,7 +23311,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   var currentSet = (state) => state.sets[state.cur];
   function addSet(state) {
-    state.sets.push(newSet(state, "CONCERTO " + nextSetNumber(state)));
+    state.sets.push(newSet(state, setName(nextSetNumber(state))));
     state.cur = state.sets.length - 1;
   }
   function renameSet(state, name, id = currentSet(state).id) {

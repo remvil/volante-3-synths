@@ -170,7 +170,6 @@ SORDINA
 SUB PROFONDO
 TUBA
 # Pagina LIVE: nome del primo pannello
-CONCERTO 1
 # Poli 8: nomi dei classici (banchi 1–5), uguali in ogni lingua
 BRASS
 LOW STRINGS

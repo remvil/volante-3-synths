@@ -3,9 +3,10 @@
 // ------------------------------------------------------------------------------------------------
 
 import { readJSON, writeJSON } from "../core/storage.js";
+import { t } from "../../i18n/index.js";
 
-// the default name is the user's data once created, as in 2.9 (see tests/i18n-uguali.txt)
-const blank = (n) => ({ name: "CONCERTO " + n, n: 8, slots: Array(16).fill(null) });
+// the default name is the user's data once created: it does not change with the language
+const blank = (n) => ({ name: t("setlist.defaultName", n), n: 8, slots: Array(16).fill(null) });
 
 let data = { cur: 0, panels: [blank(1)] };
 

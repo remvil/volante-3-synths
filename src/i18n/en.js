@@ -690,6 +690,7 @@ const EN = {
     "tw.exported": "File saved",
     "tw.selectionName": "SELECTION",
     "setlist.postits": "POST-IT",
+    "setlist.defaultName": "CONCERT {1}",
     "setlist.mapping": "MASTER KEYBOARD MAPPING",
     "setlist.back": "← SETLIST",
     "setlist.deleteNoteAsk": "Delete the post-it? Its text cannot be brought back.",
