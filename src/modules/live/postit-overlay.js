@@ -9,7 +9,7 @@ import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 import { noteButton, noteCard, noteIcon } from "./postit-card.js";
 import { currentProgram, followPrograms, locate } from "./programs.js";
-import { currentSet, updateNote } from "./setlist-model.js";
+import { currentSet, moveNote, updateNote } from "./setlist-model.js";
 import { afterSetlistChange, change, changeQuietly, setlists } from "./setlist-store.js";
 
 const buttons = [];
@@ -115,7 +115,7 @@ function sticky(set, note, k) {
     el.style.top = clamp(pos.y * innerHeight, 0, Math.max(0, innerHeight - pos.h)) + "px";
   };
   place();
-  if (set.lock) return el;
+  // locked or not, a post-it can be moved out of the way; nothing else changes while locked
   const track = (e, apply) => {
     if (e.button) return;
     e.preventDefault();
@@ -131,7 +131,7 @@ function sticky(set, note, k) {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", end);
       removeEventListener("pointercancel", end);
-      changeQuietly((s) => updateNote(s, note.id, { pos: { ...pos } }));
+      changeQuietly((s) => moveNote(s, note.id, pos));
     };
     addEventListener("pointermove", move);
     addEventListener("pointerup", end);
@@ -142,8 +142,6 @@ function sticky(set, note, k) {
     editingOn = currentScreen + ":" + currentProgram(currentScreen);
     redraw();
   };
-  if (editing !== note.id) noteButton(el, "✎", t("setlist.edit"), edit);
-  el.ondblclick = edit;
   el.onpointerdown = (e) => {
     if (editing !== note.id)
       track(e, (from, dx, dy) => {
@@ -151,6 +149,9 @@ function sticky(set, note, k) {
         pos.y = clamp(from.top + dy, 0, innerHeight - pos.h) / innerHeight;
       });
   };
+  if (set.lock) return el;
+  if (editing !== note.id) noteButton(el, "✎", t("setlist.edit"), edit);
+  el.ondblclick = edit;
   const grip = document.createElement("span");
   grip.className = "pgrip";
   grip.title = t("setlist.resize");
