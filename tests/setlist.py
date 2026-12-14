@@ -83,7 +83,18 @@ def main() -> int:
         pg.locator(".slrow .btn").first.click()
         check("ANNULLA non aggiunge il pezzo", len(names(pg)) == 3)
 
-        # ordine
+        # tasti veri: fill() scrive il valore senza passare dalla tastiera
+        pg.locator(".slpiece").first.hover()
+        pg.locator(".slpen").first.click()
+        pg.locator(".slname").select_text()
+        pg.keyboard.type("Fuga reprise")
+        check("nel nome del pezzo si scrive", pg.input_value(".slname") == "Fuga reprise", pg.input_value(".slname"))
+        pg.click(".slpick")
+        pg.click(".slsearch")
+        pg.keyboard.type("as")
+        check("nella ricerca dei programmi si scrive", pg.input_value(".slsearch") == "as", pg.input_value(".slsearch"))
+        pg.locator(".slrow .btn").first.click()
+
         drag(pg, ".slpiece >> nth=2", ".slpiece >> nth=0")
         check("trascinando cambia l'ordine", names(pg) == ["BASSO", "FUGA", "SOLO"], str(names(pg)))
 
