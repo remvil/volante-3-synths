@@ -39,8 +39,8 @@ export const physicalControlName = (ch, cc) =>
 export const controlName = (id) =>
   id.startsWith("act:")
     ? id === "act:prev"
-      ? "PROGRAMMA ◀"
-      : "PROGRAMMA ▶"
+      ? t("msg.programPrev")
+      : t("msg.programNext")
     : vCatName
       ? vCatName(id)
       : knobRegistry[id]
@@ -57,7 +57,9 @@ export function askLearnConfirm(msg, yes, no) {
     msg +
     '</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-n>' +
     t("keyboards.cancel") +
-    '</button><button class="btn on" data-y>CONFERMA</button></div></div>';
+    '</button><button class="btn on" data-y>' +
+    t("msg.confirm") +
+    "</button></div></div>";
   const done = (f) => {
     o.remove();
     removeEventListener("keydown", kd, true);
@@ -114,8 +116,8 @@ export function learnApply(ch, cc, arm) {
   const lab = knobRegistry[arm]
     ? knobRegistry[arm].o.label
     : arm === "act:prev"
-      ? "PROGRAMMA ◀"
-      : "PROGRAMMA ▶";
+      ? t("msg.programPrev")
+      : t("msg.programNext");
   setLearnArmedId(null);
   markArmedKnob();
   renderCcBadges();
