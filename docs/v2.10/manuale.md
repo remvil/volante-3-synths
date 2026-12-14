@@ -1,18 +1,18 @@
-# Volante · Manuale (V2.9.1)
+# Volante · Manuale (V2.10.0)
 
-## Novità della 2.9.1
+## Novità della 2.10.0
 
-- **Poly 8: banchi riordinati.** I cinque banchi di fabbrica (i classici, programmi 1–40) stanno ora nei banchi 1–5. I tuoi banchi partono dal 6, fino a 16 in tutto. Vedi la sezione 6.
-- **GESTIONE BANCHI.** Una finestra unica per vedere, spostare, copiare, rinominare, cancellare ed esportare i banchi di POLI e MINI. Si apre da **TUTTI I PROGRAMMI** nel menu a tendina.
-- **SALVA E CARICA.** Una procedura guidata per importare o esportare interi banchi o singoli suoni. Si importano più file insieme, anche i file di BACKUP di qualunque versione, e si trascinano i suoni sui posti che vuoi.
-- **MINI: TUTTI I PROGRAMMI e banchi tuoi.** Il MINI ha lo stesso accesso alla gestione dei banchi e, dopo i 5 banchi di fabbrica, può avere banchi tuoi fino a 16 in tutto. Il tasto ≡ è stato tolto.
-- **STILE 800: BANCO ◀ ▶.** Nel pannello STILE 800 i tasti banco cambiano banco anche con le frecce, girando su tutti i banchi disponibili.
+- **La pagina LIVE è la scaletta del concerto.** I pezzi in ordine, ognuno con il suo strumento e programma. Vedi la sezione 10.
+- **Post-it.** Appunti da attaccare ai pezzi, che compaiono sullo strumento quando carichi quel programma.
+- **BACKUP** non è più nelle testate: sta nella pagina LIVE, nella pagina `?` e nel pannello del MINI.
+- **MASTER KEYBOARD MAPPING** apre i 16 posti di controllo.
+- **VOX** è diventata uno dei modelli di ALTRA.
 
-**Attenzione:** nella 2.9.1 i programmi del POLI cambiano numero. Il numero di Program Change che il tuo controllore manda al POLI non corrisponde più agli stessi suoni di prima. Fai un **backup** (BACKUP, dalla testata) prima di aggiornare, e ricontrolla le associazioni della 49SL o dell'MPK Mini se ne usi.
+**Se vieni da prima della 2.9.1:** i programmi del POLI hanno cambiato numero. Fai un **backup** prima di aggiornare e ricontrolla le associazioni della 49SL o dell'MPK Mini.
 
 ## 1. I quattro strumenti
 
-In alto scegli lo strumento: **MINI**, **SAMP**, **POLI**, **BASS**, più la pagina **LIVE**. Ogni schermata ha la stessa testata: a sinistra il nome (VOLANTE-MINI, VOLANTE-SAMP…), poi il display, i pulsanti degli strumenti, BACKUP, REC, la presa degli effetti e il MASTER.
+In alto scegli lo strumento: **MINI**, **SAMP**, **POLI**, **BASS**, più la pagina **LIVE**. Ogni schermata ha la stessa testata: a sinistra il nome (VOLANTE-MINI, VOLANTE-SAMP…), poi il display, i pulsanti degli strumenti, il tasto **LIVE** con accanto quello dei post-it, REC, la presa degli effetti e il MASTER.
 
 ![Il MINI](img/02-mini.png)
 
@@ -44,16 +44,14 @@ In alto scegli lo strumento: **MINI**, **SAMP**, **POLI**, **BASS**, più la pag
 3. Premi **ACCENDI**.
 4. Il pulsante **MIDI** si accende quando una tastiera è collegata e lampeggia quando riceve messaggi.
 
-**BACKUP** e **IMPORTA** sono anche qui (vedi §13).
-
-> **Se vieni dalla 2.8.** Fino alla 2.8 l'app si chiamava *Volante 3* e teneva i dati in un'altra cartella. Fai un **BACKUP** con la versione vecchia, installa la 2.9 e premi **IMPORTA** nella schermata iniziale.
+> **Se vieni dalla 2.8.** Fino alla 2.8 l'app si chiamava *Volante 3* e teneva i dati in un'altra cartella. Fai un **BACKUP** con la versione vecchia, installa la 2.9 e premi **IMPORTA** nella finestra BACKUP (§13).
 
 ## 3. La testata
 
 - **Display**: mentre suoni mostra l'onda in uscita, a riposo il programma scelto. Un clic sul display apre l'elenco dei suoni (MINI: 5 banchi da 8 suoni; POLI e BASS: i loro programmi).
 - **◀ ▶** accanto al display: suono precedente e successivo.
 - **MINI · SAMP · POLI · BASS · LIVE**: cambiano schermata.
-- **BACKUP**: salva o ripristina, scegliendo cosa (§13).
+- **Post-it**: accanto a LIVE, mostra o nasconde i post-it del programma caricato (§10).
 - **REC**: registra quello che suona (§13).
 - **Presa FX**: gli effetti (§7).
 - **MASTER**: il volume di tutto. Il fader 8 della 49SL lo muove sempre.
@@ -70,7 +68,7 @@ In alto scegli lo strumento: **MINI**, **SAMP**, **POLI**, **BASS**, più la pag
 |---|---|
 | **MIDI** | Attiva il MIDI e mostra l'attività; premuto entra in **LEARN** (§8) |
 | **RESET MIDI** | Azzera i collegamenti MIDI (§5) |
-| **SUONA DA** | Quale tastiera suona lo strumento: TUTTE, 49SL, MPK, VOX, ALTRA. Il puntino verde indica le tastiere collegate |
+| **SUONA DA** | Quale tastiera suona lo strumento: TUTTE, 49SL, MPK, ALTRA. Il puntino verde indica le tastiere collegate |
 | **?** | Mappa delle tastiere e TASTIERA 3 (§9) |
 | **DASHBOARD LIVE** | Mostra o nasconde lo SHORTCUT LIVE (§10) |
 
@@ -208,11 +206,11 @@ Il fader 8 della 49SL è il **master**, il sustain (CC 64) fa HOLD.
 
 ![Mappa delle tastiere](img/13-mappa-tastiere.png)
 
-Qui si configura la **TASTIERA 3**, una tastiera qualsiasi in più: nome, porta MIDI e modello (Arturia MiniLab 3, KeyLab Essential 49, Launchkey Mini/49 MK3, Oxygen Pro 49, nanoKONTROL2, Nektar Impact LX25+ o generica). **MAPPA TUTTA** la impara in sequenza, **AZZERA** la cancella. In alto ci sono anche **BACKUP** e **IMPORTA**.
+Qui si configura la **TASTIERA 3**, una tastiera qualsiasi in più: nome, porta MIDI e modello (Arturia MiniLab 3, KeyLab Essential 49, Launchkey Mini/49 MK3, Oxygen Pro 49, Vox Continental, nanoKONTROL2, Nektar Impact LX25+ o generica). **MAPPA TUTTA** la impara in sequenza, **AZZERA** la cancella. In alto ci sono anche **BACKUP** e **IMPORTA**.
 
 MPK Mini e 49SL si collegano con LEARN dalla schermata principale (§8, §10).
 
-## 10. SHORTCUT LIVE e pagina LIVE
+## 10. SHORTCUT LIVE, scalette e post-it
 
 ### SHORTCUT LIVE
 
@@ -228,20 +226,54 @@ Sotto la barra MIDI di MINI e POLI c'è la fila delle manopole 1–8 e dei fader
 3. Per togliere un collegamento trascina il controllo dalla fila verso il pannello.
 4. Se il controllo della tastiera comanda già qualcos'altro compare **ANNULLA / CONFERMA**: solo con CONFERMA il vecchio collegamento viene sostituito.
 
-### Pagina LIVE
+### La pagina LIVE: le scalette
 
 ![La pagina LIVE](img/16-live.png)
 
-È il pannello del concerto: i controlli che ti servono, presi dai quattro strumenti, su 8, 12 o 16 posti.
+Si apre con **LIVE** nella testata di qualunque strumento. È la scaletta del concerto: ogni riquadro è un pezzo, con numero, nome, programma e strumento. A sinistra ci sono i post-it, in alto le scalette. Per tornare a uno strumento premi **MINI**, **SAMP**, **POLI** o **BASS**.
 
-![COMPONI](img/17-live-componi.png)
+### Preparare un concerto, passo per passo
 
-*✎ COMPONI apre a destra i controlli di MINI, SAMP, POLI e BASS.*
+1. **Salva i suoni.** Regola ogni suono sul suo strumento e salvalo (**SALVA** o **SALVA IN…**). Un pezzo richiama un programma salvato: le modifiche non salvate non ci sono.
+2. **Scegli la scaletta.** La prima si chiama CONCERTO 1. Con **+** ne crei un'altra; **RINOMINA** le dà il nome della serata.
+3. **Aggiungi i pezzi.** Ci sono due strade:
+   - premi **NUOVO PEZZO**, scrivi il nome, scegli lo strumento e il programma (c'è la ricerca: **Invio** prende il primo risultato), poi **SALVA**;
+   - oppure, da uno strumento, **trascina un programma sul tasto LIVE**: diventa un pezzo dell'ultima scaletta non bloccata. Su MINI e POLI lo trascini dai tasti dei programmi, sul BASS dai preset; in tutti e quattro anche dal menu che si apre cliccando il display.
+4. **Metti in ordine.** Trascina un pezzo sopra un altro per spostarlo. Trascinalo sul nome di un'altra scaletta per passarlo di là.
+5. **Scrivi i post-it** (vedi sotto) e collegali ai pezzi.
+6. **Blocca** la scaletta con **BLOCCA**.
+7. **Fai un BACKUP**: comprende scalette e post-it (voce «LIVE»).
+
+Se non scrivi un nome, il pezzo prende quello del programma. Con **✎** cambi nome, strumento, programma o scaletta, oppure **ELIMINA** il pezzo: attenzione, lo elimina subito, senza chiedere conferma.
+
+### Durante il concerto
+
+- **Un clic sul pezzo** apre il suo strumento con il suo programma: suoni subito.
+- Per il pezzo seguente premi di nuovo **LIVE** e clicca il riquadro. L'ultimo aperto resta evidenziato.
+- Sullo strumento compaiono i post-it di quel programma.
+- Con la scaletta **bloccata** i pezzi si aprono e basta: non si spostano, non si modificano e non si eliminano. Sugli strumenti i post-it si possono solo spostare.
+- Se sposti o rinomini un programma, il pezzo lo segue. Se non lo trova più scrive **Programma non trovato**: con la scaletta sbloccata un clic apre il pezzo per sceglierne un altro.
+
+### I post-it
+
+![Un post-it sullo strumento](img/17-post-it.png)
+
+- **Scrivere:** nella colonna **POST-IT DELLA SCALETTA** premi **NUOVO POST-IT**, scrivi e scegli il colore con i pallini.
+- **Collegare:** trascina il post-it su un pezzo. Può stare su più pezzi, anche di strumenti diversi. Sotto il testo vedi a quali pezzi è collegato: un clic sulla **✕** accanto al nome lo stacca.
+- **Cambiare:** **✎** o doppio clic per riscriverlo, **✕** per eliminarlo (se c'è del testo chiede conferma).
+- **Sui pezzi** compare un'icona: passandoci sopra con il mouse leggi il testo, fino a tre righe.
+- **Sugli strumenti** il post-it compare quando è caricato il programma di un pezzo a cui è collegato. Trascinalo dove non ti copre i controlli, ridimensionalo dall'angolo: il posto resta memorizzato.
+- Il tasto dei post-it, accanto a LIVE, mostra o nasconde quelli dello strumento. Nella pagina LIVE il tasto **POST-IT** in basso mostra o nasconde la colonna.
+
+### MASTER KEYBOARD MAPPING: i 16 posti
+
+![I 16 posti di controllo](img/18-mapping.png)
+
+È una funzione a parte dalla scaletta, ancora in sviluppo. **MASTER KEYBOARD MAPPING** apre i controlli presi dai quattro strumenti, su 8, 12 o 16 posti; **← SCALETTA** torna indietro.
 
 - **✎ COMPONI**: trascina i controlli sui posti, oppure toccali e poi tocca il posto. **✕** toglie un posto.
-- **PANNELLO**: più pannelli (CONCERTO 1, 2…), **+** ne crea uno, **RINOMINA** ed **ELIMINA** lavorano su quello scelto.
-- **MAPPA LA MPK SU 1–8** collega le otto manopole della MPK ai primi otto posti.
-- Un posto collegato funziona anche quando guardi un altro strumento.
+- **PANNELLO**: più pannelli; **+** ne crea uno.
+- **MIDI** (LEARN): tocchi un posto e giri un controllo della tastiera. Resta collegato anche quando guardi un altro strumento.
 
 ## 11. Registro MIDI, onda e pannelli che si staccano
 
@@ -267,8 +299,8 @@ Dentro Volante le finestre si **trascinano** dalla barra del titolo; **doppio cl
 ![BACKUP](img/15-backup.png)
 
 - **REC** registra l'uscita (dopo il limitatore): i file finiscono in **Musica/Volante**.
-- Suoni, banchi, effetti e collegamenti sono salvati nell'app (Mac: `~/Library/Application Support/Volante`, Windows: `%APPDATA%\Volante`) o nel browser.
-- **BACKUP** (in ogni schermata, nella schermata iniziale e nel tasto `?`) → **ESPORTA** chiede cosa salvare: MINI, POLI, SAMP, BASS, Effetti, LIVE, MIDI, impostazioni, campioni audio. **IMPORTA** legge il file e chiede cosa ripristinare; poi l'app si ricarica. Fallo prima di cambiare computer, reinstallare o aggiornare.
+- Suoni, banchi, effetti, scalette, post-it e collegamenti sono salvati nell'app (Mac: `~/Library/Application Support/Volante`, Windows: `%APPDATA%\Volante`) o nel browser.
+- **BACKUP** (nella pagina LIVE e nel tasto `?`) → **ESPORTA** chiede cosa salvare: MINI, POLI, SAMP, BASS, Effetti, LIVE, MIDI, impostazioni, campioni audio. **IMPORTA** legge il file e chiede cosa ripristinare; poi l'app si ricarica. Fallo prima di cambiare computer, reinstallare o aggiornare.
 - **⬇ ESPORTA BACKUP / ⬆ IMPORTA BACKUP** nel pannello RITMO del MINI fanno la stessa cosa.
 - **Prendere solo dei suoni da un backup**, senza toccare il resto: usa **SALVA E CARICA › IMPORTA** dalla gestione banchi e scegli il file di backup (§6). I tuoi suoni vengono aggiunti nei posti liberi e l'app non si ricarica.
 

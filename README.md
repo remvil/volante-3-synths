@@ -45,7 +45,7 @@ volante-3-synths/
 ├── scripts/build.mjs        crea la pagina
 ├── tests/                   test automatici, con tastiere MIDI simulate
 ├── build/icon.png           icona dell'app
-├── docs/v2.9/               manuale (anche in PDF) e guide per 49SL e MPK Mini
+├── docs/v2.10/               manuale (anche in PDF) e guide per 49SL e MPK Mini
 ├── CHANGELOG.md             cosa cambia in ogni versione
 └── LICENSE                  testo della licenza GPL v3
 ```
@@ -109,7 +109,7 @@ Per creare l'app installabile (ogni comando rifà prima il build di `app/index.h
 5. La presa **FX** tra REC e MASTER apre gli effetti.
 6. Dalla tastiera del computer: **Z** e **X** cambiano ottava.
 
-La guida completa è in [docs/v2.9/](docs/v2.9/README.md).
+La guida completa è in [docs/v2.10/](docs/v2.10/README.md).
 
 ## Dove finiscono i dati
 

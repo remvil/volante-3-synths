@@ -24,7 +24,7 @@ Se giri una manopola che manda un numero diverso (hai cambiato programma sulla M
 
 Una manopola che Volante non conosce non muove niente: non può spostare per sbaglio un parametro nascosto.
 
-Nella **pagina LIVE**, **MAPPA LA MPK SU 1–8** collega le otto manopole ai primi otto posti in un colpo.
+Nella pagina LIVE, i 16 posti si aprono con **MASTER KEYBOARD MAPPING**: in LEARN tocchi un posto e giri la manopola della MPK.
 
 ## Pad
 
