@@ -7,7 +7,7 @@ Synth per il live in stile anni '70: quattro strumenti in una sola app, tutti su
 - **POLI**: polifonico a 8 voci, con due pannelli a scelta (STILE V e STILE 800)
 - **BASS**: 20 preset e 30 giri dimostrativi
 
-Effetti condivisi (R-ECHO, TAMBURO, ENSEMBLE) e una pagina LIVE per il concerto.
+Effetti condivisi (R-ECHO, TAMBURO, ENSEMBLE) e una pagina LIVE per il set.
 
 Funziona come app per Mac e Windows oppure come semplice pagina HTML aperta in Chrome. Interfaccia in italiano e in inglese.
 
@@ -105,7 +105,7 @@ Per creare l'app installabile (ogni comando rifà prima il build di `app/index.h
 1. Collega le tastiere MIDI e apri Volante, poi premi **ACCENDI** (sotto puoi scegliere **IT** o **EN**).
 2. In **SUONA DA** scegli quale strumento suona ogni tastiera.
 3. Il tasto **?** mostra la mappa delle tastiere: clicca una manopola o un pad e scegli cosa deve fare. C'è posto anche per una terza tastiera qualsiasi.
-4. Il tasto **LIVE** apre il pannello del concerto: ci trascini i controlli che ti servono dai quattro strumenti (fino a 16) e li colleghi alle manopole della tastiera.
+4. Il tasto **LIVE** apre il set live: i pezzi in ordine, ognuno con strumento e programma, e i post-it.
 5. La presa **FX** tra REC e MASTER apre gli effetti.
 6. Dalla tastiera del computer: **Z** e **X** cambiano ottava.
 

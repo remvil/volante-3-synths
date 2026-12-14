@@ -1,11 +1,11 @@
 # Novità di Volante
 
 ## V2.10.0 — 14/12/2026
-La pagina LIVE diventa la scaletta del concerto, con i post-it sugli strumenti.
+La pagina LIVE diventa la scaletta per il set live, con i post-it sugli strumenti.
 
 **Prima di aggiornare fai un BACKUP.** Il tasto BACKUP non è più nelle testate: sta nella pagina LIVE, nella pagina `?` e nel pannello del MINI.
 
-- **Scalette.** La pagina LIVE mostra i pezzi del concerto, ognuno con nome, strumento e programma: un clic apre lo strumento con quel suono. Si possono avere più scalette, riordinare i pezzi trascinandoli, spostarli da una scaletta all'altra e **bloccare** la scaletta per non modificarla per sbaglio. Il pezzo segue il suo programma se lo sposti o lo rinomini. Un programma trascinato sul tasto LIVE diventa un pezzo.
+- **Scalette.** La pagina LIVE mostra i pezzi del set, ognuno con nome, strumento e programma: un clic apre lo strumento con quel suono. Si possono avere più scalette, riordinare i pezzi trascinandoli, spostarli da una scaletta all'altra e **bloccare** la scaletta per non modificarla per sbaglio. Il pezzo segue il suo programma se lo sposti o lo rinomini. Un programma trascinato sul tasto LIVE diventa un pezzo.
 - **Post-it.** Si scrivono nella pagina LIVE e si trascinano sui pezzi (anche su più di uno). Compaiono sullo strumento quando è caricato quel programma: si spostano, si ridimensionano e si riscrivono lì. Sui pezzi un'icona li mostra al passaggio del mouse. Con la scaletta bloccata sugli strumenti si possono solo spostare.
 - **BACKUP** comprende le scalette e i post-it (voce «LIVE»).
 - **I 16 posti della vecchia pagina LIVE** non si perdono: si aprono con **MASTER KEYBOARD MAPPING**. Il tasto «MAPPA LA MPK SU 1–8» non c'è più; i posti si collegano con LEARN.
