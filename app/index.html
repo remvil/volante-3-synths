@@ -5145,7 +5145,7 @@ body.learn .tgk {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  padding: 26px 14px 12px;
+  padding: 20px 8px 6px;
   color: #2a211c;
   font:
     14px/1.4 Inter,
@@ -7052,6 +7052,9 @@ registerProcessor("volante-rec", VolanteRec);
       "msg.slotFree": "Posto libero",
       "fmt.physNote": "Nota {1}",
       "msg.replaceIt": "Vuoi sostituirlo?",
+      "msg.confirm": "CONFERMA",
+      "msg.programPrev": "PROGRAMMA ◀",
+      "msg.programNext": "PROGRAMMA ▶",
       "fmt.keyDrives": "«{1}» comanda già {2}.",
       "fmt.keyDrivesNew": "«{1}» comanda già {2} (nuovo: {3}).",
       "fmt.slotHas": "Questo posto ha già {1} su «{2}».",
@@ -7754,6 +7757,9 @@ registerProcessor("volante-rec", VolanteRec);
       "msg.slotFree": "Slot free",
       "fmt.physNote": "Note {1}",
       "msg.replaceIt": "Replace it?",
+      "msg.confirm": "CONFIRM",
+      "msg.programPrev": "PROGRAM ◀",
+      "msg.programNext": "PROGRAM ▶",
       "fmt.keyDrives": "«{1}» already controls {2}.",
       "fmt.keyDrivesNew": "«{1}» already controls {2} (new: {3}).",
       "fmt.slotHas": "This slot already has {1} on «{2}».",
@@ -16111,8 +16117,8 @@ registerProcessor("volante-rec", VolanteRec);
         const i = +id.slice(5), L = vLive && vLive.get(), d = L && L.panels[L.cur].slots[i];
         return "LIVE " + (i + 1) + (d ? " · " + vCatName(d.id).split(" · ")[1] : "");
       }
-      if (id === "act:prev") return "PROGRAMMA ◀";
-      if (id === "act:next") return "PROGRAMMA ▶";
+      if (id === "act:prev") return t("msg.programPrev");
+      if (id === "act:next") return t("msg.programNext");
       if (id === "mix:Master:0") return "MASTER";
       return knobRegistry[id] ? vCatName(id) : "";
     }
@@ -16174,7 +16180,7 @@ registerProcessor("volante-rec", VolanteRec);
           (_, i) => '<button class="lvchip" data-id="live:' + i + '">' + cmdName("live:" + i) + "</button>"
         ).join("") + "</div>";
       } else
-        h = '<div class="lvgrp">' + t("live.general") + '</div><div class="lvchips"><button class="lvchip" data-id="mix:Master:0">MASTER</button><button class="lvchip" data-id="act:prev">PROGRAMMA ◀</button><button class="lvchip" data-id="act:next">PROGRAMMA ▶</button></div>';
+        h = '<div class="lvgrp">' + t("live.general") + '</div><div class="lvchips"><button class="lvchip" data-id="mix:Master:0">MASTER</button><button class="lvchip" data-id="act:prev">' + t("msg.programPrev") + '</button><button class="lvchip" data-id="act:next">' + t("msg.programNext") + "</button></div>";
       pk.querySelector("#cpBody").innerHTML = h;
     }
     pk.querySelector("#cpTabs").onclick = (e) => {
@@ -18636,11 +18642,11 @@ registerProcessor("volante-rec", VolanteRec);
     return null;
   };
   var physicalControlName = (ch, cc) => ch === 1 && cc >= 21 && cc <= 28 ? t("fmt.physKnob", cc - 20) : ch === 1 && cc >= 41 && cc <= 48 ? t("fmt.physFader", cc - 40) : "CC " + cc;
-  var controlName = (id) => id.startsWith("act:") ? id === "act:prev" ? "PROGRAMMA ◀" : "PROGRAMMA ▶" : vCatName ? vCatName(id) : knobRegistry[id] ? knobRegistry[id].o.label : id;
+  var controlName = (id) => id.startsWith("act:") ? id === "act:prev" ? t("msg.programPrev") : t("msg.programNext") : vCatName ? vCatName(id) : knobRegistry[id] ? knobRegistry[id].o.label : id;
   function askLearnConfirm(msg, yes, no) {
     const o = document.createElement("div");
     o.style.cssText = "position:fixed;inset:0;z-index:99999;background:#000a;display:flex;align-items:center;justify-content:center";
-    o.innerHTML = `<div style="background:#1c1814;border:1px solid #6a5a4a;border-radius:10px;padding:18px 20px;max-width:380px;color:#e9e1cf;font:14px/1.5 'IBM Plex Mono',monospace;box-shadow:0 10px 40px #000"><div style="margin-bottom:14px">` + msg + '</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-n>' + t("keyboards.cancel") + '</button><button class="btn on" data-y>CONFERMA</button></div></div>';
+    o.innerHTML = `<div style="background:#1c1814;border:1px solid #6a5a4a;border-radius:10px;padding:18px 20px;max-width:380px;color:#e9e1cf;font:14px/1.5 'IBM Plex Mono',monospace;box-shadow:0 10px 40px #000"><div style="margin-bottom:14px">` + msg + '</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-n>' + t("keyboards.cancel") + '</button><button class="btn on" data-y>' + t("msg.confirm") + "</button></div></div>";
     const done = (f) => {
       o.remove();
       removeEventListener("keydown", kd, true);
@@ -18691,7 +18697,7 @@ registerProcessor("volante-rec", VolanteRec);
         });
     }
     saveMidiMap();
-    const lab = knobRegistry[arm] ? knobRegistry[arm].o.label : arm === "act:prev" ? "PROGRAMMA ◀" : "PROGRAMMA ▶";
+    const lab = knobRegistry[arm] ? knobRegistry[arm].o.label : arm === "act:prev" ? t("msg.programPrev") : t("msg.programNext");
     setLearnArmedId(null);
     markArmedKnob();
     renderCcBadges();
