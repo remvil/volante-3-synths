@@ -33,3 +33,7 @@ export const formatHz = (v) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.r
 
 /** A 0–1 value as a percentage number, without the % sign. */
 export const formatPercent = (v) => Math.round(v * 100) + "";
+
+/** Text made safe to put inside HTML, attributes included. */
+export const escapeHtml = (s) =>
+  String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

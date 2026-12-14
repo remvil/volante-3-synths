@@ -6168,6 +6168,7 @@ registerProcessor("volante-rec", VolanteRec);
   var formatTime = (v) => v < 1 ? Math.round(v * 1e3) + "ms" : v.toFixed(2) + "s";
   var formatHz = (v) => v >= 1e3 ? (v / 1e3).toFixed(1) + "k" : Math.round(v) + "";
   var formatPercent = (v) => Math.round(v * 100) + "";
+  var escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
   // src/modules/instruments/synth/defaults.js
   var STEP_RATES = [
@@ -6824,7 +6825,6 @@ registerProcessor("volante-rec", VolanteRec);
       "live.mapComplete": "Mappa completa ✓",
       "live.hitThePadOn": "Batti il pad sulla tastiera",
       "live.thisControlIsFixed": "Questo controllo è fisso: muovine un altro",
-      "live.learnLiveTapA": "LEARN LIVE: tocca un posto, poi muovi un controllo della tastiera. Vale da qualunque schermata",
       // msg
       "msg.resetMidi": "RESET MIDI",
       "msg.backupImportedReloadingVolante": "Backup importato: ricarico Volante…",
@@ -7232,6 +7232,7 @@ registerProcessor("volante-rec", VolanteRec);
       "tw.exported": "File salvato",
       "tw.selectionName": "SELEZIONE",
       "setlist.postits": "POST-IT",
+      "setlist.defaultName": "CONCERTO {1}",
       "setlist.mapping": "MASTER KEYBOARD MAPPING",
       "setlist.back": "← SCALETTA",
       "setlist.deleteNoteAsk": "Eliminare il post-it? Il testo non si recupera.",
@@ -7526,7 +7527,6 @@ registerProcessor("volante-rec", VolanteRec);
       "live.mapComplete": "Map complete ✓",
       "live.hitThePadOn": "Hit the pad on the keyboard",
       "live.thisControlIsFixed": "This control is fixed: move another one",
-      "live.learnLiveTapA": "LEARN LIVE: tap a slot, then move a keyboard control. Works from any screen",
       // msg
       "msg.resetMidi": "RESET MIDI",
       "msg.backupImportedReloadingVolante": "Backup imported: reloading Volante…",
@@ -7934,6 +7934,7 @@ registerProcessor("volante-rec", VolanteRec);
       "tw.exported": "File saved",
       "tw.selectionName": "SELECTION",
       "setlist.postits": "POST-IT",
+      "setlist.defaultName": "CONCERT {1}",
       "setlist.mapping": "MASTER KEYBOARD MAPPING",
       "setlist.back": "← SETLIST",
       "setlist.deleteNoteAsk": "Delete the post-it? Its text cannot be brought back.",
@@ -14931,7 +14932,6 @@ registerProcessor("volante-rec", VolanteRec);
       error: ""
     };
   }
-  var esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   var ops = (inst) => inst === "poly8" ? polyBankOps : monoBank.ops;
   var slotLabel = (i) => Math.floor(i / 8) + 1 + "·" + (i % 8 + 1);
   function programAt(inst, i) {
@@ -14965,7 +14965,7 @@ registerProcessor("volante-rec", VolanteRec);
     const list = st.files.map(
       (f) => "<div>" + t(
         "tw.fileLine",
-        esc(f.name),
+        escapeHtml(f.name),
         f.banks.length,
         f.banks.reduce((n, b) => n + b.programs.filter(Boolean).length, 0)
       ) + "</div>"
@@ -14977,9 +14977,9 @@ registerProcessor("volante-rec", VolanteRec);
       const items = g.items.map((id) => {
         const slot2 = st.plan.at[id];
         const on = slot2 !== void 0;
-        return '<div class="twItem ' + g.inst + (on ? "" : " off") + (st.picked === id ? " sel" : "") + '" data-item="' + id + '" role="button" tabindex="0"><b>' + esc(tName(st.items[id].prog.n)) + "</b><small>" + (on ? "→ " + slotLabel(slot2) : t("tw.notPlaced")) + "</small>" + (on ? '<i class="twSkip" data-skip="' + id + '" title="' + t("tw.skip") + '">✕</i>' : "") + "</div>";
+        return '<div class="twItem ' + g.inst + (on ? "" : " off") + (st.picked === id ? " sel" : "") + '" data-item="' + id + '" role="button" tabindex="0"><b>' + escapeHtml(tName(st.items[id].prog.n)) + "</b><small>" + (on ? "→ " + slotLabel(slot2) : t("tw.notPlaced")) + "</small>" + (on ? '<i class="twSkip" data-skip="' + id + '" title="' + t("tw.skip") + '">✕</i>' : "") + "</div>";
       }).join("");
-      return '<div class="twGroup"><div class="twGh" data-group="' + k + '">' + tag(g.inst) + esc(g.name) + " · " + t("tw.sounds", g.items.length) + "<u>" + t("tw.dragAll") + '</u></div><div class="twItems">' + items + "</div></div>";
+      return '<div class="twGroup"><div class="twGh" data-group="' + k + '">' + tag(g.inst) + escapeHtml(g.name) + " · " + t("tw.sounds", g.items.length) + "<u>" + t("tw.dragAll") + '</u></div><div class="twItems">' + items + "</div></div>";
     }).join("");
   }
   function renderBank(inst, k, tg) {
@@ -14992,9 +14992,9 @@ registerProcessor("volante-rec", VolanteRec);
       const it = itemAt(st.plan, st.items, inst, i);
       const old = added ? "" : nameAt(inst, i);
       const n = it ? it.prog.n : old;
-      slots += '<div class="twSlot ' + inst + (it ? " new" : n ? "" : " empty") + (it && st.picked === it.id ? " sel" : "") + '" data-inst="' + inst + '" data-slot="' + i + '" role="button" tabindex="0"' + (it && old ? ' title="' + esc(tName(old)) + ' →"' : "") + "><i>" + slotLabel(i) + "</i><b>" + esc(n ? tName(n) : t("bm.empty")) + "</b></div>";
+      slots += '<div class="twSlot ' + inst + (it ? " new" : n ? "" : " empty") + (it && st.picked === it.id ? " sel" : "") + '" data-inst="' + inst + '" data-slot="' + i + '" role="button" tabindex="0"' + (it && old ? ' title="' + escapeHtml(tName(old)) + ' →"' : "") + "><i>" + slotLabel(i) + "</i><b>" + escapeHtml(n ? tName(n) : t("bm.empty")) + "</b></div>";
     }
-    return '<div class="twBank" data-inst="' + inst + '" data-bankrow="' + k + '"><span><em>' + (k + 1) + "</em>" + esc(String(name || t("fmt.bankNumber", k + 1)).toUpperCase()) + '</span><span class="bmChips">' + slots + "</span></div>";
+    return '<div class="twBank" data-inst="' + inst + '" data-bankrow="' + k + '"><span><em>' + (k + 1) + "</em>" + escapeHtml(String(name || t("fmt.bankNumber", k + 1)).toUpperCase()) + '</span><span class="bmChips">' + slots + "</span></div>";
   }
   function renderDest() {
     const tg = targets();
@@ -15015,9 +15015,9 @@ registerProcessor("volante-rec", VolanteRec);
         const full = used.length && used.every((i) => st.sel.has(inst + ":" + i));
         const chips = idx.map((i) => {
           const n = nameAt(inst, i);
-          return '<button class="twChip' + (st.sel.has(inst + ":" + i) ? " on" : "") + (n ? "" : " empty") + '" data-key="' + inst + ":" + i + '"' + (n ? "" : " disabled") + "><i></i><b>" + (n ? esc(tName(n)) : "—") + "</b></button>";
+          return '<button class="twChip' + (st.sel.has(inst + ":" + i) ? " on" : "") + (n ? "" : " empty") + '" data-key="' + inst + ":" + i + '"' + (n ? "" : " disabled") + "><i></i><b>" + (n ? escapeHtml(tName(n)) : "—") + "</b></button>";
         }).join("");
-        return '<div class="twRow exp"><button class="twCb' + (full ? " full" : "") + '" data-inst="' + inst + '" data-bk="' + k + '"></button><div class="twRowName">' + tag(inst) + "<b>" + esc(b.name) + '</b></div><div class="twChips">' + chips + "</div></div>";
+        return '<div class="twRow exp"><button class="twCb' + (full ? " full" : "") + '" data-inst="' + inst + '" data-bk="' + k + '"></button><div class="twRowName">' + tag(inst) + "<b>" + escapeHtml(b.name) + '</b></div><div class="twChips">' + chips + "</div></div>";
       }).join("")
     ).join("");
     return '<div class="twLab">' + t("tw.exportPickQ") + "</div>" + rows2;
@@ -15378,7 +15378,6 @@ registerProcessor("volante-rec", VolanteRec);
       own: (k) => k >= 5
     };
   }
-  var esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   function render2() {
     if (!win || !win.classList.contains("show") || renaming2) return;
     const m = model();
@@ -15392,10 +15391,10 @@ registerProcessor("volante-rec", VolanteRec);
       for (let p = 0; p < 8; p++) {
         const i = k * 8 + p, n = m.slotName(i);
         const label = kind === "poly" ? polyProgramLabel(i) : k + 1 + "·" + (p + 1);
-        chips += '<button class="bmChip' + (n ? "" : " empty") + (i === m.cur ? " on" : "") + '" data-pk="' + kind + '" data-pi="' + i + '" title="' + esc2(t("check.dragProgramToSwap")) + '"><i>' + label + "</i><b>" + esc2(n ? tName(n) : t("bm.empty")) + "</b></button>";
+        chips += '<button class="bmChip' + (n ? "" : " empty") + (i === m.cur ? " on" : "") + '" data-pk="' + kind + '" data-pi="' + i + '" title="' + escapeHtml(t("check.dragProgramToSwap")) + '"><i>' + label + "</i><b>" + escapeHtml(n ? tName(n) : t("bm.empty")) + "</b></button>";
       }
-      const acts = (own ? '<button data-a="rename" title="' + esc2(t("bm.rename")) + '">✎</button>' : "") + '<button data-a="duplicate" title="' + esc2(fac ? t("bm.duplicateMine") : t("bm.duplicate")) + '">⧉</button><button data-a="export" title="' + esc2(t("bm.export")) + '">⇩</button>' + (own ? '<button data-a="delete" class="bmDel' + (armDelete === k ? " arm" : "") + '" title="' + esc2(t("bm.delete")) + '">' + (armDelete === k ? "?" : "✕") + "</button>" : fac ? '<span class="bmLock" title="' + esc2(t("bm.locked")) + '">🔒</span>' : '<span class="bmLock"></span>');
-      html += '<div class="bmRow' + (Math.floor(m.cur / 8) === k ? " cur" : "") + (fac ? " fac" : "") + '" data-bank="' + k + '"><span class="bmGrip"' + (own ? ' title="' + esc2(t("bm.dragBank")) + '"' : ' style="visibility:hidden"') + '>⋮⋮</span><span class="bmNum">' + (k + 1) + '</span><span class="bmName"><span class="bmN">' + esc2(m.name(k)) + '</span><small class="' + (fac ? "" : "mine") + '">' + (fac ? t("bm.factory") : own ? t("bm.mine") : "") + '</small></span><span class="bmChips">' + chips + '</span><span class="bmActs">' + acts + "</span></div>";
+      const acts = (own ? '<button data-a="rename" title="' + escapeHtml(t("bm.rename")) + '">✎</button>' : "") + '<button data-a="duplicate" title="' + escapeHtml(fac ? t("bm.duplicateMine") : t("bm.duplicate")) + '">⧉</button><button data-a="export" title="' + escapeHtml(t("bm.export")) + '">⇩</button>' + (own ? '<button data-a="delete" class="bmDel' + (armDelete === k ? " arm" : "") + '" title="' + escapeHtml(t("bm.delete")) + '">' + (armDelete === k ? "?" : "✕") + "</button>" : fac ? '<span class="bmLock" title="' + escapeHtml(t("bm.locked")) + '">🔒</span>' : '<span class="bmLock"></span>');
+      html += '<div class="bmRow' + (Math.floor(m.cur / 8) === k ? " cur" : "") + (fac ? " fac" : "") + '" data-bank="' + k + '"><span class="bmGrip"' + (own ? ' title="' + escapeHtml(t("bm.dragBank")) + '"' : ' style="visibility:hidden"') + '>⋮⋮</span><span class="bmNum">' + (k + 1) + '</span><span class="bmName"><span class="bmN">' + escapeHtml(m.name(k)) + '</span><small class="' + (fac ? "" : "mine") + '">' + (fac ? t("bm.factory") : own ? t("bm.mine") : "") + '</small></span><span class="bmChips">' + chips + '</span><span class="bmActs">' + acts + "</span></div>";
     }
     list.innerHTML = html;
     win.querySelector(".bmAdd").disabled = !ops2().canAdd();
@@ -15572,7 +15571,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/live/slots-store.js
-  var blank = (n) => ({ name: "CONCERTO " + n, n: 8, slots: Array(16).fill(null) });
+  var blank = (n) => ({ name: t("setlist.defaultName", n), n: 8, slots: Array(16).fill(null) });
   var data = { cur: 0, panels: [blank(1)] };
   var liveSlots = () => data;
   var currentPanel = () => data.panels[data.cur];
@@ -17077,7 +17076,7 @@ registerProcessor("volante-rec", VolanteRec);
       add("tg:fx", t("pad.effects"), document.getElementById("fxOn"));
       const NO = ".live,.progdd,#midiLog,.kbmap,.kbdrow,.flseg,.lvh,.lang,#start,.tabs,.fxbox";
       const BAD = (e) => e.closest(NO) || e.matches(
-        ".midib,.recb,.bkHead,.fxHead,.kbhelp,.lvnav,.pnbtn,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove"
+        ".midib,.recb,.fxHead,.kbhelp,.lvnav,.pnbtn,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove"
       ) || e.closest("#ptop,#ytop") && !e.dataset.act || e.closest("#ytabs,#modeSeg") || e.closest("#pads,.ytop") || !(e.textContent.trim() || e.getAttribute("aria-label") || e.dataset.v);
       const WV = { sine: "SIN", triangle: "TRI", shark: "SHARK", sawtooth: "SAW", square: "SQR", pulse: "PUL" };
       const cnt = {};
@@ -23291,11 +23290,12 @@ registerProcessor("volante-rec", VolanteRec);
   // src/modules/live/setlist-model.js
   var NOTE_COLORS = ["pink", "blue", "green", "yellow"];
   var NAME_MAX = 24;
+  var setName = (n) => t("setlist.defaultName", n);
   var newSet = (state, name) => ({ id: ++state.seq, name, lock: false, pieces: [], notes: [] });
   var nextSetNumber = (state) => state.sets.reduce((m, s) => Math.max(m, +(/(\d+)\s*$/.exec(s.name) || [0, 0])[1]), 0) + 1;
   function emptyState() {
     const state = { v: 1, cur: 0, column: true, seq: 0, hidden: {}, sets: [] };
-    state.sets.push(newSet(state, "CONCERTO 1"));
+    state.sets.push(newSet(state, setName(1)));
     return state;
   }
   function readState(data2) {
@@ -23311,7 +23311,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   var currentSet = (state) => state.sets[state.cur];
   function addSet(state) {
-    state.sets.push(newSet(state, "CONCERTO " + nextSetNumber(state)));
+    state.sets.push(newSet(state, setName(nextSetNumber(state))));
     state.cur = state.sets.length - 1;
   }
   function renameSet(state, name, id = currentSet(state).id) {
@@ -23440,66 +23440,6 @@ registerProcessor("volante-rec", VolanteRec);
     setlists = readState(readJSON("v3setlist", null));
   }
 
-  // src/modules/live/postit-card.js
-  var escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  var noteIcon = (shown) => shown ? '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v12l-6 6H3z" fill="#f3e27a" stroke="#2a211c" stroke-width="1.5"/><path d="M15 21v-6h6" fill="#d8c558" stroke="#2a211c" stroke-width="1.5"/><path d="M7 8h10M7 12h7" stroke="#2a211c" stroke-width="1.5"/></svg>' : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3h18v12l-6 6H3z"/><path d="M15 21v-6h6"/><path d="M2 22L22 2" stroke="#e08a3c" stroke-width="2.2"/></svg>';
-  function noteCard(note, edit) {
-    const card2 = document.createElement("div");
-    card2.className = "pnote " + note.color;
-    card2.dataset.note = note.id;
-    if (!edit) {
-      const text = document.createElement("div");
-      text.className = "ptext";
-      text.textContent = note.text;
-      card2.appendChild(text);
-      return card2;
-    }
-    const box = document.createElement("textarea");
-    box.value = note.text;
-    box.maxLength = 400;
-    box.setAttribute("aria-label", t("setlist.noteText"));
-    box.oninput = () => edit.save(box.value);
-    box.onpointerdown = (e) => e.stopPropagation();
-    box.onkeydown = (e) => {
-      e.stopPropagation();
-      if (e.key === "Escape") box.blur();
-    };
-    box.onkeyup = (e) => e.stopPropagation();
-    const outside = (e) => {
-      if (!card2.contains(e.target)) box.blur();
-    };
-    box.onfocus = () => document.addEventListener("pointerdown", outside, true);
-    box.onblur = () => {
-      document.removeEventListener("pointerdown", outside, true);
-      edit.done();
-    };
-    card2.appendChild(box);
-    setTimeout(() => {
-      box.focus();
-      box.setSelectionRange(box.value.length, box.value.length);
-    }, 0);
-    return card2;
-  }
-  function noteButton(parent, sign, label, fn) {
-    let bar = parent.querySelector(".pacts2");
-    if (!bar) {
-      bar = document.createElement("span");
-      bar.className = "pacts2";
-      parent.appendChild(bar);
-    }
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = sign;
-    b.title = label;
-    b.setAttribute("aria-label", label);
-    b.onpointerdown = (e) => e.stopPropagation();
-    b.onclick = (e) => {
-      e.stopPropagation();
-      fn();
-    };
-    bar.appendChild(b);
-  }
-
   // src/modules/live/programs.js
   var instrumentNames = () => ["MINI", "SAMP", "POLI", t("nav.bass")];
   var range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -23582,6 +23522,46 @@ registerProcessor("volante-rec", VolanteRec);
     return true;
   }
 
+  // src/modules/live/program-menu-field.js
+  function programMenu(field, draft, onPick) {
+    const box = document.createElement("div");
+    box.className = "slmenu";
+    box.innerHTML = '<input class="slsearch"><div class="sllist"></div>';
+    const search = box.firstChild, list = box.lastChild;
+    search.placeholder = t("setlist.search");
+    search.value = draft.search;
+    const fill = () => {
+      const q = draft.search.toLowerCase();
+      const html = programGroups(draft.inst).map((g) => {
+        const items = g.items.filter((x) => x.name.toLowerCase().includes(q));
+        if (!items.length) return "";
+        return '<div class="slgrp">' + escapeHtml(g.label) + "</div>" + items.map(
+          (x) => '<button type="button" class="slit' + (x.i === draft.i ? " on" : "") + '" data-i="' + x.i + '">' + escapeHtml(x.name) + "</button>"
+        ).join("");
+      });
+      list.innerHTML = html.join("") || '<div class="slgrp">' + escapeHtml(t("setlist.noProgram")) + "</div>";
+    };
+    search.oninput = () => {
+      draft.search = search.value;
+      fill();
+    };
+    search.onkeydown = (e) => {
+      if (e.key === "Enter") list.querySelector(".slit")?.click();
+    };
+    list.onclick = (e) => {
+      const b = e.target.closest(".slit");
+      if (!b) return;
+      onPick(+b.dataset.i);
+    };
+    fill();
+    field.appendChild(box);
+    setTimeout(() => {
+      search.focus();
+      const on = list.querySelector(".slit.on");
+      if (on) list.scrollTop = on.offsetTop - list.offsetTop - list.clientHeight / 2;
+    }, 0);
+  }
+
   // src/modules/live/piece-editor.js
   function openPieceEditor(piece) {
     if (currentSet(setlists).lock) return toast(t("setlist.locked"), 3e3);
@@ -23657,7 +23637,12 @@ registerProcessor("volante-rec", VolanteRec);
         draft.menu = !draft.menu;
         draw2();
       };
-      if (draft.menu) menu2(pick2.parentNode);
+      if (draft.menu)
+        programMenu(pick2.parentNode, draft, (i) => {
+          draft.i = i;
+          draft.menu = false;
+          draw2();
+        });
       else if (bg.isConnected) setTimeout(() => bg.contains(document.activeElement) || win2.focus(), 0);
       setlists.sets.forEach((s, k) => {
         const b = chip(win2.querySelector(".sets .slchips"), s.name, k === draft.set, () => {
@@ -23674,46 +23659,6 @@ registerProcessor("volante-rec", VolanteRec);
           bg.remove();
         }).classList.add("del");
       chip(row, t("poly.save"), true, save);
-    }
-    function menu2(field) {
-      const box = document.createElement("div");
-      box.className = "slmenu";
-      box.innerHTML = '<input class="slsearch"><div class="sllist"></div>';
-      const search = box.firstChild, list = box.lastChild;
-      search.placeholder = t("setlist.search");
-      search.value = draft.search;
-      const fill = () => {
-        const q = draft.search.toLowerCase();
-        const html = programGroups(draft.inst).map((g) => {
-          const items = g.items.filter((x) => x.name.toLowerCase().includes(q));
-          if (!items.length) return "";
-          return '<div class="slgrp">' + escapeHtml(g.label) + "</div>" + items.map(
-            (x) => '<button type="button" class="slit' + (x.i === draft.i ? " on" : "") + '" data-i="' + x.i + '">' + escapeHtml(x.name) + "</button>"
-          ).join("");
-        });
-        list.innerHTML = html.join("") || '<div class="slgrp">' + escapeHtml(t("setlist.noProgram")) + "</div>";
-      };
-      search.oninput = () => {
-        draft.search = search.value;
-        fill();
-      };
-      search.onkeydown = (e) => {
-        if (e.key === "Enter") list.querySelector(".slit")?.click();
-      };
-      list.onclick = (e) => {
-        const b = e.target.closest(".slit");
-        if (!b) return;
-        draft.i = +b.dataset.i;
-        draft.menu = false;
-        draw2();
-      };
-      fill();
-      field.appendChild(box);
-      setTimeout(() => {
-        search.focus();
-        const on = list.querySelector(".slit.on");
-        if (on) list.scrollTop = on.offsetTop - list.offsetTop - list.clientHeight / 2;
-      }, 0);
     }
     draw2();
     bg.firstChild.focus();
@@ -23762,6 +23707,65 @@ registerProcessor("volante-rec", VolanteRec);
       if (m) return m;
     }
     return null;
+  }
+
+  // src/modules/live/postit-card.js
+  var noteIcon = (shown) => shown ? '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v12l-6 6H3z" fill="#f3e27a" stroke="#2a211c" stroke-width="1.5"/><path d="M15 21v-6h6" fill="#d8c558" stroke="#2a211c" stroke-width="1.5"/><path d="M7 8h10M7 12h7" stroke="#2a211c" stroke-width="1.5"/></svg>' : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3h18v12l-6 6H3z"/><path d="M15 21v-6h6"/><path d="M2 22L22 2" stroke="#e08a3c" stroke-width="2.2"/></svg>';
+  function noteCard(note, edit) {
+    const card2 = document.createElement("div");
+    card2.className = "pnote " + note.color;
+    card2.dataset.note = note.id;
+    if (!edit) {
+      const text = document.createElement("div");
+      text.className = "ptext";
+      text.textContent = note.text;
+      card2.appendChild(text);
+      return card2;
+    }
+    const box = document.createElement("textarea");
+    box.value = note.text;
+    box.maxLength = 400;
+    box.setAttribute("aria-label", t("setlist.noteText"));
+    box.oninput = () => edit.save(box.value);
+    box.onpointerdown = (e) => e.stopPropagation();
+    box.onkeydown = (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") box.blur();
+    };
+    box.onkeyup = (e) => e.stopPropagation();
+    const outside = (e) => {
+      if (!card2.contains(e.target)) box.blur();
+    };
+    box.onfocus = () => document.addEventListener("pointerdown", outside, true);
+    box.onblur = () => {
+      document.removeEventListener("pointerdown", outside, true);
+      edit.done();
+    };
+    card2.appendChild(box);
+    setTimeout(() => {
+      box.focus();
+      box.setSelectionRange(box.value.length, box.value.length);
+    }, 0);
+    return card2;
+  }
+  function noteButton(parent, sign, label, fn) {
+    let bar = parent.querySelector(".pacts2");
+    if (!bar) {
+      bar = document.createElement("span");
+      bar.className = "pacts2";
+      parent.appendChild(bar);
+    }
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = sign;
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    b.onpointerdown = (e) => e.stopPropagation();
+    b.onclick = (e) => {
+      e.stopPropagation();
+      fn();
+    };
+    bar.appendChild(b);
   }
 
   // src/modules/live/postit-column.js
@@ -24708,7 +24712,6 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/storage/backup-choice.js
-  var vBackup;
   var menu = () => {
   };
   var openBackupMenu = () => menu();
@@ -24894,7 +24897,6 @@ registerProcessor("volante-rec", VolanteRec);
       };
       inp.click();
     }
-    vBackup = { exp: exportar, imp: importar };
     const mk = (t2, fn) => {
       const b = document.createElement("button");
       b.type = "button";

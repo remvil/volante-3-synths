@@ -5,7 +5,7 @@
 import { currentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
-import { escapeHtml } from "./postit-card.js";
+import { programMenu } from "./program-menu-field.js";
 import {
   currentProgram,
   instrumentNames,
@@ -108,7 +108,12 @@ export function openPieceEditor(piece) {
       draft.menu = !draft.menu;
       draw();
     };
-    if (draft.menu) menu(pick.parentNode);
+    if (draft.menu)
+      programMenu(pick.parentNode, draft, (i) => {
+        draft.i = i;
+        draft.menu = false;
+        draw();
+      });
     // redrawn: the focus stays in the window, so that ESC works and the keys do not play
     else if (bg.isConnected) setTimeout(() => bg.contains(document.activeElement) || win.focus(), 0);
     setlists.sets.forEach((s, k) => {
@@ -126,63 +131,6 @@ export function openPieceEditor(piece) {
         bg.remove();
       }).classList.add("del");
     chip(row, t("poly.save"), true, save);
-  }
-
-  function menu(field) {
-    const box = document.createElement("div");
-    box.className = "slmenu";
-    box.innerHTML = '<input class="slsearch"><div class="sllist"></div>';
-    const search = box.firstChild,
-      list = box.lastChild;
-    search.placeholder = t("setlist.search");
-    search.value = draft.search;
-    const fill = () => {
-      const q = draft.search.toLowerCase();
-      const html = programGroups(draft.inst).map((g) => {
-        const items = g.items.filter((x) => x.name.toLowerCase().includes(q));
-        if (!items.length) return "";
-        return (
-          '<div class="slgrp">' +
-          escapeHtml(g.label) +
-          "</div>" +
-          items
-            .map(
-              (x) =>
-                '<button type="button" class="slit' +
-                (x.i === draft.i ? " on" : "") +
-                '" data-i="' +
-                x.i +
-                '">' +
-                escapeHtml(x.name) +
-                "</button>",
-            )
-            .join("")
-        );
-      });
-      list.innerHTML = html.join("") || '<div class="slgrp">' + escapeHtml(t("setlist.noProgram")) + "</div>";
-    };
-    search.oninput = () => {
-      draft.search = search.value;
-      fill();
-    };
-    // ENTER in the search takes the first program found
-    search.onkeydown = (e) => {
-      if (e.key === "Enter") list.querySelector(".slit")?.click();
-    };
-    list.onclick = (e) => {
-      const b = e.target.closest(".slit");
-      if (!b) return;
-      draft.i = +b.dataset.i;
-      draft.menu = false;
-      draw();
-    };
-    fill();
-    field.appendChild(box);
-    setTimeout(() => {
-      search.focus();
-      const on = list.querySelector(".slit.on");
-      if (on) list.scrollTop = on.offsetTop - list.offsetTop - list.clientHeight / 2;
-    }, 0);
   }
 
   draw();

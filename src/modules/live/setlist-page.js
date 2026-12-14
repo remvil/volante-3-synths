@@ -2,6 +2,7 @@
 // The LIVE page as a setlist: the tabs of the setlists, the square pieces and the post-it column.
 // ------------------------------------------------------------------------------------------------
 
+import { escapeHtml } from "../core/util.js";
 import { createHook } from "../core/hooks.js";
 import { askConfirm } from "../ui/confirm.js";
 import { afterScreenChange, currentScreen } from "../ui/screens.js";
@@ -12,7 +13,7 @@ import { isMapping, openMapping } from "./mapping-view.js";
 import { openPieceEditor } from "./piece-editor.js";
 import { hit, pointerDrag } from "./pointer-drag.js";
 import { drawColumn } from "./postit-column.js";
-import { escapeHtml, noteIcon } from "./postit-card.js";
+import { noteIcon } from "./postit-card.js";
 import { hideNotePeek, notePeek } from "./postit-peek.js";
 import { followPrograms, instrumentNames, locate, openProgram, programName } from "./programs.js";
 import {
