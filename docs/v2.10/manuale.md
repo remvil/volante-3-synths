@@ -2,7 +2,7 @@
 
 ## Novità della 2.10.0
 
-- **La pagina LIVE è la scaletta del concerto.** I pezzi in ordine, ognuno con il suo strumento e programma. Vedi la sezione 10.
+- **La pagina LIVE è la scaletta del set.** I pezzi in ordine, ognuno con il suo strumento e programma. Vedi la sezione 10.
 - **Post-it.** Appunti da attaccare ai pezzi, che compaiono sullo strumento quando carichi quel programma.
 - **BACKUP** non è più nelle testate: sta nella pagina LIVE, nella pagina `?` e nel pannello del MINI.
 - **MASTER KEYBOARD MAPPING** apre i 16 posti di controllo.
@@ -210,7 +210,7 @@ Qui si configura la **TASTIERA 3**, una tastiera qualsiasi in più: nome, porta 
 
 MPK Mini e 49SL si collegano con LEARN dalla schermata principale (§8, §10).
 
-## 10. SHORTCUT LIVE, scalette e post-it
+## 10. SHORTCUT LIVE, set live e post-it
 
 ### SHORTCUT LIVE
 
@@ -226,16 +226,16 @@ Sotto la barra MIDI di MINI e POLI c'è la fila delle manopole 1–8 e dei fader
 3. Per togliere un collegamento trascina il controllo dalla fila verso il pannello.
 4. Se il controllo della tastiera comanda già qualcos'altro compare **ANNULLA / CONFERMA**: solo con CONFERMA il vecchio collegamento viene sostituito.
 
-### La pagina LIVE: le scalette
+### La pagina LIVE: il set live
 
 ![La pagina LIVE](img/16-live.png)
 
-Si apre con **LIVE** nella testata di qualunque strumento. È la scaletta del concerto: ogni riquadro è un pezzo, con numero, nome, programma e strumento. A sinistra ci sono i post-it, in alto le scalette. Per tornare a uno strumento premi **MINI**, **SAMP**, **POLI** o **BASS**.
+Si apre con **LIVE** nella testata di qualunque strumento. È la scaletta del set: ogni riquadro è un pezzo, con numero, nome, programma e strumento. A sinistra ci sono i post-it, in alto le scalette. Per tornare a uno strumento premi **MINI**, **SAMP**, **POLI** o **BASS**.
 
-### Preparare un concerto, passo per passo
+### Creare un set live, passo per passo
 
 1. **Salva i suoni.** Regola ogni suono sul suo strumento e salvalo (**SALVA** o **SALVA IN…**). Un pezzo richiama un programma salvato: le modifiche non salvate non ci sono.
-2. **Scegli la scaletta.** La prima si chiama CONCERTO 1. Con **+** ne crei un'altra; **RINOMINA** le dà il nome della serata.
+2. **Scegli la scaletta.** Ce n'è già una pronta. Con **+** ne crei un'altra; con **RINOMINA** le dai il nome che vuoi.
 3. **Aggiungi i pezzi.** Ci sono due strade:
    - premi **NUOVO PEZZO**, scrivi il nome, scegli lo strumento e il programma (c'è la ricerca: **Invio** prende il primo risultato), poi **SALVA**;
    - oppure, da uno strumento, **trascina un programma sul tasto LIVE**: diventa un pezzo dell'ultima scaletta non bloccata. Su MINI e POLI lo trascini dai tasti dei programmi, sul BASS dai preset; in tutti e quattro anche dal menu che si apre cliccando il display.
@@ -246,7 +246,7 @@ Si apre con **LIVE** nella testata di qualunque strumento. È la scaletta del co
 
 Se non scrivi un nome, il pezzo prende quello del programma. Con **✎** cambi nome, strumento, programma o scaletta, oppure **ELIMINA** il pezzo: attenzione, lo elimina subito, senza chiedere conferma.
 
-### Durante il concerto
+### Usare il set live
 
 - **Un clic sul pezzo** apre il suo strumento con il suo programma: suoni subito.
 - Per il pezzo seguente premi di nuovo **LIVE** e clicca il riquadro. L'ultimo aperto resta evidenziato.
