@@ -14,7 +14,7 @@ spiegato in `src/LEGGIMI.md`: qui ci sono le regole, non la spiegazione.
 - `src/i18n/` contiene i testi dell'interfaccia (`it.js`, `en.js`, stesse chiavi). Vedi `src/i18n/README.md`.
 - `src/audio/poli8-worklet.js` gira nel thread audio: motore del Poli 8 e registratore.
 - `tests/` contiene gli script Python (Playwright) lanciati da `npm test`.
-- `docs/` contiene i manuali per chi usa l'app (`docs/v2.9/`) e le note del riordino (`docs/refactor/`).
+- `docs/` contiene i manuali per chi usa l'app (`docs/v2.9/`).
 
 ## I layer e la direzione delle dipendenze
 

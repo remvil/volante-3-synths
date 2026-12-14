@@ -46,7 +46,6 @@ volante-3-synths/
 ├── tests/                   test automatici, con tastiere MIDI simulate
 ├── build/icon.png           icona dell'app
 ├── docs/v2.9/               manuale (anche in PDF) e guide per 49SL e MPK Mini
-├── docs/refactor/           piano del riordino del codice e strumenti
 ├── CHANGELOG.md             cosa cambia in ogni versione
 └── LICENSE                  testo della licenza GPL v3
 ```
