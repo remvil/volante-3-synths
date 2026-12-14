@@ -24,6 +24,7 @@ post-it sugli strumenti; `program-drop.js` il programma trascinato su LIVE. La S
   non sparisce dai dati.
 
 - **Una scaletta bloccata non cambia:** il controllo sta in `setlist-model.js`, non solo nei pulsanti.
+  Unica eccezione: la posizione dei post-it sugli strumenti (`moveNote`).
 - **Un pezzo segue il suo programma** se viene spostato o rinominato (`findProgram`).
 
 ## Come aggiungere

@@ -215,6 +215,26 @@ def main() -> int:
         check("bloccata: niente matita né nuovo pezzo", pg.locator(".slpen, .slpiece.add").count() == 0)
         check("bloccata: niente nuovo post-it", pg.is_disabled(".sladdnote"))
         shot(pg, "bloccata")
+        # bloccata: il post-it sullo strumento si sposta, ma non si scrive e non si ridimensiona
+        pg.locator(".slpiece").filter(has=pg.locator(".slhas")).first.click()
+        pg.wait_for_timeout(800)
+        note = pg.locator(".pnlayer .pnote").first
+        nid = int(note.get_attribute("data-note"))
+        saved_pos = lambda: next(n for s in pg.evaluate(DATA)["sets"] for n in s["notes"] if n["id"] == nid)["pos"]
+        before_box = note.bounding_box()
+        x, y = before_box["x"] + 40, before_box["y"] + 40
+        pg.mouse.move(x, y)
+        pg.mouse.down()
+        pg.mouse.move(x - 90, y + 30, steps=6)
+        pg.mouse.up()
+        pg.wait_for_timeout(500)
+        after_box = note.bounding_box()
+        check("bloccata: il post-it si sposta", round(after_box["x"] - before_box["x"]) == -90 and saved_pos() is not None,
+              str((before_box, after_box)))
+        note.dblclick()
+        check("bloccata: non si scrive e non si ridimensiona",
+              pg.locator(".pnlayer textarea, .pnlayer .pgrip, .pnlayer .pacts2").count() == 0)
+        live(pg, pg.evaluate("() => volante.currentScreen"))
         pg.click(".sllock")
 
         pg.locator(".slpen").first.click()

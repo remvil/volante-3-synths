@@ -7224,7 +7224,7 @@ registerProcessor("volante-rec", VolanteRec);
       "setlist.resize": "Trascina per ridimensionare",
       "setlist.piecesTitle": "PEZZI DELLA SCALETTA",
       "setlist.help": "Trascina un pezzo per cambiare l'ordine, o sul nome di un'altra scaletta per spostarlo · ✎ modifica · un clic apre lo strumento.",
-      "setlist.helpLocked": "Scaletta bloccata: i pezzi si aprono, ma non si modifica niente.",
+      "setlist.helpLocked": "Scaletta bloccata: i pezzi si aprono, ma non si modifica niente (sugli strumenti i post-it si possono solo spostare).",
       "setlist.newPiece": "NUOVO PEZZO",
       "setlist.newSetlist": "Nuova scaletta",
       "setlist.lock": "BLOCCA",
@@ -7929,7 +7929,7 @@ registerProcessor("volante-rec", VolanteRec);
       "setlist.resize": "Drag to resize",
       "setlist.piecesTitle": "PIECES IN THE SETLIST",
       "setlist.help": "Drag a piece to change the order, or onto another setlist's name to move it · ✎ edit · a click opens the instrument.",
-      "setlist.helpLocked": "Setlist locked: pieces can be opened, but nothing can be changed.",
+      "setlist.helpLocked": "Setlist locked: pieces can be opened, but nothing can be changed (on the instruments post-its can only be moved).",
       "setlist.newPiece": "NEW PIECE",
       "setlist.newSetlist": "New setlist",
       "setlist.lock": "LOCK",
@@ -23331,6 +23331,13 @@ registerProcessor("volante-rec", VolanteRec);
     Object.assign(note, changes);
     return true;
   }
+  function moveNote(state, noteId, pos) {
+    const s = currentSet(state), note = s.notes.find((n) => n.id === noteId);
+    if (!note) return false;
+    const size = s.lock && note.pos ? note.pos : pos;
+    note.pos = { x: pos.x, y: pos.y, w: size.w, h: size.h };
+    return true;
+  }
   function deleteNote(state, noteId) {
     const s = currentSet(state);
     if (s.lock) return false;
@@ -24051,7 +24058,6 @@ registerProcessor("volante-rec", VolanteRec);
       el.style.top = clamp(pos.y * innerHeight, 0, Math.max(0, innerHeight - pos.h)) + "px";
     };
     place();
-    if (set.lock) return el;
     const track = (e, apply) => {
       if (e.button) return;
       e.preventDefault();
@@ -24065,7 +24071,7 @@ registerProcessor("volante-rec", VolanteRec);
         removeEventListener("pointermove", move);
         removeEventListener("pointerup", end);
         removeEventListener("pointercancel", end);
-        changeQuietly((s) => updateNote(s, note.id, { pos: { ...pos } }));
+        changeQuietly((s) => moveNote(s, note.id, pos));
       };
       addEventListener("pointermove", move);
       addEventListener("pointerup", end);
@@ -24076,8 +24082,6 @@ registerProcessor("volante-rec", VolanteRec);
       editingOn = currentScreen + ":" + currentProgram(currentScreen);
       redraw();
     };
-    if (editing2 !== note.id) noteButton(el, "✎", t("setlist.edit"), edit);
-    el.ondblclick = edit;
     el.onpointerdown = (e) => {
       if (editing2 !== note.id)
         track(e, (from, dx, dy) => {
@@ -24085,6 +24089,9 @@ registerProcessor("volante-rec", VolanteRec);
           pos.y = clamp(from.top + dy, 0, innerHeight - pos.h) / innerHeight;
         });
     };
+    if (set.lock) return el;
+    if (editing2 !== note.id) noteButton(el, "✎", t("setlist.edit"), edit);
+    el.ondblclick = edit;
     const grip = document.createElement("span");
     grip.className = "pgrip";
     grip.title = t("setlist.resize");
