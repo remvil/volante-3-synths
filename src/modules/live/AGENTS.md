@@ -9,7 +9,7 @@ da `ui/control-catalog.js`. Il display lo scrive solo la vista mostrata, con `se
 `setlist-model.js` sono i dati, senza DOM;
 `setlist-store.js` li salva; `programs.js` vede i programmi dei quattro strumenti allo stesso modo;
 `setlist-page.js`, `piece-editor.js` e `postit-column.js` sono la pagina; `postit-overlay.js` sono i
-post-it sugli strumenti; `program-drop.js` il programma trascinato su LIVE. La SHORTCUT LIVE
+post-it sugli strumenti; `postit-peek.js` mostra i post-it di un pezzo col mouse sulla sua icona; `program-drop.js` il programma trascinato su LIVE. La SHORTCUT LIVE
 (`shortcut-live.js`) mostra e nasconde il cruscotto.
 
 **Può importare:** i layer sotto, `midi/` (per i collegamenti), `ui/`, `src/i18n/`.

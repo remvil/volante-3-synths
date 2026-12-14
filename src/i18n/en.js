@@ -699,6 +699,7 @@ const EN = {
     "setlist.notesTitle": "SETLIST POST-ITS",
     "setlist.newNote": "NEW POST-IT",
     "setlist.noteText": "Post-it text",
+    "setlist.noteEmpty": "(empty post-it)",
     "setlist.detach": "Unlink from {1}",
     "setlist.edit": "Edit",
     "setlist.delete": "DELETE",

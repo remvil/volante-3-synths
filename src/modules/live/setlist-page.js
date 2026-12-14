@@ -13,6 +13,7 @@ import { openPieceEditor } from "./piece-editor.js";
 import { hit, pointerDrag } from "./pointer-drag.js";
 import { drawColumn } from "./postit-column.js";
 import { escapeHtml, noteIcon } from "./postit-card.js";
+import { hideNotePeek, notePeek } from "./postit-peek.js";
 import { followPrograms, instrumentNames, locate, openProgram, programName } from "./programs.js";
 import {
   NAME_MAX,
@@ -61,6 +62,7 @@ function writeDisplay() {
 
 function draw() {
   if (!document.body.classList.contains("liveOn")) return;
+  hideNotePeek(); // its icon is about to be drawn again
   writeDisplay();
   const set = currentSet(setlists),
     bar = root.querySelector(".slbar"),
@@ -166,8 +168,12 @@ function square(set, piece, k, index) {
   el.querySelector(".sln").textContent = piece.name;
   el.querySelector(".slp").textContent = missing ? t("setlist.missing") : programName(ref.inst, index);
   el.querySelector(".sli").textContent = ref ? instrumentNames()[ref.inst] : "";
-  if (setlists.column && set.notes.some((n) => n.on.includes(piece.id)))
+  // the icon stays also with the post-it column closed; the mouse on it shows the post-its
+  const notes = () => set.notes.filter((n) => n.on.includes(piece.id));
+  if (notes().length) {
     el.insertAdjacentHTML("beforeend", '<span class="slhas">' + noteIcon(true) + "</span>");
+    notePeek(el.querySelector(".slhas"), notes);
+  }
   const open = () => {
     lastPiece = piece.id;
     if (missing) return set.lock ? toast(t("setlist.missing"), 2500) : openPieceEditor(piece);

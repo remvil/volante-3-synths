@@ -145,6 +145,22 @@ def main() -> int:
         pg.click(".pdots .blue")
         check("colore scelto coi pallini", pg.evaluate(DATA)["sets"][0]["notes"][0]["color"] == "blue")
         shot(pg, "live")
+        # with the post-it column closed the icon stays, and the mouse on it shows the post-its
+        pg.click(".slpostit")
+        pg.wait_for_timeout(200)
+        check("colonna chiusa: l'icona resta sui pezzi", pg.locator(".slpiece .slhas").count() == 2)
+        pg.hover(".slpiece >> nth=1 >> .slhas")
+        pg.wait_for_timeout(150)
+        shot(pg, "peek")
+        peek = pg.locator(".slpeek .pnote")
+        check("col mouse sull'icona si leggono i post-it",
+              peek.count() == 1 and peek.inner_text() == "prova delle note" and "blue" in peek.get_attribute("class"),
+              str(peek.all_inner_texts()))
+        pg.mouse.move(5, 300)
+        pg.wait_for_timeout(150)
+        check("togliendo il mouse spariscono", pg.locator(".slpeek").count() == 0)
+        pg.click(".slpostit")
+        pg.wait_for_timeout(200)
 
         pg.click(".slpiece >> nth=1")
         pg.wait_for_timeout(500)
