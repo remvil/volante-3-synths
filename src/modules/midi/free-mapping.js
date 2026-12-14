@@ -6,7 +6,8 @@
 import { readJSON, writeJSON } from "../core/storage.js";
 import { renderPad } from "../instruments/drumpad/edit.js";
 import { curProg, drumPrograms, saveDrumPrograms } from "../instruments/drumpad/programs.js";
-import { vCat, vCatName, vLive } from "../live/live-page.js";
+import { liveSlots } from "../live/slots-store.js";
+import { catalogName, controlCatalog } from "../ui/control-catalog.js";
 import { addMidiLayer } from "./dispatch.js";
 import { midiInputs } from "./input.js";
 import { vKbd } from "./keyboards.js";
@@ -72,14 +73,14 @@ export function init() {
     if (!id) return "";
     if (id.startsWith("live:")) {
       const i = +id.slice(5),
-        L = vLive && vLive.get(),
+        L = liveSlots(),
         d = L && L.panels[L.cur].slots[i];
-      return "LIVE " + (i + 1) + (d ? " · " + vCatName(d.id).split(" · ")[1] : "");
+      return "LIVE " + (i + 1) + (d ? " · " + catalogName(d.id).split(" · ")[1] : "");
     }
     if (id === "act:prev") return t("msg.programPrev");
     if (id === "act:next") return t("msg.programNext");
     if (id === "mix:Master:0") return "MASTER";
-    return knobRegistry[id] ? vCatName(id) : "";
+    return knobRegistry[id] ? catalogName(id) : "";
   }
   vCmdName = cmdName;
   const G = (ch, cc, pf) => (pf && midiMap["K" + pf + "|" + ch + ":" + cc]) || midiMap["G|" + ch + ":" + cc];
@@ -141,7 +142,7 @@ export function init() {
     let h = "";
     if (pkTab < 4) {
       const g = {};
-      vCat()
+      controlCatalog()
         .filter((x) => x.s === pkTab)
         .forEach((x) => (g[x.grp] = g[x.grp] || []).push(x));
       h = Object.entries(g)

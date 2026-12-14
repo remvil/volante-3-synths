@@ -4,7 +4,7 @@
 
 import { analyser, initAudio } from "../audio/engine.js";
 import { drumPrograms, afterSaveDrumPrograms } from "../instruments/drumpad/programs.js";
-import { vLive } from "../live/live-page.js";
+import { liveSlots } from "../live/slots-store.js";
 import { addMidiLayer } from "./dispatch.js";
 import { midiInputs, afterMidiInit } from "./input.js";
 import { vKbd } from "./keyboards.js";
@@ -59,7 +59,7 @@ export function init() {
     }
     if (id.startsWith("live:")) {
       const i = +id.slice(5),
-        L = vLive && vLive.get();
+        L = liveSlots();
       const d = L && L.panels[L.cur].slots[i];
       if (!knobRegistry[id]) return t("fmt.logLiveEmpty", i + 1);
       return "LIVE " + (i + 1) + " → " + (d ? t("log.controlPresent") : "?");
