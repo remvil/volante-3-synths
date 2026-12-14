@@ -161,7 +161,11 @@ export function bassRelease() {
   });
 }
 
-const bassKeyHook = createHook();
+const bassKeyHook = createHook(),
+  presetLoaded = createHook();
+
+/** Calls fn() after a preset is loaded. */
+export const afterBassPreset = (fn) => presetLoaded.add(fn);
 
 /** Bass key n pressed (on) or released; then the after-hooks (ui/wide-view.js shows string and fret). */
 export function bassKey(n, on, vel = 0.8) {
@@ -219,6 +223,7 @@ export function loadBassPreset(i) {
   renderBassLcd();
   renderBassPresets();
   refreshSlDisplay(true);
+  presetLoaded.run();
 }
 
 /** Writes number, name and MOD of the current preset on the bass LCD. */

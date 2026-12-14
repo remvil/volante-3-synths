@@ -270,6 +270,30 @@ def main() -> int:
         label = app.pg.locator(".btn[data-y]").text_content()
         check("in inglese il tasto di conferma è CONFIRM", label == "CONFIRM", label)
         app.br.close()
+        # i post-it seguono subito il programma caricato (agganci, nessun giro a tempo)
+        for screen, name, prev, nxt in ((1, "SAMP", "#pPrev", "#pNext"), (3, "BASS", "#bPrev", "#bNext")):
+            app = mpk.App(p)
+            pg = app.pg
+            live(pg, screen)
+            pg.click(".slpiece.add")
+            pg.click(".slname")
+            pg.keyboard.press("Enter")
+            pg.click(".sladdnote")
+            pg.fill(".slnotes textarea", "nota")
+            pg.click(".slmain h4")
+            pg.wait_for_timeout(300)
+            drag(pg, ".slnotes .pnote", ".slpiece >> nth=0")
+            pg.locator(".slpiece").first.click()
+            pg.wait_for_timeout(800)
+            count = lambda: pg.locator(".pnlayer .pnote").count()
+            seen = [count()]
+            for button in (nxt, prev):
+                pg.click(button)
+                pg.wait_for_timeout(80)
+                seen.append(count())
+            check(f"{name}: il post-it segue il cambio di programma", seen == [1, 0, 1], str(seen))
+            app.br.close()
+
     failed = mpk.RESULTS.count(False)
     print("tutto ok" if not failed else f"{failed} controlli falliti")
     return 1 if failed else 0
