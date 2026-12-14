@@ -4911,9 +4911,10 @@ body.learn .tgk {
 .twSum{margin-left:auto;color:var(--dim);font-size:12px}
 .twSum b{color:var(--cream);font-weight:400}
 /* ===== LIVE: setlists and post-its ===== */
-/* the 16 control slots stay in the code, hidden until that function is finished */
-#liveScreen .lvsub,
-#liveScreen .lvbody {
+/* the 16 control slots are shown in place of the setlist only from MAPPING, until finished */
+#liveScreen:not(.mapping) .lvsub,
+#liveScreen:not(.mapping) .lvbody,
+#liveScreen.mapping .slpage {
   display: none;
 }
 .slpage {
@@ -4945,7 +4946,7 @@ body.learn .tgk {
 .slbar .sllock {
   margin-left: 14px;
 }
-.slbar .slbackup {
+.slbar .slmapping {
   margin-left: auto;
 }
 .slrename {
@@ -6751,11 +6752,9 @@ registerProcessor("volante-rec", VolanteRec);
       "live.sureDelete": "SICURO? ELIMINA",
       "live.panel": "PANNELLO",
       "live.slots": "POSTI",
-      "live.mapMpkTo1": "MAPPA LA MPK SU 1–8",
       "live.build": "✎ COMPONI",
       "live.knobs18": "MANOPOLE 1–8",
       "live.row916": "FILA 9–16",
-      "live.the8MpkMini": "= le 8 manopole della MPK Mini, nell'ordine",
       "live.slidersOrKnobsFor": "slider o manopole · per una seconda tastiera o per il mouse",
       "live.instrumentControls": "CONTROLLI DEGLI STRUMENTI",
       "live.knob": "MANOPOLA",
@@ -6789,9 +6788,7 @@ registerProcessor("volante-rec", VolanteRec);
       "live.voice": "Voce",
       "live.noPortChosen": "○ nessuna porta scelta",
       "live.stageKeyboard": "Tastiera del palco",
-      "live.mpkKnobs18": "Manopole 1–8 della MPK collegate ai posti 1–8 della pagina LIVE",
       "live.nowTapTheSlot": "Ora tocca il posto dove metterlo",
-      "live.firstTeachVolanteThe": "Prima fai conoscere la MPK a Volante: sul MINI o sul POLI premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola",
       "live.chooseTheKeyboardMidi": "Scegli prima la porta MIDI della tastiera",
       "live.noControlReceivedTry": "Nessun controllo ricevuto: riprova",
       "live.cancelled": "Annullato",
@@ -6929,7 +6926,6 @@ registerProcessor("volante-rec", VolanteRec);
       "check.inputVu": "VU meter dell'ingresso",
       "check.newPanel": "Nuovo pannello",
       "check.livePage": "Pagina LIVE",
-      "check.mpkNotMapped": "MPK non ancora mappata:",
       "reset.thisInstrument": "Azzera i collegamenti MIDI di questo strumento.",
       "reset.everything": "Azzera tutti gli strumenti, la pagina LIVE, le manopole della MPK, PITCH e MOD. Il fader 8 resta il master.",
       "reset.allDone": "Tutti i collegamenti MIDI azzerati. Il fader 8 resta il master",
@@ -6940,7 +6936,6 @@ registerProcessor("volante-rec", VolanteRec);
       "detach.waveTitle": "Onda reale in uscita · Volante",
       "detach.fxTitle": "Effetti · Volante",
       "detach.midiLogTitle": "Registro MIDI · Volante",
-      "check.mpkLearnHow": "sul MINI o sul POLI premi MIDI › LEARN, trascina un controllo su un posto della fila e gira la manopola della MPK.",
       "check.mpkDragFirst": "Entra in MIDI › LEARN, trascina il controllo sul posto e gira la manopola della MPK",
       "check.pageEmptyPress": "La pagina LIVE è vuota. Premi",
       "check.controlsAppearRight": ": a destra compaiono i controlli di MINI, SAMP, POLI e BASS. Trascinali sui posti.",
@@ -7208,6 +7203,8 @@ registerProcessor("volante-rec", VolanteRec);
       "tw.exported": "File salvato",
       "tw.selectionName": "SELEZIONE",
       "setlist.postits": "POST-IT",
+      "setlist.mapping": "MASTER KEYBOARD MAPPING",
+      "setlist.back": "← SCALETTA",
       "setlist.deleteNoteAsk": "Eliminare il post-it? Il testo non si recupera.",
       "setlist.programs": "PROGRAMMI",
       "setlist.readOnlyBank": "{1} · SOLA LETTURA",
@@ -7456,11 +7453,9 @@ registerProcessor("volante-rec", VolanteRec);
       "live.sureDelete": "SURE? DELETE",
       "live.panel": "PANEL",
       "live.slots": "SLOTS",
-      "live.mapMpkTo1": "MAP MPK TO 1–8",
       "live.build": "✎ BUILD",
       "live.knobs18": "KNOBS 1–8",
       "live.row916": "ROW 9–16",
-      "live.the8MpkMini": "= the 8 MPK Mini knobs, in order",
       "live.slidersOrKnobsFor": "sliders or knobs · for a second keyboard or the mouse",
       "live.instrumentControls": "INSTRUMENT CONTROLS",
       "live.knob": "KNOB",
@@ -7494,9 +7489,7 @@ registerProcessor("volante-rec", VolanteRec);
       "live.voice": "Voice",
       "live.noPortChosen": "○ no port chosen",
       "live.stageKeyboard": "Stage keyboard",
-      "live.mpkKnobs18": "MPK knobs 1–8 linked to LIVE slots 1–8",
       "live.nowTapTheSlot": "Now tap the slot to put it in",
-      "live.firstTeachVolanteThe": "First teach Volante the MPK: on the MINI or the POLI press MIDI › LEARN, drag a control onto a slot of the row and turn the knob",
       "live.chooseTheKeyboardMidi": "Choose the keyboard MIDI port first",
       "live.noControlReceivedTry": "No control received: try again",
       "live.cancelled": "Cancelled",
@@ -7634,7 +7627,6 @@ registerProcessor("volante-rec", VolanteRec);
       "check.inputVu": "Input VU meter",
       "check.newPanel": "New panel",
       "check.livePage": "LIVE page",
-      "check.mpkNotMapped": "MPK not mapped yet:",
       "reset.thisInstrument": "Clears the MIDI links of this instrument.",
       "reset.everything": "Clears every instrument, the LIVE page, the MPK knobs, PITCH and MOD. Fader 8 stays the master.",
       "reset.allDone": "All MIDI links cleared. Fader 8 stays the master",
@@ -7645,7 +7637,6 @@ registerProcessor("volante-rec", VolanteRec);
       "detach.waveTitle": "Real output wave · Volante",
       "detach.fxTitle": "Effects · Volante",
       "detach.midiLogTitle": "MIDI log · Volante",
-      "check.mpkLearnHow": "on the MINI or the POLI press MIDI › LEARN, drag a control onto a slot of the row and turn the MPK knob.",
       "check.mpkDragFirst": "Enter MIDI › LEARN, drag the control onto the slot and turn the MPK knob",
       "check.pageEmptyPress": "The LIVE page is empty. Press",
       "check.controlsAppearRight": ": the controls of MINI, SAMP, POLI and BASS appear on the right. Drag them onto the slots.",
@@ -7913,6 +7904,8 @@ registerProcessor("volante-rec", VolanteRec);
       "tw.exported": "File saved",
       "tw.selectionName": "SELECTION",
       "setlist.postits": "POST-IT",
+      "setlist.mapping": "MASTER KEYBOARD MAPPING",
+      "setlist.back": "← SETLIST",
       "setlist.deleteNoteAsk": "Delete the post-it? Its text cannot be brought back.",
       "setlist.programs": "PROGRAMS",
       "setlist.readOnlyBank": "{1} · READ ONLY",
@@ -13531,7 +13524,7 @@ registerProcessor("volante-rec", VolanteRec);
     el.id = "liveScreen";
     el.setAttribute("role", "region");
     el.setAttribute("aria-label", t("check.livePage"));
-    el.innerHTML = '<div class="cheek"></div><div class="pbody"><div class="ptop" id="lvtop"><div class="pbrand"><b>VOLANTE<span>-LIVE</span></b><small><span>' + t("head.concertPanel") + '</span> · V2.9.1</small></div><div class="lcd" id="lvLcd"><span id="lvA"></span><span id="lvB"></span></div><button class="btn midib" id="midiL"><i></i><span>MIDI</span></button><button class="btn mreset" id="lvReset">' + t("msg.resetMidi") + '</button><div class="seg lvnavseg scrseg"><button data-s="0">MINI</button><button data-s="1">SAMP</button><button data-s="2">POLI</button><button data-s="3">' + t("nav.bass") + '</button></div><button class="btn lvnav on" aria-current="page">LIVE</button></div><div class="lvsub"><span class="lab">' + t("live.panel") + '</span><div class="seg" id="lvPanels"></div><span class="lab">' + t("live.slots") + '</span><div class="seg" id="lvN"><button data-n="8">8</button><button data-n="12">12</button><button data-n="16">16</button></div><button class="btn lvpbtn" id="lvRen">' + t("pad.rename") + '</button><button class="btn lvpbtn" id="lvDel">' + t("live.delete") + '</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvMpk">' + t("live.mapMpkTo1") + '</button><button class="btn" id="lvComp">' + t("live.build") + '</button></div><div class="lvbody"><div class="lvmain"><div class="lvpanel"><div class="lvrt"><b>' + t("live.knobs18") + "</b><span>" + t("live.the8MpkMini") + '</span></div><div class="lvgrid" id="lvRow1"></div></div><div class="lvpanel" id="lvP2"><div class="lvrt"><b>' + t("live.row916") + "</b><span>" + t("live.slidersOrKnobsFor") + '</span></div><div class="lvgrid" id="lvRow2"></div></div><p class="lvnote" id="lvNote"></p></div><aside class="lvdrawer" id="lvDrawer"><div class="lvrt"><b>' + t("live.instrumentControls") + '</b></div><div class="seg lvtabs" id="lvTabs">' + STR.map((t2, i) => '<button data-s="' + i + '">' + t2 + "</button>").join("") + '</div><div class="lvcat" id="lvCat"></div><p class="lvnote">' + t("live.howToUse") + '</p></aside></div></div><div class="cheek"></div>';
+    el.innerHTML = '<div class="cheek"></div><div class="pbody"><div class="ptop" id="lvtop"><div class="pbrand"><b>VOLANTE<span>-LIVE</span></b><small><span>' + t("head.concertPanel") + '</span> · V2.9.1</small></div><div class="lcd" id="lvLcd"><span id="lvA"></span><span id="lvB"></span></div><button class="btn midib" id="midiL"><i></i><span>MIDI</span></button><button class="btn mreset" id="lvReset">' + t("msg.resetMidi") + '</button><div class="seg lvnavseg scrseg"><button data-s="0">MINI</button><button data-s="1">SAMP</button><button data-s="2">POLI</button><button data-s="3">' + t("nav.bass") + '</button></div><button class="btn lvnav on" aria-current="page">LIVE</button></div><div class="lvsub"><span class="lab">' + t("live.panel") + '</span><div class="seg" id="lvPanels"></div><span class="lab">' + t("live.slots") + '</span><div class="seg" id="lvN"><button data-n="8">8</button><button data-n="12">12</button><button data-n="16">16</button></div><button class="btn lvpbtn" id="lvRen">' + t("pad.rename") + '</button><button class="btn lvpbtn" id="lvDel">' + t("live.delete") + '</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvComp">' + t("live.build") + '</button></div><div class="lvbody"><div class="lvmain"><div class="lvpanel"><div class="lvrt"><b>' + t("live.knobs18") + '</b></div><div class="lvgrid" id="lvRow1"></div></div><div class="lvpanel" id="lvP2"><div class="lvrt"><b>' + t("live.row916") + "</b><span>" + t("live.slidersOrKnobsFor") + '</span></div><div class="lvgrid" id="lvRow2"></div></div><p class="lvnote" id="lvNote"></p></div><aside class="lvdrawer" id="lvDrawer"><div class="lvrt"><b>' + t("live.instrumentControls") + '</b></div><div class="seg lvtabs" id="lvTabs">' + STR.map((t2, i) => '<button data-s="' + i + '">' + t2 + "</button>").join("") + '</div><div class="lvcat" id="lvCat"></div><p class="lvnote">' + t("live.howToUse") + '</p></aside></div></div><div class="cheek"></div>';
     document.body.appendChild(el);
     page = el;
     const $l = (s) => el.querySelector(s);
@@ -13598,7 +13591,7 @@ registerProcessor("volante-rec", VolanteRec);
     }
     let open = false, comp2 = false, tab = 0, pick = null;
     const SL = {};
-    function show(on) {
+    function show2(on) {
       open = on;
       document.body.classList.toggle("liveOn", on);
       if (on) {
@@ -13607,10 +13600,10 @@ registerProcessor("volante-rec", VolanteRec);
         opened.run();
       }
     }
-    vLive = { open: () => show(true), close: () => show(false), get: () => L };
+    vLive = { open: () => show2(true), close: () => show2(false), get: () => L };
     el.querySelectorAll(".lvnavseg button[data-s]").forEach(
       (b) => b.onclick = () => {
-        show(false);
+        show2(false);
         setScreen(+b.dataset.s);
       }
     );
@@ -13624,7 +13617,7 @@ registerProcessor("volante-rec", VolanteRec);
       b.onclick = (e) => {
         e.stopPropagation();
         initAudio();
-        show(true);
+        show2(true);
       };
       seg2.insertAdjacentElement("afterend", b);
     });
@@ -13660,14 +13653,7 @@ registerProcessor("volante-rec", VolanteRec);
       }
       $l("#lvP2").style.display = p.n > 8 ? "" : "none";
       const empty = !p.slots.slice(0, p.n).some(live);
-      let mpkOk = false;
-      try {
-        const m = readJSON("v3mpk", null);
-        mpkOk = !!(m && m.knobs && m.knobs.some(Boolean));
-      } catch (_) {
-      }
-      const mpkWarning = mpkOk ? "" : "<span><b>" + t("check.mpkNotMapped") + "</b> <span>" + t("check.mpkLearnHow") + "</span></span> ";
-      $l("#lvNote").innerHTML = mpkWarning + (empty && !comp2 ? "<span>" + t("check.pageEmptyPress") + " <b>" + t("live.build") + "</b>" + t("check.controlsAppearRight") + "</span>" : "<span>" + t("check.slotColour") + " <b>MIDI › LEARN</b> " + t("check.tapSlotTurnControl") + " <b>" + t("check.evenOtherInstrument") + "</b>.</span>");
+      $l("#lvNote").innerHTML = empty && !comp2 ? "<span>" + t("check.pageEmptyPress") + " <b>" + t("live.build") + "</b>" + t("check.controlsAppearRight") + "</span>" : "<span>" + t("check.slotColour") + " <b>MIDI › LEARN</b> " + t("check.tapSlotTurnControl") + " <b>" + t("check.evenOtherInstrument") + "</b>.</span>";
       drawer();
       renderCcBadges();
       lcd();
@@ -13929,28 +13915,6 @@ registerProcessor("volante-rec", VolanteRec);
       save();
       build();
       toast(t("fmt.panelDeleted", nm), 2200);
-    };
-    $l("#lvMpk").onclick = () => {
-      let m = null;
-      try {
-        m = readJSON("v3mpk", null);
-      } catch (_) {
-      }
-      if (!m || !m.knobs || !m.knobs.some(Boolean)) {
-        toast(t("live.firstTeachVolanteThe"), 5e3);
-        return;
-      }
-      m.knobs.forEach((k, i) => {
-        if (!k || i > 7) return;
-        const key = k.ch + ":" + k.cc;
-        Object.keys(midiMap).forEach((x) => {
-          if (midiMap[x] === "live:" + i && x.startsWith("KMPK|")) delete midiMap[x];
-        });
-        midiMap["KMPK|" + key] = "live:" + i;
-      });
-      saveMidiMap();
-      renderCcBadges();
-      toast(t("live.mpkKnobs18"));
     };
     $l("#lvReset").onclick = () => {
       Object.keys(midiMap).forEach((k) => {
@@ -23391,6 +23355,22 @@ registerProcessor("volante-rec", VolanteRec);
     setlists = readState(readJSON("v3setlist", null));
   }
 
+  // src/modules/live/mapping-view.js
+  function show(on) {
+    liveElement().classList.toggle("mapping", on);
+    vLive.open();
+  }
+  var openMapping = () => show(true);
+  function init46() {
+    const page2 = liveElement(), back = document.createElement("button");
+    back.type = "button";
+    back.className = "btn slback";
+    back.textContent = t("setlist.back");
+    back.onclick = () => show(false);
+    page2.querySelector(".lvsub").prepend(back);
+    page2.querySelector(".lvnavseg").addEventListener("click", () => page2.classList.remove("mapping"));
+  }
+
   // src/modules/live/postit-card.js
   var escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   var noteIcon = (shown) => shown ? '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v12l-6 6H3z" fill="#f3e27a" stroke="#2a211c" stroke-width="1.5"/><path d="M15 21v-6h6" fill="#d8c558" stroke="#2a211c" stroke-width="1.5"/><path d="M7 8h10M7 12h7" stroke="#2a211c" stroke-width="1.5"/></svg>' : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3h18v12l-6 6H3z"/><path d="M15 21v-6h6"/><path d="M2 22L22 2" stroke="#e08a3c" stroke-width="2.2"/></svg>';
@@ -23822,6 +23802,7 @@ registerProcessor("volante-rec", VolanteRec);
     return b;
   };
   function writeDisplay() {
+    if (liveElement().classList.contains("mapping")) return;
     const set = currentSet(setlists);
     document.getElementById("lvA").textContent = set.name;
     document.getElementById("lvB").textContent = t(
@@ -23894,6 +23875,7 @@ registerProcessor("volante-rec", VolanteRec);
       () => change((state) => currentSet(state).lock = !set.lock)
     );
     lock.setAttribute("aria-pressed", set.lock);
+    button2(bar, "btn slmapping", t("setlist.mapping"), openMapping);
     button2(bar, "btn slbackup", "BACKUP", () => backupAsked.run());
   }
   function renameBox(set) {
@@ -23967,7 +23949,7 @@ registerProcessor("volante-rec", VolanteRec);
     });
     return el;
   }
-  function init46() {
+  function init47() {
     const page2 = liveElement();
     root = document.createElement("div");
     root.className = "slpage";
@@ -24123,7 +24105,7 @@ registerProcessor("volante-rec", VolanteRec);
     el.appendChild(grip);
     return el;
   }
-  function init47() {
+  function init48() {
     layer = document.createElement("div");
     layer.className = "pnlayer";
     document.body.appendChild(layer);
@@ -24155,7 +24137,7 @@ registerProcessor("volante-rec", VolanteRec);
   // src/modules/storage/program-drag.js
   var dropped = createHook();
   var interceptProgramDrop = (fn) => dropped.add(fn);
-  function init48() {
+  function init49() {
     const css = document.createElement("style");
     css.textContent = ".pdghost{position:fixed;z-index:99998;pointer-events:none;background:linear-gradient(#ffb066,#e08a2c);color:#1f0e02;padding:5px 12px;border-radius:6px;font:600 12px Oswald,sans-serif;letter-spacing:.06em;box-shadow:0 4px 14px #000a;white-space:nowrap}.pdover{outline:2px dashed #ffb35a;outline-offset:1px}body.pdrag,body.pdrag *{cursor:grabbing!important;user-select:none!important}";
     document.head.appendChild(css);
@@ -24350,7 +24332,7 @@ registerProcessor("volante-rec", VolanteRec);
     { item: ".progdd .pdit[data-i]", index: (b) => +b.dataset.i }
   ];
   var KINDS = ["mono", "pad", "poly", "bass"];
-  function init49() {
+  function init50() {
     interceptProgramDrop(dropOnLive);
     document.addEventListener("pointerdown", (e) => {
       const list = LISTS.find((l) => e.target.closest?.(l.item));
@@ -24364,7 +24346,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/ui/midi-bar.js
-  function init50() {
+  function init51() {
     const $2 = (q) => document.querySelector(q);
     const defs = [
       {
@@ -24430,7 +24412,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/ui/wide-banks.js
-  function init51() {
+  function init52() {
     const $2 = (q) => document.querySelector(q);
     const pre = $2("#presets"), dock2 = $2("#dock");
     let home = null;
@@ -24502,7 +24484,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/live/shortcut-live.js
-  function init52() {
+  function init53() {
     const $2 = (q) => document.querySelector(q);
     const bars = [...document.querySelectorAll(".mbar")];
     if (!bars.length) return;
@@ -24546,7 +24528,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/ui/windows.js
   var vZ;
-  function init53() {
+  function init54() {
     const KEY2 = "v3winpos";
     let POS = {};
     try {
@@ -24626,7 +24608,7 @@ registerProcessor("volante-rec", VolanteRec);
   var menu = () => {
   };
   var openBackupMenu = () => menu();
-  function init54() {
+  function init55() {
     const GR = [
       ["synth", t("check.groupSynth"), ["v3state", "v3monoBanks", "v3giro"]],
       ["poly", t("check.groupPoly"), ["v3poly", "v3polyView"]],
@@ -24857,7 +24839,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/effects/fx-window.js
   var vFx;
-  function init55() {
+  function init56() {
     const FX = volanteFx;
     let saved = {};
     try {
@@ -25268,20 +25250,21 @@ registerProcessor("volante-rec", VolanteRec);
   init17();
   init16();
   init14();
-  init50();
   init51();
   init52();
   init53();
   init54();
-  init48();
+  init55();
+  init49();
   init12();
   init45();
-  init46();
   init47();
-  init49();
+  init46();
+  init48();
+  init50();
   onBackupRequest(openBackupMenu);
   init11();
-  init55();
+  init56();
   exposeConsole();
 })();
 </script>

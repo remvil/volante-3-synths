@@ -8,6 +8,7 @@ import { currentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 import { afterLiveDisplay, afterLiveOpen, liveElement, vLive } from "./live-page.js";
+import { openMapping } from "./mapping-view.js";
 import { openPieceEditor } from "./piece-editor.js";
 import { hit, pointerDrag } from "./pointer-drag.js";
 import { drawColumn } from "./postit-column.js";
@@ -53,6 +54,7 @@ const button = (parent, cls, html, fn) => {
 
 /** The display of the page: the setlist, its pieces and who the keys play. */
 function writeDisplay() {
+  if (liveElement().classList.contains("mapping")) return;
   const set = currentSet(setlists);
   document.getElementById("lvA").textContent = set.name;
   document.getElementById("lvB").textContent = t(
@@ -125,6 +127,7 @@ function drawBar(bar, set) {
     () => change((state) => (currentSet(state).lock = !set.lock)),
   );
   lock.setAttribute("aria-pressed", set.lock);
+  button(bar, "btn slmapping", t("setlist.mapping"), openMapping);
   button(bar, "btn slbackup", "BACKUP", () => backupAsked.run());
 }
 

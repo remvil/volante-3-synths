@@ -220,3 +220,4 @@ Fischio
 Tromba sintetica
 Segnale orario
 Radar
+MASTER KEYBOARD MAPPING

@@ -222,11 +222,9 @@ const EN = {
     "live.sureDelete": "SURE? DELETE",
     "live.panel": "PANEL",
     "live.slots": "SLOTS",
-    "live.mapMpkTo1": "MAP MPK TO 1–8",
     "live.build": "✎ BUILD",
     "live.knobs18": "KNOBS 1–8",
     "live.row916": "ROW 9–16",
-    "live.the8MpkMini": "= the 8 MPK Mini knobs, in order",
     "live.slidersOrKnobsFor": "sliders or knobs · for a second keyboard or the mouse",
     "live.instrumentControls": "INSTRUMENT CONTROLS",
     "live.knob": "KNOB",
@@ -260,10 +258,7 @@ const EN = {
     "live.voice": "Voice",
     "live.noPortChosen": "○ no port chosen",
     "live.stageKeyboard": "Stage keyboard",
-    "live.mpkKnobs18": "MPK knobs 1–8 linked to LIVE slots 1–8",
     "live.nowTapTheSlot": "Now tap the slot to put it in",
-    "live.firstTeachVolanteThe":
-      "First teach Volante the MPK: on the MINI or the POLI press MIDI › LEARN, drag a control onto a slot of the row and turn the knob",
     "live.chooseTheKeyboardMidi": "Choose the keyboard MIDI port first",
     "live.noControlReceivedTry": "No control received: try again",
     "live.cancelled": "Cancelled",
@@ -410,7 +405,6 @@ const EN = {
     "check.inputVu": "Input VU meter",
     "check.newPanel": "New panel",
     "check.livePage": "LIVE page",
-    "check.mpkNotMapped": "MPK not mapped yet:",
     "reset.thisInstrument": "Clears the MIDI links of this instrument.",
     "reset.everything":
       "Clears every instrument, the LIVE page, the MPK knobs, PITCH and MOD. Fader 8 stays the master.",
@@ -422,8 +416,6 @@ const EN = {
     "detach.waveTitle": "Real output wave · Volante",
     "detach.fxTitle": "Effects · Volante",
     "detach.midiLogTitle": "MIDI log · Volante",
-    "check.mpkLearnHow":
-      "on the MINI or the POLI press MIDI › LEARN, drag a control onto a slot of the row and turn the MPK knob.",
     "check.mpkDragFirst": "Enter MIDI › LEARN, drag the control onto the slot and turn the MPK knob",
     "check.pageEmptyPress": "The LIVE page is empty. Press",
     "check.controlsAppearRight":
@@ -699,6 +691,8 @@ const EN = {
     "tw.exported": "File saved",
     "tw.selectionName": "SELECTION",
     "setlist.postits": "POST-IT",
+    "setlist.mapping": "MASTER KEYBOARD MAPPING",
+    "setlist.back": "← SETLIST",
     "setlist.deleteNoteAsk": "Delete the post-it? Its text cannot be brought back.",
     "setlist.programs": "PROGRAMS",
     "setlist.readOnlyBank": "{1} · READ ONLY",

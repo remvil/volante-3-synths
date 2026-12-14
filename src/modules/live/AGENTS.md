@@ -2,7 +2,7 @@
 
 **Cosa fa:** la pagina LIVE: le **scalette** con i loro pezzi (uno strumento + un programma) e i
 post-it, salvate in `v3setlist`. `live-page.js` costruisce la pagina e la sua testata (e i 16 posti
-di controllo di `v3live`, per ora nascosti); `setlist-model.js` sono i dati, senza DOM;
+di controllo di `v3live`, visibili solo da MASTER KEYBOARD MAPPING: `mapping-view.js`); `setlist-model.js` sono i dati, senza DOM;
 `setlist-store.js` li salva; `programs.js` vede i programmi dei quattro strumenti allo stesso modo;
 `setlist-page.js`, `piece-editor.js` e `postit-column.js` sono la pagina; `postit-overlay.js` sono i
 post-it sugli strumenti; `program-drop.js` il programma trascinato su LIVE. La SHORTCUT LIVE
