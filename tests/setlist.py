@@ -62,10 +62,27 @@ def names(pg):
     return pg.locator(".slpiece:not(.add) .sln").all_inner_texts()
 
 
+def find_program(pg):
+    """findProgram, the pure function that lets a piece follow its program: [ref, names, fingerprints, expected]."""
+    cases = {
+        "stesso posto e nome": [{"i": 1, "n": "B", "fp": 20}, ["A", "B", "C"], [10, 20, 30], 1],
+        "spostato": [{"i": 0, "n": "B", "fp": 20}, ["X", "Y", "B"], [1, 2, 20], 2],
+        "rinominato": [{"i": 1, "n": "VECCHIO", "fp": 20}, ["A", "NUOVO", "C"], [10, 20, 30], 1],
+        "rinominato e spostato": [{"i": 0, "n": "VECCHIO", "fp": 20}, ["A", "C", "NUOVO"], [10, 30, 20], 2],
+        "sparito": [{"i": 1, "n": "B", "fp": 20}, ["A", "", "C"], [10, 0, 30], -1],
+        "nome doppio: quello con lo stesso suono": [{"i": 0, "n": "PAD", "fp": 30}, ["X", "PAD", "PAD"], [1, 20, 30], 2],
+        "nome doppio, suono cambiato: il primo": [{"i": 0, "n": "PAD", "fp": 99}, ["X", "PAD", "PAD"], [1, 20, 30], 1],
+    }
+    for name, (ref, names, fps, want) in cases.items():
+        got = pg.evaluate("([r, n, f]) => volante.findProgram(r, n, (i) => f[i])", [ref, names, fps])
+        check(f"findProgram: {name}", got == want, f"{got} invece di {want}")
+
+
 def main() -> int:
     with sync_playwright() as p:
         app = mpk.App(p)
         pg = app.pg
+        find_program(pg)
         live(pg)
         check("LIVE: i 16 posti non si vedono", not pg.is_visible(".lvbody") and not pg.is_visible(".lvsub"))
         check("LIVE: c'è la prima scaletta", pg.locator(".sltab").all_inner_texts() == ["CONCERTO 1"])

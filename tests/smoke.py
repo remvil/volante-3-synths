@@ -8,6 +8,9 @@ Simula anche due tastiere MIDI (MPK Mini e SL MkIII): note, manopole, pitch
 bend, un collegamento con LEARN e il display della SL.
 Fallisce se compare un errore JavaScript o se manca un elemento principale.
 
+Esporta anche la pagina LIVE (le scalette, v3setlist) con BACKUP, la cambia e la
+reimporta con IMPORTA: deve tornare identica.
+
 Con --confronta ALTRO.html fa anche:
   1. gli stessi passi sull'altra versione (per esempio quella di main), e
      controlla che i dati salvati siano identici: localStorage e IndexedDB
@@ -250,6 +253,84 @@ def run(html_path: pathlib.Path, actions=True, preload=None):
     return errors, missing, data
 
 
+# Una scaletta con un pezzo bloccato, un post-it attaccato e uno spostato sugli strumenti.
+SETLIST = {
+    "v": 1, "cur": 1, "column": True, "seq": 7, "hidden": {"2:3": True},
+    "sets": [
+        {"id": 1, "name": "CONCERTO 1", "lock": False, "notes": [],
+         "pieces": [{"id": 3, "name": "FUGA", "ref": {"inst": 2, "i": 0, "n": "?", "fp": 1}}]},
+        {"id": 2, "name": "TOUR", "lock": True,
+         "pieces": [{"id": 4, "name": "SOLO", "ref": {"inst": 0, "i": 1, "n": "?", "fp": 2}}],
+         "notes": [{"id": 5, "text": "attacco piano", "color": "blue", "on": [4],
+                    "pos": {"x": 0.1, "y": 0.2, "w": 0.2, "h": 0.15}}]},
+    ],
+}
+
+
+def setlist_backup(html_path: pathlib.Path):
+    """v3setlist esce con BACKUP › ESPORTA (gruppo LIVE) e torna uguale con IMPORTA, dopo un cambio."""
+    errors = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        ctx.add_init_script(f"({PRELOAD_JS})({json.dumps({'v3setlist': json.dumps(SETLIST)})});")
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(f"errore: {e}"))
+        page.goto(html_path.resolve().as_uri())
+        page.wait_for_timeout(800)
+        page.click("#start button")
+        page.wait_for_timeout(500)
+        read = "() => localStorage.getItem('v3setlist')"
+        live_group = page.evaluate("() => volante.i18n.t('check.groupLive')")
+
+        def open_live():
+            page.click("header .lvnav")
+            page.wait_for_timeout(300)
+
+        def choose_live_and_confirm():
+            page.wait_for_selector("#bkOv")
+            page.click('#bkOv [data-a="none"]')
+            page.locator("#bkOv label", has_text=live_group).locator("input").check()
+            page.click('#bkOv [data-a="ok"]')
+
+        open_live()
+        saved = page.evaluate(read)
+        page.click(".slbackup")
+        page.locator("#bkMenu .btn").nth(0).click()  # ESPORTA
+        with page.expect_download() as dl:
+            choose_live_and_confirm()
+        exported = json.loads(pathlib.Path(dl.value.path()).read_text())["data"]
+        if exported.get("v3setlist") != saved:
+            errors.append(f"il backup non contiene la scaletta salvata: {str(exported.get('v3setlist'))[:120]}")
+        if any(k not in ("v3setlist", "v3live", "v3lock", "v3lvShow") for k in exported):
+            errors.append(f"il gruppo LIVE esporta altre chiavi: {sorted(exported)}")
+
+        page.click(".sltab >> nth=0")  # la prima scaletta non è bloccata
+        page.locator(".slbar .btn", has_text="+").click()  # una scaletta in più: i dati cambiano
+        page.wait_for_timeout(200)
+        if page.evaluate(read) == saved:
+            errors.append("la scaletta non è cambiata prima dell'importazione")
+        backup = pathlib.Path(tempfile.gettempdir()) / "volante-test-setlist.json"
+        backup.write_text(json.dumps({"app": "volante3", "format": 1, "data": exported}))
+        page.click(".slbackup")
+        with page.expect_file_chooser() as fc:
+            page.locator("#bkMenu .btn").nth(1).click()  # IMPORTA
+        fc.value.set_files(str(backup))
+        with page.expect_navigation():  # dopo l'importazione l'app si ricarica
+            choose_live_and_confirm()
+        page.wait_for_timeout(800)
+        if page.evaluate(read) != saved:
+            errors.append(f"dopo l'importazione la scaletta è diversa: {str(page.evaluate(read))[:120]}")
+        page.click("#start button")
+        page.wait_for_timeout(500)
+        open_live()
+        tabs = page.locator(".sltab").all_inner_texts()
+        if tabs != ["CONCERTO 1", "TOUR"]:
+            errors.append(f"le scalette reimportate nella pagina LIVE: {tabs}")
+        browser.close()
+    return errors
+
+
 # Differenze volute rispetto alla V2.8.0 (main): non contano come errori.
 IGNORED_KEYS = {
     "v3sl": "pulsante DISPLAY SL tolto: il display della SL MkIII si accende da solo",
@@ -298,6 +379,11 @@ def main() -> int:
         errors.append("nessun messaggio alla SL MkIII: il display non si è acceso da solo")
     ok = report(f"uso dell'app ({len(data['ls'])} voci in localStorage, {len(data['idb'])} in IndexedDB, "
                 f"{len(data['midi'])} messaggi MIDI in uscita)", errors)
+    try:
+        e4 = setlist_backup(here)
+    except Exception as e:  # a missing button or group stops the steps: it is a failure, not a crash
+        e4 = [f"interrotto: {str(e).splitlines()[0]}"]
+    ok &= report("le scalette (v3setlist) escono con BACKUP e tornano uguali con IMPORTA", e4)
 
     if "--confronta" in args:
         other = pathlib.Path(args[args.index("--confronta") + 1])
