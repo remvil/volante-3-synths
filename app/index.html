@@ -23582,6 +23582,46 @@ registerProcessor("volante-rec", VolanteRec);
     return true;
   }
 
+  // src/modules/live/program-menu-field.js
+  function programMenu(field, draft, onPick) {
+    const box = document.createElement("div");
+    box.className = "slmenu";
+    box.innerHTML = '<input class="slsearch"><div class="sllist"></div>';
+    const search = box.firstChild, list = box.lastChild;
+    search.placeholder = t("setlist.search");
+    search.value = draft.search;
+    const fill = () => {
+      const q = draft.search.toLowerCase();
+      const html = programGroups(draft.inst).map((g) => {
+        const items = g.items.filter((x) => x.name.toLowerCase().includes(q));
+        if (!items.length) return "";
+        return '<div class="slgrp">' + escapeHtml(g.label) + "</div>" + items.map(
+          (x) => '<button type="button" class="slit' + (x.i === draft.i ? " on" : "") + '" data-i="' + x.i + '">' + escapeHtml(x.name) + "</button>"
+        ).join("");
+      });
+      list.innerHTML = html.join("") || '<div class="slgrp">' + escapeHtml(t("setlist.noProgram")) + "</div>";
+    };
+    search.oninput = () => {
+      draft.search = search.value;
+      fill();
+    };
+    search.onkeydown = (e) => {
+      if (e.key === "Enter") list.querySelector(".slit")?.click();
+    };
+    list.onclick = (e) => {
+      const b = e.target.closest(".slit");
+      if (!b) return;
+      onPick(+b.dataset.i);
+    };
+    fill();
+    field.appendChild(box);
+    setTimeout(() => {
+      search.focus();
+      const on = list.querySelector(".slit.on");
+      if (on) list.scrollTop = on.offsetTop - list.offsetTop - list.clientHeight / 2;
+    }, 0);
+  }
+
   // src/modules/live/piece-editor.js
   function openPieceEditor(piece) {
     if (currentSet(setlists).lock) return toast(t("setlist.locked"), 3e3);
@@ -23657,7 +23697,12 @@ registerProcessor("volante-rec", VolanteRec);
         draft.menu = !draft.menu;
         draw2();
       };
-      if (draft.menu) menu2(pick2.parentNode);
+      if (draft.menu)
+        programMenu(pick2.parentNode, draft, (i) => {
+          draft.i = i;
+          draft.menu = false;
+          draw2();
+        });
       else if (bg.isConnected) setTimeout(() => bg.contains(document.activeElement) || win2.focus(), 0);
       setlists.sets.forEach((s, k) => {
         const b = chip(win2.querySelector(".sets .slchips"), s.name, k === draft.set, () => {
@@ -23674,46 +23719,6 @@ registerProcessor("volante-rec", VolanteRec);
           bg.remove();
         }).classList.add("del");
       chip(row, t("poly.save"), true, save);
-    }
-    function menu2(field) {
-      const box = document.createElement("div");
-      box.className = "slmenu";
-      box.innerHTML = '<input class="slsearch"><div class="sllist"></div>';
-      const search = box.firstChild, list = box.lastChild;
-      search.placeholder = t("setlist.search");
-      search.value = draft.search;
-      const fill = () => {
-        const q = draft.search.toLowerCase();
-        const html = programGroups(draft.inst).map((g) => {
-          const items = g.items.filter((x) => x.name.toLowerCase().includes(q));
-          if (!items.length) return "";
-          return '<div class="slgrp">' + escapeHtml(g.label) + "</div>" + items.map(
-            (x) => '<button type="button" class="slit' + (x.i === draft.i ? " on" : "") + '" data-i="' + x.i + '">' + escapeHtml(x.name) + "</button>"
-          ).join("");
-        });
-        list.innerHTML = html.join("") || '<div class="slgrp">' + escapeHtml(t("setlist.noProgram")) + "</div>";
-      };
-      search.oninput = () => {
-        draft.search = search.value;
-        fill();
-      };
-      search.onkeydown = (e) => {
-        if (e.key === "Enter") list.querySelector(".slit")?.click();
-      };
-      list.onclick = (e) => {
-        const b = e.target.closest(".slit");
-        if (!b) return;
-        draft.i = +b.dataset.i;
-        draft.menu = false;
-        draw2();
-      };
-      fill();
-      field.appendChild(box);
-      setTimeout(() => {
-        search.focus();
-        const on = list.querySelector(".slit.on");
-        if (on) list.scrollTop = on.offsetTop - list.offsetTop - list.clientHeight / 2;
-      }, 0);
     }
     draw2();
     bg.firstChild.focus();
