@@ -6,7 +6,8 @@ lingua (`language.js`), dock (`dock.js`), oscilloscopio (`scope.js`), finestre t
 (`windows.js`) e staccabili (`detach.js`), vista larga (`wide-view.js`, `wide-banks.js`, `midi-bar.js`),
 menu dei programmi e fila live a forma di tastiera (`program-menu.js`), finestra GESTIONE BANCHI
 (`bank-manager.js`), aperta da «TUTTI I PROGRAMMI» nel menu dei programmi del Poli 8 e del MINI,
-catalogo dei controlli dei quattro strumenti con i loro nomi (`control-catalog.js`).
+catalogo dei controlli dei quattro strumenti con i loro nomi (`control-catalog.js`), dialogo di conferma comune
+(`confirm.js`: `askConfirm(msg, yes, no)`, da usare invece di farne uno nuovo).
 
 **Può importare:** tutti i layer sotto. **È importabile da tutti** solo per `dom.js`, `toast.js` e
 gli agganci di `screens.js` (`currentScreen`, `beforeScreenChange`, `afterScreenChange`): sono

@@ -3,7 +3,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { createHook } from "../core/hooks.js";
-import { askLearnConfirm } from "../midi/learn.js";
+import { askConfirm } from "../ui/confirm.js";
 import { afterScreenChange, currentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
@@ -108,7 +108,7 @@ function drawBar(bar, set) {
   });
   const remove = button(bar, "btn", escapeHtml(t("setlist.delete")), () => {
     if (setlists.sets.length < 2) return toast(t("setlist.onlyOne"), 2500);
-    askLearnConfirm(
+    askConfirm(
       t("setlist.deleteAsk", escapeHtml(set.name)),
       () => change(deleteSet),
       () => {},

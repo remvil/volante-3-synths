@@ -3,7 +3,7 @@
 // pieces they belong to.
 // ------------------------------------------------------------------------------------------------
 
-import { askLearnConfirm } from "../midi/learn.js";
+import { askConfirm } from "../ui/confirm.js";
 import { t } from "../../i18n/index.js";
 import { hit, pointerDrag } from "./pointer-drag.js";
 import { noteButton, noteCard } from "./postit-card.js";
@@ -82,7 +82,7 @@ function card(set, note, redraw) {
   // a written post-it asks before going: it cannot be brought back
   const remove = () => change((s) => deleteNote(s, note.id));
   noteButton(el, "✕", t("setlist.delete"), () =>
-    note.text.trim() ? askLearnConfirm(t("setlist.deleteNoteAsk"), remove, () => {}) : remove(),
+    note.text.trim() ? askConfirm(t("setlist.deleteNoteAsk"), remove) : remove(),
   );
   const dots = document.createElement("div");
   dots.className = "pdots";
