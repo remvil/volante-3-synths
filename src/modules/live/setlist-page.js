@@ -172,7 +172,7 @@ function square(set, piece, k, index) {
   const notes = () => set.notes.filter((n) => n.on.includes(piece.id));
   if (notes().length) {
     el.insertAdjacentHTML("beforeend", '<span class="slhas">' + noteIcon(true) + "</span>");
-    notePeek(el.querySelector(".slhas"), notes);
+    notePeek(el.querySelector(".slhas"), el, notes);
   }
   const open = () => {
     lastPiece = piece.id;

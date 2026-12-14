@@ -156,6 +156,19 @@ def main() -> int:
         check("col mouse sull'icona si leggono i post-it",
               peek.count() == 1 and peek.inner_text() == "prova delle note" and "blue" in peek.get_attribute("class"),
               str(peek.all_inner_texts()))
+        sq = pg.locator(".slpiece >> nth=1").bounding_box()
+        pk = pg.locator(".slpeek").bounding_box()
+        check("dentro il quadratino, centrato, sopra l'icona",
+              pk["x"] >= sq["x"] and pk["x"] + pk["width"] <= sq["x"] + sq["width"]
+              and abs((pk["x"] + pk["width"] / 2) - (sq["x"] + sq["width"] / 2)) < 2
+              and pk["y"] >= sq["y"] and pk["y"] + pk["height"] <= pg.locator(".slpiece >> nth=1 >> .slhas").bounding_box()["y"],
+              f"{pk} in {sq}")
+        pg.evaluate("() => { document.querySelector('.slpeek .ptext').textContent = 'una riga '.repeat(40); }")
+        shot(pg, "peek-lungo")
+        check("al massimo tre righe", pg.locator(".slpeek").bounding_box()["height"] < 70,
+              str(pg.locator(".slpeek").bounding_box()["height"]))
+        lines = pg.evaluate("() => [1, 2, 3, 5].map((n) => volante.peekLines(n))")
+        check("le tre righe divise tra i post-it", lines == [[3], [2, 1], [1, 1, 1], [1, 1, 1]], str(lines))
         pg.mouse.move(5, 300)
         pg.wait_for_timeout(150)
         check("togliendo il mouse spariscono", pg.locator(".slpeek").count() == 0)
