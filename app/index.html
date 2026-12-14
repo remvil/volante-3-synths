@@ -9158,7 +9158,7 @@ registerProcessor("volante-rec", VolanteRec);
       const d = ctx.tap();
       if (d) {
         $2("tapInfo").textContent = t("fmt.fxTapHead1", ms(d));
-        refresh();
+        refresh2();
       }
     });
     const byp = button(btns, t("fx.bypass"), () => (ctx.set("bypass", !get("bypass")), drawBtns()), "red");
@@ -9189,11 +9189,11 @@ registerProcessor("volante-rec", VolanteRec);
       }).draw
     );
     draws.push(slider(sl, ctx, "hiss", t("fx.hiss")).draw);
-    function refresh() {
+    function refresh2() {
       draws.forEach((f) => f());
     }
-    refresh();
-    return { refresh, el: root2 };
+    refresh2();
+    return { refresh: refresh2, el: root2 };
   }
 
   // src/modules/effects/echo/drum-echo/panel.js
@@ -9345,7 +9345,7 @@ registerProcessor("volante-rec", VolanteRec);
       const d = ctx.tap();
       if (d) {
         info.textContent = t("fmt.fxDrumTapHead1", ms(d));
-        refresh();
+        refresh2();
       }
     });
     btns.appendChild(info);
@@ -9360,11 +9360,11 @@ registerProcessor("volante-rec", VolanteRec);
       slider(sl, ctx, "wobble", t("fx.motorWobble"), { fmt: (v) => v < 0.02 ? t("fx.stopped") : pct(v) }).draw
     );
     draws.push(slider(sl, ctx, "width", t("fx.width"), { fmt: (v) => v < 0.05 ? "mono" : pct(v) }).draw);
-    function refresh() {
+    function refresh2() {
       draws.forEach((f) => f());
     }
-    refresh();
-    return { refresh, el: root2 };
+    refresh2();
+    return { refresh: refresh2, el: root2 };
   }
 
   // src/modules/effects/modulation/ensemble/panel.js
@@ -9564,11 +9564,11 @@ registerProcessor("volante-rec", VolanteRec);
     draws.push(
       slider(sl, ctx, "noise", t("fx.hiss"), { fmt: (v) => v < 0.02 ? t("fx.offLower") : pct(v) }).draw
     );
-    function refresh() {
+    function refresh2() {
       draws.forEach((f) => f());
     }
-    refresh();
-    return { refresh, el: root2 };
+    refresh2();
+    return { refresh: refresh2, el: root2 };
   }
 
   // src/modules/effects/index.js
@@ -14207,6 +14207,8 @@ registerProcessor("volante-rec", VolanteRec);
   // src/modules/instruments/synth/banks.js
   var monoBank;
   var vProgName0;
+  var banksDrawn = createHook();
+  var afterRenderMonoBanks = (fn) => banksDrawn.add(fn);
   function init10() {
     const BANKS = [
       t("synth.sirensAlarms"),
@@ -14930,6 +14932,7 @@ registerProcessor("volante-rec", VolanteRec);
         b.classList.toggle("on", i === MB.cur);
       });
       if (document.activeElement !== $("#mName") && !armSave) $("#mName").value = MB.slots[MB.cur].n;
+      banksDrawn.run();
     }
     function mLoad(i) {
       i = (i % MB.slots.length + MB.slots.length) % MB.slots.length;
@@ -16208,11 +16211,11 @@ registerProcessor("volante-rec", VolanteRec);
         if (wait) {
           wait = null;
           toast(t("live.noControlReceivedTry"), 2500);
-          refresh();
+          refresh2();
         }
       }, 15e3);
       toast(o.msg, 15e3);
-      refresh();
+      refresh2();
     }
     addMidiLayer(function(ev, next) {
       const d = ev.data;
@@ -16230,7 +16233,7 @@ registerProcessor("volante-rec", VolanteRec);
             clearTimeout(waitT);
             flashMidiActivity();
             w.done(ch, a);
-            refresh();
+            refresh2();
             return;
           }
           if (wait.kind === "note" && ty === 144 && b > 0) {
@@ -16239,7 +16242,7 @@ registerProcessor("volante-rec", VolanteRec);
             clearTimeout(waitT);
             flashMidiActivity();
             w.done(ch, a);
-            refresh();
+            refresh2();
             return;
           }
         }
@@ -16252,7 +16255,7 @@ registerProcessor("volante-rec", VolanteRec);
         else if (wait) {
           wait = null;
           toast(t("live.cancelled"), 1500);
-          refresh();
+          refresh2();
         }
       }
     });
@@ -16306,7 +16309,7 @@ registerProcessor("volante-rec", VolanteRec);
           () => {
             if (phys) setG(phys.ch, phys.cc, null, isMPK ? "MPK" : "SL");
             toast(name + ": torna alla fila live", 2200);
-            refresh();
+            refresh2();
           }
         ]
       ];
@@ -16315,7 +16318,7 @@ registerProcessor("volante-rec", VolanteRec);
         if (phys) {
           setG(phys.ch, phys.cc, id, isMPK ? "MPK" : "SL");
           toast(name + " → " + cmdName(id) + " ✓", 2500);
-          refresh();
+          refresh2();
           return;
         }
         listen({
@@ -16358,7 +16361,7 @@ registerProcessor("volante-rec", VolanteRec);
           renderPad();
           onSet && onSet(ch, note);
           toast(title + " → DRUMPAD " + (j + 1) + " ✓", 2500);
-          refresh();
+          refresh2();
         };
         if (known) set(known.ch, known.note);
         else listen({ kind: "note", prof: onSet ? "ALTRA" : null, msg: t("live.hitThePadOn"), done: set });
@@ -16545,7 +16548,7 @@ registerProcessor("volante-rec", VolanteRec);
       };
       step();
     }
-    function refresh() {
+    function refresh2() {
       if (document.querySelector(".kbmap.show")) k3R();
       if (vKbd) vKbd.refresh();
     }
@@ -20498,6 +20501,8 @@ registerProcessor("volante-rec", VolanteRec);
     });
   }
   var bassKeyHook = createHook();
+  var presetLoaded = createHook();
+  var afterBassPreset = (fn) => presetLoaded.add(fn);
   function bassKey(n, on, vel = 0.8) {
     playBassKey(n, on, vel);
     bassKeyHook.run(n, on, vel);
@@ -20542,6 +20547,7 @@ registerProcessor("volante-rec", VolanteRec);
     renderBassLcd();
     renderBassPresets();
     refreshSlDisplay(true);
+    presetLoaded.run();
   }
   function renderBassLcd() {
     $("#blA").textContent = String(bassState.cur + 1).padStart(2, "0");
@@ -20957,10 +20963,10 @@ registerProcessor("volante-rec", VolanteRec);
   function knob2(parent, o) {
     const w = document.createElement("div");
     w.className = "knob";
-    let ticks2 = "";
+    let ticks = "";
     for (let i = 0; i < 11; i++)
-      ticks2 += '<i class="tk" style="transform:rotate(' + (-135 + 27 * i) + 'deg)"></i>';
-    w.innerHTML = '<div class="kwrap">' + ticks2 + '<div class="dial"><div class="cap"></div><div class="ptr"></div></div></div><div class="kl">' + o.label + '</div><div class="kv"></div>';
+      ticks += '<i class="tk" style="transform:rotate(' + (-135 + 27 * i) + 'deg)"></i>';
+    w.innerHTML = '<div class="kwrap">' + ticks + '<div class="dial"><div class="cap"></div><div class="ptr"></div></div></div><div class="kl">' + o.label + '</div><div class="kv"></div>';
     parent.appendChild(w);
     const wrap = w.firstChild, dial = wrap.querySelector(".dial"), kv = w.lastChild, { min, max } = o, pw = o.pow || 1;
     const toN = (v) => o.exp ? Math.log(v / min) / Math.log(max / min) : Math.pow((v - min) / (max - min), 1 / pw);
@@ -23981,7 +23987,8 @@ registerProcessor("volante-rec", VolanteRec);
   var drawn = "";
   var editing2 = null;
   var editingOn = "";
-  var ticks = 0;
+  var queued = 0;
+  var following = 0;
   function notesOnScreen() {
     const set = currentSet(setlists), program = currentProgram(currentScreen);
     const ids = set.pieces.filter(
@@ -24027,6 +24034,20 @@ registerProcessor("volante-rec", VolanteRec);
     layer.innerHTML = "";
     if (live || !shown) return;
     notes.forEach((note, k) => layer.appendChild(sticky(set, note, k)));
+  }
+  function refresh() {
+    if (!queued)
+      queued = setTimeout(() => {
+        queued = 0;
+        update();
+      });
+    clearTimeout(following);
+    following = setTimeout(follow, 1e3);
+  }
+  function follow() {
+    if (document.getElementById("start")) return;
+    if (setlists.sets.map((s) => followPrograms(s.pieces)).some(Boolean)) changeQuietly(() => {
+    });
   }
   function toggle() {
     const { key, notes } = notesOnScreen();
@@ -24121,12 +24142,14 @@ registerProcessor("volante-rec", VolanteRec);
     });
     afterSetlistChange(redraw);
     addEventListener("resize", redraw);
-    setInterval(() => {
-      update();
-      if (++ticks % 12 || document.getElementById("start")) return;
-      if (setlists.sets.map((s) => followPrograms(s.pieces)).some(Boolean)) changeQuietly(() => {
-      });
-    }, 250);
+    [
+      afterScreenChange,
+      afterRenderMonoBanks,
+      afterRenderPolyPrograms,
+      afterSaveDrumPrograms,
+      afterBassPreset
+    ].forEach((after) => after(refresh));
+    new MutationObserver(refresh).observe(document.body, { attributeFilter: ["class"], childList: true });
   }
 
   // src/modules/storage/program-drag.js
