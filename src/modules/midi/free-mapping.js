@@ -75,8 +75,8 @@ export function init() {
         d = L && L.panels[L.cur].slots[i];
       return "LIVE " + (i + 1) + (d ? " · " + vCatName(d.id).split(" · ")[1] : "");
     }
-    if (id === "act:prev") return "PROGRAMMA ◀";
-    if (id === "act:next") return "PROGRAMMA ▶";
+    if (id === "act:prev") return t("msg.programPrev");
+    if (id === "act:next") return t("msg.programNext");
     if (id === "mix:Master:0") return "MASTER";
     return knobRegistry[id] ? vCatName(id) : "";
   }
@@ -167,7 +167,11 @@ export function init() {
       h =
         '<div class="lvgrp">' +
         t("live.general") +
-        '</div><div class="lvchips"><button class="lvchip" data-id="mix:Master:0">MASTER</button><button class="lvchip" data-id="act:prev">PROGRAMMA ◀</button><button class="lvchip" data-id="act:next">PROGRAMMA ▶</button></div>';
+        '</div><div class="lvchips"><button class="lvchip" data-id="mix:Master:0">MASTER</button><button class="lvchip" data-id="act:prev">' +
+        t("msg.programPrev") +
+        '</button><button class="lvchip" data-id="act:next">' +
+        t("msg.programNext") +
+        "</button></div>";
     pk.querySelector("#cpBody").innerHTML = h;
   }
   pk.querySelector("#cpTabs").onclick = (e) => {

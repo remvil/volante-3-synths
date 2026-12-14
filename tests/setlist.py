@@ -241,6 +241,15 @@ def main() -> int:
               str(app.pg.locator(".slpiece .slp").all_inner_texts()))
         check("nessun errore dopo il riavvio", not app.errors, str(app.errors))
         app.br.close()
+        # in inglese anche il dialogo di conferma è in inglese
+        app = mpk.App(p, storage={"v3setlist": saved, "v3lang": "en"})
+        live(app.pg)
+        app.pg.locator(".sltab").first.click()
+        app.pg.click(".slpostit")  # la colonna era stata chiusa
+        app.pg.locator(".slnotes .pacts2 button").nth(1).click()
+        label = app.pg.locator(".btn[data-y]").text_content()
+        check("in inglese il tasto di conferma è CONFIRM", label == "CONFIRM", label)
+        app.br.close()
     failed = mpk.RESULTS.count(False)
     print("tutto ok" if not failed else f"{failed} controlli falliti")
     return 1 if failed else 0
