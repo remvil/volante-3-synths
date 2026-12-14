@@ -2,8 +2,8 @@
 // The program field of the piece window: the list of an instrument's programs, with a search.
 // ------------------------------------------------------------------------------------------------
 
+import { escapeHtml } from "../core/util.js";
 import { t } from "../../i18n/index.js";
-import { escapeHtml } from "./postit-card.js";
 import { programGroups } from "./programs.js";
 
 /**

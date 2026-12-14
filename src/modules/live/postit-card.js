@@ -4,9 +4,6 @@
 
 import { t } from "../../i18n/index.js";
 
-export const escapeHtml = (s) =>
-  String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-
 /** The icon of the header button: the post-it is shown (full) or hidden (crossed out). */
 export const noteIcon = (shown) =>
   shown
