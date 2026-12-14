@@ -171,17 +171,13 @@ export function init() {
     t("pad.rename") +
     '</button><button class="btn lvpbtn" id="lvDel">' +
     t("live.delete") +
-    '</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvMpk">' +
-    t("live.mapMpkTo1") +
-    '</button><button class="btn" id="lvComp">' +
+    '</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvComp">' +
     t("live.build") +
     "</button></div>" +
     '<div class="lvbody"><div class="lvmain">' +
     '<div class="lvpanel"><div class="lvrt"><b>' +
     t("live.knobs18") +
-    "</b><span>" +
-    t("live.the8MpkMini") +
-    '</span></div><div class="lvgrid" id="lvRow1"></div></div>' +
+    '</b></div><div class="lvgrid" id="lvRow1"></div></div>' +
     '<div class="lvpanel" id="lvP2"><div class="lvrt"><b>' +
     t("live.row916") +
     "</b><span>" +
@@ -352,18 +348,8 @@ export function init() {
     }
     $l("#lvP2").style.display = p.n > 8 ? "" : "none";
     const empty = !p.slots.slice(0, p.n).some(live);
-    let mpkOk = false;
-    try {
-      const m = readJSON("v3mpk", null);
-      mpkOk = !!(m && m.knobs && m.knobs.some(Boolean));
-    } catch (_) {}
-    // ogni frase in un suo <span>
-    const mpkWarning = mpkOk
-      ? ""
-      : "<span><b>" + t("check.mpkNotMapped") + "</b> <span>" + t("check.mpkLearnHow") + "</span></span> ";
     $l("#lvNote").innerHTML =
-      mpkWarning +
-      (empty && !comp
+      empty && !comp
         ? "<span>" +
           t("check.pageEmptyPress") +
           " <b>" +
@@ -377,7 +363,7 @@ export function init() {
           t("check.tapSlotTurnControl") +
           " <b>" +
           t("check.evenOtherInstrument") +
-          "</b>.</span>");
+          "</b>.</span>";
     drawer();
     renderCcBadges();
     lcd();
@@ -681,28 +667,6 @@ export function init() {
     save();
     build();
     toast(t("fmt.panelDeleted", nm), 2200);
-  };
-  // MAPPA LA MPK SU 1–8: le manopole della MPK vanno sui posti 1–8, da qualunque schermata
-  $l("#lvMpk").onclick = () => {
-    let m = null;
-    try {
-      m = readJSON("v3mpk", null);
-    } catch (_) {}
-    if (!m || !m.knobs || !m.knobs.some(Boolean)) {
-      toast(t("live.firstTeachVolanteThe"), 5000);
-      return;
-    }
-    m.knobs.forEach((k, i) => {
-      if (!k || i > 7) return;
-      const key = k.ch + ":" + k.cc;
-      Object.keys(midiMap).forEach((x) => {
-        if (midiMap[x] === "live:" + i && x.startsWith("KMPK|")) delete midiMap[x];
-      });
-      midiMap["KMPK|" + key] = "live:" + i;
-    });
-    saveMidiMap();
-    renderCcBadges();
-    toast(t("live.mpkKnobs18"));
   };
   $l("#lvReset").onclick = () => {
     Object.keys(midiMap).forEach((k) => {

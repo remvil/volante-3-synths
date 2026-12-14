@@ -1,7 +1,8 @@
 /* ===== LIVE: setlists and post-its ===== */
-/* the 16 control slots stay in the code, hidden until that function is finished */
-#liveScreen .lvsub,
-#liveScreen .lvbody {
+/* the 16 control slots are shown in place of the setlist only from MAPPING, until finished */
+#liveScreen:not(.mapping) .lvsub,
+#liveScreen:not(.mapping) .lvbody,
+#liveScreen.mapping .slpage {
   display: none;
 }
 .slpage {
@@ -33,7 +34,7 @@
 .slbar .sllock {
   margin-left: 14px;
 }
-.slbar .slbackup {
+.slbar .slmapping {
   margin-left: auto;
 }
 .slrename {
