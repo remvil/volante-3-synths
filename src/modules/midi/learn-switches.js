@@ -4,7 +4,7 @@
 
 import { initAudio } from "../audio/engine.js";
 import { readJSON, writeJSON } from "../core/storage.js";
-import { vCatName } from "../live/live-page.js";
+import { catalogName } from "../ui/control-catalog.js";
 import { addMidiLayer } from "./dispatch.js";
 import { needMIDI } from "./input.js";
 import { vKbd } from "./keyboards.js";
@@ -173,7 +173,7 @@ export function init() {
     return null;
   }
   const whName = (id) => {
-    const n = vCatName ? vCatName(id) : "";
+    const n = catalogName(id);
     return (n.split(" · ")[1] || (knobRegistry[id] ? knobRegistry[id].o.label : id)).toUpperCase();
   };
   const label = (id) => {

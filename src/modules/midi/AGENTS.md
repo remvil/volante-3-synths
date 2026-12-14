@@ -62,7 +62,7 @@ CC predefiniti (`default-cc.js`), registro (`midi-log.js`), display e luci della
 - In `keyboards.js` la mappa guidata della MPK (`needMPK()`) richiede proprio la MPK, perché
   impara la disposizione delle sue manopole: è giusto così. Non va usata per altro.
 - I CC riservati sono ripetuti a mano in `cc.js`, `keyboards.js`, `free-mapping.js`,
-  `learn-per-instrument.js`, `sl-mk3.js` e `live/live-page.js`. Vanno in una funzione sola
+  `learn-per-instrument.js`, `sl-mk3.js` e `live/slot-learn.js`. Vanno in una funzione sola
   (`isReservedCC(ch, cc, profilo)`) usata da tutti.
 - (Risolto) Le funzioni `replaceX` che sostituivano una funzione di un altro modulo sono diventate
   agganci espliciti: `afterSaveMidiMap`, `afterMidiInit`, `afterSetSlDisplay`, `beforeSendToSlMk3`,

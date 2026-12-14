@@ -5,8 +5,18 @@
 import { t } from "../../i18n/index.js";
 import { liveElement, vLive } from "./live-page.js";
 
-function show(on) {
+let mapping = false;
+
+/** True while the control slots are shown in place of the setlist. */
+export const isMapping = () => mapping;
+
+function set(on) {
+  mapping = on;
   liveElement().classList.toggle("mapping", on);
+}
+
+function show(on) {
+  set(on);
   vLive.open(); // draws again what is now shown, display included
 }
 
@@ -23,5 +33,5 @@ export function init() {
   back.onclick = () => show(false);
   page.querySelector(".lvsub").prepend(back);
   // going to an instrument also leaves the view
-  page.querySelector(".lvnavseg").addEventListener("click", () => page.classList.remove("mapping"));
+  page.querySelector(".lvnavseg").addEventListener("click", () => set(false));
 }

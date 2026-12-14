@@ -3,7 +3,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { DEFAULT_CC_POLY } from "../instruments/poly8/midi.js";
-import { vCatName } from "../live/live-page.js";
+import { catalogName } from "../ui/control-catalog.js";
 import { DEFAULT_CC_SYNTH } from "./default-cc.js";
 import { markArmedKnob, renderCcBadges } from "./learn-arm.js";
 import { midiMap, saveMidiMap, screenOfControl, setLearnArmedId } from "./map.js";
@@ -37,15 +37,7 @@ export const physicalControlName = (ch, cc) =>
 
 /** Readable name of control id for the messages. */
 export const controlName = (id) =>
-  id.startsWith("act:")
-    ? id === "act:prev"
-      ? t("msg.programPrev")
-      : t("msg.programNext")
-    : vCatName
-      ? vCatName(id)
-      : knobRegistry[id]
-        ? knobRegistry[id].o.label
-        : id;
+  id.startsWith("act:") ? (id === "act:prev" ? t("msg.programPrev") : t("msg.programNext")) : catalogName(id);
 
 /** Asks to confirm a LEARN that replaces a link: yes() or no() runs after the choice. */
 export function askLearnConfirm(msg, yes, no) {
