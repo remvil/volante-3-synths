@@ -266,8 +266,6 @@ export default {
     "live.mapComplete": "Mappa completa ✓",
     "live.hitThePadOn": "Batti il pad sulla tastiera",
     "live.thisControlIsFixed": "Questo controllo è fisso: muovine un altro",
-    "live.learnLiveTapA":
-      "LEARN LIVE: tocca un posto, poi muovi un controllo della tastiera. Vale da qualunque schermata",
 
     // msg
     "msg.resetMidi": "RESET MIDI",
@@ -720,7 +718,8 @@ export default {
     "setlist.piecesTitle": "PEZZI DELLA SCALETTA",
     "setlist.help":
       "Trascina un pezzo per cambiare l'ordine, o sul nome di un'altra scaletta per spostarlo · ✎ modifica · un clic apre lo strumento.",
-    "setlist.helpLocked": "Scaletta bloccata: i pezzi si aprono, ma non si modifica niente (sugli strumenti i post-it si possono solo spostare).",
+    "setlist.helpLocked":
+      "Scaletta bloccata: i pezzi si aprono, ma non si modifica niente (sugli strumenti i post-it si possono solo spostare).",
     "setlist.newPiece": "NUOVO PEZZO",
     "setlist.newSetlist": "Nuova scaletta",
     "setlist.lock": "BLOCCA",

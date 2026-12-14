@@ -265,7 +265,6 @@ const EN = {
     "live.mapComplete": "Map complete ✓",
     "live.hitThePadOn": "Hit the pad on the keyboard",
     "live.thisControlIsFixed": "This control is fixed: move another one",
-    "live.learnLiveTapA": "LEARN LIVE: tap a slot, then move a keyboard control. Works from any screen",
 
     // msg
     "msg.resetMidi": "RESET MIDI",
@@ -711,7 +710,8 @@ const EN = {
     "setlist.piecesTitle": "PIECES IN THE SETLIST",
     "setlist.help":
       "Drag a piece to change the order, or onto another setlist's name to move it · ✎ edit · a click opens the instrument.",
-    "setlist.helpLocked": "Setlist locked: pieces can be opened, but nothing can be changed (on the instruments post-its can only be moved).",
+    "setlist.helpLocked":
+      "Setlist locked: pieces can be opened, but nothing can be changed (on the instruments post-its can only be moved).",
     "setlist.newPiece": "NEW PIECE",
     "setlist.newSetlist": "New setlist",
     "setlist.lock": "LOCK",

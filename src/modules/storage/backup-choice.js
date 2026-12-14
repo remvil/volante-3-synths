@@ -8,8 +8,6 @@ import { b64dec, b64enc, flushSaves, idbAll } from "./backup.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 
-export let vBackup;
-
 let menu = () => {};
 
 /** Opens the small BACKUP window: export, import, close. */
@@ -218,7 +216,6 @@ export function init() {
     };
     inp.click();
   }
-  vBackup = { exp: exportar, imp: importar };
   const mk = (t, fn) => {
     const b = document.createElement("button");
     b.type = "button";

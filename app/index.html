@@ -6825,7 +6825,6 @@ registerProcessor("volante-rec", VolanteRec);
       "live.mapComplete": "Mappa completa ✓",
       "live.hitThePadOn": "Batti il pad sulla tastiera",
       "live.thisControlIsFixed": "Questo controllo è fisso: muovine un altro",
-      "live.learnLiveTapA": "LEARN LIVE: tocca un posto, poi muovi un controllo della tastiera. Vale da qualunque schermata",
       // msg
       "msg.resetMidi": "RESET MIDI",
       "msg.backupImportedReloadingVolante": "Backup importato: ricarico Volante…",
@@ -7527,7 +7526,6 @@ registerProcessor("volante-rec", VolanteRec);
       "live.mapComplete": "Map complete ✓",
       "live.hitThePadOn": "Hit the pad on the keyboard",
       "live.thisControlIsFixed": "This control is fixed: move another one",
-      "live.learnLiveTapA": "LEARN LIVE: tap a slot, then move a keyboard control. Works from any screen",
       // msg
       "msg.resetMidi": "RESET MIDI",
       "msg.backupImportedReloadingVolante": "Backup imported: reloading Volante…",
@@ -17076,7 +17074,7 @@ registerProcessor("volante-rec", VolanteRec);
       add("tg:fx", t("pad.effects"), document.getElementById("fxOn"));
       const NO = ".live,.progdd,#midiLog,.kbmap,.kbdrow,.flseg,.lvh,.lang,#start,.tabs,.fxbox";
       const BAD = (e) => e.closest(NO) || e.matches(
-        ".midib,.recb,.bkHead,.fxHead,.kbhelp,.lvnav,.pnbtn,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove"
+        ".midib,.recb,.fxHead,.kbhelp,.lvnav,.pnbtn,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove"
       ) || e.closest("#ptop,#ytop") && !e.dataset.act || e.closest("#ytabs,#modeSeg") || e.closest("#pads,.ytop") || !(e.textContent.trim() || e.getAttribute("aria-label") || e.dataset.v);
       const WV = { sine: "SIN", triangle: "TRI", shark: "SHARK", sawtooth: "SAW", square: "SQR", pulse: "PUL" };
       const cnt = {};
@@ -24711,7 +24709,6 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/storage/backup-choice.js
-  var vBackup;
   var menu = () => {
   };
   var openBackupMenu = () => menu();
@@ -24897,7 +24894,6 @@ registerProcessor("volante-rec", VolanteRec);
       };
       inp.click();
     }
-    vBackup = { exp: exportar, imp: importar };
     const mk = (t2, fn) => {
       const b = document.createElement("button");
       b.type = "button";
