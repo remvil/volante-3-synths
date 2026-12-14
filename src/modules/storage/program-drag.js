@@ -4,10 +4,19 @@
 
 import { yProgOps } from "../instruments/poly8/programs.js";
 import { monoBank } from "../instruments/synth/banks.js";
+import { createHook } from "../core/hooks.js";
 import { askLearnConfirm } from "../midi/learn.js";
 import { learnMode } from "../midi/map.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
+
+const dropped = createHook();
+
+/**
+ * fn(kind, i, element) is asked first where a dragged program is left (kind "mono" or "poly");
+ * it returns true when it took it.
+ */
+export const interceptProgramDrop = (fn) => dropped.add(fn);
 
 /**
  * At start: lets programs and banks of the Synth and of the Poli 8 be moved or copied by dragging
@@ -91,6 +100,7 @@ export function init() {
       let tgt = null;
       if (s && s.dataset.pk === d.kind && +s.dataset.pi !== d.i) tgt = s;
       else if (d.t === "b" && b && b.kind === d.kind && b.k !== d.i) tgt = b.el;
+      else if (d.t === "s") tgt = el && el.closest("[data-live-drop]");
       if (tgt !== over) {
         clr();
         over = tgt;
@@ -134,6 +144,7 @@ export function init() {
       const el = document.elementFromPoint(e.clientX, e.clientY),
         o = OPS(x.kind);
       clr();
+      if (x.t === "s" && dropped.handled(x.kind, x.i, el)) return;
       if (!o) return;
       if (x.t === "s") {
         const s = slotOf(el);

@@ -1,8 +1,12 @@
 # Layer live
 
-**Cosa fa:** la pagina LIVE (`live-page.js`): fino a 16 posti, ognuno collegato a un controllo di
-uno dei quattro strumenti e, se c'è, a un controllo della tastiera; salvati in `v3live`. La
-SHORTCUT LIVE (`shortcut-live.js`): mostra e nasconde il cruscotto.
+**Cosa fa:** la pagina LIVE: le **scalette** con i loro pezzi (uno strumento + un programma) e i
+post-it, salvate in `v3setlist`. `live-page.js` costruisce la pagina e la sua testata (e i 16 posti
+di controllo di `v3live`, per ora nascosti); `setlist-model.js` sono i dati, senza DOM;
+`setlist-store.js` li salva; `programs.js` vede i programmi dei quattro strumenti allo stesso modo;
+`setlist-page.js`, `piece-editor.js` e `postit-column.js` sono la pagina; `postit-overlay.js` sono i
+post-it sugli strumenti; `program-drop.js` il programma trascinato su LIVE. La SHORTCUT LIVE
+(`shortcut-live.js`) mostra e nasconde il cruscotto.
 
 **Può importare:** i layer sotto, `midi/` (per i collegamenti), `ui/`, `src/i18n/`.
 
@@ -18,6 +22,9 @@ SHORTCUT LIVE (`shortcut-live.js`): mostra e nasconde il cruscotto.
   (vedi «LEARN con e senza tastiera» in `midi/AGENTS.md`).
 - Un posto il cui controllo non esiste più (strumento cambiato, programma diverso) si mostra vuoto,
   non sparisce dai dati.
+
+- **Una scaletta bloccata non cambia:** il controllo sta in `setlist-model.js`, non solo nei pulsanti.
+- **Un pezzo segue il suo programma** se viene spostato o rinominato (`findProgram`).
 
 ## Come aggiungere
 
