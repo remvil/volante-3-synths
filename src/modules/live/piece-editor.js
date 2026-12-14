@@ -78,7 +78,10 @@ export function openPieceEditor(piece) {
     name.value = draft.name;
     name.placeholder = draft.i < 0 ? "" : programName(draft.inst, draft.i).toUpperCase();
     name.oninput = () => (draft.name = name.value);
-    name.onkeydown = (e) => e.key === "Enter" && save();
+    // a key handler must not return false: that would cancel the typing
+    name.onkeydown = (e) => {
+      if (e.key === "Enter") save();
+    };
 
     const chip = (parent, text, on, fn) => {
       const b = document.createElement("button");
@@ -163,7 +166,9 @@ export function openPieceEditor(piece) {
       fill();
     };
     // ENTER in the search takes the first program found
-    search.onkeydown = (e) => e.key === "Enter" && list.querySelector(".slit")?.click();
+    search.onkeydown = (e) => {
+      if (e.key === "Enter") list.querySelector(".slit")?.click();
+    };
     list.onclick = (e) => {
       const b = e.target.closest(".slit");
       if (!b) return;
