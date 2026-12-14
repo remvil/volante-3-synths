@@ -16060,6 +16060,7 @@ registerProcessor("volante-rec", VolanteRec);
       },
       { id: "oxy49", name: "M-Audio Oxygen Pro 49", keys: 49, k: 8, f: 9, p: 8, re: /oxygen/i },
       { id: "ks49", name: "M-Audio Keystation 49 MK3", keys: 49, k: 0, f: 1, p: 0, re: /keystation/i },
+      { id: "voxcont", name: "Vox Continental", keys: 61, k: 0, f: 9, p: 0, re: /continental|\bvox\b/i },
       { id: "mkair37", name: "Korg microKEY Air 37", keys: 37, k: 0, f: 0, p: 0, re: /microkey/i },
       { id: "nano2", name: "Korg nanoKONTROL2", keys: 0, k: 8, f: 8, p: 0, re: /nanokontrol/i },
       { id: "lx25", name: "Nektar Impact LX25+", keys: 25, k: 8, f: 1, p: 8, re: /impact/i }
@@ -16986,22 +16987,24 @@ registerProcessor("volante-rec", VolanteRec);
     vMidiLog = { open, lines: LOG, note, text: logText, wave: waveToggle };
   }
 
+  // src/modules/midi/route-compat.js
+  var withoutVox = (route) => Object.fromEntries(Object.entries(route || {}).map(([k, v]) => [k, v === "VOX" ? "ALTRA" : v]));
+
   // src/modules/midi/keyboards.js
   var vKbd;
   function init15() {
-    const PROFS = ["SL", "MPK", "VOX", "ALTRA"];
+    const PROFS = ["SL", "MPK", "ALTRA"];
     const prof = (src) => {
       const n = src && src.name || "";
       if (n && vKb3Port && n === vKb3Port()) return "ALTRA";
       if (/mpk|mk\s*mini/i.test(n)) return "MPK";
-      if (/continental|\bvox\b|korg/i.test(n)) return "VOX";
       if (/sl\s*mk|novation|usb midi interface/i.test(n)) return "SL";
       return "ALTRA";
     };
     const INSTR = [0, 2, 3];
     let RT = { 0: "TUTTE", 2: "TUTTE", 3: "TUTTE" }, MPK = null;
     try {
-      Object.assign(RT, readJSON("v3route", {}));
+      Object.assign(RT, withoutVox(readJSON("v3route", {})));
       MPK = readJSON("v3mpk", null);
     } catch (_) {
     }
@@ -18236,7 +18239,7 @@ registerProcessor("volante-rec", VolanteRec);
       const g = gsel();
       if (g === "SL") return "SL";
       if (g === "MPK") return "MPK";
-      if (g === "VOX" || g === "ALTRA") return "K3";
+      if (g === "ALTRA") return "K3";
       return FL[s] || (readText("v3mpk") ? "MPK" : "SL");
     };
     const k3 = () => {
@@ -23043,13 +23046,12 @@ registerProcessor("volante-rec", VolanteRec);
       const n = src && src.name || "";
       if (n && vKb3Port && n === vKb3Port()) return "ALTRA";
       if (/mpk|mk\s*mini/i.test(n)) return "MPK";
-      if (/continental|\bvox\b|korg/i.test(n)) return "VOX";
       if (/sl\s*mk|novation|usb midi interface/i.test(n)) return "SL";
       return "";
     };
     const route = () => {
       try {
-        return readJSON("v3route", {});
+        return withoutVox(readJSON("v3route", {}));
       } catch (_) {
         return {};
       }

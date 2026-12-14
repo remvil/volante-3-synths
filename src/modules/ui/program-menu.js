@@ -289,7 +289,7 @@ export function init() {
     const g = gsel();
     if (g === "SL") return "SL";
     if (g === "MPK") return "MPK";
-    if (g === "VOX" || g === "ALTRA") return "K3";
+    if (g === "ALTRA") return "K3";
     return FL[s] || (readText("v3mpk") ? "MPK" : "SL");
   };
   const k3 = () => {
@@ -703,7 +703,7 @@ export function init() {
     };
     build(s);
   });
-  // la forma della fila segue la tastiera scelta con i tasti in alto (49SL · MPK · VOX · ALTRA)
+  // la forma della fila segue la tastiera scelta con i tasti in alto (49SL · MPK · ALTRA)
   let lastG = gsel();
   setInterval(() => {
     const g = gsel();
