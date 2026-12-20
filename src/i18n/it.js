@@ -729,6 +729,7 @@ export default {
     "setlist.allLocked": "Tutte le scalette sono bloccate",
     "setlist.onlyOne": "È l'unica scaletta: non si può eliminare",
     "setlist.deleteAsk": "Eliminare {1} con i suoi pezzi e post-it?",
+    "setlist.deletePieceAsk": "Eliminare il pezzo {1}?",
     "setlist.movedTo": "{1} spostato in {2}",
     "setlist.added": "{1} aggiunto in {2}",
     "setlist.missing": "Programma non trovato",

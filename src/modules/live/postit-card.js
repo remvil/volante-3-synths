@@ -39,6 +39,8 @@ export function noteCard(note, edit) {
   // a press anywhere else ends the writing, also on knobs and keys that do not take the focus:
   // otherwise the computer keyboard would go on writing here instead of playing
   const outside = (e) => {
+    // a redraw can remove the box without firing blur (Chrome): clean up here too
+    if (!box.isConnected) return document.removeEventListener("pointerdown", outside, true);
     if (!card.contains(e.target)) box.blur();
   };
   box.onfocus = () => document.addEventListener("pointerdown", outside, true);
