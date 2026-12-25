@@ -7,6 +7,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { escapeHtml } from "../core/util.js";
+import { ownSounds, soundKey, withoutClassics } from "../storage/import-filter.js";
 import { bankFileName, readBackupFile, readVolanteFile, volanteFile } from "../storage/bank-files.js";
 import {
   addBank,
@@ -368,31 +369,17 @@ function render() {
   wiz.querySelector(".twErr").textContent = st.error;
 }
 
-const soundKey = (inst, p) => JSON.stringify([inst, p.n, p.p, p.s || null]);
-
-/**
- * The player's own sounds of a backup: without the unchanged factory sounds of the MINI and without
- * those already read from another file. Banks left empty are dropped.
- */
-function ownSounds(banks) {
+/** The own sounds of a backup that no file read so far has, with a name for every bank. */
+function backupSounds(banks) {
   const seen = new Set(
     st.files.flatMap((f) =>
       f.banks.flatMap((b) => b.programs.filter(Boolean).map((p) => soundKey(b.instrument, p))),
     ),
   );
-  return banks
-    .map((b) => {
-      const programs = b.programs.map((p, j) => {
-        if (!p || (b.instrument === "mini" && monoBank.ops.isFactorySound(b.bank * 8 + j, p))) return null;
-        const key = soundKey(b.instrument, p);
-        if (seen.has(key)) return null;
-        seen.add(key);
-        return p;
-      });
-      const name = b.name || t(b.instrument === "mini" ? "tw.backupMini" : "tw.backupPoly", b.bank + 1);
-      return { instrument: b.instrument, name, programs };
-    })
-    .filter((b) => b.programs.some(Boolean));
+  return ownSounds(banks, seen, monoBank.ops.isFactorySound).map((b) => ({
+    ...b,
+    name: b.name || t(b.instrument === "mini" ? "tw.backupMini" : "tw.backupPoly", b.bank + 1),
+  }));
 }
 
 /** Reads the chosen files (bank files or backups) and adds their banks. */
@@ -404,13 +391,12 @@ async function readFiles(list) {
       data = JSON.parse(await f.text());
     } catch (_) {}
     let banks = readVolanteFile(data);
-    if (!banks) {
-      const saved = readBackupFile(data);
-      banks = saved && ownSounds(saved);
-      if (!banks || !banks.length) {
-        st.error = t(saved ? "tw.nothingNew" : "tw.notBankFile", f.name);
-        continue;
-      }
+    const saved = banks ? null : readBackupFile(data);
+    if (banks) banks = withoutClassics(banks);
+    else if (saved) banks = backupSounds(saved);
+    if (!banks || !banks.length) {
+      st.error = t(banks ? "tw.nothingNew" : "tw.notBankFile", f.name);
+      continue;
     }
     const name = f.name.replace(/\.json$/i, "");
     st.files.push({ name: f.name, banks: banks.map((b) => Object.assign({}, b, { name: b.name || name })) });
