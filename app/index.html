@@ -18006,7 +18006,7 @@ registerProcessor("volante-rec", VolanteRec);
       initAudio();
       ddOpen("mono", sd);
     };
-    sd.ondblclick = () => vMidiLog && vMidiLog.waveOpen();
+    [sd, yl, bl].forEach((el2) => el2.addEventListener("dblclick", () => vMidiLog && vMidiLog.waveOpen()));
     sd.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();
