@@ -2,6 +2,7 @@
 // Program menu on the display and live row shaped like the chosen keyboard.
 // ------------------------------------------------------------------------------------------------
 
+import { vMidiLog } from "../midi/midi-log.js";
 import { initAudio } from "../audio/engine.js";
 import { knob } from "../components/knob.js";
 import { readJSON, readText, writeJSON } from "../core/storage.js";
@@ -212,6 +213,8 @@ export function init() {
     initAudio();
     ddOpen("mono", sd);
   };
+  // doppio clic: apre ONDA (i due clic aprono e richiudono il menu dei suoni)
+  sd.ondblclick = () => vMidiLog && vMidiLog.waveOpen();
   sd.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
