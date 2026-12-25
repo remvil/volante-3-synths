@@ -243,7 +243,6 @@ const EN = {
     "live.whatShouldItDo": "what should it do? works from any screen",
     "live.whichDrumPadShould": "which drum pad should it play?",
     "live.genericKeyboard": "Generic keyboard",
-    "live.livePageSlots": "LIVE page slots",
     "live.drumPads": "Drum pads",
     "live.general": "General",
     "live.selectedPad": "Selected pad",
