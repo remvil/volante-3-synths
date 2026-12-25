@@ -409,5 +409,8 @@ export function init() {
     if (wstop) wstop();
     wstop = animate(c, fr);
   }
-  vMidiLog = { open, lines: LOG, note, text: logText, wave: waveToggle };
+  const waveOpen = () => {
+    if (!wbox || wbox.style.display === "none") waveToggle();
+  };
+  vMidiLog = { open, lines: LOG, note, text: logText, wave: waveToggle, waveOpen };
 }

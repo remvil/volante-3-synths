@@ -5629,7 +5629,7 @@ body:not(.desk) .sldash {
    <div class="mod" data-p="mod"><h3 data-i18n="synth.performance">Esecuzione</h3><div class="row" id="perf"></div></div>
    <div class="mod" data-p="fx" data-t="Eco"><h3 data-i18n="poly.echo">Eco</h3><div class="row" id="echo"></div></div>
    <div class="mod" data-p="seq" data-t="Ritmo"><h3>Clock · Arp · Sequencer</h3><div class="row" id="clk"></div>
-    <div class="btnrow"><button class="btn" id="rnd" data-i18n="synth.randomPattern">🎲 PATTERN CASUALE</button><button class="btn" id="clr" data-i18n="synth.clear">CANCELLA</button><button class="btn" id="def" data-i18n="synth.basicPattern">PATTERN BASE</button><button class="btn" id="midiReset" data-i18n="msg.resetMidi">RESET MIDI</button></div>
+    <div class="btnrow"><button class="btn" id="rnd" data-i18n="synth.randomPattern">🎲 PATTERN CASUALE</button><button class="btn" id="clr" data-i18n="synth.clear">CANCELLA</button><button class="btn" id="def" data-i18n="synth.basicPattern">PATTERN BASE</button><button class="btn mreset" id="midiReset" data-i18n="msg.resetMidi">RESET MIDI</button></div>
     <div class="btnrow"><button class="btn" id="bkExp" data-i18n="synth.exportBackup">⬇ ESPORTA BACKUP</button><button class="btn" id="bkImp" data-i18n="synth.importBackup">⬆ IMPORTA BACKUP</button></div></div>
   </div>
 
@@ -5757,7 +5757,7 @@ body:not(.desk) .sldash {
    </div>
    <div class="ysec" data-y="prog">
     <div class="ysave"><label class="lab" for="yName" data-i18n="poly.name">Nome</label><input id="yName" maxlength="14" autocomplete="off" spellcheck="false">
-     <button class="btn" id="ySave" data-i18n="poly.save">SALVA</button><button class="btn" id="ySaveTo" data-i18n="poly.saveTo">SALVA IN…</button><button class="btn" id="yFactory" data-i18n="poly.factory">FABBRICA</button><button class="btn" id="yMidiReset" data-i18n="msg.resetMidi">RESET MIDI</button></div>
+     <button class="btn" id="ySave" data-i18n="poly.save">SALVA</button><button class="btn" id="ySaveTo" data-i18n="poly.saveTo">SALVA IN…</button><button class="btn" id="yFactory" data-i18n="poly.factory">FABBRICA</button><button class="btn mreset" id="yMidiReset" data-i18n="msg.resetMidi">RESET MIDI</button></div>
     <div class="ybanks" id="ybanks"></div><div class="yprogs" id="yprogs"></div>
    </div>
   </div>
@@ -13677,6 +13677,1437 @@ registerProcessor("volante-rec", VolanteRec);
     return out;
   }
 
+  // src/modules/live/slots-store.js
+  var blank = (n) => ({ name: t("setlist.defaultName", n), n: 8, slots: Array(16).fill(null) });
+  var data = { cur: 0, panels: [blank(1)] };
+  var liveSlots = () => data;
+  var currentPanel = () => data.panels[data.cur];
+  function saveSlots() {
+    try {
+      writeJSON("v3live", data);
+    } catch (_) {
+    }
+  }
+  function addPanel() {
+    let m = 0;
+    data.panels.forEach((q) => {
+      const x = /(\d+)\s*$/.exec(q.name || "");
+      if (x) m = Math.max(m, +x[1]);
+    });
+    data.panels.push(blank(m + 1));
+    data.cur = data.panels.length - 1;
+  }
+  function deletePanel() {
+    if (data.panels.length === 1) {
+      data.panels = [blank(1)];
+      data.cur = 0;
+    } else {
+      data.panels.splice(data.cur, 1);
+      data.cur = Math.max(0, data.cur - 1);
+    }
+  }
+  function init8() {
+    try {
+      const j = readJSON("v3live", null);
+      if (j && j.panels && j.panels.length) data = j;
+    } catch (_) {
+    }
+  }
+
+  // src/modules/midi/free-mapping.js
+  var vCmdName;
+  var vKb3Name;
+  var vKb3Port;
+  var vKmClick;
+  var vKmLab;
+  function init9() {
+    const STR2 = ["MINI", "SAMP", "POLI", "BASS"];
+    const MODELS = [
+      { id: "gen", name: t("live.genericKeyboard"), keys: 49, k: 8, f: 0, p: 8, re: null },
+      { id: "minilab3", name: "Arturia MiniLab 3", keys: 25, k: 8, f: 4, p: 8, re: /minilab/i },
+      { id: "keylabe49", name: "Arturia KeyLab Essential 49", keys: 49, k: 9, f: 9, p: 8, re: /keylab/i },
+      {
+        id: "lkmini3",
+        name: "Novation Launchkey Mini MK3",
+        keys: 25,
+        k: 8,
+        f: 0,
+        p: 8,
+        re: /launchkey\s*mini/i
+      },
+      {
+        id: "lk49",
+        name: "Novation Launchkey 49 MK3",
+        keys: 49,
+        k: 8,
+        f: 9,
+        p: 8,
+        re: /launchkey(?!\s*mini)/i
+      },
+      { id: "oxy49", name: "M-Audio Oxygen Pro 49", keys: 49, k: 8, f: 9, p: 8, re: /oxygen/i },
+      { id: "ks49", name: "M-Audio Keystation 49 MK3", keys: 49, k: 0, f: 1, p: 0, re: /keystation/i },
+      { id: "voxcont", name: "Vox Continental", keys: 61, k: 0, f: 9, p: 0, re: /continental|\bvox\b/i },
+      { id: "mkair37", name: "Korg microKEY Air 37", keys: 37, k: 0, f: 0, p: 0, re: /microkey/i },
+      { id: "nano2", name: "Korg nanoKONTROL2", keys: 0, k: 8, f: 8, p: 0, re: /nanokontrol/i },
+      { id: "lx25", name: "Nektar Impact LX25+", keys: 25, k: 8, f: 1, p: 8, re: /impact/i }
+    ];
+    let K3 = null;
+    try {
+      K3 = readJSON("v3kb3", null);
+    } catch (_) {
+    }
+    const saveK3 = () => {
+      try {
+        writeJSON("v3kb3", K3);
+      } catch (_) {
+      }
+    };
+    const model2 = () => MODELS.find((m) => m.id === (K3 && K3.model)) || MODELS[0];
+    vKb3Port = () => K3 && K3.port || "";
+    vKb3Name = () => K3 && K3.name ? K3.name.toUpperCase().slice(0, 10) : "";
+    function cmdName(id) {
+      if (!id) return "";
+      if (id.startsWith("live:")) {
+        const i = +id.slice(5), L = liveSlots(), d = L && L.panels[L.cur].slots[i];
+        return "LIVE " + (i + 1) + (d ? " · " + catalogName(d.id).split(" · ")[1] : "");
+      }
+      if (id === "act:prev") return t("msg.programPrev");
+      if (id === "act:next") return t("msg.programNext");
+      if (id === "mix:Master:0") return "MASTER";
+      return knobRegistry[id] ? catalogName(id) : "";
+    }
+    vCmdName = cmdName;
+    const G = (ch, cc, pf) => pf && midiMap["K" + pf + "|" + ch + ":" + cc] || midiMap["G|" + ch + ":" + cc];
+    function setG(ch, cc, id, pf) {
+      const key = ch + ":" + cc, mine = "K" + pf + "|" + key;
+      delete midiMap[mine];
+      if (midiMap["G|" + key] && String(midiMap["G|" + key]).startsWith("live:")) delete midiMap["G|" + key];
+      if (id && id.startsWith("live:"))
+        Object.keys(midiMap).forEach((k) => {
+          if (midiMap[k] === id && k.startsWith("K" + pf + "|")) delete midiMap[k];
+        });
+      if (id) midiMap[mine] = id;
+      saveMidiMap();
+      renderCcBadges();
+    }
+    const pk = document.createElement("div");
+    pk.className = "cmdpick";
+    pk.setAttribute("role", "dialog");
+    pk.setAttribute("aria-label", t("aria.chooseCommand"));
+    pk.innerHTML = '<div class="cpbox"><div class="cph"><b id="cpT"></b><span id="cpS"></span><button class="btn" id="cpX">' + t("keyboards.cancel") + '</button></div><div class="seg cptabs" id="cpTabs"></div><div class="cpbody" id="cpBody"></div><div class="cpf" id="cpF"></div></div>';
+    document.body.appendChild(pk);
+    let pkCb = null, pkTab = 0;
+    function pick2(title, sub, extra2, cb) {
+      pkCb = cb;
+      pk.querySelector("#cpT").textContent = title;
+      pk.querySelector("#cpS").textContent = sub || "";
+      pk.querySelector("#cpF").innerHTML = extra2.map((x, i) => '<button class="btn" data-x="' + i + '">' + x[0] + "</button>").join("");
+      pk.querySelector("#cpF").onclick = (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const x = extra2[+b.dataset.x];
+        pkClose();
+        x[1]();
+      };
+      pk.querySelector("#cpBody").onclick = bodyClick;
+      pkR();
+      pk.classList.add("show");
+    }
+    function pkClose() {
+      pk.classList.remove("show");
+      pkCb = null;
+    }
+    function pkR() {
+      pk.querySelector("#cpTabs").innerHTML = [...STR2, "ALTRO"].map(
+        (t2, i) => '<button data-t="' + i + '" class="' + (i === pkTab ? "on" : "") + '">' + t2 + "</button>"
+      ).join("");
+      let h = "";
+      if (pkTab < 4) {
+        const g = {};
+        controlCatalog().filter((x) => x.s === pkTab).forEach((x) => (g[x.grp] = g[x.grp] || []).push(x));
+        h = Object.entries(g).map(
+          ([n, a]) => '<div class="lvgrp">' + n + '</div><div class="lvchips">' + a.map((x) => '<button class="lvchip" data-id="' + x.id + '">' + x.name + "</button>").join("") + "</div>"
+        ).join("");
+      } else
+        h = '<div class="lvgrp">' + t("live.general") + '</div><div class="lvchips"><button class="lvchip" data-id="mix:Master:0">MASTER</button><button class="lvchip" data-id="act:prev">' + t("msg.programPrev") + '</button><button class="lvchip" data-id="act:next">' + t("msg.programNext") + "</button></div>";
+      pk.querySelector("#cpBody").innerHTML = h;
+    }
+    pk.querySelector("#cpTabs").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      pkTab = +b.dataset.t;
+      pkR();
+    };
+    function bodyClick(e) {
+      const b = e.target.closest(".lvchip");
+      if (!b) return;
+      const cb = pkCb;
+      pkClose();
+      cb && cb(b.dataset.id);
+    }
+    pk.querySelector("#cpX").onclick = pkClose;
+    pk.addEventListener("click", (e) => {
+      if (e.target === pk) pkClose();
+    });
+    let wait = null, waitT;
+    function listen(o) {
+      wait = o;
+      clearTimeout(waitT);
+      waitT = setTimeout(() => {
+        if (wait) {
+          wait = null;
+          toast(t("live.noControlReceivedTry"), 2500);
+          refresh2();
+        }
+      }, 15e3);
+      toast(o.msg, 15e3);
+      refresh2();
+    }
+    addMidiLayer(function(ev, next) {
+      const d = ev.data;
+      if (wait && d && d.length && d[0] < 240) {
+        const src = ev.currentTarget || ev.target, ty = d[0] & 240, ch = (d[0] & 15) + 1, a = d[1], b = d[2];
+        const p = vKbd ? vKbd.prof(src) : "";
+        if (!wait.prof || wait.prof === p) {
+          if (wait.kind === "cc" && ty === 176) {
+            if (p !== "MPK" && (ch === 1 && a >= 51 && a <= 58 || a >= 76 && a <= 79 || a === 48)) {
+              toast(t("live.thisControlIsFixed"), 3e3);
+              return;
+            }
+            const w = wait;
+            wait = null;
+            clearTimeout(waitT);
+            flashMidiActivity();
+            w.done(ch, a);
+            refresh2();
+            return;
+          }
+          if (wait.kind === "note" && ty === 144 && b > 0) {
+            const w = wait;
+            wait = null;
+            clearTimeout(waitT);
+            flashMidiActivity();
+            w.done(ch, a);
+            refresh2();
+            return;
+          }
+        }
+      }
+      return next(ev);
+    });
+    addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (pk.classList.contains("show")) pkClose();
+        else if (wait) {
+          wait = null;
+          toast(t("live.cancelled"), 1500);
+          refresh2();
+        }
+      }
+    });
+    function mpkMap() {
+      return vKbd && vKbd.mpk() || null;
+    }
+    vKmLab = (p, kind2, i) => {
+      if (p === "MPK") {
+        const m = mpkMap();
+        if (kind2 === "k") {
+          const k = m && m.knobs[i];
+          return k && G(k.ch, k.cc, "MPK") ? cmdName(G(k.ch, k.cc, "MPK")) : null;
+        }
+        const q = m && m.pads[i];
+        if (q && q.t === "n") {
+          const j = drumPrograms.padMidi.findIndex((x) => x && x.ch === q.ch && x.note === q.note);
+          if (j >= 0) return "DRUMPAD " + (j + 1);
+        }
+        return null;
+      }
+      if (p === "SL" && kind2 === "k") {
+        const c = SLK[i];
+        return c && G(c.ch, c.cc, "SL") ? cmdName(G(c.ch, c.cc, "SL")) : null;
+      }
+      return null;
+    };
+    let SLK = [];
+    try {
+      SLK = readJSON("v3slk", []) || [];
+    } catch (_) {
+    }
+    vKmClick = (e) => {
+      const b = e.target.closest(".km-k.mpk,.km-k.sl,.km-p.mpk");
+      if (!b) return false;
+      const i = +b.dataset.i, isK = b.classList.contains("km-k"), isMPK = b.classList.contains("mpk");
+      if (!isK) {
+        const m = mpkMap(), q = m && m.pads[i];
+        pickPad(
+          t("fmt.mpkPadName", i + 1),
+          q && q.t === "n" ? q : null,
+          [[t("live.reLearnThisPad"), () => vKbd.relearn(false, i)]],
+          null
+        );
+        return true;
+      }
+      const name = t(isMPK ? "fmt.knobName" : "fmt.slKnobName", i + 1);
+      const phys = isMPK ? mpkMap() && mpkMap().knobs[i] : SLK[i];
+      const extra2 = [
+        [
+          t("live.liveShortcutDefault"),
+          () => {
+            if (phys) setG(phys.ch, phys.cc, null, isMPK ? "MPK" : "SL");
+            toast(name + ": torna alla fila live", 2200);
+            refresh2();
+          }
+        ]
+      ];
+      if (isMPK) extra2.push([t("live.reLearnThisKnob"), () => vKbd.relearn(true, i)]);
+      pick2(name, t("live.whatShouldItDo"), extra2, (id) => {
+        if (phys) {
+          setG(phys.ch, phys.cc, id, isMPK ? "MPK" : "SL");
+          toast(name + " → " + cmdName(id) + " ✓", 2500);
+          refresh2();
+          return;
+        }
+        listen({
+          kind: "cc",
+          prof: isMPK ? "MPK" : "SL",
+          msg: t("fmt.turnOnKeyboard", name.toLowerCase()),
+          done: (ch, cc) => {
+            if (!isMPK) {
+              SLK[i] = { ch, cc };
+              try {
+                writeJSON("v3slk", SLK);
+              } catch (_) {
+              }
+            }
+            setG(ch, cc, id, isMPK ? "MPK" : "SL");
+            toast(name + " → " + cmdName(id) + " ✓", 2500);
+          }
+        });
+      });
+      return true;
+    };
+    function pickPad(title, known, extra2, onSet) {
+      pick2(title, t("live.whichDrumPadShould"), extra2, null);
+      pk.querySelector("#cpTabs").innerHTML = "";
+      pk.querySelector("#cpBody").innerHTML = '<div class="lvgrp">' + t("live.drumPads") + '</div><div class="lvchips">' + Array.from(
+        { length: 8 },
+        (_, j) => '<button class="lvchip" data-pad="' + j + '">PAD ' + (j + 1) + " · " + curProgName(j) + "</button>"
+      ).join("") + "</div>";
+      pk.querySelector("#cpBody").onclick = (e) => {
+        const b = e.target.closest("[data-pad]");
+        if (!b) return;
+        const j = +b.dataset.pad;
+        pkClose();
+        const set2 = (ch, note) => {
+          drumPrograms.padMidi.forEach((m, x) => {
+            if (m && m.ch === ch && m.note === note) drumPrograms.padMidi[x] = null;
+          });
+          drumPrograms.padMidi[j] = { ch, note };
+          saveDrumPrograms();
+          renderPad();
+          onSet && onSet(ch, note);
+          toast(title + " → DRUMPAD " + (j + 1) + " ✓", 2500);
+          refresh2();
+        };
+        if (known) set2(known.ch, known.note);
+        else listen({ kind: "note", prof: onSet ? "ALTRA" : null, msg: t("live.hitThePadOn"), done: set2 });
+      };
+    }
+    function curProgName(j) {
+      try {
+        return curProg().pads[j].name || "";
+      } catch (_) {
+        return "";
+      }
+    }
+    const km = document.querySelector(".kbmap .km"), leg = km && km.querySelector(".kml");
+    const sec = document.createElement("section");
+    sec.className = "kms kb3";
+    sec.id = "kmK3";
+    if (km) km.insertBefore(sec, leg);
+    function k3R() {
+      if (!km) return;
+      const m = model2(), ins = midiInputs().map((x) => x.name), c = K3 && K3.port && ins.includes(K3.port);
+      const nm = K3 && K3.name || t("ui.keyboard3"), rt = vKbd ? vKbd.route() : {};
+      let dest = null;
+      for (const s of [0, 2, 3]) if (rt[s] === "ALTRA") dest = s;
+      const slots = (n, kind2) => Array.from({ length: n }, (_, i) => {
+        const c2 = K3 && K3.ctl && K3.ctl[kind2 + i];
+        let lab = "+ LEARN";
+        if (c2) {
+          if (kind2 === "p") {
+            const j = drumPrograms.padMidi.findIndex((x) => x && x.ch === c2.ch && x.note === c2.note);
+            lab = j >= 0 ? "DRUMPAD " + (j + 1) : "—";
+          } else lab = cmdName(G(c2.ch, c2.cc, "ALTRA")) || "—";
+        }
+        return kind2 === "p" ? '<button class="km-p k3 ' + (c2 ? "own" : "unm") + '" data-k="' + kind2 + i + '"><em>PAD ' + (i + 1) + "</em><span>" + lab + "</span></button>" : '<button class="km-k k3 ' + (kind2 === "f" ? "fad " : "") + (c2 ? "own" : "unm") + '" data-k="' + kind2 + i + '"><i>' + (kind2 === "f" ? "F" : "") + (i + 1) + "</i><span>" + lab + "</span></button>";
+      }).join("");
+      sec.innerHTML = '<div class="kmt"><b>' + nm.toUpperCase() + '</b><span class="kmc ' + (c ? "on" : "") + '">' + (K3 && K3.port ? c ? t("keyboards.connected2") : t("keyboards.notConnected2") : t("live.noPortChosen")) + '</span><span class="kma">' + t("keyboards.plays") + " <b>" + (dest != null ? STR2[dest] : t("keyboards.visibleInstrument")) + '</b></span></div><div class="k3f"><label>' + t("live.name") + '<input id="k3Name" maxlength="18" value="' + (K3 && K3.name || "") + '" placeholder="' + t("live.stageKeyboard") + '"></label><label>' + t("live.midiPort") + '<select id="k3Port"><option value="">' + t("live.choose") + "</option>" + [.../* @__PURE__ */ new Set([...K3 && K3.port ? [K3.port] : [], ...ins])].map((n) => "<option" + (K3 && K3.port === n ? " selected" : "") + ">" + n + "</option>").join("") + "</select></label><label>" + t("live.model") + '<select id="k3Model">' + MODELS.map(
+        (x) => '<option value="' + x.id + '"' + (x.id === m.id ? " selected" : "") + ">" + x.name + "</option>"
+      ).join("") + '</select></label><span class="k3info">' + [
+        m.keys && t("fmt.keysCount", m.keys),
+        t("fmt.knobsCount", m.k),
+        m.f && t("fmt.fadersCount", m.f),
+        m.p && t("fmt.padsCount", m.p)
+      ].filter(Boolean).join(" · ") + '</span><button class="btn" id="k3All">' + t("live.mapAll") + '</button><button class="btn" id="k3Clr">' + t("live.clear") + '</button></div><div class="kmb">' + (m.p ? '<div class="kmpads">' + slots(Math.min(8, m.p), "p") + "</div>" : "") + (m.k ? '<div class="kmknobs k3k" style="grid-template-columns:repeat(' + Math.min(m.k, 9) + ',86px)">' + slots(m.k, "k") + "</div>" : "") + (m.f ? '<div class="kmknobs k3k" style="grid-template-columns:repeat(' + m.f + ',72px)">' + slots(m.f, "f") + "</div>" : "") + "</div>" + (m.keys ? '<div class="kmkeys">' + "<i></i>".repeat(Math.round(m.keys * 7 / 12)) + "</div>" : '<div style="height:12px"></div>');
+      sec.querySelector("#k3Name").onchange = (e) => {
+        K3 = K3 || {};
+        K3.name = e.target.value.trim();
+        saveK3();
+        renameRows();
+        k3R();
+      };
+      sec.querySelector("#k3Port").onchange = (e) => {
+        K3 = K3 || {};
+        K3.port = e.target.value;
+        const g = MODELS.find((x) => x.re && x.re.test(K3.port));
+        if (g && !K3.model) K3.model = g.id;
+        if (!K3.name && K3.port) K3.name = K3.port.split(/[\s:]/)[0].slice(0, 12);
+        saveK3();
+        renameRows();
+        k3R();
+      };
+      sec.querySelector("#k3Model").onchange = (e) => {
+        K3 = K3 || {};
+        K3.model = e.target.value;
+        saveK3();
+        k3R();
+      };
+      sec.querySelector("#k3All").onclick = () => k3Wizard();
+      sec.querySelector("#k3Clr").onclick = () => {
+        if (K3 && K3.ctl) {
+          Object.values(K3.ctl).forEach((c2) => {
+            if (c2.cc != null) setG(c2.ch, c2.cc, null, "ALTRA");
+          });
+          K3.ctl = {};
+          saveK3();
+        }
+        toast(t("fmt.mapCleared", nm), 2200);
+        k3R();
+      };
+    }
+    function renameRows() {
+      if (!vKbd) return;
+      vKbd.rows().forEach((r) => {
+        const b = r.querySelector('[data-p="ALTRA"]');
+        if (b) b.textContent = vKb3Name() || t("check.otherKeyboard");
+      });
+      vKbd.refresh();
+    }
+    function needPort() {
+      if (!K3 || !K3.port) {
+        toast(t("live.chooseTheKeyboardMidi"), 3e3);
+        return false;
+      }
+      return true;
+    }
+    sec.addEventListener("click", (e) => {
+      const b = e.target.closest(".k3[data-k]");
+      if (!b || !needPort()) return;
+      const key = b.dataset.k, kind2 = key[0], i = +key.slice(1);
+      k3Slot(kind2, i);
+    });
+    function k3Slot(kind2, i, then) {
+      const nm = (K3.name || t("ui.keyboard3")).toUpperCase(), lab = kind2 === "p" ? "PAD " + (i + 1) : kind2 === "f" ? "FADER " + (i + 1) : t("fmt.knobName", i + 1);
+      K3.ctl = K3.ctl || {};
+      if (kind2 === "p") {
+        const kn = K3.ctl["p" + i];
+        pickPad(
+          nm + " · " + lab,
+          kn || null,
+          [
+            [
+              t("live.remove"),
+              () => {
+                if (kn) {
+                  const j = drumPrograms.padMidi.findIndex((x) => x && x.ch === kn.ch && x.note === kn.note);
+                  if (j >= 0) {
+                    drumPrograms.padMidi[j] = null;
+                    saveDrumPrograms();
+                  }
+                }
+                delete K3.ctl["p" + i];
+                saveK3();
+                k3R();
+              }
+            ]
+          ],
+          (ch, note) => {
+            K3.ctl["p" + i] = { ch, note };
+            saveK3();
+          }
+        );
+        return;
+      }
+      const phys = K3.ctl[kind2 + i];
+      pick2(
+        nm + " · " + lab,
+        t("live.whatShouldItDo"),
+        [
+          [
+            t("live.remove"),
+            () => {
+              if (phys) setG(phys.ch, phys.cc, null, "ALTRA");
+              delete K3.ctl[kind2 + i];
+              saveK3();
+              k3R();
+            }
+          ]
+        ],
+        (id) => {
+          if (phys) {
+            setG(phys.ch, phys.cc, id, "ALTRA");
+            k3R();
+            then && then();
+            return;
+          }
+          listen({
+            kind: "cc",
+            prof: "ALTRA",
+            msg: t(kind2 === "f" ? "fmt.moveFaderOf" : "fmt.moveKnobOf", i + 1, nm),
+            done: (ch, cc) => {
+              K3.ctl[kind2 + i] = { ch, cc };
+              saveK3();
+              setG(ch, cc, id, "ALTRA");
+              toast(lab + " → " + cmdName(id) + " ✓", 2200);
+              k3R();
+              then && then();
+            }
+          });
+        }
+      );
+    }
+    function k3Wizard() {
+      if (!needPort()) return;
+      const m = model2(), list = [
+        ...Array.from({ length: m.k }, (_, i) => ["k", i]),
+        ...Array.from({ length: m.f }, (_, i) => ["f", i])
+      ];
+      let n = 0;
+      const step = () => {
+        if (n >= list.length) {
+          toast(t("live.mapComplete"), 2500);
+          return;
+        }
+        const [k, i] = list[n++];
+        k3Slot(k, i, step);
+      };
+      step();
+    }
+    function refresh2() {
+      if (document.querySelector(".kbmap.show")) k3R();
+      if (vKbd) vKbd.refresh();
+    }
+    setInterval(() => {
+      if (document.querySelector(".kbmap.show") && !sec.contains(document.activeElement)) k3R();
+    }, 1500);
+    let hinted = false;
+    setInterval(() => {
+      if (hinted || !midiAccess || K3 && K3.port) return;
+      const n = midiInputs().map((x) => x.name).find((n2) => MODELS.some((m) => m.re && m.re.test(n2)) && !/mpk/i.test(n2));
+      if (n) {
+        hinted = true;
+        const m = MODELS.find((m2) => m2.re && m2.re.test(n));
+        toast(t("fmt.keyboard3Found", m.name), 5e3);
+      }
+    }, 3e3);
+    renameRows();
+    k3R();
+  }
+
+  // src/modules/midi/route-compat.js
+  var withoutVox = (route) => Object.fromEntries(Object.entries(route || {}).map(([k, v]) => [k, v === "VOX" ? "ALTRA" : v]));
+
+  // src/modules/midi/keyboards.js
+  var vKbd;
+  function init10() {
+    const PROFS = ["SL", "MPK", "ALTRA"];
+    const prof = (src) => {
+      const n = src && src.name || "";
+      if (n && vKb3Port && n === vKb3Port()) return "ALTRA";
+      if (/mpk|mk\s*mini/i.test(n)) return "MPK";
+      if (/sl\s*mk|novation|usb midi interface/i.test(n)) return "SL";
+      return "ALTRA";
+    };
+    const INSTR = [0, 2, 3];
+    let RT = { 0: "TUTTE", 2: "TUTTE", 3: "TUTTE" }, MPK = null;
+    try {
+      Object.assign(RT, withoutVox(readJSON("v3route", {})));
+      MPK = readJSON("v3mpk", null);
+    } catch (_) {
+    }
+    const saveRT = () => {
+      try {
+        writeJSON("v3route", RT);
+      } catch (_) {
+      }
+    };
+    if (!RT.G) {
+      RT.G = INSTR.map((s) => RT[s]).find((x) => x && x !== "TUTTE") || "TUTTE";
+    }
+    const GSEL = () => RT.G || "TUTTE";
+    const target = (p) => null;
+    const connected = () => new Set(midiInputs().map(prof));
+    let wiz2 = null, mpkHint = false, ov = null, wantK = null;
+    addMidiLayer(function(ev, next) {
+      const d = ev.data;
+      if (!d || !d.length) return;
+      const src = ev.currentTarget || ev.target, p = prof(src);
+      if (d[0] >= 240) return next(ev);
+      const ty = d[0] & 240, ch = (d[0] & 15) + 1, a = d[1], b = d[2];
+      if (wiz2 && p === "MPK") {
+        wizMsg(ty, ch, a, b);
+        flashMidiActivity();
+        return;
+      }
+      if (p === "MPK" && !MPK && !mpkHint) {
+        mpkHint = true;
+        toast(t("keyboards.mpkFoundPressTo"), 5e3);
+      }
+      const tgt = target(p);
+      if (p === "MPK" && MPK) {
+        if (ty === 176) {
+          const k = MPK.knobs.findIndex((x) => x && x.ch === ch && x.cc === a);
+          if (k >= 0) {
+            flashMidiActivity();
+            const s2 = tgt == null ? currentScreen : tgt;
+            if ((s2 === 0 || s2 === 2) && vRow && vRow.form && vRow.form(s2) === "MPK") return;
+            withScreen(tgt, () => midiCCTranslated(1, 21 + k, b));
+            return;
+          }
+          const q = MPK.pads.findIndex((x) => x && x.t === "c" && x.ch === ch && x.cc === a);
+          if (q >= 0) {
+            flashMidiActivity();
+            midiCCTranslated(1, 51 + q, b > 0 ? 127 : 0);
+            return;
+          }
+          const s = tgt == null ? currentScreen : tgt;
+          if ((s === 0 || s === 2) && vRow && vRow.form && vRow.form(s) === "MPK" && (a >= 21 && a <= 28 || a >= 41 && a <= 48))
+            return;
+        }
+        if (ty === 144 || ty === 128) {
+          const q = MPK.pads.findIndex((x) => x && x.t === "n" && x.ch === ch && x.note === a);
+          if (q >= 0) {
+            flashMidiActivity();
+            midiCCTranslated(1, 51 + q, ty === 144 && b > 0 ? 127 : 0);
+            return;
+          }
+        }
+      }
+      if (p !== "MPK" && ty === 176 && (a === 48 || a >= 76 && a <= 79 || ch === 1 && a >= 51 && a <= 58))
+        return next(ev);
+      if (tgt == null) return next(ev);
+      withScreen(tgt, () => next(ev));
+    });
+    function withScreen(t2, fn) {
+      if (t2 == null || t2 === currentScreen) return fn();
+      const s0 = currentScreen;
+      setCurrentScreen(t2);
+      try {
+        fn();
+      } finally {
+        if (currentScreen === t2) setCurrentScreen(s0);
+      }
+    }
+    const rows3 = [];
+    function makeRow(s, host2, before) {
+      const r = document.createElement("div");
+      r.className = "kbdrow";
+      r.dataset.s = s;
+      r.setAttribute("role", "group");
+      r.setAttribute("aria-label", t("keyboards.playFrom2"));
+      r.innerHTML = '<span class="lab">' + t("keyboards.playFrom") + '</span><div class="seg">' + ["TUTTE", ...PROFS].map(
+        (p) => '<button data-p="' + p + '">' + (p === "TUTTE" ? t("keyboards.all") : p === "ALTRA" ? vKb3Name && vKb3Name() || t("check.otherKeyboard") : p === "SL" ? "49SL" : p) + "</button>"
+      ).join("") + '</div><button class="btn sm kbhelp" aria-label="' + t("keyboards.keyboardMap") + '">?</button>';
+      r.querySelector(".seg").onclick = (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const p = b.dataset.p;
+        RT.G = p;
+        INSTR.forEach((o) => {
+          RT[o] = "TUTTE";
+        });
+        saveRT();
+        rowsR();
+        vMidiLog && vMidiLog.note(t("fmt.keyboardChosen", p));
+        if (p !== "TUTTE") {
+          if (!midiAccess) midiInit(true).then(rowsR);
+          toast(t("fmt.listenOnly", p, connected().has(p) ? "" : t("msg.notConnectedNow")), 2800);
+        } else toast(t("msg.listenAll"), 2200);
+      };
+      r.querySelector(".kbhelp").onclick = () => mapOpen();
+      if (before) host2.insertBefore(r, before);
+      else host2.appendChild(r);
+      rows3.push(r);
+    }
+    function rowsR() {
+      const c = connected();
+      rows3.forEach((r) => {
+        const s = +r.dataset.s;
+        r.querySelectorAll(".seg button").forEach((b) => {
+          const p = b.dataset.p;
+          b.classList.toggle("on", GSEL() === p);
+          b.classList.toggle("conn", p !== "TUTTE" && c.has(p));
+          b.title = p === "TUTTE" ? t("keyboards.noDedicatedKeyboardPlays") : c.has(p) ? t("keyboards.connected") : t("keyboards.notConnected");
+        });
+      });
+      if (ov && ov.classList.contains("show")) mapR();
+    }
+    makeRow(0, $("#dock .tr"));
+    makeRow(2, $("#ytabs").parentNode);
+    makeRow(3, $("#bStop").parentNode, $("#bStop"));
+    rowsR();
+    setInterval(() => {
+      if (midiAccess) rowsR();
+    }, 2e3);
+    ov = document.createElement("div");
+    ov.className = "kbmap";
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-label", t("keyboards.keyboardMap"));
+    const kn = (cls, i) => '<button class="km-k ' + cls + '" data-i="' + i + '"><i>' + (i + 1) + "</i><span></span></button>";
+    const pd = (cls, i) => '<button class="km-p ' + cls + '" data-i="' + i + '"><em>PAD ' + (i + 1) + "</em><span></span></button>";
+    const fd = (i) => '<div class="km-f"><b><i></i></b><em>F' + (i + 1) + "</em><span>" + (i === 7 ? "MASTER" : "—") + "</span></div>";
+    const R8 = (a) => Array.from({ length: 8 }, (_, i) => a(i)).join("");
+    ov.innerHTML = '<div class="km km-hide-layouts"><div class="kmh"><b>' + t("keyboards.keyboardMap2") + '</b><span id="kmMsg">' + t("keyboards.toAssignAControl") + '</span><button class="btn" id="kmClose">' + t("nav.close") + '</button></div><section class="kms" id="kmMPK"><div class="kmt"><b>MPK MINI</b><span class="kmc"></span><span class="kma"></span></div><div class="kmb"><div class="km-j">' + t("keyboards.joystick") + "<br>" + t("keyboards.pitchMod") + '</div><div class="kmpads">' + R8((i) => pd("mpk", i)) + '</div><div class="kmknobs">' + R8((i) => kn("mpk", i)) + '</div></div><div class="kmkeys"></div></section><section class="kms" id="kmSL"><div class="kmt"><b>SL 49</b><span class="kmc"></span><span class="kma"></span></div><div class="kmb"><div class="kmcol"><div class="kmknobs sl">' + R8((i) => kn("sl", i)) + '</div><div class="kmpads sl">' + R8((i) => pd("sl", i)) + '</div></div><div class="kmcol"><div class="kmfad">' + R8(fd) + '</div><div class="kmbtn"><span>1 · MINI</span><span>2 · SAMP</span><span>3 · POLI</span><span>4 · BASS</span></div><em class="kmnote">' + t("keyboards.nextToTheDisplay") + '</em></div></div><div class="kmkeys"></div></section><div class="kml"><span><b class="o">●</b> ' + t("keyboards.knobsLiveRowOf") + '</span><span><b class="c">■</b> ' + t("keyboards.padsDrumPadFrom") + "</span><span>" + t("keyboards.freeAssignableWithLearn") + "</span></div></div>";
+    document.body.appendChild(ov);
+    ov.querySelectorAll(".kmkeys").forEach((k, j) => {
+      k.innerHTML = "<i></i>".repeat(j ? 29 : 15);
+    });
+    const NAMES = { 0: "MINI", 2: "POLI", 3: "BASS" };
+    function liveLabels(s) {
+      if (vRowLabels) {
+        const v = vRowLabels(s);
+        if (v) return v;
+      }
+      const sel2 = s === 0 ? "#mlive .knob .kl" : s === 2 ? "#ylive .knob .kl" : s === 3 ? "#bknobs .knob .kl" : null;
+      const a = sel2 ? [...document.querySelectorAll(sel2)].map((e) => e.textContent) : [];
+      if (s === 0 || s === 2) return R8x((i) => a[i] || "—");
+      return R8x((i) => a[i] || "—");
+    }
+    const R8x = (f) => Array.from({ length: 8 }, (_, i) => f(i));
+    function forProf(p) {
+      const t2 = target(p);
+      const s = t2 != null ? t2 : currentScreen === 1 ? null : currentScreen;
+      return { t: t2, s };
+    }
+    function mapR() {
+      const c = connected(), pads2 = curProg().pads;
+      [
+        ["MPK", "#kmMPK", ".mpk"],
+        ["SL", "#kmSL", ".sl"]
+      ].forEach(([p, sec, cls]) => {
+        const S = $(sec), { t: tgt, s } = forProf(p);
+        S.querySelector(".kmc").textContent = c.has(p) ? t("keyboards.connected2") : t("keyboards.notConnected2");
+        S.querySelector(".kmc").classList.toggle("on", c.has(p));
+        S.querySelector(".kma").innerHTML = "SUONA → <b>" + (tgt != null ? NAMES[tgt] : s != null ? t("fmt.visible", NAMES[s]) : t("keyboards.visibleInstrument")) + "</b>";
+        const L = s != null ? liveLabels(s) : R8x(() => "—");
+        S.querySelectorAll(".km-k").forEach((b, i) => {
+          const unm = p === "MPK" && !(MPK && MPK.knobs[i]), own = vKmLab && vKmLab(p, "k", i);
+          b.querySelector("span").textContent = own || (unm ? t("keyboards.notMapped") : L[i]);
+          b.classList.toggle("unm", unm && !own);
+          b.classList.toggle("own", !!own);
+        });
+        S.querySelectorAll(".km-p").forEach((b, i) => {
+          const unm = p === "MPK" && !(MPK && MPK.pads[i]), own = vKmLab && vKmLab(p, "p", i);
+          b.querySelector("span").textContent = own || (unm ? t("keyboards.notMapped2") : pads2[i].name || "VUOTO");
+          b.classList.toggle("unm", unm && !own);
+          b.classList.toggle("own", !!own);
+        });
+      });
+      ov.querySelectorAll(".km-k.mpk,.km-p.mpk").forEach((b) => {
+        const k = b.classList.contains("km-k"), i = +b.dataset.i;
+        b.classList.toggle("learn", !!wiz2 && (k ? wiz2.step === i && wiz2.step < 8 : wiz2.step === 8 + i));
+      });
+      $("#kmMsg").textContent = wiz2 ? wiz2.step < 8 ? t("fmt.mpkTurnKnob", wiz2.step + 1) : t("fmt.mpkHitPad", wiz2.step - 7) : t("keyboards.toAssignAControl");
+      $("#kmMsg").classList.toggle("learn", !!wiz2);
+    }
+    let mapT = null;
+    async function mapOpen() {
+      initAudio();
+      if (!midiAccess) await midiInit(true);
+      ov.classList.add("show");
+      mapR();
+      clearInterval(mapT);
+      mapT = setInterval(() => {
+        if (ov.classList.contains("show")) mapR();
+      }, 700);
+    }
+    function mapClose() {
+      wiz2 = null;
+      ov.classList.remove("show");
+      clearInterval(mapT);
+    }
+    function needMPK() {
+      if (!connected().has("MPK")) {
+        toast(t("keyboards.mpkNotFoundConnect"), 4e3);
+        return false;
+      }
+      return true;
+    }
+    function wizStart() {
+      if (!needMPK()) return;
+      wiz2 = { step: 0, knobs: [], pads: [] };
+      mapR();
+    }
+    ov.addEventListener("click", (e) => {
+      if (vKmClick && vKmClick(e)) return;
+      const b = e.target.closest(".km-k.mpk,.km-p.mpk");
+      if (!b || !needMPK()) return;
+      const i = +b.dataset.i, k = b.classList.contains("km-k");
+      wiz2 = { one: true, step: k ? i : 8 + i };
+      mapR();
+    });
+    function wizMsg(ty, ch, a, b) {
+      const s = wiz2.step, cur = MPK || { knobs: [], pads: [] };
+      const usedK = wiz2.one ? cur.knobs : wiz2.knobs;
+      if (s < 8) {
+        if (ty !== 176) return;
+        if (!wiz2.one && wiz2.knobs.some((k) => k.ch === ch && k.cc === a)) return;
+        const e = { ch, cc: a };
+        if (wiz2.one) {
+          MPK = MPK || { knobs: [], pads: [] };
+          MPK.knobs.forEach((k, j) => {
+            if (k && k.ch === ch && k.cc === a) MPK.knobs[j] = null;
+          });
+          MPK.knobs[s] = e;
+        } else wiz2.knobs.push(e);
+      } else {
+        let e = null;
+        if (ty === 144 && b > 0) e = { t: "n", ch, note: a };
+        else if (ty === 176 && b > 0 && !usedK.some((k) => k && k.ch === ch && k.cc === a))
+          e = { t: "c", ch, cc: a };
+        if (!e) return;
+        const same = (p) => p && p.t === e.t && p.ch === e.ch && p.note === e.note && p.cc === e.cc;
+        if (wiz2.one) {
+          MPK = MPK || { knobs: [], pads: [] };
+          MPK.pads.forEach((p, j) => {
+            if (same(p)) MPK.pads[j] = null;
+          });
+          MPK.pads[s - 8] = e;
+        } else {
+          if (wiz2.pads.some(same)) return;
+          wiz2.pads.push(e);
+        }
+      }
+      if (wiz2.one) {
+        saveMPK();
+        toast(s < 8 ? t("fmt.mpkKnobMapped", s + 1) : t("fmt.mpkPadMapped", s - 7), 2e3);
+        wiz2 = null;
+        mapR();
+        return;
+      }
+      wiz2.step++;
+      if (wiz2.step >= 16) wizEnd();
+      else mapR();
+    }
+    const saveMPK = () => {
+      try {
+        writeJSON("v3mpk", MPK);
+      } catch (_) {
+      }
+    };
+    afterMidiReset((what) => {
+      if (!what.all) return;
+      MPK = null;
+      clearWant();
+      removeKey("v3mpk");
+      try {
+        rowsR();
+        if (vRow) [0, 2].forEach((s) => vRow.build(s));
+      } catch (_) {
+      }
+    });
+    function autoKnob(ch, a) {
+      const no = { slot: -1, bound: false };
+      if (a === 1 || a === 64 || a === 123) return no;
+      MPK = MPK || { knobs: [], pads: [] };
+      MPK.knobs = MPK.knobs || [];
+      MPK.pads = MPK.pads || [];
+      if (MPK.pads.some((x) => x && x.t === "c" && x.ch === ch && x.cc === a)) return no;
+      const known = MPK.knobs.findIndex((x) => x && x.ch === ch && x.cc === a);
+      let i = wantK;
+      if (i == null) {
+        if (known >= 0) return no;
+        for (let j = 0; j < 8; j++) {
+          if (!MPK.knobs[j]) {
+            i = j;
+            break;
+          }
+        }
+      }
+      if (i == null || i >= 8) return no;
+      const bind = wantBind;
+      clearWant();
+      moveKnob(i, ch, a);
+      if (bind) {
+        midiMap[bind.s + "|" + ch + ":" + a] = bind.id;
+        saveMidiMap();
+      }
+      renderCcBadges();
+      toast(bind && bind.name ? t("fmt.mpkKnobLinked", i + 1, bind.name) : t("fmt.mpkKnobKnown", i + 1), 2200);
+      try {
+        rowsR();
+        if (vRow) [0, 2].forEach((s) => vRow.build(s));
+      } catch (_) {
+      }
+      return { slot: i, bound: !!bind };
+    }
+    function moveKnob(i, ch, a) {
+      const old = MPK.knobs[i], j = MPK.knobs.findIndex((x) => x && x.ch === ch && x.cc === a);
+      if (j !== i) {
+        MPK.knobs[i] = { ch, cc: a };
+        if (j >= 0) MPK.knobs[j] = old || null;
+        if (old) {
+          const nk = ch + ":" + a, ok = old.ch + ":" + old.cc, moved = {};
+          Object.keys(midiMap).forEach((k) => {
+            const m = /^(\d+|KMPK)\|(\d+:\d+)$/.exec(k);
+            if (!m || m[2] !== nk && m[2] !== ok) return;
+            moved[m[1] + "|" + (m[2] === nk ? ok : nk)] = midiMap[k];
+            delete midiMap[k];
+          });
+          Object.assign(midiMap, moved);
+          saveMidiMap();
+        }
+      }
+      for (let q = 0; q < 8; q++) if (MPK.knobs[q] === void 0) MPK.knobs[q] = null;
+      saveMPK();
+    }
+    let wantBind = null, wantT = 0;
+    function setWant(i, bind) {
+      wantK = i;
+      wantBind = bind || null;
+      clearTimeout(wantT);
+      wantT = setTimeout(clearWant, 15e3);
+    }
+    function clearWant() {
+      wantK = null;
+      wantBind = null;
+      clearTimeout(wantT);
+    }
+    function wizEnd() {
+      const old = MPK || { knobs: [], pads: [] };
+      MPK = { knobs: wiz2.knobs, pads: wiz2.pads.length ? wiz2.pads : old.pads };
+      saveMPK();
+      wiz2 = null;
+      mapR();
+      toast(t("keyboards.mpkMappedKnobsLive"), 3500);
+    }
+    if ($("#kmAll"))
+      $("#kmAll").onclick = () => {
+        if (wiz2 && !wiz2.one) {
+          wiz2.step = 16;
+          wizEnd();
+        } else wizStart();
+      };
+    $("#kmClose").onclick = mapClose;
+    addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && ov.classList.contains("show")) mapClose();
+    });
+    const blocked = (src, d) => {
+      const g = GSEL();
+      if (g === "TUTTE" || prof(src) === g) return false;
+      if (d && ((d[0] & 240) === 128 || (d[0] & 240) === 144 && d[2] === 0)) return false;
+      if (learnMode || padLearn || wiz2 || document.querySelector(".cmdpick.show,.kbmap.show")) return false;
+      return true;
+    };
+    afterScreenChange((s, s0) => {
+      try {
+        if (currentScreen !== s0) {
+          if (s0 === 2) {
+            [...yDown].forEach((n) => polyKey(n, false));
+            if (polyHoldOn) setPolyHold(false);
+          } else if (s0 === 3) {
+            [...bassNotesDown].forEach((n) => bassKey(n, false));
+          } else if (s0 === 0) {
+            [...heldNotes].forEach((n) => keyOff(n));
+          }
+        }
+      } catch (_) {
+      }
+    });
+    vKbd = {
+      autoKnob,
+      wantK: () => wantK,
+      // posto i della fila: la prossima manopola girata in LEARN lo prende; con bind ({s, id, name})
+      // collega anche il parametro trascinato sul posto
+      wantKnob: (i, bind) => {
+        setWant(i, bind);
+        toast(bind ? t("fmt.mpkTurnKnobFor", bind.name) : t("fmt.mpkMoveKnob", i + 1), 4e3);
+      },
+      blocked,
+      prof,
+      route: () => RT,
+      mpk: () => MPK,
+      open: mapOpen,
+      refresh: () => {
+        rowsR();
+        if (ov.classList.contains("show")) mapR();
+      },
+      relearn: (k, i) => {
+        if (!needMPK()) return;
+        wiz2 = { one: true, step: k ? i : 8 + i };
+        mapR();
+      },
+      rows: () => rows3
+    };
+  }
+
+  // src/modules/ui/detach.js
+  var KEY = "v3detach";
+  var ICON = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="5.5" width="9" height="9" rx="1"/><path d="M5.5 5.5v-3a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3"/></svg>';
+  var CLOSE_ICON = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>';
+  var WINDOW_CSS = "html,body{margin:0;height:100%;background:#080706;overflow:hidden}.vdetached{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important}";
+  var windows = /* @__PURE__ */ new Set();
+  var ready = false;
+  function setup() {
+    if (ready) return;
+    ready = true;
+    const s = document.createElement("style");
+    s.textContent = ".vdetach,.vclose{display:inline-flex;align-items:center;justify-content:center;line-height:1;min-width:36px}.vdetach[aria-pressed=true]{background:currentColor!important}.vdetach[aria-pressed=true] svg{color:#1b1407}";
+    document.head.appendChild(s);
+    addEventListener("pagehide", () => windows.forEach((w) => w.close()));
+  }
+  function makeCloseButton(b) {
+    setup();
+    b.classList.add("vclose");
+    b.innerHTML = CLOSE_ICON;
+    const s = t("detach.close");
+    b.title = s;
+    b.setAttribute("aria-label", s);
+  }
+  function makeDetachable(panel, bar, opt) {
+    setup();
+    let win2 = null, mark = null, geomT = 0;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "vdetach" + (opt.className ? " " + opt.className : "");
+    b.innerHTML = ICON;
+    if (opt.close) {
+      makeCloseButton(opt.close);
+      bar.appendChild(opt.close);
+      bar.insertBefore(b, opt.close);
+    } else bar.appendChild(b);
+    function label() {
+      const s = t(win2 ? "detach.back" : "detach.out");
+      b.title = s;
+      b.setAttribute("aria-label", s);
+      b.setAttribute("aria-pressed", win2 ? "true" : "false");
+    }
+    label();
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (win2) back(false);
+      else out();
+    });
+    function saveGeom(w) {
+      try {
+        const all = readJSON(KEY, {}) || {};
+        all[opt.name] = { w: w.outerWidth, h: w.outerHeight, x: w.screenX, y: w.screenY };
+        writeJSON(KEY, all);
+      } catch (_) {
+      }
+    }
+    function out() {
+      const g = (readJSON(KEY, {}) || {})[opt.name] || {};
+      let feat = "popup=yes,width=" + (g.w || opt.width || 680) + ",height=" + (g.h || opt.height || 520);
+      if (g.x != null) feat += ",left=" + g.x + ",top=" + g.y;
+      const w = window.open("", "volante-" + opt.name, feat);
+      if (!w) {
+        toast(t("detach.blocked"), 4500);
+        return;
+      }
+      const d = w.document;
+      d.open();
+      d.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title></title></head><body></body></html>');
+      d.close();
+      d.documentElement.lang = document.documentElement.lang;
+      d.title = opt.title;
+      document.head.querySelectorAll("style").forEach((s) => d.head.appendChild(d.importNode(s, true)));
+      const st2 = d.createElement("style");
+      st2.textContent = WINDOW_CSS;
+      d.head.appendChild(st2);
+      mark = document.createComment("detached: " + opt.name);
+      panel.parentNode.insertBefore(mark, panel);
+      panel.classList.add("vdetached");
+      d.body.appendChild(panel);
+      win2 = w;
+      windows.add(w);
+      ["keydown", "keyup"].forEach(
+        (ty) => w.addEventListener(ty, (e) => {
+          if (e.target.closest && e.target.closest("input,textarea,select,[contenteditable]")) return;
+          const c = new KeyboardEvent(ty, {
+            key: e.key,
+            code: e.code,
+            repeat: e.repeat,
+            shiftKey: e.shiftKey,
+            ctrlKey: e.ctrlKey,
+            altKey: e.altKey,
+            metaKey: e.metaKey,
+            bubbles: true,
+            cancelable: true
+          });
+          document.body.dispatchEvent(c);
+          if (c.defaultPrevented) e.preventDefault();
+        })
+      );
+      w.addEventListener("resize", () => {
+        clearTimeout(geomT);
+        geomT = setTimeout(() => saveGeom(w), 400);
+      });
+      w.addEventListener("pagehide", () => {
+        if (win2 === w) back(true);
+      });
+      label();
+      w.focus();
+      if (opt.onDetach) opt.onDetach();
+    }
+    function back(closedByUser) {
+      const w = win2;
+      win2 = null;
+      windows.delete(w);
+      clearTimeout(geomT);
+      saveGeom(w);
+      panel.classList.remove("vdetached");
+      if (mark && mark.parentNode) mark.parentNode.replaceChild(panel, mark);
+      else document.body.appendChild(panel);
+      mark = null;
+      if (!closedByUser)
+        try {
+          w.close();
+        } catch (_) {
+        }
+      label();
+      if (opt.onAttach) opt.onAttach(closedByUser);
+    }
+    return {
+      detached: () => !!win2,
+      attach: () => win2 && back(false),
+      focus: () => win2 && win2.focus()
+    };
+  }
+
+  // src/modules/midi/midi-log.js
+  var vMidiLog;
+  function init11() {
+    const LOG = [], MAX = 500;
+    let box = null, sep = null;
+    const ts = () => {
+      const d = /* @__PURE__ */ new Date();
+      return d.toTimeString().slice(0, 8) + "." + String(d.getMilliseconds()).padStart(3, "0");
+    };
+    const prof = (src) => {
+      try {
+        return vKbd ? vKbd.prof(src) : "";
+      } catch (_) {
+        return "";
+      }
+    };
+    function routeOf(p, ch, cc) {
+      const k = ch + ":" + cc;
+      const id = p && midiMap["K" + p + "|" + k] || midiMap["G|" + k] || midiMap[currentScreen + "|" + k] || null;
+      if (!id) {
+        const m = p === "MPK" && vKbd && vKbd.mpk && vKbd.mpk();
+        const j = m && m.knobs ? m.knobs.findIndex((x) => x && x.ch === ch && x.cc === cc) : -1;
+        if (j >= 0) return t("fmt.logMpkDefault", j + 1);
+        return t("log.noLink");
+      }
+      if (id.startsWith("live:")) {
+        const i = +id.slice(5), L = liveSlots();
+        const d = L && L.panels[L.cur].slots[i];
+        if (!knobRegistry[id]) return t("fmt.logLiveEmpty", i + 1);
+        return "LIVE " + (i + 1) + " → " + (d ? t("log.controlPresent") : "?");
+      }
+      if (!knobRegistry[id]) return t("fmt.logNotHere", id);
+      return "OK → " + (knobRegistry[id].o.label || id);
+    }
+    function logRow(src, d) {
+      const ty = d[0] & 240, ch = (d[0] & 15) + 1, a = d[1], b = d[2], p = prof(src);
+      const port = src && src.name || "?";
+      if (ty === 176)
+        return {
+          t: ts(),
+          port,
+          p,
+          msg: t("fmt.logCC", a, b, ch),
+          outcome: routeOf(p, ch, a)
+        };
+      if (ty === 144 && b > 0) {
+        const j = typeof drumPrograms !== "undefined" && drumPrograms.padMidi ? drumPrograms.padMidi.findIndex((x) => x && x.ch === ch && x.note === a) : -1;
+        return {
+          t: ts(),
+          port,
+          p,
+          msg: t("fmt.logNote", a, b, ch),
+          outcome: j >= 0 ? t("fmt.logPadLearned", j + 1) : t("log.noPadOnNote")
+        };
+      }
+      if (ty === 128 || ty === 144) return { t: ts(), port, p, msg: t("fmt.logNoteOff", a, ch), outcome: "" };
+      if (ty === 224) return { t: ts(), port, p, msg: t("fmt.logPitch", ch), outcome: "" };
+      if (ty === 192) return { t: ts(), port, p, msg: t("fmt.logProgram", a, ch), outcome: "" };
+      return null;
+    }
+    function push(r) {
+      LOG.push(r);
+      if (LOG.length > MAX) LOG.shift();
+      if (box && box.style.display !== "none") draw3();
+    }
+    function note(text) {
+      push({ t: ts(), port: "", p: "", msg: text, outcome: "", ev: 1 });
+    }
+    const logText = () => LOG.map(
+      (r) => r.t + " " + (r.ev ? "● " : r.port + (r.p ? " [" + r.p + "]" : "") + " ") + r.msg + (r.outcome ? "  → " + r.outcome : "")
+    ).join("\n");
+    let snapM = JSON.stringify(midiMap), snapP = JSON.stringify(drumPrograms.padMidi);
+    function diffM(a, b, pre) {
+      const A = JSON.parse(a), B = JSON.parse(b);
+      Object.keys(B).forEach((k) => {
+        if (A[k] !== B[k]) note(pre + k + " → " + B[k]);
+      });
+      Object.keys(A).forEach((k) => {
+        if (!(k in B)) note(pre + t("fmt.logRemoved", k, A[k]));
+      });
+    }
+    afterSaveMidiMap(() => {
+      try {
+        const n = JSON.stringify(midiMap);
+        if (n !== snapM) {
+          diffM(snapM, n, t("log.linkPrefix"));
+          snapM = n;
+        }
+      } catch (_) {
+      }
+    });
+    afterSaveDrumPrograms(() => {
+      try {
+        const n = JSON.stringify(drumPrograms.padMidi), A = JSON.parse(snapP), B = JSON.parse(n);
+        if (n !== snapP) {
+          B.forEach((m, i) => {
+            const o = A[i];
+            if (JSON.stringify(o) !== JSON.stringify(m))
+              note(
+                m ? t("fmt.logPadLinked", i + 1, m.note, m.ch) : t("fmt.logPadUnlinked", i + 1) + (o ? t("fmt.logWasNote", o.note) : "")
+              );
+          });
+          snapP = n;
+        }
+      } catch (_) {
+      }
+    });
+    const hex = (a) => Array.from(a).slice(0, 14).map((x) => x.toString(16).padStart(2, "0")).join(" ") + (a.length > 14 ? " …" : "");
+    let lastOut = null;
+    function patchOuts() {
+      try {
+        slAllOutputs().forEach((o) => {
+          if (o.__vlog) return;
+          o.__vlog = 1;
+          const orig = o.send;
+          o.send = function(data2) {
+            const d = Array.from(data2 || []);
+            try {
+              const t2 = d[0] === 240 ? "SYSEX" : "MIDI", k = o.name + "|" + t2 + "|" + hex(d);
+              if (lastOut && lastOut.k === k && LOG[LOG.length - 1] === lastOut.r) {
+                lastOut.n++;
+                lastOut.r.msg = lastOut.base + " ×" + lastOut.n;
+              } else {
+                const base = "INVIO → " + o.name + " · " + t2 + " " + d.length + " byte: " + hex(d);
+                const r = { t: ts(), port: "", p: "", msg: base, outcome: "", ev: 1, out: 1 };
+                push(r);
+                lastOut = { k, r, n: 1, base };
+              }
+            } catch (_) {
+            }
+            try {
+              return orig.apply(this, arguments);
+            } catch (e) {
+              note("ERRORE invio a " + o.name + ": " + (e && e.message || e));
+              throw e;
+            }
+          };
+        });
+      } catch (_) {
+      }
+    }
+    beforeSendToSlMk3(() => patchOuts());
+    afterSetSlDisplay((on2) => {
+      try {
+        patchOuts();
+        note(
+          t(
+            "fmt.logSlDisplay",
+            t(on2 ? "log.requestedOn" : "log.requestedOff"),
+            t(slDisplayOn ? "log.displayOn" : "log.displayOffWhy"),
+            t(slMk3Active ? "log.yes" : "log.no"),
+            slAllOutputs().map((o) => o.name).join(", ") || t("log.none"),
+            slMk3Outputs().map((o) => o.name).join(", ") || t("log.none")
+          )
+        );
+      } catch (_) {
+      }
+    });
+    let hooked = null;
+    afterMidiInit(() => {
+      try {
+        if (midiAccess && hooked !== midiAccess) {
+          hooked = midiAccess;
+          const o = midiAccess.onstatechange;
+          midiAccess.onstatechange = function(ev) {
+            try {
+              const pt = ev && ev.port;
+              if (pt && pt.type === "input")
+                note(t(pt.state === "connected" ? "fmt.logPortOn" : "fmt.logPortOff", pt.name));
+            } catch (_) {
+            }
+            return o && o.apply(this, arguments);
+          };
+        }
+      } catch (_) {
+      }
+    });
+    addMidiLayer(function(ev, next) {
+      try {
+        const d = ev && ev.data;
+        if (d && d.length && d[0] < 240) {
+          const src = ev.currentTarget || ev.target, r = logRow(src, d);
+          if (vKbd && vKbd.blocked(src, d)) {
+            if (r) {
+              r.outcome = t("fmt.logIgnored", vKbd.route().G);
+              push(r);
+            }
+            return;
+          }
+          if (r) push(r);
+        }
+      } catch (_) {
+      }
+      return next(ev);
+    });
+    function draw3() {
+      if (!box) return;
+      const ins = typeof midiInputs === "function" ? midiInputs().map((i) => i.name) : [];
+      box.querySelector(".lg-ports").textContent = ins.length ? t("fmt.logPorts", ins.join(" · ")) : t("log.noKeyboard");
+      box.querySelector(".lg-rows").innerHTML = LOG.length ? LOG.slice().reverse().map(
+        (r) => '<div class="lg-r"><span class="lg-t">' + r.t + "</span> " + (r.ev ? '<span class="lg-n">● ' : '<span class="lg-p">' + r.port + (r.p ? " [" + r.p + "]" : "")) + "</span> " + r.msg + (r.outcome ? '<br><span class="lg-e">   → ' + r.outcome + "</span>" : "") + "</div>"
+      ).join("") : '<div class="lg-r lg-e">' + t("log.empty") + "</div>";
+    }
+    function open2() {
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "midiLog";
+        box.innerHTML = '<style>#midiLog{position:fixed;right:14px;bottom:14px;width:min(640px,calc(100vw - 28px));max-height:62vh;z-index:9100;background:#0f0a06;color:#ffb35a;border:2px solid #ff9a3a;border-radius:6px;box-shadow:0 14px 40px #000c;font:13px/1.45 "IBM Plex Mono",monospace;display:flex;flex-direction:column}#midiLog .lg-h{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #5a3a1a}#midiLog .lg-h b{flex:1;letter-spacing:2px}#midiLog .lg-h button{background:#2a1a0c;color:#ffb35a;border:1px solid #ff9a3a;border-radius:4px;padding:4px 10px;font:inherit;cursor:pointer}#midiLog .lg-ports{padding:6px 10px;color:#c9a27a;border-bottom:1px solid #3a2410}#midiLog .lg-rows{overflow:auto;padding:6px 10px}#midiLog .lg-r{padding:3px 0;border-bottom:1px dotted #3a2410}#midiLog .lg-t{color:#7a6a58}#midiLog .lg-p{color:#7fd3ff}#midiLog .lg-n{color:#9dff8a}#midiLog .lg-e{color:#e9e0cf}</style><div class="lg-h"><b>REGISTRO MIDI</b><button id="lgWave">ONDA</button><button id="lgCopy">COPIA</button><button id="lgClr">' + t("synth.clear") + '</button><button id="lgX">' + t("nav.close") + '</button></div><div class="lg-ports"></div><div class="lg-rows"></div>';
+        document.body.appendChild(box);
+        box.querySelector("#lgX").onclick = () => {
+          if (sep.detached()) sep.attach();
+          box.style.display = "none";
+        };
+        sep = makeDetachable(box, box.querySelector(".lg-h"), {
+          name: "midilog",
+          title: t("detach.midiLogTitle"),
+          close: box.querySelector("#lgX"),
+          width: 720,
+          height: 560,
+          onAttach: (closedByUser) => {
+            box.style.display = closedByUser ? "none" : "flex";
+            draw3();
+          }
+        });
+        box.querySelector("#lgClr").onclick = () => {
+          LOG.length = 0;
+          draw3();
+        };
+        box.querySelector("#lgCopy").onclick = async () => {
+          const txt = logText(), doc = box.ownerDocument;
+          try {
+            await doc.defaultView.navigator.clipboard.writeText(txt);
+          } catch (_) {
+            const a = doc.createElement("textarea");
+            a.value = txt;
+            doc.body.appendChild(a);
+            a.select();
+            try {
+              doc.execCommand("copy");
+            } catch (_2) {
+            }
+            a.remove();
+          }
+          toast("Registro copiato negli appunti", 2e3);
+        };
+        box.querySelector("#lgWave").onclick = () => waveToggle();
+      }
+      box.style.display = "flex";
+      draw3();
+      if (sep.detached()) sep.focus();
+    }
+    document.addEventListener("click", (e) => {
+      const t2 = e.target.closest && e.target.closest(".brand small,.pbrand small");
+      if (t2 && /V\d/.test(t2.textContent)) open2();
+    });
+    let wbox = null, wsep = null, wstop = null;
+    function waveHide() {
+      wbox.style.display = "none";
+      if (wstop) wstop();
+      wstop = null;
+    }
+    function waveToggle() {
+      if (wbox && wbox.style.display !== "none") {
+        if (wsep.detached()) wsep.attach();
+        waveHide();
+        return;
+      }
+      if (!wbox) {
+        wbox = document.createElement("div");
+        wbox.id = "waveBox";
+        wbox.innerHTML = '<style>#waveBox{position:fixed;left:14px;bottom:14px;width:min(520px,calc(100vw - 28px));z-index:9100;background:#0a0f0a;border:2px solid #5dff9a;border-radius:6px;box-shadow:0 14px 40px #000c;font:12px "IBM Plex Mono",monospace;color:#5dff9a}#waveBox .wh{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid #1d4a2c}#waveBox .wh b{flex:1;letter-spacing:2px}#waveBox button{background:#0f2417;color:#5dff9a;border:1px solid #5dff9a;border-radius:4px;padding:3px 10px;font:inherit;cursor:pointer}#waveBox canvas{display:block;width:100%;height:200px}#waveBox.vdetached{display:flex!important;flex-direction:column}#waveBox.vdetached canvas{flex:1;height:auto;min-height:0}</style><div class="wh"><b>ONDA REALE IN USCITA</b><button id="wvX">' + t("nav.close") + "</button></div><canvas></canvas>";
+        document.body.appendChild(wbox);
+        wbox.querySelector("#wvX").onclick = waveToggle;
+        wsep = makeDetachable(wbox, wbox.querySelector(".wh"), {
+          name: "wave",
+          title: t("detach.waveTitle"),
+          close: wbox.querySelector("#wvX"),
+          width: 760,
+          height: 340,
+          onAttach: (closedByUser) => {
+            if (closedByUser) waveHide();
+          }
+        });
+      }
+      wbox.style.display = "block";
+      initAudio();
+      const c = wbox.querySelector("canvas"), g = c.getContext("2d");
+      const fr = () => {
+        if (!analyser) return;
+        const w = c.width = c.clientWidth * devicePixelRatio, h = c.height = c.clientHeight * devicePixelRatio, buf = new Uint8Array(analyser.fftSize);
+        analyser.getByteTimeDomainData(buf);
+        let st2 = 0;
+        for (let i = 1; i < buf.length / 2; i++)
+          if (buf[i - 1] < 128 && buf[i] >= 128) {
+            st2 = i;
+            break;
+          }
+        g.strokeStyle = "#1d4a2c";
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(0, h / 2);
+        g.lineTo(w, h / 2);
+        g.stroke();
+        g.strokeStyle = "#5dff9a";
+        g.lineWidth = 1.6 * devicePixelRatio;
+        g.beginPath();
+        const n = buf.length / 2;
+        for (let i = 0; i < n; i++) {
+          const x = i / n * w, y = h / 2 + (buf[st2 + i] - 128) / 128 * h * 0.45;
+          i ? g.lineTo(x, y) : g.moveTo(x, y);
+        }
+        g.stroke();
+      };
+      if (wstop) wstop();
+      wstop = animate(c, fr);
+    }
+    const waveOpen = () => {
+      if (!wbox || wbox.style.display === "none") waveToggle();
+    };
+    vMidiLog = { open: open2, lines: LOG, note, text: logText, wave: waveToggle, waveOpen };
+  }
+
   // src/modules/instruments/synth/bank-ops.js
   var MONO_FACTORY_BANKS = 5;
   var MONO_MAX_BANKS = 16;
@@ -13733,7 +15164,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/ui/wide-view.js
   var fitAll;
-  function init8() {
+  function init12() {
     const deskQ = () => innerWidth >= 1e3 && innerHeight >= 520 && !matchMedia("(pointer:coarse)").matches;
     const isD = () => document.body.classList.contains("desk");
     const LR = { 0: [], 2: [] };
@@ -13877,7 +15308,7 @@ registerProcessor("volante-rec", VolanteRec);
   var vProgName0;
   var banksDrawn = createHook();
   var afterRenderMonoBanks = (fn) => banksDrawn.add(fn);
-  function init9() {
+  function init13() {
     const BANKS = [
       t("synth.sirensAlarms"),
       t("synth.chases"),
@@ -15508,7 +16939,7 @@ registerProcessor("volante-rec", VolanteRec);
       render();
     }
   }
-  function init10() {
+  function init14() {
     wiz = document.createElement("div");
     wiz.id = "transferWiz";
     wiz.className = "bmWrap";
@@ -15695,7 +17126,7 @@ registerProcessor("volante-rec", VolanteRec);
     list.addEventListener("pointerup", end);
     list.addEventListener("pointercancel", end);
   }
-  function init11() {
+  function init15() {
     win = document.createElement("div");
     win.id = "bankMgr";
     win.className = "bmWrap";
@@ -15743,1434 +17174,6 @@ registerProcessor("volante-rec", VolanteRec);
     });
     afterRenderPolyPrograms(render2);
     document.addEventListener("pointerup", () => setTimeout(render2, 0));
-  }
-
-  // src/modules/live/slots-store.js
-  var blank = (n) => ({ name: t("setlist.defaultName", n), n: 8, slots: Array(16).fill(null) });
-  var data = { cur: 0, panels: [blank(1)] };
-  var liveSlots = () => data;
-  var currentPanel = () => data.panels[data.cur];
-  function saveSlots() {
-    try {
-      writeJSON("v3live", data);
-    } catch (_) {
-    }
-  }
-  function addPanel() {
-    let m = 0;
-    data.panels.forEach((q) => {
-      const x = /(\d+)\s*$/.exec(q.name || "");
-      if (x) m = Math.max(m, +x[1]);
-    });
-    data.panels.push(blank(m + 1));
-    data.cur = data.panels.length - 1;
-  }
-  function deletePanel() {
-    if (data.panels.length === 1) {
-      data.panels = [blank(1)];
-      data.cur = 0;
-    } else {
-      data.panels.splice(data.cur, 1);
-      data.cur = Math.max(0, data.cur - 1);
-    }
-  }
-  function init12() {
-    try {
-      const j = readJSON("v3live", null);
-      if (j && j.panels && j.panels.length) data = j;
-    } catch (_) {
-    }
-  }
-
-  // src/modules/midi/free-mapping.js
-  var vCmdName;
-  var vKb3Name;
-  var vKb3Port;
-  var vKmClick;
-  var vKmLab;
-  function init13() {
-    const STR2 = ["MINI", "SAMP", "POLI", "BASS"];
-    const MODELS = [
-      { id: "gen", name: t("live.genericKeyboard"), keys: 49, k: 8, f: 0, p: 8, re: null },
-      { id: "minilab3", name: "Arturia MiniLab 3", keys: 25, k: 8, f: 4, p: 8, re: /minilab/i },
-      { id: "keylabe49", name: "Arturia KeyLab Essential 49", keys: 49, k: 9, f: 9, p: 8, re: /keylab/i },
-      {
-        id: "lkmini3",
-        name: "Novation Launchkey Mini MK3",
-        keys: 25,
-        k: 8,
-        f: 0,
-        p: 8,
-        re: /launchkey\s*mini/i
-      },
-      {
-        id: "lk49",
-        name: "Novation Launchkey 49 MK3",
-        keys: 49,
-        k: 8,
-        f: 9,
-        p: 8,
-        re: /launchkey(?!\s*mini)/i
-      },
-      { id: "oxy49", name: "M-Audio Oxygen Pro 49", keys: 49, k: 8, f: 9, p: 8, re: /oxygen/i },
-      { id: "ks49", name: "M-Audio Keystation 49 MK3", keys: 49, k: 0, f: 1, p: 0, re: /keystation/i },
-      { id: "voxcont", name: "Vox Continental", keys: 61, k: 0, f: 9, p: 0, re: /continental|\bvox\b/i },
-      { id: "mkair37", name: "Korg microKEY Air 37", keys: 37, k: 0, f: 0, p: 0, re: /microkey/i },
-      { id: "nano2", name: "Korg nanoKONTROL2", keys: 0, k: 8, f: 8, p: 0, re: /nanokontrol/i },
-      { id: "lx25", name: "Nektar Impact LX25+", keys: 25, k: 8, f: 1, p: 8, re: /impact/i }
-    ];
-    let K3 = null;
-    try {
-      K3 = readJSON("v3kb3", null);
-    } catch (_) {
-    }
-    const saveK3 = () => {
-      try {
-        writeJSON("v3kb3", K3);
-      } catch (_) {
-      }
-    };
-    const model2 = () => MODELS.find((m) => m.id === (K3 && K3.model)) || MODELS[0];
-    vKb3Port = () => K3 && K3.port || "";
-    vKb3Name = () => K3 && K3.name ? K3.name.toUpperCase().slice(0, 10) : "";
-    function cmdName(id) {
-      if (!id) return "";
-      if (id.startsWith("live:")) {
-        const i = +id.slice(5), L = liveSlots(), d = L && L.panels[L.cur].slots[i];
-        return "LIVE " + (i + 1) + (d ? " · " + catalogName(d.id).split(" · ")[1] : "");
-      }
-      if (id === "act:prev") return t("msg.programPrev");
-      if (id === "act:next") return t("msg.programNext");
-      if (id === "mix:Master:0") return "MASTER";
-      return knobRegistry[id] ? catalogName(id) : "";
-    }
-    vCmdName = cmdName;
-    const G = (ch, cc, pf) => pf && midiMap["K" + pf + "|" + ch + ":" + cc] || midiMap["G|" + ch + ":" + cc];
-    function setG(ch, cc, id, pf) {
-      const key = ch + ":" + cc, mine = "K" + pf + "|" + key;
-      delete midiMap[mine];
-      if (midiMap["G|" + key] && String(midiMap["G|" + key]).startsWith("live:")) delete midiMap["G|" + key];
-      if (id && id.startsWith("live:"))
-        Object.keys(midiMap).forEach((k) => {
-          if (midiMap[k] === id && k.startsWith("K" + pf + "|")) delete midiMap[k];
-        });
-      if (id) midiMap[mine] = id;
-      saveMidiMap();
-      renderCcBadges();
-    }
-    const pk = document.createElement("div");
-    pk.className = "cmdpick";
-    pk.setAttribute("role", "dialog");
-    pk.setAttribute("aria-label", t("aria.chooseCommand"));
-    pk.innerHTML = '<div class="cpbox"><div class="cph"><b id="cpT"></b><span id="cpS"></span><button class="btn" id="cpX">' + t("keyboards.cancel") + '</button></div><div class="seg cptabs" id="cpTabs"></div><div class="cpbody" id="cpBody"></div><div class="cpf" id="cpF"></div></div>';
-    document.body.appendChild(pk);
-    let pkCb = null, pkTab = 0;
-    function pick2(title, sub, extra2, cb) {
-      pkCb = cb;
-      pk.querySelector("#cpT").textContent = title;
-      pk.querySelector("#cpS").textContent = sub || "";
-      pk.querySelector("#cpF").innerHTML = extra2.map((x, i) => '<button class="btn" data-x="' + i + '">' + x[0] + "</button>").join("");
-      pk.querySelector("#cpF").onclick = (e) => {
-        const b = e.target.closest("button");
-        if (!b) return;
-        const x = extra2[+b.dataset.x];
-        pkClose();
-        x[1]();
-      };
-      pk.querySelector("#cpBody").onclick = bodyClick;
-      pkR();
-      pk.classList.add("show");
-    }
-    function pkClose() {
-      pk.classList.remove("show");
-      pkCb = null;
-    }
-    function pkR() {
-      pk.querySelector("#cpTabs").innerHTML = [...STR2, "ALTRO"].map(
-        (t2, i) => '<button data-t="' + i + '" class="' + (i === pkTab ? "on" : "") + '">' + t2 + "</button>"
-      ).join("");
-      let h = "";
-      if (pkTab < 4) {
-        const g = {};
-        controlCatalog().filter((x) => x.s === pkTab).forEach((x) => (g[x.grp] = g[x.grp] || []).push(x));
-        h = Object.entries(g).map(
-          ([n, a]) => '<div class="lvgrp">' + n + '</div><div class="lvchips">' + a.map((x) => '<button class="lvchip" data-id="' + x.id + '">' + x.name + "</button>").join("") + "</div>"
-        ).join("");
-      } else
-        h = '<div class="lvgrp">' + t("live.general") + '</div><div class="lvchips"><button class="lvchip" data-id="mix:Master:0">MASTER</button><button class="lvchip" data-id="act:prev">' + t("msg.programPrev") + '</button><button class="lvchip" data-id="act:next">' + t("msg.programNext") + "</button></div>";
-      pk.querySelector("#cpBody").innerHTML = h;
-    }
-    pk.querySelector("#cpTabs").onclick = (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      pkTab = +b.dataset.t;
-      pkR();
-    };
-    function bodyClick(e) {
-      const b = e.target.closest(".lvchip");
-      if (!b) return;
-      const cb = pkCb;
-      pkClose();
-      cb && cb(b.dataset.id);
-    }
-    pk.querySelector("#cpX").onclick = pkClose;
-    pk.addEventListener("click", (e) => {
-      if (e.target === pk) pkClose();
-    });
-    let wait = null, waitT;
-    function listen(o) {
-      wait = o;
-      clearTimeout(waitT);
-      waitT = setTimeout(() => {
-        if (wait) {
-          wait = null;
-          toast(t("live.noControlReceivedTry"), 2500);
-          refresh2();
-        }
-      }, 15e3);
-      toast(o.msg, 15e3);
-      refresh2();
-    }
-    addMidiLayer(function(ev, next) {
-      const d = ev.data;
-      if (wait && d && d.length && d[0] < 240) {
-        const src = ev.currentTarget || ev.target, ty = d[0] & 240, ch = (d[0] & 15) + 1, a = d[1], b = d[2];
-        const p = vKbd ? vKbd.prof(src) : "";
-        if (!wait.prof || wait.prof === p) {
-          if (wait.kind === "cc" && ty === 176) {
-            if (p !== "MPK" && (ch === 1 && a >= 51 && a <= 58 || a >= 76 && a <= 79 || a === 48)) {
-              toast(t("live.thisControlIsFixed"), 3e3);
-              return;
-            }
-            const w = wait;
-            wait = null;
-            clearTimeout(waitT);
-            flashMidiActivity();
-            w.done(ch, a);
-            refresh2();
-            return;
-          }
-          if (wait.kind === "note" && ty === 144 && b > 0) {
-            const w = wait;
-            wait = null;
-            clearTimeout(waitT);
-            flashMidiActivity();
-            w.done(ch, a);
-            refresh2();
-            return;
-          }
-        }
-      }
-      return next(ev);
-    });
-    addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        if (pk.classList.contains("show")) pkClose();
-        else if (wait) {
-          wait = null;
-          toast(t("live.cancelled"), 1500);
-          refresh2();
-        }
-      }
-    });
-    function mpkMap() {
-      return vKbd && vKbd.mpk() || null;
-    }
-    vKmLab = (p, kind2, i) => {
-      if (p === "MPK") {
-        const m = mpkMap();
-        if (kind2 === "k") {
-          const k = m && m.knobs[i];
-          return k && G(k.ch, k.cc, "MPK") ? cmdName(G(k.ch, k.cc, "MPK")) : null;
-        }
-        const q = m && m.pads[i];
-        if (q && q.t === "n") {
-          const j = drumPrograms.padMidi.findIndex((x) => x && x.ch === q.ch && x.note === q.note);
-          if (j >= 0) return "DRUMPAD " + (j + 1);
-        }
-        return null;
-      }
-      if (p === "SL" && kind2 === "k") {
-        const c = SLK[i];
-        return c && G(c.ch, c.cc, "SL") ? cmdName(G(c.ch, c.cc, "SL")) : null;
-      }
-      return null;
-    };
-    let SLK = [];
-    try {
-      SLK = readJSON("v3slk", []) || [];
-    } catch (_) {
-    }
-    vKmClick = (e) => {
-      const b = e.target.closest(".km-k.mpk,.km-k.sl,.km-p.mpk");
-      if (!b) return false;
-      const i = +b.dataset.i, isK = b.classList.contains("km-k"), isMPK = b.classList.contains("mpk");
-      if (!isK) {
-        const m = mpkMap(), q = m && m.pads[i];
-        pickPad(
-          t("fmt.mpkPadName", i + 1),
-          q && q.t === "n" ? q : null,
-          [[t("live.reLearnThisPad"), () => vKbd.relearn(false, i)]],
-          null
-        );
-        return true;
-      }
-      const name = t(isMPK ? "fmt.knobName" : "fmt.slKnobName", i + 1);
-      const phys = isMPK ? mpkMap() && mpkMap().knobs[i] : SLK[i];
-      const extra2 = [
-        [
-          t("live.liveShortcutDefault"),
-          () => {
-            if (phys) setG(phys.ch, phys.cc, null, isMPK ? "MPK" : "SL");
-            toast(name + ": torna alla fila live", 2200);
-            refresh2();
-          }
-        ]
-      ];
-      if (isMPK) extra2.push([t("live.reLearnThisKnob"), () => vKbd.relearn(true, i)]);
-      pick2(name, t("live.whatShouldItDo"), extra2, (id) => {
-        if (phys) {
-          setG(phys.ch, phys.cc, id, isMPK ? "MPK" : "SL");
-          toast(name + " → " + cmdName(id) + " ✓", 2500);
-          refresh2();
-          return;
-        }
-        listen({
-          kind: "cc",
-          prof: isMPK ? "MPK" : "SL",
-          msg: t("fmt.turnOnKeyboard", name.toLowerCase()),
-          done: (ch, cc) => {
-            if (!isMPK) {
-              SLK[i] = { ch, cc };
-              try {
-                writeJSON("v3slk", SLK);
-              } catch (_) {
-              }
-            }
-            setG(ch, cc, id, isMPK ? "MPK" : "SL");
-            toast(name + " → " + cmdName(id) + " ✓", 2500);
-          }
-        });
-      });
-      return true;
-    };
-    function pickPad(title, known, extra2, onSet) {
-      pick2(title, t("live.whichDrumPadShould"), extra2, null);
-      pk.querySelector("#cpTabs").innerHTML = "";
-      pk.querySelector("#cpBody").innerHTML = '<div class="lvgrp">' + t("live.drumPads") + '</div><div class="lvchips">' + Array.from(
-        { length: 8 },
-        (_, j) => '<button class="lvchip" data-pad="' + j + '">PAD ' + (j + 1) + " · " + curProgName(j) + "</button>"
-      ).join("") + "</div>";
-      pk.querySelector("#cpBody").onclick = (e) => {
-        const b = e.target.closest("[data-pad]");
-        if (!b) return;
-        const j = +b.dataset.pad;
-        pkClose();
-        const set2 = (ch, note) => {
-          drumPrograms.padMidi.forEach((m, x) => {
-            if (m && m.ch === ch && m.note === note) drumPrograms.padMidi[x] = null;
-          });
-          drumPrograms.padMidi[j] = { ch, note };
-          saveDrumPrograms();
-          renderPad();
-          onSet && onSet(ch, note);
-          toast(title + " → DRUMPAD " + (j + 1) + " ✓", 2500);
-          refresh2();
-        };
-        if (known) set2(known.ch, known.note);
-        else listen({ kind: "note", prof: onSet ? "ALTRA" : null, msg: t("live.hitThePadOn"), done: set2 });
-      };
-    }
-    function curProgName(j) {
-      try {
-        return curProg().pads[j].name || "";
-      } catch (_) {
-        return "";
-      }
-    }
-    const km = document.querySelector(".kbmap .km"), leg = km && km.querySelector(".kml");
-    const sec = document.createElement("section");
-    sec.className = "kms kb3";
-    sec.id = "kmK3";
-    if (km) km.insertBefore(sec, leg);
-    function k3R() {
-      if (!km) return;
-      const m = model2(), ins = midiInputs().map((x) => x.name), c = K3 && K3.port && ins.includes(K3.port);
-      const nm = K3 && K3.name || t("ui.keyboard3"), rt = vKbd ? vKbd.route() : {};
-      let dest = null;
-      for (const s of [0, 2, 3]) if (rt[s] === "ALTRA") dest = s;
-      const slots = (n, kind2) => Array.from({ length: n }, (_, i) => {
-        const c2 = K3 && K3.ctl && K3.ctl[kind2 + i];
-        let lab = "+ LEARN";
-        if (c2) {
-          if (kind2 === "p") {
-            const j = drumPrograms.padMidi.findIndex((x) => x && x.ch === c2.ch && x.note === c2.note);
-            lab = j >= 0 ? "DRUMPAD " + (j + 1) : "—";
-          } else lab = cmdName(G(c2.ch, c2.cc, "ALTRA")) || "—";
-        }
-        return kind2 === "p" ? '<button class="km-p k3 ' + (c2 ? "own" : "unm") + '" data-k="' + kind2 + i + '"><em>PAD ' + (i + 1) + "</em><span>" + lab + "</span></button>" : '<button class="km-k k3 ' + (kind2 === "f" ? "fad " : "") + (c2 ? "own" : "unm") + '" data-k="' + kind2 + i + '"><i>' + (kind2 === "f" ? "F" : "") + (i + 1) + "</i><span>" + lab + "</span></button>";
-      }).join("");
-      sec.innerHTML = '<div class="kmt"><b>' + nm.toUpperCase() + '</b><span class="kmc ' + (c ? "on" : "") + '">' + (K3 && K3.port ? c ? t("keyboards.connected2") : t("keyboards.notConnected2") : t("live.noPortChosen")) + '</span><span class="kma">' + t("keyboards.plays") + " <b>" + (dest != null ? STR2[dest] : t("keyboards.visibleInstrument")) + '</b></span></div><div class="k3f"><label>' + t("live.name") + '<input id="k3Name" maxlength="18" value="' + (K3 && K3.name || "") + '" placeholder="' + t("live.stageKeyboard") + '"></label><label>' + t("live.midiPort") + '<select id="k3Port"><option value="">' + t("live.choose") + "</option>" + [.../* @__PURE__ */ new Set([...K3 && K3.port ? [K3.port] : [], ...ins])].map((n) => "<option" + (K3 && K3.port === n ? " selected" : "") + ">" + n + "</option>").join("") + "</select></label><label>" + t("live.model") + '<select id="k3Model">' + MODELS.map(
-        (x) => '<option value="' + x.id + '"' + (x.id === m.id ? " selected" : "") + ">" + x.name + "</option>"
-      ).join("") + '</select></label><span class="k3info">' + [
-        m.keys && t("fmt.keysCount", m.keys),
-        t("fmt.knobsCount", m.k),
-        m.f && t("fmt.fadersCount", m.f),
-        m.p && t("fmt.padsCount", m.p)
-      ].filter(Boolean).join(" · ") + '</span><button class="btn" id="k3All">' + t("live.mapAll") + '</button><button class="btn" id="k3Clr">' + t("live.clear") + '</button></div><div class="kmb">' + (m.p ? '<div class="kmpads">' + slots(Math.min(8, m.p), "p") + "</div>" : "") + (m.k ? '<div class="kmknobs k3k" style="grid-template-columns:repeat(' + Math.min(m.k, 9) + ',86px)">' + slots(m.k, "k") + "</div>" : "") + (m.f ? '<div class="kmknobs k3k" style="grid-template-columns:repeat(' + m.f + ',72px)">' + slots(m.f, "f") + "</div>" : "") + "</div>" + (m.keys ? '<div class="kmkeys">' + "<i></i>".repeat(Math.round(m.keys * 7 / 12)) + "</div>" : '<div style="height:12px"></div>');
-      sec.querySelector("#k3Name").onchange = (e) => {
-        K3 = K3 || {};
-        K3.name = e.target.value.trim();
-        saveK3();
-        renameRows();
-        k3R();
-      };
-      sec.querySelector("#k3Port").onchange = (e) => {
-        K3 = K3 || {};
-        K3.port = e.target.value;
-        const g = MODELS.find((x) => x.re && x.re.test(K3.port));
-        if (g && !K3.model) K3.model = g.id;
-        if (!K3.name && K3.port) K3.name = K3.port.split(/[\s:]/)[0].slice(0, 12);
-        saveK3();
-        renameRows();
-        k3R();
-      };
-      sec.querySelector("#k3Model").onchange = (e) => {
-        K3 = K3 || {};
-        K3.model = e.target.value;
-        saveK3();
-        k3R();
-      };
-      sec.querySelector("#k3All").onclick = () => k3Wizard();
-      sec.querySelector("#k3Clr").onclick = () => {
-        if (K3 && K3.ctl) {
-          Object.values(K3.ctl).forEach((c2) => {
-            if (c2.cc != null) setG(c2.ch, c2.cc, null, "ALTRA");
-          });
-          K3.ctl = {};
-          saveK3();
-        }
-        toast(t("fmt.mapCleared", nm), 2200);
-        k3R();
-      };
-    }
-    function renameRows() {
-      if (!vKbd) return;
-      vKbd.rows().forEach((r) => {
-        const b = r.querySelector('[data-p="ALTRA"]');
-        if (b) b.textContent = vKb3Name() || t("check.otherKeyboard");
-      });
-      vKbd.refresh();
-    }
-    function needPort() {
-      if (!K3 || !K3.port) {
-        toast(t("live.chooseTheKeyboardMidi"), 3e3);
-        return false;
-      }
-      return true;
-    }
-    sec.addEventListener("click", (e) => {
-      const b = e.target.closest(".k3[data-k]");
-      if (!b || !needPort()) return;
-      const key = b.dataset.k, kind2 = key[0], i = +key.slice(1);
-      k3Slot(kind2, i);
-    });
-    function k3Slot(kind2, i, then) {
-      const nm = (K3.name || t("ui.keyboard3")).toUpperCase(), lab = kind2 === "p" ? "PAD " + (i + 1) : kind2 === "f" ? "FADER " + (i + 1) : t("fmt.knobName", i + 1);
-      K3.ctl = K3.ctl || {};
-      if (kind2 === "p") {
-        const kn = K3.ctl["p" + i];
-        pickPad(
-          nm + " · " + lab,
-          kn || null,
-          [
-            [
-              t("live.remove"),
-              () => {
-                if (kn) {
-                  const j = drumPrograms.padMidi.findIndex((x) => x && x.ch === kn.ch && x.note === kn.note);
-                  if (j >= 0) {
-                    drumPrograms.padMidi[j] = null;
-                    saveDrumPrograms();
-                  }
-                }
-                delete K3.ctl["p" + i];
-                saveK3();
-                k3R();
-              }
-            ]
-          ],
-          (ch, note) => {
-            K3.ctl["p" + i] = { ch, note };
-            saveK3();
-          }
-        );
-        return;
-      }
-      const phys = K3.ctl[kind2 + i];
-      pick2(
-        nm + " · " + lab,
-        t("live.whatShouldItDo"),
-        [
-          [
-            t("live.remove"),
-            () => {
-              if (phys) setG(phys.ch, phys.cc, null, "ALTRA");
-              delete K3.ctl[kind2 + i];
-              saveK3();
-              k3R();
-            }
-          ]
-        ],
-        (id) => {
-          if (phys) {
-            setG(phys.ch, phys.cc, id, "ALTRA");
-            k3R();
-            then && then();
-            return;
-          }
-          listen({
-            kind: "cc",
-            prof: "ALTRA",
-            msg: t(kind2 === "f" ? "fmt.moveFaderOf" : "fmt.moveKnobOf", i + 1, nm),
-            done: (ch, cc) => {
-              K3.ctl[kind2 + i] = { ch, cc };
-              saveK3();
-              setG(ch, cc, id, "ALTRA");
-              toast(lab + " → " + cmdName(id) + " ✓", 2200);
-              k3R();
-              then && then();
-            }
-          });
-        }
-      );
-    }
-    function k3Wizard() {
-      if (!needPort()) return;
-      const m = model2(), list = [
-        ...Array.from({ length: m.k }, (_, i) => ["k", i]),
-        ...Array.from({ length: m.f }, (_, i) => ["f", i])
-      ];
-      let n = 0;
-      const step = () => {
-        if (n >= list.length) {
-          toast(t("live.mapComplete"), 2500);
-          return;
-        }
-        const [k, i] = list[n++];
-        k3Slot(k, i, step);
-      };
-      step();
-    }
-    function refresh2() {
-      if (document.querySelector(".kbmap.show")) k3R();
-      if (vKbd) vKbd.refresh();
-    }
-    setInterval(() => {
-      if (document.querySelector(".kbmap.show") && !sec.contains(document.activeElement)) k3R();
-    }, 1500);
-    let hinted = false;
-    setInterval(() => {
-      if (hinted || !midiAccess || K3 && K3.port) return;
-      const n = midiInputs().map((x) => x.name).find((n2) => MODELS.some((m) => m.re && m.re.test(n2)) && !/mpk/i.test(n2));
-      if (n) {
-        hinted = true;
-        const m = MODELS.find((m2) => m2.re && m2.re.test(n));
-        toast(t("fmt.keyboard3Found", m.name), 5e3);
-      }
-    }, 3e3);
-    renameRows();
-    k3R();
-  }
-
-  // src/modules/ui/detach.js
-  var KEY = "v3detach";
-  var ICON = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="5.5" width="9" height="9" rx="1"/><path d="M5.5 5.5v-3a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3"/></svg>';
-  var CLOSE_ICON = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>';
-  var WINDOW_CSS = "html,body{margin:0;height:100%;background:#080706;overflow:hidden}.vdetached{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important}";
-  var windows = /* @__PURE__ */ new Set();
-  var ready = false;
-  function setup() {
-    if (ready) return;
-    ready = true;
-    const s = document.createElement("style");
-    s.textContent = ".vdetach,.vclose{display:inline-flex;align-items:center;justify-content:center;line-height:1;min-width:36px}.vdetach[aria-pressed=true]{background:currentColor!important}.vdetach[aria-pressed=true] svg{color:#1b1407}";
-    document.head.appendChild(s);
-    addEventListener("pagehide", () => windows.forEach((w) => w.close()));
-  }
-  function makeCloseButton(b) {
-    setup();
-    b.classList.add("vclose");
-    b.innerHTML = CLOSE_ICON;
-    const s = t("detach.close");
-    b.title = s;
-    b.setAttribute("aria-label", s);
-  }
-  function makeDetachable(panel, bar, opt) {
-    setup();
-    let win2 = null, mark = null, geomT = 0;
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "vdetach" + (opt.className ? " " + opt.className : "");
-    b.innerHTML = ICON;
-    if (opt.close) {
-      makeCloseButton(opt.close);
-      bar.appendChild(opt.close);
-      bar.insertBefore(b, opt.close);
-    } else bar.appendChild(b);
-    function label() {
-      const s = t(win2 ? "detach.back" : "detach.out");
-      b.title = s;
-      b.setAttribute("aria-label", s);
-      b.setAttribute("aria-pressed", win2 ? "true" : "false");
-    }
-    label();
-    b.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (win2) back(false);
-      else out();
-    });
-    function saveGeom(w) {
-      try {
-        const all = readJSON(KEY, {}) || {};
-        all[opt.name] = { w: w.outerWidth, h: w.outerHeight, x: w.screenX, y: w.screenY };
-        writeJSON(KEY, all);
-      } catch (_) {
-      }
-    }
-    function out() {
-      const g = (readJSON(KEY, {}) || {})[opt.name] || {};
-      let feat = "popup=yes,width=" + (g.w || opt.width || 680) + ",height=" + (g.h || opt.height || 520);
-      if (g.x != null) feat += ",left=" + g.x + ",top=" + g.y;
-      const w = window.open("", "volante-" + opt.name, feat);
-      if (!w) {
-        toast(t("detach.blocked"), 4500);
-        return;
-      }
-      const d = w.document;
-      d.open();
-      d.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title></title></head><body></body></html>');
-      d.close();
-      d.documentElement.lang = document.documentElement.lang;
-      d.title = opt.title;
-      document.head.querySelectorAll("style").forEach((s) => d.head.appendChild(d.importNode(s, true)));
-      const st2 = d.createElement("style");
-      st2.textContent = WINDOW_CSS;
-      d.head.appendChild(st2);
-      mark = document.createComment("detached: " + opt.name);
-      panel.parentNode.insertBefore(mark, panel);
-      panel.classList.add("vdetached");
-      d.body.appendChild(panel);
-      win2 = w;
-      windows.add(w);
-      ["keydown", "keyup"].forEach(
-        (ty) => w.addEventListener(ty, (e) => {
-          if (e.target.closest && e.target.closest("input,textarea,select,[contenteditable]")) return;
-          const c = new KeyboardEvent(ty, {
-            key: e.key,
-            code: e.code,
-            repeat: e.repeat,
-            shiftKey: e.shiftKey,
-            ctrlKey: e.ctrlKey,
-            altKey: e.altKey,
-            metaKey: e.metaKey,
-            bubbles: true,
-            cancelable: true
-          });
-          document.body.dispatchEvent(c);
-          if (c.defaultPrevented) e.preventDefault();
-        })
-      );
-      w.addEventListener("resize", () => {
-        clearTimeout(geomT);
-        geomT = setTimeout(() => saveGeom(w), 400);
-      });
-      w.addEventListener("pagehide", () => {
-        if (win2 === w) back(true);
-      });
-      label();
-      w.focus();
-      if (opt.onDetach) opt.onDetach();
-    }
-    function back(closedByUser) {
-      const w = win2;
-      win2 = null;
-      windows.delete(w);
-      clearTimeout(geomT);
-      saveGeom(w);
-      panel.classList.remove("vdetached");
-      if (mark && mark.parentNode) mark.parentNode.replaceChild(panel, mark);
-      else document.body.appendChild(panel);
-      mark = null;
-      if (!closedByUser)
-        try {
-          w.close();
-        } catch (_) {
-        }
-      label();
-      if (opt.onAttach) opt.onAttach(closedByUser);
-    }
-    return {
-      detached: () => !!win2,
-      attach: () => win2 && back(false),
-      focus: () => win2 && win2.focus()
-    };
-  }
-
-  // src/modules/midi/midi-log.js
-  var vMidiLog;
-  function init14() {
-    const LOG = [], MAX = 500;
-    let box = null, sep = null;
-    const ts = () => {
-      const d = /* @__PURE__ */ new Date();
-      return d.toTimeString().slice(0, 8) + "." + String(d.getMilliseconds()).padStart(3, "0");
-    };
-    const prof = (src) => {
-      try {
-        return vKbd ? vKbd.prof(src) : "";
-      } catch (_) {
-        return "";
-      }
-    };
-    function routeOf(p, ch, cc) {
-      const k = ch + ":" + cc;
-      const id = p && midiMap["K" + p + "|" + k] || midiMap["G|" + k] || midiMap[currentScreen + "|" + k] || null;
-      if (!id) {
-        const m = p === "MPK" && vKbd && vKbd.mpk && vKbd.mpk();
-        const j = m && m.knobs ? m.knobs.findIndex((x) => x && x.ch === ch && x.cc === cc) : -1;
-        if (j >= 0) return t("fmt.logMpkDefault", j + 1);
-        return t("log.noLink");
-      }
-      if (id.startsWith("live:")) {
-        const i = +id.slice(5), L = liveSlots();
-        const d = L && L.panels[L.cur].slots[i];
-        if (!knobRegistry[id]) return t("fmt.logLiveEmpty", i + 1);
-        return "LIVE " + (i + 1) + " → " + (d ? t("log.controlPresent") : "?");
-      }
-      if (!knobRegistry[id]) return t("fmt.logNotHere", id);
-      return "OK → " + (knobRegistry[id].o.label || id);
-    }
-    function logRow(src, d) {
-      const ty = d[0] & 240, ch = (d[0] & 15) + 1, a = d[1], b = d[2], p = prof(src);
-      const port = src && src.name || "?";
-      if (ty === 176)
-        return {
-          t: ts(),
-          port,
-          p,
-          msg: t("fmt.logCC", a, b, ch),
-          outcome: routeOf(p, ch, a)
-        };
-      if (ty === 144 && b > 0) {
-        const j = typeof drumPrograms !== "undefined" && drumPrograms.padMidi ? drumPrograms.padMidi.findIndex((x) => x && x.ch === ch && x.note === a) : -1;
-        return {
-          t: ts(),
-          port,
-          p,
-          msg: t("fmt.logNote", a, b, ch),
-          outcome: j >= 0 ? t("fmt.logPadLearned", j + 1) : t("log.noPadOnNote")
-        };
-      }
-      if (ty === 128 || ty === 144) return { t: ts(), port, p, msg: t("fmt.logNoteOff", a, ch), outcome: "" };
-      if (ty === 224) return { t: ts(), port, p, msg: t("fmt.logPitch", ch), outcome: "" };
-      if (ty === 192) return { t: ts(), port, p, msg: t("fmt.logProgram", a, ch), outcome: "" };
-      return null;
-    }
-    function push(r) {
-      LOG.push(r);
-      if (LOG.length > MAX) LOG.shift();
-      if (box && box.style.display !== "none") draw3();
-    }
-    function note(text) {
-      push({ t: ts(), port: "", p: "", msg: text, outcome: "", ev: 1 });
-    }
-    const logText = () => LOG.map(
-      (r) => r.t + " " + (r.ev ? "● " : r.port + (r.p ? " [" + r.p + "]" : "") + " ") + r.msg + (r.outcome ? "  → " + r.outcome : "")
-    ).join("\n");
-    let snapM = JSON.stringify(midiMap), snapP = JSON.stringify(drumPrograms.padMidi);
-    function diffM(a, b, pre) {
-      const A = JSON.parse(a), B = JSON.parse(b);
-      Object.keys(B).forEach((k) => {
-        if (A[k] !== B[k]) note(pre + k + " → " + B[k]);
-      });
-      Object.keys(A).forEach((k) => {
-        if (!(k in B)) note(pre + t("fmt.logRemoved", k, A[k]));
-      });
-    }
-    afterSaveMidiMap(() => {
-      try {
-        const n = JSON.stringify(midiMap);
-        if (n !== snapM) {
-          diffM(snapM, n, t("log.linkPrefix"));
-          snapM = n;
-        }
-      } catch (_) {
-      }
-    });
-    afterSaveDrumPrograms(() => {
-      try {
-        const n = JSON.stringify(drumPrograms.padMidi), A = JSON.parse(snapP), B = JSON.parse(n);
-        if (n !== snapP) {
-          B.forEach((m, i) => {
-            const o = A[i];
-            if (JSON.stringify(o) !== JSON.stringify(m))
-              note(
-                m ? t("fmt.logPadLinked", i + 1, m.note, m.ch) : t("fmt.logPadUnlinked", i + 1) + (o ? t("fmt.logWasNote", o.note) : "")
-              );
-          });
-          snapP = n;
-        }
-      } catch (_) {
-      }
-    });
-    const hex = (a) => Array.from(a).slice(0, 14).map((x) => x.toString(16).padStart(2, "0")).join(" ") + (a.length > 14 ? " …" : "");
-    let lastOut = null;
-    function patchOuts() {
-      try {
-        slAllOutputs().forEach((o) => {
-          if (o.__vlog) return;
-          o.__vlog = 1;
-          const orig = o.send;
-          o.send = function(data2) {
-            const d = Array.from(data2 || []);
-            try {
-              const t2 = d[0] === 240 ? "SYSEX" : "MIDI", k = o.name + "|" + t2 + "|" + hex(d);
-              if (lastOut && lastOut.k === k && LOG[LOG.length - 1] === lastOut.r) {
-                lastOut.n++;
-                lastOut.r.msg = lastOut.base + " ×" + lastOut.n;
-              } else {
-                const base = "INVIO → " + o.name + " · " + t2 + " " + d.length + " byte: " + hex(d);
-                const r = { t: ts(), port: "", p: "", msg: base, outcome: "", ev: 1, out: 1 };
-                push(r);
-                lastOut = { k, r, n: 1, base };
-              }
-            } catch (_) {
-            }
-            try {
-              return orig.apply(this, arguments);
-            } catch (e) {
-              note("ERRORE invio a " + o.name + ": " + (e && e.message || e));
-              throw e;
-            }
-          };
-        });
-      } catch (_) {
-      }
-    }
-    beforeSendToSlMk3(() => patchOuts());
-    afterSetSlDisplay((on2) => {
-      try {
-        patchOuts();
-        note(
-          t(
-            "fmt.logSlDisplay",
-            t(on2 ? "log.requestedOn" : "log.requestedOff"),
-            t(slDisplayOn ? "log.displayOn" : "log.displayOffWhy"),
-            t(slMk3Active ? "log.yes" : "log.no"),
-            slAllOutputs().map((o) => o.name).join(", ") || t("log.none"),
-            slMk3Outputs().map((o) => o.name).join(", ") || t("log.none")
-          )
-        );
-      } catch (_) {
-      }
-    });
-    let hooked = null;
-    afterMidiInit(() => {
-      try {
-        if (midiAccess && hooked !== midiAccess) {
-          hooked = midiAccess;
-          const o = midiAccess.onstatechange;
-          midiAccess.onstatechange = function(ev) {
-            try {
-              const pt = ev && ev.port;
-              if (pt && pt.type === "input")
-                note(t(pt.state === "connected" ? "fmt.logPortOn" : "fmt.logPortOff", pt.name));
-            } catch (_) {
-            }
-            return o && o.apply(this, arguments);
-          };
-        }
-      } catch (_) {
-      }
-    });
-    addMidiLayer(function(ev, next) {
-      try {
-        const d = ev && ev.data;
-        if (d && d.length && d[0] < 240) {
-          const src = ev.currentTarget || ev.target, r = logRow(src, d);
-          if (vKbd && vKbd.blocked(src, d)) {
-            if (r) {
-              r.outcome = t("fmt.logIgnored", vKbd.route().G);
-              push(r);
-            }
-            return;
-          }
-          if (r) push(r);
-        }
-      } catch (_) {
-      }
-      return next(ev);
-    });
-    function draw3() {
-      if (!box) return;
-      const ins = typeof midiInputs === "function" ? midiInputs().map((i) => i.name) : [];
-      box.querySelector(".lg-ports").textContent = ins.length ? t("fmt.logPorts", ins.join(" · ")) : t("log.noKeyboard");
-      box.querySelector(".lg-rows").innerHTML = LOG.length ? LOG.slice().reverse().map(
-        (r) => '<div class="lg-r"><span class="lg-t">' + r.t + "</span> " + (r.ev ? '<span class="lg-n">● ' : '<span class="lg-p">' + r.port + (r.p ? " [" + r.p + "]" : "")) + "</span> " + r.msg + (r.outcome ? '<br><span class="lg-e">   → ' + r.outcome + "</span>" : "") + "</div>"
-      ).join("") : '<div class="lg-r lg-e">' + t("log.empty") + "</div>";
-    }
-    function open2() {
-      if (!box) {
-        box = document.createElement("div");
-        box.id = "midiLog";
-        box.innerHTML = '<style>#midiLog{position:fixed;right:14px;bottom:14px;width:min(640px,calc(100vw - 28px));max-height:62vh;z-index:9100;background:#0f0a06;color:#ffb35a;border:2px solid #ff9a3a;border-radius:6px;box-shadow:0 14px 40px #000c;font:13px/1.45 "IBM Plex Mono",monospace;display:flex;flex-direction:column}#midiLog .lg-h{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #5a3a1a}#midiLog .lg-h b{flex:1;letter-spacing:2px}#midiLog .lg-h button{background:#2a1a0c;color:#ffb35a;border:1px solid #ff9a3a;border-radius:4px;padding:4px 10px;font:inherit;cursor:pointer}#midiLog .lg-ports{padding:6px 10px;color:#c9a27a;border-bottom:1px solid #3a2410}#midiLog .lg-rows{overflow:auto;padding:6px 10px}#midiLog .lg-r{padding:3px 0;border-bottom:1px dotted #3a2410}#midiLog .lg-t{color:#7a6a58}#midiLog .lg-p{color:#7fd3ff}#midiLog .lg-n{color:#9dff8a}#midiLog .lg-e{color:#e9e0cf}</style><div class="lg-h"><b>REGISTRO MIDI</b><button id="lgWave">ONDA</button><button id="lgCopy">COPIA</button><button id="lgClr">' + t("synth.clear") + '</button><button id="lgX">' + t("nav.close") + '</button></div><div class="lg-ports"></div><div class="lg-rows"></div>';
-        document.body.appendChild(box);
-        box.querySelector("#lgX").onclick = () => {
-          if (sep.detached()) sep.attach();
-          box.style.display = "none";
-        };
-        sep = makeDetachable(box, box.querySelector(".lg-h"), {
-          name: "midilog",
-          title: t("detach.midiLogTitle"),
-          close: box.querySelector("#lgX"),
-          width: 720,
-          height: 560,
-          onAttach: (closedByUser) => {
-            box.style.display = closedByUser ? "none" : "flex";
-            draw3();
-          }
-        });
-        box.querySelector("#lgClr").onclick = () => {
-          LOG.length = 0;
-          draw3();
-        };
-        box.querySelector("#lgCopy").onclick = async () => {
-          const txt = logText(), doc = box.ownerDocument;
-          try {
-            await doc.defaultView.navigator.clipboard.writeText(txt);
-          } catch (_) {
-            const a = doc.createElement("textarea");
-            a.value = txt;
-            doc.body.appendChild(a);
-            a.select();
-            try {
-              doc.execCommand("copy");
-            } catch (_2) {
-            }
-            a.remove();
-          }
-          toast("Registro copiato negli appunti", 2e3);
-        };
-        box.querySelector("#lgWave").onclick = () => waveToggle();
-      }
-      box.style.display = "flex";
-      draw3();
-      if (sep.detached()) sep.focus();
-    }
-    document.addEventListener("click", (e) => {
-      const t2 = e.target.closest && e.target.closest(".brand small,.pbrand small");
-      if (t2 && /V\d/.test(t2.textContent)) open2();
-    });
-    let wbox = null, wsep = null, wstop = null;
-    function waveHide() {
-      wbox.style.display = "none";
-      if (wstop) wstop();
-      wstop = null;
-    }
-    function waveToggle() {
-      if (wbox && wbox.style.display !== "none") {
-        if (wsep.detached()) wsep.attach();
-        waveHide();
-        return;
-      }
-      if (!wbox) {
-        wbox = document.createElement("div");
-        wbox.id = "waveBox";
-        wbox.innerHTML = '<style>#waveBox{position:fixed;left:14px;bottom:14px;width:min(520px,calc(100vw - 28px));z-index:9100;background:#0a0f0a;border:2px solid #5dff9a;border-radius:6px;box-shadow:0 14px 40px #000c;font:12px "IBM Plex Mono",monospace;color:#5dff9a}#waveBox .wh{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid #1d4a2c}#waveBox .wh b{flex:1;letter-spacing:2px}#waveBox button{background:#0f2417;color:#5dff9a;border:1px solid #5dff9a;border-radius:4px;padding:3px 10px;font:inherit;cursor:pointer}#waveBox canvas{display:block;width:100%;height:200px}#waveBox.vdetached{display:flex!important;flex-direction:column}#waveBox.vdetached canvas{flex:1;height:auto;min-height:0}</style><div class="wh"><b>ONDA REALE IN USCITA</b><button id="wvX">' + t("nav.close") + "</button></div><canvas></canvas>";
-        document.body.appendChild(wbox);
-        wbox.querySelector("#wvX").onclick = waveToggle;
-        wsep = makeDetachable(wbox, wbox.querySelector(".wh"), {
-          name: "wave",
-          title: t("detach.waveTitle"),
-          close: wbox.querySelector("#wvX"),
-          width: 760,
-          height: 340,
-          onAttach: (closedByUser) => {
-            if (closedByUser) waveHide();
-          }
-        });
-      }
-      wbox.style.display = "block";
-      initAudio();
-      const c = wbox.querySelector("canvas"), g = c.getContext("2d");
-      const fr = () => {
-        if (!analyser) return;
-        const w = c.width = c.clientWidth * devicePixelRatio, h = c.height = c.clientHeight * devicePixelRatio, buf = new Uint8Array(analyser.fftSize);
-        analyser.getByteTimeDomainData(buf);
-        let st2 = 0;
-        for (let i = 1; i < buf.length / 2; i++)
-          if (buf[i - 1] < 128 && buf[i] >= 128) {
-            st2 = i;
-            break;
-          }
-        g.strokeStyle = "#1d4a2c";
-        g.lineWidth = 1;
-        g.beginPath();
-        g.moveTo(0, h / 2);
-        g.lineTo(w, h / 2);
-        g.stroke();
-        g.strokeStyle = "#5dff9a";
-        g.lineWidth = 1.6 * devicePixelRatio;
-        g.beginPath();
-        const n = buf.length / 2;
-        for (let i = 0; i < n; i++) {
-          const x = i / n * w, y = h / 2 + (buf[st2 + i] - 128) / 128 * h * 0.45;
-          i ? g.lineTo(x, y) : g.moveTo(x, y);
-        }
-        g.stroke();
-      };
-      if (wstop) wstop();
-      wstop = animate(c, fr);
-    }
-    vMidiLog = { open: open2, lines: LOG, note, text: logText, wave: waveToggle };
-  }
-
-  // src/modules/midi/route-compat.js
-  var withoutVox = (route) => Object.fromEntries(Object.entries(route || {}).map(([k, v]) => [k, v === "VOX" ? "ALTRA" : v]));
-
-  // src/modules/midi/keyboards.js
-  var vKbd;
-  function init15() {
-    const PROFS = ["SL", "MPK", "ALTRA"];
-    const prof = (src) => {
-      const n = src && src.name || "";
-      if (n && vKb3Port && n === vKb3Port()) return "ALTRA";
-      if (/mpk|mk\s*mini/i.test(n)) return "MPK";
-      if (/sl\s*mk|novation|usb midi interface/i.test(n)) return "SL";
-      return "ALTRA";
-    };
-    const INSTR = [0, 2, 3];
-    let RT = { 0: "TUTTE", 2: "TUTTE", 3: "TUTTE" }, MPK = null;
-    try {
-      Object.assign(RT, withoutVox(readJSON("v3route", {})));
-      MPK = readJSON("v3mpk", null);
-    } catch (_) {
-    }
-    const saveRT = () => {
-      try {
-        writeJSON("v3route", RT);
-      } catch (_) {
-      }
-    };
-    if (!RT.G) {
-      RT.G = INSTR.map((s) => RT[s]).find((x) => x && x !== "TUTTE") || "TUTTE";
-    }
-    const GSEL = () => RT.G || "TUTTE";
-    const target = (p) => null;
-    const connected = () => new Set(midiInputs().map(prof));
-    let wiz2 = null, mpkHint = false, ov = null, wantK = null;
-    addMidiLayer(function(ev, next) {
-      const d = ev.data;
-      if (!d || !d.length) return;
-      const src = ev.currentTarget || ev.target, p = prof(src);
-      if (d[0] >= 240) return next(ev);
-      const ty = d[0] & 240, ch = (d[0] & 15) + 1, a = d[1], b = d[2];
-      if (wiz2 && p === "MPK") {
-        wizMsg(ty, ch, a, b);
-        flashMidiActivity();
-        return;
-      }
-      if (p === "MPK" && !MPK && !mpkHint) {
-        mpkHint = true;
-        toast(t("keyboards.mpkFoundPressTo"), 5e3);
-      }
-      const tgt = target(p);
-      if (p === "MPK" && MPK) {
-        if (ty === 176) {
-          const k = MPK.knobs.findIndex((x) => x && x.ch === ch && x.cc === a);
-          if (k >= 0) {
-            flashMidiActivity();
-            const s2 = tgt == null ? currentScreen : tgt;
-            if ((s2 === 0 || s2 === 2) && vRow && vRow.form && vRow.form(s2) === "MPK") return;
-            withScreen(tgt, () => midiCCTranslated(1, 21 + k, b));
-            return;
-          }
-          const q = MPK.pads.findIndex((x) => x && x.t === "c" && x.ch === ch && x.cc === a);
-          if (q >= 0) {
-            flashMidiActivity();
-            midiCCTranslated(1, 51 + q, b > 0 ? 127 : 0);
-            return;
-          }
-          const s = tgt == null ? currentScreen : tgt;
-          if ((s === 0 || s === 2) && vRow && vRow.form && vRow.form(s) === "MPK" && (a >= 21 && a <= 28 || a >= 41 && a <= 48))
-            return;
-        }
-        if (ty === 144 || ty === 128) {
-          const q = MPK.pads.findIndex((x) => x && x.t === "n" && x.ch === ch && x.note === a);
-          if (q >= 0) {
-            flashMidiActivity();
-            midiCCTranslated(1, 51 + q, ty === 144 && b > 0 ? 127 : 0);
-            return;
-          }
-        }
-      }
-      if (p !== "MPK" && ty === 176 && (a === 48 || a >= 76 && a <= 79 || ch === 1 && a >= 51 && a <= 58))
-        return next(ev);
-      if (tgt == null) return next(ev);
-      withScreen(tgt, () => next(ev));
-    });
-    function withScreen(t2, fn) {
-      if (t2 == null || t2 === currentScreen) return fn();
-      const s0 = currentScreen;
-      setCurrentScreen(t2);
-      try {
-        fn();
-      } finally {
-        if (currentScreen === t2) setCurrentScreen(s0);
-      }
-    }
-    const rows3 = [];
-    function makeRow(s, host2, before) {
-      const r = document.createElement("div");
-      r.className = "kbdrow";
-      r.dataset.s = s;
-      r.setAttribute("role", "group");
-      r.setAttribute("aria-label", t("keyboards.playFrom2"));
-      r.innerHTML = '<span class="lab">' + t("keyboards.playFrom") + '</span><div class="seg">' + ["TUTTE", ...PROFS].map(
-        (p) => '<button data-p="' + p + '">' + (p === "TUTTE" ? t("keyboards.all") : p === "ALTRA" ? vKb3Name && vKb3Name() || t("check.otherKeyboard") : p === "SL" ? "49SL" : p) + "</button>"
-      ).join("") + '</div><button class="btn sm kbhelp" aria-label="' + t("keyboards.keyboardMap") + '">?</button>';
-      r.querySelector(".seg").onclick = (e) => {
-        const b = e.target.closest("button");
-        if (!b) return;
-        const p = b.dataset.p;
-        RT.G = p;
-        INSTR.forEach((o) => {
-          RT[o] = "TUTTE";
-        });
-        saveRT();
-        rowsR();
-        vMidiLog && vMidiLog.note(t("fmt.keyboardChosen", p));
-        if (p !== "TUTTE") {
-          if (!midiAccess) midiInit(true).then(rowsR);
-          toast(t("fmt.listenOnly", p, connected().has(p) ? "" : t("msg.notConnectedNow")), 2800);
-        } else toast(t("msg.listenAll"), 2200);
-      };
-      r.querySelector(".kbhelp").onclick = () => mapOpen();
-      if (before) host2.insertBefore(r, before);
-      else host2.appendChild(r);
-      rows3.push(r);
-    }
-    function rowsR() {
-      const c = connected();
-      rows3.forEach((r) => {
-        const s = +r.dataset.s;
-        r.querySelectorAll(".seg button").forEach((b) => {
-          const p = b.dataset.p;
-          b.classList.toggle("on", GSEL() === p);
-          b.classList.toggle("conn", p !== "TUTTE" && c.has(p));
-          b.title = p === "TUTTE" ? t("keyboards.noDedicatedKeyboardPlays") : c.has(p) ? t("keyboards.connected") : t("keyboards.notConnected");
-        });
-      });
-      if (ov && ov.classList.contains("show")) mapR();
-    }
-    makeRow(0, $("#dock .tr"));
-    makeRow(2, $("#ytabs").parentNode);
-    makeRow(3, $("#bStop").parentNode, $("#bStop"));
-    rowsR();
-    setInterval(() => {
-      if (midiAccess) rowsR();
-    }, 2e3);
-    ov = document.createElement("div");
-    ov.className = "kbmap";
-    ov.setAttribute("role", "dialog");
-    ov.setAttribute("aria-label", t("keyboards.keyboardMap"));
-    const kn = (cls, i) => '<button class="km-k ' + cls + '" data-i="' + i + '"><i>' + (i + 1) + "</i><span></span></button>";
-    const pd = (cls, i) => '<button class="km-p ' + cls + '" data-i="' + i + '"><em>PAD ' + (i + 1) + "</em><span></span></button>";
-    const fd = (i) => '<div class="km-f"><b><i></i></b><em>F' + (i + 1) + "</em><span>" + (i === 7 ? "MASTER" : "—") + "</span></div>";
-    const R8 = (a) => Array.from({ length: 8 }, (_, i) => a(i)).join("");
-    ov.innerHTML = '<div class="km km-hide-layouts"><div class="kmh"><b>' + t("keyboards.keyboardMap2") + '</b><span id="kmMsg">' + t("keyboards.toAssignAControl") + '</span><button class="btn" id="kmClose">' + t("nav.close") + '</button></div><section class="kms" id="kmMPK"><div class="kmt"><b>MPK MINI</b><span class="kmc"></span><span class="kma"></span></div><div class="kmb"><div class="km-j">' + t("keyboards.joystick") + "<br>" + t("keyboards.pitchMod") + '</div><div class="kmpads">' + R8((i) => pd("mpk", i)) + '</div><div class="kmknobs">' + R8((i) => kn("mpk", i)) + '</div></div><div class="kmkeys"></div></section><section class="kms" id="kmSL"><div class="kmt"><b>SL 49</b><span class="kmc"></span><span class="kma"></span></div><div class="kmb"><div class="kmcol"><div class="kmknobs sl">' + R8((i) => kn("sl", i)) + '</div><div class="kmpads sl">' + R8((i) => pd("sl", i)) + '</div></div><div class="kmcol"><div class="kmfad">' + R8(fd) + '</div><div class="kmbtn"><span>1 · MINI</span><span>2 · SAMP</span><span>3 · POLI</span><span>4 · BASS</span></div><em class="kmnote">' + t("keyboards.nextToTheDisplay") + '</em></div></div><div class="kmkeys"></div></section><div class="kml"><span><b class="o">●</b> ' + t("keyboards.knobsLiveRowOf") + '</span><span><b class="c">■</b> ' + t("keyboards.padsDrumPadFrom") + "</span><span>" + t("keyboards.freeAssignableWithLearn") + "</span></div></div>";
-    document.body.appendChild(ov);
-    ov.querySelectorAll(".kmkeys").forEach((k, j) => {
-      k.innerHTML = "<i></i>".repeat(j ? 29 : 15);
-    });
-    const NAMES = { 0: "MINI", 2: "POLI", 3: "BASS" };
-    function liveLabels(s) {
-      if (vRowLabels) {
-        const v = vRowLabels(s);
-        if (v) return v;
-      }
-      const sel2 = s === 0 ? "#mlive .knob .kl" : s === 2 ? "#ylive .knob .kl" : s === 3 ? "#bknobs .knob .kl" : null;
-      const a = sel2 ? [...document.querySelectorAll(sel2)].map((e) => e.textContent) : [];
-      if (s === 0 || s === 2) return R8x((i) => a[i] || "—");
-      return R8x((i) => a[i] || "—");
-    }
-    const R8x = (f) => Array.from({ length: 8 }, (_, i) => f(i));
-    function forProf(p) {
-      const t2 = target(p);
-      const s = t2 != null ? t2 : currentScreen === 1 ? null : currentScreen;
-      return { t: t2, s };
-    }
-    function mapR() {
-      const c = connected(), pads2 = curProg().pads;
-      [
-        ["MPK", "#kmMPK", ".mpk"],
-        ["SL", "#kmSL", ".sl"]
-      ].forEach(([p, sec, cls]) => {
-        const S = $(sec), { t: tgt, s } = forProf(p);
-        S.querySelector(".kmc").textContent = c.has(p) ? t("keyboards.connected2") : t("keyboards.notConnected2");
-        S.querySelector(".kmc").classList.toggle("on", c.has(p));
-        S.querySelector(".kma").innerHTML = "SUONA → <b>" + (tgt != null ? NAMES[tgt] : s != null ? t("fmt.visible", NAMES[s]) : t("keyboards.visibleInstrument")) + "</b>";
-        const L = s != null ? liveLabels(s) : R8x(() => "—");
-        S.querySelectorAll(".km-k").forEach((b, i) => {
-          const unm = p === "MPK" && !(MPK && MPK.knobs[i]), own = vKmLab && vKmLab(p, "k", i);
-          b.querySelector("span").textContent = own || (unm ? t("keyboards.notMapped") : L[i]);
-          b.classList.toggle("unm", unm && !own);
-          b.classList.toggle("own", !!own);
-        });
-        S.querySelectorAll(".km-p").forEach((b, i) => {
-          const unm = p === "MPK" && !(MPK && MPK.pads[i]), own = vKmLab && vKmLab(p, "p", i);
-          b.querySelector("span").textContent = own || (unm ? t("keyboards.notMapped2") : pads2[i].name || "VUOTO");
-          b.classList.toggle("unm", unm && !own);
-          b.classList.toggle("own", !!own);
-        });
-      });
-      ov.querySelectorAll(".km-k.mpk,.km-p.mpk").forEach((b) => {
-        const k = b.classList.contains("km-k"), i = +b.dataset.i;
-        b.classList.toggle("learn", !!wiz2 && (k ? wiz2.step === i && wiz2.step < 8 : wiz2.step === 8 + i));
-      });
-      $("#kmMsg").textContent = wiz2 ? wiz2.step < 8 ? t("fmt.mpkTurnKnob", wiz2.step + 1) : t("fmt.mpkHitPad", wiz2.step - 7) : t("keyboards.toAssignAControl");
-      $("#kmMsg").classList.toggle("learn", !!wiz2);
-    }
-    let mapT = null;
-    async function mapOpen() {
-      initAudio();
-      if (!midiAccess) await midiInit(true);
-      ov.classList.add("show");
-      mapR();
-      clearInterval(mapT);
-      mapT = setInterval(() => {
-        if (ov.classList.contains("show")) mapR();
-      }, 700);
-    }
-    function mapClose() {
-      wiz2 = null;
-      ov.classList.remove("show");
-      clearInterval(mapT);
-    }
-    function needMPK() {
-      if (!connected().has("MPK")) {
-        toast(t("keyboards.mpkNotFoundConnect"), 4e3);
-        return false;
-      }
-      return true;
-    }
-    function wizStart() {
-      if (!needMPK()) return;
-      wiz2 = { step: 0, knobs: [], pads: [] };
-      mapR();
-    }
-    ov.addEventListener("click", (e) => {
-      if (vKmClick && vKmClick(e)) return;
-      const b = e.target.closest(".km-k.mpk,.km-p.mpk");
-      if (!b || !needMPK()) return;
-      const i = +b.dataset.i, k = b.classList.contains("km-k");
-      wiz2 = { one: true, step: k ? i : 8 + i };
-      mapR();
-    });
-    function wizMsg(ty, ch, a, b) {
-      const s = wiz2.step, cur = MPK || { knobs: [], pads: [] };
-      const usedK = wiz2.one ? cur.knobs : wiz2.knobs;
-      if (s < 8) {
-        if (ty !== 176) return;
-        if (!wiz2.one && wiz2.knobs.some((k) => k.ch === ch && k.cc === a)) return;
-        const e = { ch, cc: a };
-        if (wiz2.one) {
-          MPK = MPK || { knobs: [], pads: [] };
-          MPK.knobs.forEach((k, j) => {
-            if (k && k.ch === ch && k.cc === a) MPK.knobs[j] = null;
-          });
-          MPK.knobs[s] = e;
-        } else wiz2.knobs.push(e);
-      } else {
-        let e = null;
-        if (ty === 144 && b > 0) e = { t: "n", ch, note: a };
-        else if (ty === 176 && b > 0 && !usedK.some((k) => k && k.ch === ch && k.cc === a))
-          e = { t: "c", ch, cc: a };
-        if (!e) return;
-        const same = (p) => p && p.t === e.t && p.ch === e.ch && p.note === e.note && p.cc === e.cc;
-        if (wiz2.one) {
-          MPK = MPK || { knobs: [], pads: [] };
-          MPK.pads.forEach((p, j) => {
-            if (same(p)) MPK.pads[j] = null;
-          });
-          MPK.pads[s - 8] = e;
-        } else {
-          if (wiz2.pads.some(same)) return;
-          wiz2.pads.push(e);
-        }
-      }
-      if (wiz2.one) {
-        saveMPK();
-        toast(s < 8 ? t("fmt.mpkKnobMapped", s + 1) : t("fmt.mpkPadMapped", s - 7), 2e3);
-        wiz2 = null;
-        mapR();
-        return;
-      }
-      wiz2.step++;
-      if (wiz2.step >= 16) wizEnd();
-      else mapR();
-    }
-    const saveMPK = () => {
-      try {
-        writeJSON("v3mpk", MPK);
-      } catch (_) {
-      }
-    };
-    afterMidiReset((what) => {
-      if (!what.all) return;
-      MPK = null;
-      clearWant();
-      removeKey("v3mpk");
-      try {
-        rowsR();
-        if (vRow) [0, 2].forEach((s) => vRow.build(s));
-      } catch (_) {
-      }
-    });
-    function autoKnob(ch, a) {
-      const no = { slot: -1, bound: false };
-      if (a === 1 || a === 64 || a === 123) return no;
-      MPK = MPK || { knobs: [], pads: [] };
-      MPK.knobs = MPK.knobs || [];
-      MPK.pads = MPK.pads || [];
-      if (MPK.pads.some((x) => x && x.t === "c" && x.ch === ch && x.cc === a)) return no;
-      const known = MPK.knobs.findIndex((x) => x && x.ch === ch && x.cc === a);
-      let i = wantK;
-      if (i == null) {
-        if (known >= 0) return no;
-        for (let j = 0; j < 8; j++) {
-          if (!MPK.knobs[j]) {
-            i = j;
-            break;
-          }
-        }
-      }
-      if (i == null || i >= 8) return no;
-      const bind = wantBind;
-      clearWant();
-      moveKnob(i, ch, a);
-      if (bind) {
-        midiMap[bind.s + "|" + ch + ":" + a] = bind.id;
-        saveMidiMap();
-      }
-      renderCcBadges();
-      toast(bind && bind.name ? t("fmt.mpkKnobLinked", i + 1, bind.name) : t("fmt.mpkKnobKnown", i + 1), 2200);
-      try {
-        rowsR();
-        if (vRow) [0, 2].forEach((s) => vRow.build(s));
-      } catch (_) {
-      }
-      return { slot: i, bound: !!bind };
-    }
-    function moveKnob(i, ch, a) {
-      const old = MPK.knobs[i], j = MPK.knobs.findIndex((x) => x && x.ch === ch && x.cc === a);
-      if (j !== i) {
-        MPK.knobs[i] = { ch, cc: a };
-        if (j >= 0) MPK.knobs[j] = old || null;
-        if (old) {
-          const nk = ch + ":" + a, ok = old.ch + ":" + old.cc, moved = {};
-          Object.keys(midiMap).forEach((k) => {
-            const m = /^(\d+|KMPK)\|(\d+:\d+)$/.exec(k);
-            if (!m || m[2] !== nk && m[2] !== ok) return;
-            moved[m[1] + "|" + (m[2] === nk ? ok : nk)] = midiMap[k];
-            delete midiMap[k];
-          });
-          Object.assign(midiMap, moved);
-          saveMidiMap();
-        }
-      }
-      for (let q = 0; q < 8; q++) if (MPK.knobs[q] === void 0) MPK.knobs[q] = null;
-      saveMPK();
-    }
-    let wantBind = null, wantT = 0;
-    function setWant(i, bind) {
-      wantK = i;
-      wantBind = bind || null;
-      clearTimeout(wantT);
-      wantT = setTimeout(clearWant, 15e3);
-    }
-    function clearWant() {
-      wantK = null;
-      wantBind = null;
-      clearTimeout(wantT);
-    }
-    function wizEnd() {
-      const old = MPK || { knobs: [], pads: [] };
-      MPK = { knobs: wiz2.knobs, pads: wiz2.pads.length ? wiz2.pads : old.pads };
-      saveMPK();
-      wiz2 = null;
-      mapR();
-      toast(t("keyboards.mpkMappedKnobsLive"), 3500);
-    }
-    if ($("#kmAll"))
-      $("#kmAll").onclick = () => {
-        if (wiz2 && !wiz2.one) {
-          wiz2.step = 16;
-          wizEnd();
-        } else wizStart();
-      };
-    $("#kmClose").onclick = mapClose;
-    addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && ov.classList.contains("show")) mapClose();
-    });
-    const blocked = (src, d) => {
-      const g = GSEL();
-      if (g === "TUTTE" || prof(src) === g) return false;
-      if (d && ((d[0] & 240) === 128 || (d[0] & 240) === 144 && d[2] === 0)) return false;
-      if (learnMode || padLearn || wiz2 || document.querySelector(".cmdpick.show,.kbmap.show")) return false;
-      return true;
-    };
-    afterScreenChange((s, s0) => {
-      try {
-        if (currentScreen !== s0) {
-          if (s0 === 2) {
-            [...yDown].forEach((n) => polyKey(n, false));
-            if (polyHoldOn) setPolyHold(false);
-          } else if (s0 === 3) {
-            [...bassNotesDown].forEach((n) => bassKey(n, false));
-          } else if (s0 === 0) {
-            [...heldNotes].forEach((n) => keyOff(n));
-          }
-        }
-      } catch (_) {
-      }
-    });
-    vKbd = {
-      autoKnob,
-      wantK: () => wantK,
-      // posto i della fila: la prossima manopola girata in LEARN lo prende; con bind ({s, id, name})
-      // collega anche il parametro trascinato sul posto
-      wantKnob: (i, bind) => {
-        setWant(i, bind);
-        toast(bind ? t("fmt.mpkTurnKnobFor", bind.name) : t("fmt.mpkMoveKnob", i + 1), 4e3);
-      },
-      blocked,
-      prof,
-      route: () => RT,
-      mpk: () => MPK,
-      open: mapOpen,
-      refresh: () => {
-        rowsR();
-        if (ov.classList.contains("show")) mapR();
-      },
-      relearn: (k, i) => {
-        if (!needMPK()) return;
-        wiz2 = { one: true, step: k ? i : 8 + i };
-        mapR();
-      },
-      rows: () => rows3
-    };
   }
 
   // src/modules/ui/confirm.js
@@ -17963,6 +17966,7 @@ registerProcessor("volante-rec", VolanteRec);
       initAudio();
       ddOpen("mono", sd);
     };
+    sd.ondblclick = () => vMidiLog && vMidiLog.waveOpen();
     sd.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();
@@ -25769,28 +25773,28 @@ registerProcessor("volante-rec", VolanteRec);
   init38();
   init39();
   init40();
-  init8();
+  init12();
   init41();
-  init9();
+  init13();
   init42();
-  init15();
+  init10();
   init43();
   init44();
   init45();
-  init12();
+  init8();
   init47();
   init48();
-  init13();
+  init9();
   init17();
   init16();
-  init14();
+  init11();
   init56();
   init57();
   init58();
   init59();
   init60();
   init54();
-  init11();
+  init15();
   init49();
   init52();
   init50();
@@ -25799,7 +25803,7 @@ registerProcessor("volante-rec", VolanteRec);
   init51();
   init55();
   onBackupRequest(openBackupMenu);
-  init10();
+  init14();
   init61();
   exposeConsole();
 })();
