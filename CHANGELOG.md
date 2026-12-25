@@ -1,5 +1,18 @@
 # Novità di Volante
 
+## V2.10.1 — 25/12/2026
+Nella pagina LIVE si passa al pezzo precedente o successivo e si apre il cruscotto dello strumento.
+
+- **◀ ▶ nella scaletta.** Passano al pezzo precedente o successivo: il nome compare in grande per 2 secondi (anche sul display della SL 49), poi si apre lo strumento con quel suono. **Esc** annulla.
+- **DASHBOARD LIVE** anche nella pagina LIVE, con i controlli dello strumento in uso.
+- **LEARN** per ◀, ▶ e DASHBOARD LIVE: se il tasto fa già altro, chiede conferma.
+- **Eliminare un pezzo** ora chiede conferma.
+- **Importazione:** i classici del Poli 8 non modificati non diventano più banchi doppi.
+- **SL 49:** i nomi sul display seguono i nuovi collegamenti.
+- Nella mappatura libera non c'è più la scheda LIVE 1–16; i collegamenti già salvati restano.
+- I messaggi del LEARN non parlano più di «tastiera».
+- **Per chi ci lavora:** tag e release partono quando una versione nuova arriva su `main`.
+
 ## V2.10.0 — 14/12/2026
 La pagina LIVE diventa la scaletta per il set live, con i post-it sugli strumenti.
 
