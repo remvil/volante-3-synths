@@ -4,7 +4,7 @@
 
 - Nella pagina LIVE, **◀ ▶** passano al pezzo precedente o successivo e **DASHBOARD LIVE** apre i controlli dello strumento in uso. Vedi il capitolo 10.
 - Eliminare un pezzo chiede conferma.
-- Un doppio clic sull'oscilloscopio del MINI apre **ONDA**.
+- Un doppio clic sul display di MINI, POLI o BASS apre **ONDA**.
 - **RESET MIDI** compare solo con il LEARN acceso.
 - Importando un file, i classici del POLI non modificati non vengono ricaricati.
 
