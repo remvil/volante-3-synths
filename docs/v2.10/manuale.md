@@ -4,6 +4,8 @@
 
 - Nella pagina LIVE, **◀ ▶** passano al pezzo precedente o successivo e **DASHBOARD LIVE** apre i controlli dello strumento in uso. Vedi il capitolo 10.
 - Eliminare un pezzo chiede conferma.
+- Un doppio clic sull'oscilloscopio del MINI apre **ONDA**.
+- **RESET MIDI** compare solo con il LEARN acceso.
 - Importando un file, i classici del POLI non modificati non vengono ricaricati.
 
 ## Novità della 2.10.0
@@ -84,7 +86,7 @@ Sul POLI a destra ci sono anche **OTT**, **HOLD**, **UNISONO** e **STOP**.
 
 ![RESET MIDI](img/12-reset-midi.png)
 
-**RESET MIDI** chiede cosa azzerare:
+Il tasto **RESET MIDI** compare solo con il LEARN acceso. **RESET MIDI** chiede cosa azzerare:
 
 - **SOLO MINI** (o lo strumento in cui sei): i collegamenti di questo strumento.
 - **TUTTO**: tutti gli strumenti, la pagina LIVE, le manopole della MPK, PITCH e MOD.

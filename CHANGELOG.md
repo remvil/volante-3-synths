@@ -11,6 +11,8 @@ Nella pagina LIVE si passa al pezzo precedente o successivo e si apre il cruscot
 - **SL 49:** i nomi sul display seguono i nuovi collegamenti.
 - Nella mappatura libera non c'è più la scheda LIVE 1–16; i collegamenti già salvati restano.
 - I messaggi del LEARN non parlano più di «tastiera».
+- **Doppio clic sull'oscilloscopio** del MINI apre la finestra ONDA.
+- **RESET MIDI** compare solo con il LEARN acceso.
 - **Per chi ci lavora:** tag e release partono quando una versione nuova arriva su `main`.
 
 ## V2.10.0 — 14/12/2026
