@@ -213,8 +213,8 @@ export function init() {
     initAudio();
     ddOpen("mono", sd);
   };
-  // doppio clic: apre ONDA (i due clic aprono e richiudono il menu dei suoni)
-  sd.ondblclick = () => vMidiLog && vMidiLog.waveOpen();
+  // doppio clic sul display di MINI, POLI e BASS: apre ONDA (i due clic aprono e richiudono il menu)
+  [sd, yl, bl].forEach((el) => el.addEventListener("dblclick", () => vMidiLog && vMidiLog.waveOpen()));
   sd.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
