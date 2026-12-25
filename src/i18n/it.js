@@ -595,6 +595,8 @@ export default {
     "log.noPadOnNote": "nessun pad del drumpad su questa nota",
     "fmt.logNoteOff": "NOTA OFF {1} (canale {2})",
     "fmt.logPitch": "PITCH BEND (canale {1})",
+    "fmt.logAftertouch": "AFTERTOUCH {1} · max {2} (canale {3})",
+    "fmt.logAftertouchMany": "AFTERTOUCH {1} · max {2} (canali {3})",
     "fmt.logProgram": "PROGRAM CHANGE {1} (canale {2})",
     "fmt.logRemoved": "tolto {1} (era {2})",
     "log.linkPrefix": "collegamento ",

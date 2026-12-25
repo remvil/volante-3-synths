@@ -7258,6 +7258,8 @@ registerProcessor("volante-rec", VolanteRec);
       "log.noPadOnNote": "nessun pad del drumpad su questa nota",
       "fmt.logNoteOff": "NOTA OFF {1} (canale {2})",
       "fmt.logPitch": "PITCH BEND (canale {1})",
+      "fmt.logAftertouch": "AFTERTOUCH {1} · max {2} (canale {3})",
+      "fmt.logAftertouchMany": "AFTERTOUCH {1} · max {2} (canali {3})",
       "fmt.logProgram": "PROGRAM CHANGE {1} (canale {2})",
       "fmt.logRemoved": "tolto {1} (era {2})",
       "log.linkPrefix": "collegamento ",
@@ -7977,6 +7979,8 @@ registerProcessor("volante-rec", VolanteRec);
       "log.noPadOnNote": "no drumpad pad on this note",
       "fmt.logNoteOff": "NOTE OFF {1} (channel {2})",
       "fmt.logPitch": "PITCH BEND (channel {1})",
+      "fmt.logAftertouch": "AFTERTOUCH {1} · max {2} (channel {3})",
+      "fmt.logAftertouchMany": "AFTERTOUCH {1} · max {2} (channels {3})",
       "fmt.logProgram": "PROGRAM CHANGE {1} (channel {2})",
       "fmt.logRemoved": "removed {1} (was {2})",
       "log.linkPrefix": "link ",
@@ -13714,6 +13718,27 @@ registerProcessor("volante-rec", VolanteRec);
     }
   }
 
+  // src/modules/midi/aftertouch-log.js
+  function addToPress(press, channel, value) {
+    if (!press || press.value === 0 && value > 0)
+      return { press: { value, max: value, channels: [channel] }, isNew: true, changed: true };
+    const newChannel = !press.channels.includes(channel);
+    const changed2 = newChannel || press.value !== value;
+    if (newChannel) press.channels = [...press.channels, channel].sort((a, b) => a - b);
+    press.value = value;
+    press.max = Math.max(press.max, value);
+    return { press, isNew: false, changed: changed2 };
+  }
+  function channelsText(channels) {
+    const runs = [];
+    channels.forEach((c) => {
+      const last = runs[runs.length - 1];
+      if (last && c === last[1] + 1) last[1] = c;
+      else runs.push([c, c]);
+    });
+    return runs.map(([from, to]) => from === to ? String(from) : from + "–" + to).join(", ");
+  }
+
   // src/modules/midi/free-mapping.js
   var vCmdName;
   var vKb3Name;
@@ -14851,6 +14876,27 @@ registerProcessor("volante-rec", VolanteRec);
       if (LOG.length > MAX) LOG.shift();
       if (box && box.style.display !== "none") draw3();
     }
+    const presses = /* @__PURE__ */ new Map();
+    function logAftertouch(src, d, outcome) {
+      const open3 = presses.get(src);
+      const r = addToPress(open3 && open3.press, (d[0] & 15) + 1, d[1]);
+      if (!r.changed) return;
+      const { value, max, channels } = r.press;
+      const msg = t(
+        channels.length > 1 ? "fmt.logAftertouchMany" : "fmt.logAftertouch",
+        value,
+        max,
+        channelsText(channels)
+      );
+      if (r.isNew || !LOG.includes(open3.row)) {
+        const row = { t: ts(), port: src && src.name || "?", p: prof(src), msg, outcome };
+        presses.set(src, { press: r.press, row });
+        push(row);
+        return;
+      }
+      open3.row.msg = msg;
+      if (box && box.style.display !== "none") draw3();
+    }
     function note(text) {
       push({ t: ts(), port: "", p: "", msg: text, outcome: "", ev: 1 });
     }
@@ -14967,8 +15013,9 @@ registerProcessor("volante-rec", VolanteRec);
       try {
         const d = ev && ev.data;
         if (d && d.length && d[0] < 240) {
-          const src = ev.currentTarget || ev.target, r = logRow(src, d);
-          if (vKbd && vKbd.blocked(src, d)) {
+          const src = ev.currentTarget || ev.target, r = logRow(src, d), blocked = vKbd && vKbd.blocked(src, d);
+          if ((d[0] & 240) === 208) logAftertouch(src, d, blocked ? t("fmt.logIgnored", vKbd.route().G) : "");
+          if (blocked) {
             if (r) {
               r.outcome = t("fmt.logIgnored", vKbd.route().G);
               push(r);

@@ -589,6 +589,8 @@ const EN = {
     "log.noPadOnNote": "no drumpad pad on this note",
     "fmt.logNoteOff": "NOTE OFF {1} (channel {2})",
     "fmt.logPitch": "PITCH BEND (channel {1})",
+    "fmt.logAftertouch": "AFTERTOUCH {1} · max {2} (channel {3})",
+    "fmt.logAftertouchMany": "AFTERTOUCH {1} · max {2} (channels {3})",
     "fmt.logProgram": "PROGRAM CHANGE {1} (channel {2})",
     "fmt.logRemoved": "removed {1} (was {2})",
     "log.linkPrefix": "link ",
