@@ -1,4 +1,10 @@
-# Volante · Manuale (V2.10.0)
+# Volante · Manuale (V2.10.1)
+
+## Novità della 2.10.1
+
+- Nella pagina LIVE, **◀ ▶** passano al pezzo precedente o successivo e **DASHBOARD LIVE** apre i controlli dello strumento in uso. Vedi il capitolo 10.
+- Eliminare un pezzo chiede conferma.
+- Importando un file, i classici del POLI non modificati non vengono ricaricati.
 
 ## Novità della 2.10.0
 
@@ -146,6 +152,8 @@ Dalla gestione banchi, su POLI o su MINI, **SALVA E CARICA…** apre la procedur
 
 I file si chiamano per esempio `volante-poli8-<nome>.json` o `volante-mini-<nome>.json`. Sono quelli che puoi tenere come copia di sicurezza o portare su un altro computer.
 
+I classici del POLI non modificati, presi da un banco CLASSICI, non vengono ricaricati: ci sono già.
+
 ## 7. Effetti
 
 ![La presa FX e il suo menu](img/07-presa-fx.png)
@@ -244,12 +252,14 @@ Si apre con **LIVE** nella testata di qualunque strumento. È la scaletta del se
 6. **Blocca** la scaletta con **BLOCCA**.
 7. **Fai un BACKUP**: comprende scalette e post-it (voce «LIVE»).
 
-Se non scrivi un nome, il pezzo prende quello del programma. Con **✎** cambi nome, strumento, programma o scaletta, oppure **ELIMINA** il pezzo: attenzione, lo elimina subito, senza chiedere conferma.
+Se non scrivi un nome, il pezzo prende quello del programma. Con **✎** cambi nome, strumento, programma o scaletta, oppure **ELIMINA** il pezzo: chiede conferma.
 
 ### Usare il set live
 
 - **Un clic sul pezzo** apre il suo strumento con il suo programma: suoni subito.
-- Per il pezzo seguente premi di nuovo **LIVE** e clicca il riquadro. L'ultimo aperto resta evidenziato.
+- **◀ ▶** passano al pezzo precedente o successivo: il nome compare in grande per 2 secondi, poi si apre lo strumento. Premendo ancora cambi pezzo senza aspettare, **Esc** annulla. In alternativa premi di nuovo **LIVE** e clicca il riquadro.
+- **DASHBOARD LIVE** nella pagina LIVE mostra o nasconde i controlli dello strumento in uso.
+- Per usare ◀, ▶ e DASHBOARD LIVE dal controller: premi **MIDI** (LEARN) nella pagina LIVE, clicca il comando, poi premi il tasto. Se quel tasto fa già altro, Volante chiede conferma.
 - Sullo strumento compaiono i post-it di quel programma.
 - Con la scaletta **bloccata** i pezzi si aprono e basta: non si spostano, non si modificano e non si eliminano. Sugli strumenti i post-it si possono solo spostare.
 - Se sposti o rinomini un programma, il pezzo lo segue. Se non lo trova più scrive **Programma non trovato**: con la scaletta sbloccata un clic apre il pezzo per sceglierne un altro.

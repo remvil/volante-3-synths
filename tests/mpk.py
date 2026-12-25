@@ -318,8 +318,8 @@ def main() -> int:
         drag(switch.replace(".find(", ".filter(").replace("b.offsetParent)", "b.offsetParent)[1]"), '[data-t="b1"]')
         check("senza tastiera un tasto mai imparato non si collega", list(ls("v3tg").keys()) == ["c1:60"],
               str(ls("v3tg")))
-        check("…e un messaggio dice di collegare una tastiera",
-              "tastiera" in app.pg.inner_text("#toast").lower(), app.pg.inner_text("#toast"))
+        check("…e un messaggio dice di collegare un dispositivo MIDI",
+              "dispositivo midi" in app.pg.inner_text("#toast").lower(), app.pg.inner_text("#toast"))
 
         app.pg.click("#midiS")
         app.pg.evaluate("() => volante.setScreen(1)")
@@ -327,7 +327,7 @@ def main() -> int:
         app.pg.evaluate("() => document.querySelector('#pMidiN').click()")
         app.pg.wait_for_timeout(150)
         check("senza tastiera COLLEGA NOTA del pad avvisa invece di aspettare",
-              "tastiera" in app.pg.inner_text("#toast").lower(), app.pg.inner_text("#toast"))
+              "dispositivo midi" in app.pg.inner_text("#toast").lower(), app.pg.inner_text("#toast"))
         check("nessun errore JavaScript (parte 8)", not app.errors, "; ".join(app.errors))
         app.close()
 
@@ -584,6 +584,19 @@ def main() -> int:
         check("esportando i due strumenti il file ha un banco per ciascuno",
               data["format"] == 2 and [b["instrument"] for b in data["banks"]] == ["poly8", "mini"],
               str(data.get("format")))
+        # the unchanged classics of a saved file are not imported again (#30)
+        classic = pg.evaluate("() => volante.polyBankOps.programs(0)")
+        changed = dict(classic[1], n="RITOCCATO")
+        classics_file = os.path.join(tmpd, "classics.json")
+        for name in ("CLASSICS 1", "CLASSICI 1"):
+            with open(classics_file, "w", encoding="utf-8") as fh:
+                json.dump({"app": "volante3", "format": 2, "banks": [
+                    {"instrument": "poly8", "name": name, "programs": classic},
+                    {"instrument": "poly8", "name": "MIEI", "programs": [changed] + [None] * 7}]}, fh)
+            open_import(classics_file)
+            names = pg.locator(".twItem b").all_inner_texts()
+            check(f"i classici di {name} non vengono ricaricati, i suoni propri sì", names == ["RITOCCATO"], str(names))
+            pg.click(".twX")
         backup = os.path.join(tmpd, "backup.json")
         pg.evaluate("() => volante.flushSaves()")
         factory = pg.evaluate("() => volante.monoBank.get().slots.slice(32, 40)")
