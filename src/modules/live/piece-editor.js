@@ -2,6 +2,8 @@
 // The window that edits a piece: name, instrument, program (by bank, with a search), setlist.
 // ------------------------------------------------------------------------------------------------
 
+import { escapeHtml } from "../core/util.js";
+import { askConfirm } from "../ui/confirm.js";
 import { currentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
@@ -126,10 +128,12 @@ export function openPieceEditor(piece) {
     const row = win.querySelector(".slrow");
     chip(row, t("keyboards.cancel"), false, () => bg.remove());
     if (piece)
-      chip(row, t("setlist.delete"), false, () => {
-        change((s) => deletePiece(s, piece.id));
-        bg.remove();
-      }).classList.add("del");
+      chip(row, t("setlist.delete"), false, () =>
+        askConfirm(t("setlist.deletePieceAsk", escapeHtml(piece.name)), () => {
+          change((s) => deletePiece(s, piece.id));
+          bg.remove();
+        }),
+      ).classList.add("del");
     chip(row, t("poly.save"), true, save);
   }
 

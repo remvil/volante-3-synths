@@ -721,6 +721,7 @@ const EN = {
     "setlist.allLocked": "All setlists are locked",
     "setlist.onlyOne": "This is the only setlist: it cannot be deleted",
     "setlist.deleteAsk": "Delete {1} with its pieces and post-its?",
+    "setlist.deletePieceAsk": "Delete piece {1}?",
     "setlist.movedTo": "{1} moved to {2}",
     "setlist.added": "{1} added to {2}",
     "setlist.missing": "Program not found",
