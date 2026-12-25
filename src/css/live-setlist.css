@@ -560,3 +560,129 @@
 .btn.lvnav.on {
   color: #1f0e02 !important;
 }
+
+/* previous and next piece, DASHBOARD LIVE and the name of the piece being opened */
+.slstep {
+  display: flex;
+  gap: 6px;
+  margin-left: 14px;
+}
+.slstep .btn {
+  min-width: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.slbar .slstep .btn svg {
+  margin: 0;
+  vertical-align: 0;
+}
+body:not(.desk) .sldashbtn,
+body:not(.desk) .sldash {
+  display: none;
+}
+#liveScreen.mapping .sldash,
+.sldash:empty {
+  display: none;
+}
+.sldash .live {
+  margin: 10px 12px;
+}
+.sldash .slknobs {
+  display: flex;
+  justify-content: flex-start;
+  gap: 26px;
+  padding: 4px 8px;
+}
+.slpiece.picked {
+  animation: slpick 0.45s ease-out;
+  box-shadow: 0 0 30px #e08a3c;
+  transform: scale(1.06);
+}
+@keyframes slpick {
+  from {
+    box-shadow: 0 0 0 16px #ffb35a88;
+  }
+}
+.slann {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0d0906b3;
+  pointer-events: none;
+  animation: slfade 0.15s ease-out;
+}
+.slann > div {
+  min-width: min(640px, 92vw);
+  max-width: 92vw;
+  box-sizing: border-box;
+  padding: 34px 60px 30px;
+  text-align: center;
+  background: #1f1915;
+  border: 3px solid #e08a3c;
+  border-radius: 14px;
+  box-shadow:
+    0 30px 80px #000c,
+    0 0 40px #e08a3c55;
+  font-family: Oswald, sans-serif;
+  color: #e8dcc8;
+}
+.slann p {
+  margin: 0;
+}
+.slann-name {
+  display: flex;
+  gap: 34px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: min(132px, 12vw);
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.slann-name span:first-child {
+  color: #e08a3c;
+}
+.slann-prog {
+  margin: 8px 0 22px !important;
+  font-size: 30px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #b9a88f;
+}
+.slann-time {
+  height: 8px;
+  background: #3a2e26;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.slann-time i {
+  display: block;
+  height: 100%;
+  background: #e08a3c;
+  animation: slrun 2s linear forwards;
+}
+@keyframes slfade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slrun {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slpiece.picked,
+  .slann {
+    animation: none;
+  }
+}

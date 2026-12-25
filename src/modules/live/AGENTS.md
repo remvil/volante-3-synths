@@ -11,6 +11,10 @@ da `ui/control-catalog.js`. Il display lo scrive solo la vista mostrata, con `se
 `setlist-page.js`, `piece-editor.js` e `postit-column.js` sono la pagina; `postit-overlay.js` sono i
 post-it sugli strumenti; `postit-peek.js` mostra i post-it di un pezzo col mouse sulla sua icona; `program-drop.js` il programma trascinato su LIVE. La SHORTCUT LIVE
 (`shortcut-live.js`) mostra e nasconde il cruscotto.
+`setlist-nav.js` è il passaggio al pezzo precedente e successivo (◀ ▶, scritta grande per 2 secondi,
+anche sul display centrale della SL); `live-dashboard.js` è DASHBOARD LIVE sulla pagina LIVE: **sposta**
+lì i controlli dello strumento in uso e li rimette a posto alla chiusura, senza copiarli. I tre
+tasti si collegano con LEARN (`addLearnSwitch`, `tg:live:*`).
 
 **Può importare:** i layer sotto, `midi/` (per i collegamenti), `ui/`, `src/i18n/`.
 

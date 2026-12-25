@@ -21,7 +21,7 @@ export function init() {
     ["pads", t("check.groupPads"), ["v3pads"]],
     ["bass", t("check.groupBass"), ["v3bass"]],
     ["fx", t("fx.backupGroup"), ["v3fx"]],
-    ["live", t("check.groupLive"), ["v3setlist", "v3live", "v3lock", "v3lvShow"]],
+    ["live", t("check.groupLive"), ["v3setlist", "v3live", "v3lock", "v3lvShow", "v3lvPage"]],
     [
       "midi",
       t("check.groupMidi"),

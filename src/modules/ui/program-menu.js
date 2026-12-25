@@ -27,7 +27,7 @@ import { needMIDI } from "../midi/input.js";
 import { vKbd } from "../midi/keyboards.js";
 import { armKnobForLearn, renderCcBadges } from "../midi/learn-arm.js";
 import { vTg } from "../midi/learn-switches.js";
-import { learnMode, midiMap, saveMidiMap } from "../midi/map.js";
+import { learnMode, midiMap, saveMidiMap, afterSaveMidiMap } from "../midi/map.js";
 import { $, knobRegistry } from "./dom.js";
 import { currentScreen, afterScreenChange } from "./screens.js";
 import { toast } from "./toast.js";
@@ -728,5 +728,11 @@ export function init() {
       : null;
   afterScreenChange((s) => {
     if (SECS[s]) build(s);
+  });
+  // a changed map (LEARN, removal, RESET MIDI) redraws the on-screen rows, once per burst
+  let rebuild = 0;
+  afterSaveMidiMap(() => {
+    clearTimeout(rebuild);
+    rebuild = setTimeout(() => [0, 2].forEach((s) => SECS[s] && build(s)), 0);
   });
 }

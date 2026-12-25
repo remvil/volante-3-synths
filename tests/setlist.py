@@ -9,6 +9,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 import mpk
+import sl
 from mpk import check
 
 SHOTS = os.environ.get("SHOTS")
@@ -355,6 +356,72 @@ def main() -> int:
                 seen.append(count())
             check(f"{name}: il post-it segue il cambio di programma", seen == [1, 0, 1], str(seen))
             app.br.close()
+
+        # previous and next piece, the dashboard of the LIVE page and their LEARN
+        app = mpk.App(p)
+        pg = app.pg
+        live(pg)
+        for piece_name, inst in (("Uno", 2), ("Due", 0), ("Tre", 3)):
+            new_piece(pg, piece_name, inst)
+        sent = len(sl.sent_texts(pg))
+        pg.click(".slnext")
+        pg.wait_for_timeout(200)
+        check("avanti: il nome anche sul display centrale", any("DUE" in m for m in sl.sent_texts(pg)[sent:]))
+        shown = pg.inner_text(".slann")
+        check("avanti: scritta grande con numero e nome", "2" in shown and "DUE" in shown, shown)
+        check("avanti: lo strumento non cambia subito", pg.is_visible(".slpage") and app.screen() == 2)
+        pg.wait_for_timeout(2400)
+        check("dopo 2 secondi si apre lo strumento del pezzo", app.screen() == 0 and pg.locator(".slann").count() == 0)
+        live(pg, 0)
+        pg.click(".slnext")
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(2400)
+        check("ESC annulla il passaggio", app.screen() == 0 and pg.is_visible(".slpage"))
+        pg.click(".slprev")
+        pg.wait_for_timeout(2400)
+        check("indietro torna al primo pezzo", app.screen() == 2, str(app.screen()))
+        live(pg)
+        pg.locator(".slpiece").first.click()  # a locked list or not, the card opens at once
+        pg.wait_for_timeout(700)
+        live(pg)
+        for screen, knobs in ((3, 7), (1, 8)):
+            pg.evaluate(f"() => volante.setScreen({screen})")
+            pg.wait_for_timeout(500)
+            if not pg.locator(".sldash .live").count():
+                pg.click(".sldashbtn")
+            got = pg.locator(".sldash .knob").count()
+            check(f"DASHBOARD LIVE: {knobs} manopole (schermata {screen})", got == knobs, str(got))
+        pg.click(".sldashbtn")
+        check("chiuso, le manopole tornano allo strumento", pg.locator("#bassScreen .knob").count() >= 7)
+        pg.click("#midiL")
+        pg.wait_for_timeout(200)
+        pg.click(".slnext")
+        app.midi([0x90, 30, 100], [0x80, 30, 0], port="sl")
+        check("LEARN: un tasto che suona chiede conferma", pg.locator(".btn[data-y]").count() == 1)
+        pg.click(".btn[data-y]")
+        pg.click("#midiL")
+        pg.locator('#liveScreen .lvnavseg button[data-s="2"]').click()
+        pg.wait_for_timeout(500)
+        app.midi([0x90, 30, 100], [0x80, 30, 0], port="sl")
+        check("il tasto collegato va avanti anche da uno strumento", pg.locator(".slann").count() == 1)
+        pg.wait_for_timeout(2400)
+        check("e apre il secondo pezzo", app.screen() == 0, str(app.screen()))
+        check("nessun errore nella pagina", not app.errors, str(app.errors))
+        app.br.close()
+        # a knob linked to another control: the display of the SL shows the new name at once
+        app = mpk.App(p)
+        sent = len(sl.sent_texts(app.pg))
+        app.pg.click("#midiS")
+        app.pg.wait_for_timeout(200)
+        app.pg.locator('[data-kid="aenv:Attacco:0"] > *').first.click()
+        app.midi([0xB0, 21, 90])
+        app.pg.wait_for_timeout(200)
+        if app.pg.locator(".btn[data-y]").count():  # knob 1 already drives the cutoff
+            app.pg.click(".btn[data-y]")
+        app.pg.wait_for_timeout(1500)
+        texts = sl.sent_texts(app.pg)[sent:]
+        check("display SL: dopo il LEARN il nome è quello nuovo", any("ATTACCO" in m.upper() for m in texts), str(texts[-3:]))
+        app.br.close()
 
     failed = mpk.RESULTS.count(False)
     print("tutto ok" if not failed else f"{failed} controlli falliti")
