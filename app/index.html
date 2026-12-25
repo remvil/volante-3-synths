@@ -6929,7 +6929,6 @@ registerProcessor("volante-rec", VolanteRec);
       "live.whatShouldItDo": "cosa deve fare? vale da qualunque schermata",
       "live.whichDrumPadShould": "quale pad del drumpad deve suonare?",
       "live.genericKeyboard": "Tastiera generica",
-      "live.livePageSlots": "Posti della pagina LIVE",
       "live.drumPads": "Pad del drumpad",
       "live.general": "Generale",
       "live.selectedPad": "Pad selezionato",
@@ -7649,7 +7648,6 @@ registerProcessor("volante-rec", VolanteRec);
       "live.whatShouldItDo": "what should it do? works from any screen",
       "live.whichDrumPadShould": "which drum pad should it play?",
       "live.genericKeyboard": "Generic keyboard",
-      "live.livePageSlots": "LIVE page slots",
       "live.drumPads": "Drum pads",
       "live.general": "General",
       "live.selectedPad": "Selected pad",
@@ -15873,7 +15871,7 @@ registerProcessor("volante-rec", VolanteRec);
       pkCb = null;
     }
     function pkR() {
-      pk.querySelector("#cpTabs").innerHTML = [...STR2, "LIVE", "ALTRO"].map(
+      pk.querySelector("#cpTabs").innerHTML = [...STR2, "ALTRO"].map(
         (t2, i) => '<button data-t="' + i + '" class="' + (i === pkTab ? "on" : "") + '">' + t2 + "</button>"
       ).join("");
       let h = "";
@@ -15883,11 +15881,6 @@ registerProcessor("volante-rec", VolanteRec);
         h = Object.entries(g).map(
           ([n, a]) => '<div class="lvgrp">' + n + '</div><div class="lvchips">' + a.map((x) => '<button class="lvchip" data-id="' + x.id + '">' + x.name + "</button>").join("") + "</div>"
         ).join("");
-      } else if (pkTab === 4) {
-        h = '<div class="lvgrp">' + t("live.livePageSlots") + '</div><div class="lvchips">' + Array.from(
-          { length: 16 },
-          (_, i) => '<button class="lvchip" data-id="live:' + i + '">' + cmdName("live:" + i) + "</button>"
-        ).join("") + "</div>";
       } else
         h = '<div class="lvgrp">' + t("live.general") + '</div><div class="lvchips"><button class="lvchip" data-id="mix:Master:0">MASTER</button><button class="lvchip" data-id="act:prev">' + t("msg.programPrev") + '</button><button class="lvchip" data-id="act:next">' + t("msg.programNext") + "</button></div>";
       pk.querySelector("#cpBody").innerHTML = h;

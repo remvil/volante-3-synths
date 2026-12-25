@@ -134,7 +134,7 @@ export function init() {
     pkCb = null;
   }
   function pkR() {
-    pk.querySelector("#cpTabs").innerHTML = [...STR, "LIVE", "ALTRO"]
+    pk.querySelector("#cpTabs").innerHTML = [...STR, "ALTRO"]
       .map(
         (t, i) => '<button data-t="' + i + '" class="' + (i === pkTab ? "on" : "") + '">' + t + "</button>",
       )
@@ -155,16 +155,6 @@ export function init() {
             "</div>",
         )
         .join("");
-    } else if (pkTab === 4) {
-      h =
-        '<div class="lvgrp">' +
-        t("live.livePageSlots") +
-        '</div><div class="lvchips">' +
-        Array.from(
-          { length: 16 },
-          (_, i) => '<button class="lvchip" data-id="live:' + i + '">' + cmdName("live:" + i) + "</button>",
-        ).join("") +
-        "</div>";
     } else
       h =
         '<div class="lvgrp">' +
