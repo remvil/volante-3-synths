@@ -1,6 +1,6 @@
 # Novità di Volante
 
-## V2.10.1 — 25/12/2026
+## V2.10.1 — 26/12/2026
 Nella pagina LIVE si passa al pezzo precedente o successivo e si apre il cruscotto dello strumento.
 
 - **◀ ▶ nella scaletta.** Passano al pezzo precedente o successivo: il nome compare in grande per 2 secondi (anche sul display della SL 49), poi si apre lo strumento con quel suono. **Esc** annulla.
@@ -8,12 +8,13 @@ Nella pagina LIVE si passa al pezzo precedente o successivo e si apre il cruscot
 - **LEARN** per ◀, ▶ e DASHBOARD LIVE: se il tasto fa già altro, chiede conferma.
 - **Eliminare un pezzo** ora chiede conferma.
 - **Importazione:** i classici del Poli 8 non modificati non diventano più banchi doppi.
-- **SL 49:** i nomi sul display seguono i nuovi collegamenti.
+- **SL 49:** i nomi sul display seguono i nuovi collegamenti, e anche SHORTCUT LIVE si aggiorna.
+- Corretto un difetto interno dei post-it, che restavano in ascolto anche dopo essere stati tolti.
 - Nella mappatura libera non c'è più la scheda LIVE 1–16; i collegamenti già salvati restano.
 - I messaggi del LEARN non parlano più di «tastiera».
 - **Doppio clic sul display** di MINI, POLI e BASS apre la finestra ONDA.
 - **RESET MIDI** compare solo con il LEARN acceso.
-- I messaggi a schermo si possono chiudere con la **✕**.
+- I messaggi a schermo compaiono **in basso** e si possono chiudere con la **✕**.
 - **Per chi ci lavora:** tag e release partono quando una versione nuova arriva su `main`.
 
 ## V2.10.0 — 14/12/2026
