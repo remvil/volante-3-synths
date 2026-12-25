@@ -4257,18 +4257,6 @@ body.learn .flpads [data-t] {
   background: #5a4a3a;
   top: 40%;
 }
-.slx .wh:has([data-touch]) {
-  width: 81px;
-}
-.slx .wh [data-touch] {
-  cursor: pointer;
-}
-.slx .wh [data-touch] i {
-  top: auto;
-  bottom: 13px;
-  height: calc(var(--level, 0) * (100% - 17px));
-  background: #ff8a2a;
-}
 .slx .wh .has {
   border-color: #ff8a2a;
 }
@@ -4894,17 +4882,124 @@ body.learn .tgk {
   letter-spacing: 0.02em;
   color: #cbbfae;
 }
-/* the row was already full on narrow windows: the room for TOUCH comes from the gaps */
-@media (max-width: 1480px) {
-  .slx {
-    gap: 7px;
+/* the light: it grows from the center and pulses while pressed; it is also the TOUCH control */
+.tcell {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  border-radius: 7px;
+  cursor: pointer;
+  text-align: center;
+  color: #efe8d8;
+}
+.tcell span {
+  max-width: 100%;
+  margin-top: 5px;
+  font:
+    500 10px "Oswald",
+    sans-serif;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+.tcell em {
+  font:
+    500 10px "IBM Plex Mono",
+    monospace;
+  color: #ff8a2a;
+}
+.tlight {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 7px;
+  border: 1px solid #3a322c;
+  background: radial-gradient(
+    circle,
+    rgb(255 226 170 / var(--level, 0)) 0,
+    rgb(255 138 42 / var(--level, 0)) calc(var(--level, 0) * 38%),
+    transparent calc(8% + var(--level, 0) * 66%),
+    #0c0a09 100%
+  );
+  background-color: #0c0a09;
+}
+.tcell.has .tlight {
+  border-color: #ff8a2a;
+}
+.tlight::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 3px);
+  border-radius: 50%;
+  background: #4a3a2a;
+}
+.tcell.lit .tlight::before {
+  background: #ffe2aa;
+}
+.tlight i {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 2px solid #ffb35a;
+  opacity: 0;
+}
+.tcell.lit i {
+  animation: tlight-pulse 0.9s linear infinite;
+}
+.tcell.lit i + i {
+  animation-delay: -0.45s;
+}
+@keyframes tlight-pulse {
+  from {
+    transform: scale(0.1);
+    opacity: var(--level, 0);
   }
-  .slx .wh:has([data-touch]) {
-    width: 74px;
-    gap: 3px;
+  to {
+    transform: scale(calc(0.4 + var(--level, 0) * 1));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tcell.lit i {
+    animation: none;
+  }
+}
+/* the LEARN help goes on the title line: at the end of the row there is TOUCH */
+.desk .live {
+  position: relative;
+}
+.slx + .flnote {
+  position: absolute;
+  top: 7px;
+  left: 150px;
+  right: 240px;
+  max-width: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* narrow windows cut the right end of the row: there TOUCH stays next to the wheels, smaller */
+@media (max-width: 1400px) {
+  .slx {
+    gap: 8px;
   }
   .slx .kns {
-    column-gap: 6px;
+    column-gap: 4px;
+  }
+  .slx .wh {
+    order: -2;
+  }
+  .tcell {
+    order: -1;
+    width: 46px;
+  }
+  .tlight {
+    width: 42px;
+    height: 42px;
   }
 }
 /* GESTIONE BANCHI (src/modules/ui/bank-manager.js) */
@@ -9019,9 +9114,9 @@ registerProcessor("volante-rec", VolanteRec);
     const drum = createDrumEcho(ac, shared && shared.drum);
     rEcho.output.connect(destination);
     drum.output.connect(destination);
-    const strips2 = {};
+    const strips = {};
     function strip(name) {
-      if (strips2[name]) return strips2[name];
+      if (strips[name]) return strips[name];
       const g = (v) => {
         const x = ac.createGain();
         x.gain.value = v;
@@ -9053,7 +9148,7 @@ registerProcessor("volante-rec", VolanteRec);
           ensemble.setAll(f.ensP);
         }
       }
-      return strips2[name] = { input, output, ensemble, apply };
+      return strips[name] = { input, output, ensemble, apply };
     }
     return {
       rEcho,
@@ -18448,9 +18543,9 @@ registerProcessor("volante-rec", VolanteRec);
           (_, i) => '<div class="flpad" data-t="b' + (21 + i) + '" data-d="' + String(pads2[i] || "—").replace(/"/g, "") + '"><em>PAD ' + (i + 1) + "</em><span>" + (pads2[i] || "—") + "</span></div>"
         ).join("") + '</div><div class="flkn mpk">' + Array.from({ length: 8 }, (_, i) => cellHTML("k" + i, i + 1)).join("") + "</div>";
       } else if (f === "SL") {
-        h = '<div class="slx"><div class="wh"><div data-w="pitch"><i></i><span>PITCH</span></div><div data-w="mod"><i></i><span>MOD</span></div><div data-touch role="button" tabindex="0" aria-label="TOUCH"><i></i><span>TOUCH</span></div></div><div class="kns">' + Array.from({ length: 8 }, (_, i) => cellHTML("k" + i, i + 1)).join("") + '</div><div class="fsec"><div class="sb">' + Array.from({ length: 16 }, (_, i) => '<div class="bt" data-t="b' + i + '"></div>').join("") + '</div><div class="fcols">' + Array.from({ length: 8 }, (_, i) => cellHTML("f" + i, "F" + (i + 1))).join("") + '</div></div><div class="rr">' + [["▲", 16], ["▼", 17], null, ["■", 18], ["▶", 19], ["●", 20]].map(
+        h = '<div class="slx"><div class="wh"><div data-w="pitch"><i></i><span>PITCH</span></div><div data-w="mod"><i></i><span>MOD</span></div></div><div class="kns">' + Array.from({ length: 8 }, (_, i) => cellHTML("k" + i, i + 1)).join("") + '</div><div class="fsec"><div class="sb">' + Array.from({ length: 16 }, (_, i) => '<div class="bt" data-t="b' + i + '"></div>').join("") + '</div><div class="fcols">' + Array.from({ length: 8 }, (_, i) => cellHTML("f" + i, "F" + (i + 1))).join("") + '</div></div><div class="rr">' + [["▲", 16], ["▼", 17], null, ["■", 18], ["▶", 19], ["●", 20]].map(
           (x) => x ? '<div class="bt" data-t="b' + x[1] + '" data-d="' + x[0] + '">' + x[0] + "</div>" : '<div class="sp"></div>'
-        ).join("") + "</div></div>";
+        ).join("") + '</div><div class="tcell" data-touch role="button" tabindex="0" aria-label="TOUCH"><div class="tlight"><i></i><i></i></div><span>TOUCH</span><em></em></div></div>';
       } else {
         const K = k3(), n = K && K.ctl ? Object.keys(K.ctl).filter((k) => k[0] === "k" || k[0] === "f") : [];
         h = n.length ? '<div class="flkn sl">' + n.map((k) => cellHTML(k, (k[0] === "f" ? "F" : "") + (+k.slice(1) + 1))).join("") + "</div>" : '<div class="flmsg">' + t("row.k3NoControls") + "</div>";
@@ -25172,15 +25267,15 @@ registerProcessor("volante-rec", VolanteRec);
     });
   }
 
-  // src/modules/ui/touch-strip.js
+  // src/modules/ui/touch-light.js
   var controlName2 = (id) => catalogName(id).split(" · ")[1].toUpperCase();
   var percent = (v) => (v > 0 ? "+" : "") + Math.round(v * 100) + "%";
   var armed = false;
   var panel = null;
-  var strips = () => document.querySelectorAll(".slx [data-touch]");
+  var lights = () => document.querySelectorAll(".slx [data-touch]");
   function arm(on2) {
     armed = on2;
-    strips().forEach((el2) => el2.classList.toggle("tgarmed", on2));
+    lights().forEach((el2) => el2.classList.toggle("tgarmed", on2));
   }
   function link(s, id) {
     const old = touchLink(s);
@@ -25213,7 +25308,10 @@ registerProcessor("volante-rec", VolanteRec);
   }
   function paintLevel() {
     const s = currentScreen, level = touchLevel(s), l = touchLink(s);
-    strips().forEach((el2) => el2.style.setProperty("--level", level));
+    lights().forEach((el2) => {
+      el2.style.setProperty("--level", level);
+      el2.classList.toggle("lit", level > 0);
+    });
     if (panel) panel.style.setProperty("--level", level);
     if (!l) return;
     const k = knobRegistry[l.id], from = clamp(k.toN(k.o.get()), 0, 1), turn = (touchedPosition(from, l.amount, level) - from) * 270 + "deg";
@@ -25222,7 +25320,10 @@ registerProcessor("volante-rec", VolanteRec);
   function paint() {
     if (armed && !learnMode) arm(false);
     const l = touchLink(currentScreen);
-    strips().forEach((el2) => {
+    lights().forEach((el2) => {
+      const name = l ? controlName2(l.id) : "TOUCH", amount = l ? percent(l.amount) : "";
+      if (el2.children[1].textContent !== name) el2.children[1].textContent = name;
+      if (el2.children[2].textContent !== amount) el2.children[2].textContent = amount;
       el2.title = l ? "TOUCH → " + controlName2(l.id) + " " + percent(l.amount) : t("touch.howTo");
       el2.classList.toggle("has", !!l);
       el2.classList.toggle("tgarmed", armed);
@@ -25243,7 +25344,7 @@ registerProcessor("volante-rec", VolanteRec);
     if (panel) panel.remove();
     panel = null;
   }
-  function openPanel(strip) {
+  function openPanel(light) {
     closePanel();
     const s = currentScreen;
     panel = document.createElement("div");
@@ -25265,14 +25366,14 @@ registerProcessor("volante-rec", VolanteRec);
       e.stopPropagation();
     });
     document.body.appendChild(panel);
-    const r = strip.getBoundingClientRect();
+    const r = light.getBoundingClientRect();
     panel.style.left = clamp(r.left, 8, innerWidth - panel.offsetWidth - 8) + "px";
     panel.style.top = Math.min(r.bottom + 8, innerHeight - panel.offsetHeight - 8) + "px";
     paint();
     paintLevel();
   }
-  function onStrip(strip) {
-    if (!learnMode) return panel ? closePanel() : openPanel(strip);
+  function onLight(light) {
+    if (!learnMode) return panel ? closePanel() : openPanel(light);
     setLearnArmedId(null);
     markArmedKnob();
     arm(!armed);
@@ -25290,16 +25391,16 @@ registerProcessor("volante-rec", VolanteRec);
       return true;
     });
     document.addEventListener("click", (e) => {
-      const strip = e.target.closest(".slx [data-touch]");
-      if (strip) return onStrip(strip);
+      const light = e.target.closest(".slx [data-touch]");
+      if (light) return onLight(light);
       if (armed && e.target.closest(".slx [data-w],.slx [data-t]")) arm(false);
       if (panel && !e.target.closest(".touchpop")) closePanel();
     });
     document.addEventListener("keydown", (e) => {
-      const strip = e.target.closest && e.target.closest(".slx [data-touch]");
-      if (strip && (e.key === "Enter" || e.key === " ")) {
+      const light = e.target.closest && e.target.closest(".slx [data-touch]");
+      if (light && (e.key === "Enter" || e.key === " ")) {
         e.preventDefault();
-        onStrip(strip);
+        onLight(light);
       } else if (e.key === "Escape") {
         arm(false);
         closePanel();

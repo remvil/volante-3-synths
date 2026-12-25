@@ -4242,18 +4242,6 @@ body.learn .flpads [data-t] {
   background: #5a4a3a;
   top: 40%;
 }
-.slx .wh:has([data-touch]) {
-  width: 81px;
-}
-.slx .wh [data-touch] {
-  cursor: pointer;
-}
-.slx .wh [data-touch] i {
-  top: auto;
-  bottom: 13px;
-  height: calc(var(--level, 0) * (100% - 17px));
-  background: #ff8a2a;
-}
 .slx .wh .has {
   border-color: #ff8a2a;
 }
@@ -4879,16 +4867,123 @@ body.learn .tgk {
   letter-spacing: 0.02em;
   color: #cbbfae;
 }
-/* the row was already full on narrow windows: the room for TOUCH comes from the gaps */
-@media (max-width: 1480px) {
-  .slx {
-    gap: 7px;
+/* the light: it grows from the center and pulses while pressed; it is also the TOUCH control */
+.tcell {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  border-radius: 7px;
+  cursor: pointer;
+  text-align: center;
+  color: #efe8d8;
+}
+.tcell span {
+  max-width: 100%;
+  margin-top: 5px;
+  font:
+    500 10px "Oswald",
+    sans-serif;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+.tcell em {
+  font:
+    500 10px "IBM Plex Mono",
+    monospace;
+  color: #ff8a2a;
+}
+.tlight {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 7px;
+  border: 1px solid #3a322c;
+  background: radial-gradient(
+    circle,
+    rgb(255 226 170 / var(--level, 0)) 0,
+    rgb(255 138 42 / var(--level, 0)) calc(var(--level, 0) * 38%),
+    transparent calc(8% + var(--level, 0) * 66%),
+    #0c0a09 100%
+  );
+  background-color: #0c0a09;
+}
+.tcell.has .tlight {
+  border-color: #ff8a2a;
+}
+.tlight::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 3px);
+  border-radius: 50%;
+  background: #4a3a2a;
+}
+.tcell.lit .tlight::before {
+  background: #ffe2aa;
+}
+.tlight i {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 2px solid #ffb35a;
+  opacity: 0;
+}
+.tcell.lit i {
+  animation: tlight-pulse 0.9s linear infinite;
+}
+.tcell.lit i + i {
+  animation-delay: -0.45s;
+}
+@keyframes tlight-pulse {
+  from {
+    transform: scale(0.1);
+    opacity: var(--level, 0);
   }
-  .slx .wh:has([data-touch]) {
-    width: 74px;
-    gap: 3px;
+  to {
+    transform: scale(calc(0.4 + var(--level, 0) * 1));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tcell.lit i {
+    animation: none;
+  }
+}
+/* the LEARN help goes on the title line: at the end of the row there is TOUCH */
+.desk .live {
+  position: relative;
+}
+.slx + .flnote {
+  position: absolute;
+  top: 7px;
+  left: 150px;
+  right: 240px;
+  max-width: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* narrow windows cut the right end of the row: there TOUCH stays next to the wheels, smaller */
+@media (max-width: 1400px) {
+  .slx {
+    gap: 8px;
   }
   .slx .kns {
-    column-gap: 6px;
+    column-gap: 4px;
+  }
+  .slx .wh {
+    order: -2;
+  }
+  .tcell {
+    order: -1;
+    width: 46px;
+  }
+  .tlight {
+    width: 42px;
+    height: 42px;
   }
 }

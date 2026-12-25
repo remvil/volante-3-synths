@@ -440,8 +440,7 @@ export function init() {
         "</div>";
     } else if (f === "SL") {
       h =
-        '<div class="slx"><div class="wh"><div data-w="pitch"><i></i><span>PITCH</span></div><div data-w="mod"><i></i><span>MOD</span></div>' +
-        '<div data-touch role="button" tabindex="0" aria-label="TOUCH"><i></i><span>TOUCH</span></div></div>' +
+        '<div class="slx"><div class="wh"><div data-w="pitch"><i></i><span>PITCH</span></div><div data-w="mod"><i></i><span>MOD</span></div></div>' +
         '<div class="kns">' +
         Array.from({ length: 8 }, (_, i) => cellHTML("k" + i, i + 1)).join("") +
         "</div>" +
@@ -459,7 +458,7 @@ export function init() {
               : '<div class="sp"></div>',
           )
           .join("") +
-        "</div></div>";
+        '</div><div class="tcell" data-touch role="button" tabindex="0" aria-label="TOUCH"><div class="tlight"><i></i><i></i></div><span>TOUCH</span><em></em></div></div>';
     } else {
       const K = k3(),
         n = K && K.ctl ? Object.keys(K.ctl).filter((k) => k[0] === "k" || k[0] === "f") : [];

@@ -1,5 +1,5 @@
 """Test dell'aftertouch: registro MIDI (src/modules/midi/aftertouch-log.js) e TOUCH
-(src/modules/midi/aftertouch.js, src/modules/ui/touch-strip.js).
+(src/modules/midi/aftertouch.js, src/modules/ui/touch-light.js).
 
 Usa i valori mandati da una SL MkIII 49 vera con quattro zone attive: ogni valore arriva quattro
 volte, sui canali 1–4. Nel registro ci deve essere una riga sola per pressione.
@@ -73,15 +73,15 @@ def touch(p):
     # LEARN: TOUCH, poi un controllo
     learn()
     visible(".slx [data-touch]").click()
-    check("in LEARN la striscia TOUCH aspetta un controllo", pg.query_selector("[data-touch].tgarmed") is not None)
+    check("in LEARN la luce TOUCH aspetta un controllo", pg.query_selector("[data-touch].tgarmed") is not None)
     visible('.knob[data-kid="pvoice:Velocity:0"] .kwrap').click()
     check("un controllo che non si sente sulla nota tenuta viene rifiutato", "touch" not in saved())
     visible('.knob[data-kid="pvcf:Taglio:0"] .kwrap').click()
     learn()
     check("TOUCH collegato al Taglio", ev("() => volante.polyParams.touch") == {"id": "pvcf:Taglio:0", "amount": 0.25},
           str(ev("() => volante.polyParams.touch")))
-    check("la striscia dice a cosa è collegata e la manopola mostra l'arco",
-          "TAGLIO +25%" in visible(".slx [data-touch]").get_attribute("title") and pg.query_selector(".tarc") is not None)
+    check("la luce dice a cosa è collegata e la manopola mostra l'arco",
+          visible(".slx [data-touch]").inner_text().split() == ["TAGLIO", "+25%"] and pg.query_selector(".tarc") is not None)
 
     base = ev("() => volante.polyParams.cut")
     before = saved()

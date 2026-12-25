@@ -1,5 +1,5 @@
 // ------------------------------------------------------------------------------------------------
-// The TOUCH strip next to PITCH and MOD in SHORTCUT LIVE: LEARN links the aftertouch to a control;
+// The TOUCH light at the right end of SHORTCUT LIVE: it shows the pressure on the keys; LEARN links the aftertouch to a control;
 // out of LEARN a tap opens its small panel (control, amount, LIBERA). See midi/aftertouch.js.
 // ------------------------------------------------------------------------------------------------
 
@@ -27,11 +27,11 @@ const percent = (v) => (v > 0 ? "+" : "") + Math.round(v * 100) + "%";
 let armed = false, // LEARN: TOUCH was tapped, the next control is linked
   panel = null;
 
-const strips = () => document.querySelectorAll(".slx [data-touch]");
+const lights = () => document.querySelectorAll(".slx [data-touch]");
 
 function arm(on) {
   armed = on;
-  strips().forEach((el) => el.classList.toggle("tgarmed", on));
+  lights().forEach((el) => el.classList.toggle("tgarmed", on));
 }
 
 function link(s, id) {
@@ -74,12 +74,16 @@ function paintArc(l) {
   });
 }
 
-/** The pressure: fills the strip and turns the pointer of the linked knob. */
+/** The pressure: lights the square and turns the pointer of the linked knob. */
 function paintLevel() {
   const s = currentScreen,
     level = touchLevel(s),
     l = touchLink(s);
-  strips().forEach((el) => el.style.setProperty("--level", level));
+  // the light shows every press, also with TOUCH free
+  lights().forEach((el) => {
+    el.style.setProperty("--level", level);
+    el.classList.toggle("lit", level > 0);
+  });
   if (panel) panel.style.setProperty("--level", level);
   if (!l) return;
   const k = knobRegistry[l.id],
@@ -91,7 +95,11 @@ function paintLevel() {
 function paint() {
   if (armed && !learnMode) arm(false);
   const l = touchLink(currentScreen);
-  strips().forEach((el) => {
+  lights().forEach((el) => {
+    const name = l ? controlName(l.id) : "TOUCH",
+      amount = l ? percent(l.amount) : "";
+    if (el.children[1].textContent !== name) el.children[1].textContent = name;
+    if (el.children[2].textContent !== amount) el.children[2].textContent = amount;
     el.title = l ? "TOUCH → " + controlName(l.id) + " " + percent(l.amount) : t("touch.howTo");
     el.classList.toggle("has", !!l);
     el.classList.toggle("tgarmed", armed);
@@ -115,7 +123,7 @@ function closePanel() {
   panel = null;
 }
 
-function openPanel(strip) {
+function openPanel(light) {
   closePanel();
   const s = currentScreen;
   panel = document.createElement("div");
@@ -149,22 +157,22 @@ function openPanel(strip) {
     e.stopPropagation();
   });
   document.body.appendChild(panel);
-  const r = strip.getBoundingClientRect();
+  const r = light.getBoundingClientRect();
   panel.style.left = clamp(r.left, 8, innerWidth - panel.offsetWidth - 8) + "px";
   panel.style.top = Math.min(r.bottom + 8, innerHeight - panel.offsetHeight - 8) + "px";
   paint();
   paintLevel();
 }
 
-function onStrip(strip) {
-  if (!learnMode) return panel ? closePanel() : openPanel(strip);
+function onLight(light) {
+  if (!learnMode) return panel ? closePanel() : openPanel(light);
   setLearnArmedId(null);
   markArmedKnob();
   arm(!armed);
   if (armed) toast(t("touch.tapControl"), 4500);
 }
 
-/** At start: LEARN, the panel and the drawing of the strip. */
+/** At start: LEARN, the panel and the drawing of the light. */
 export function init() {
   interceptArmKnobForLearn((id) => {
     if (!armed) return false;
@@ -177,17 +185,17 @@ export function init() {
     return true;
   });
   document.addEventListener("click", (e) => {
-    const strip = e.target.closest(".slx [data-touch]");
-    if (strip) return onStrip(strip);
+    const light = e.target.closest(".slx [data-touch]");
+    if (light) return onLight(light);
     // another place of the row was tapped: TOUCH stops waiting
     if (armed && e.target.closest(".slx [data-w],.slx [data-t]")) arm(false);
     if (panel && !e.target.closest(".touchpop")) closePanel();
   });
   document.addEventListener("keydown", (e) => {
-    const strip = e.target.closest && e.target.closest(".slx [data-touch]");
-    if (strip && (e.key === "Enter" || e.key === " ")) {
+    const light = e.target.closest && e.target.closest(".slx [data-touch]");
+    if (light && (e.key === "Enter" || e.key === " ")) {
       e.preventDefault();
-      onStrip(strip);
+      onLight(light);
     } else if (e.key === "Escape") {
       arm(false);
       closePanel();

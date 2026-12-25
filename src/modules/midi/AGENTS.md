@@ -8,7 +8,7 @@ MIDI (`learn-per-instrument.js`), interruttori collegabili (`learn-switches.js`)
 mappa guidata della MPK (`keyboards.js`), mappatura libera e terza tastiera (`free-mapping.js`),
 CC predefiniti (`default-cc.js`), registro (`midi-log.js`; l'aftertouch raggruppato per pressione in `aftertouch-log.js`), display e luci della SL MkIII
 (`sl-mk3.js`), aftertouch (`aftertouch.js`: TOUCH, il collegamento sta nel programma in `params.touch`; la
-striscia è `ui/touch-strip.js`).
+luce è `ui/touch-light.js`).
 
 **Può importare:** tutti i layer sotto (`core`, `components`, `audio`, `effects`, `instruments`),
 `ui/`, `src/i18n/`. È un layer che orchestra.
