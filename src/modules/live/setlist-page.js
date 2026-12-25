@@ -3,11 +3,13 @@
 // ------------------------------------------------------------------------------------------------
 
 import { escapeHtml } from "../core/util.js";
+import { addLearnSwitch } from "../midi/learn-switches.js";
 import { createHook } from "../core/hooks.js";
 import { askConfirm } from "../ui/confirm.js";
 import { afterScreenChange, currentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
+import { dashboardButton } from "./live-dashboard.js";
 import { afterLiveOpen, isLiveOpen, liveElement, setLiveDisplay, vLive } from "./live-page.js";
 import { isMapping, openMapping } from "./mapping-view.js";
 import { openPieceEditor } from "./piece-editor.js";
@@ -16,6 +18,7 @@ import { drawColumn } from "./postit-column.js";
 import { noteIcon } from "./postit-card.js";
 import { hideNotePeek, notePeek } from "./postit-peek.js";
 import { followPrograms, instrumentNames, locate, openProgram, programName } from "./programs.js";
+import { currentPiece, stepButtons, usePiece } from "./setlist-nav.js";
 import {
   NAME_MAX,
   addSet,
@@ -41,8 +44,7 @@ const LOCK = (closed) =>
 
 let root,
   renaming = false,
-  finishRename = null,
-  lastPiece = null;
+  finishRename = null;
 
 const button = (parent, cls, html, fn) => {
   const b = document.createElement("button");
@@ -125,8 +127,10 @@ function drawBar(bar, set) {
     () => change((state) => (currentSet(state).lock = !set.lock)),
   );
   lock.setAttribute("aria-pressed", set.lock);
+  bar.appendChild(stepButtons().box);
   button(bar, "btn slmapping", t("setlist.mapping"), openMapping);
   button(bar, "btn slbackup", "BACKUP", () => backupAsked.run());
+  bar.appendChild(dashboardButton());
 }
 
 function renameBox(set) {
@@ -158,7 +162,7 @@ function square(set, piece, k, index) {
   const el = document.createElement("div"),
     ref = piece.ref,
     missing = index < 0;
-  el.className = "slpiece" + (piece.id === lastPiece ? " cur" : "") + (missing ? " missing" : "");
+  el.className = "slpiece" + (piece.id === currentPiece() ? " cur" : "") + (missing ? " missing" : "");
   el.dataset.piece = piece.id;
   el.tabIndex = 0;
   el.setAttribute("role", "button");
@@ -176,7 +180,7 @@ function square(set, piece, k, index) {
     notePeek(el.querySelector(".slhas"), el, notes);
   }
   const open = () => {
-    lastPiece = piece.id;
+    usePiece(piece.id);
     if (missing) return set.lock ? toast(t("setlist.missing"), 2500) : openPieceEditor(piece);
     vLive.close();
     openProgram(ref);
@@ -219,6 +223,9 @@ function square(set, piece, k, index) {
 /** At start: adds the setlist to the LIVE page, in place of the 16 control slots. */
 export function init() {
   const page = liveElement();
+  addLearnSwitch("tg:live:prev", t("live.learnPrev"), stepButtons().prev);
+  addLearnSwitch("tg:live:next", t("live.learnNext"), stepButtons().next);
+  addLearnSwitch("tg:live:dash", "DASHBOARD LIVE", dashboardButton());
   root = document.createElement("div");
   root.className = "slpage";
   root.innerHTML =

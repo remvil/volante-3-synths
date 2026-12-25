@@ -25,7 +25,15 @@ import { DEFAULT_CC_PAD, DEFAULT_CC_SYNTH } from "./default-cc.js";
 import { dispatchMidi } from "./dispatch.js";
 import { midiInputs, midiStatus } from "./input.js";
 import { applyCcToKnob } from "./learn-arm.js";
-import { learnArmedId, learnMode, midiAccess, midiMapLookup, setMidiAccess } from "./map.js";
+import {
+  afterSaveMidiMap,
+  learnArmedId,
+  learnMode,
+  midiAccess,
+  midiMapLookup,
+  setMidiAccess,
+} from "./map.js";
+import { controlLabel } from "../ui/control-catalog.js";
 import { knobRegistry } from "../ui/dom.js";
 import { currentScreen, setScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
@@ -178,29 +186,27 @@ export const slMk3Outputs = () => {
   return ic.length ? ic : a;
 };
 
+// the default links of each screen (0 Synth, 1 Pad, 2 Poli 8, 3 Bass)
+const slDefaults = () => [DEFAULT_CC_SYNTH, DEFAULT_CC_PAD, DEFAULT_CC_POLY, DEFAULT_CC_BASS][currentScreen];
+
 /** The control that SL knob or fader cc moves on the screen on view, or null. */
 export const slMk3ControlId = (cc) => {
   if (cc === 48) return "mix:Master:0";
   let m = midiMapLookup(16, cc) || midiMapLookup(1, cc);
   if (m === "mix:Master:0") m = null;
   if (m === "none") return null;
-  return (
-    m ||
-    (currentScreen === 3
-      ? DEFAULT_CC_BASS
-      : currentScreen === 2
-        ? DEFAULT_CC_POLY
-        : currentScreen
-          ? DEFAULT_CC_PAD
-          : DEFAULT_CC_SYNTH)[cc]
-  );
+  return m || slDefaults()[cc];
 };
 
-/** Label of SL control cc on the display: the linked control, or entry i of the layout. */
+/**
+ * Label of SL control cc on the display, always of the control it really moves: entry i of the
+ * layout for the default link, else the name of the linked control ("" when nothing is linked).
+ */
 export const slMk3Label = (cc, arr, i) => {
-  const own = midiMapLookup(16, cc);
-  if (own && knobRegistry[own]) return knobRegistry[own].o.label;
-  return arr[i];
+  const id = slMk3ControlId(cc);
+  if (!id) return "";
+  if (cc === 48 || id === slDefaults()[cc]) return arr[i];
+  return knobRegistry[id] ? controlLabel(id) : arr[i];
 };
 
 /** SysEx bytes that write text t into field obj of display column col. */
@@ -283,6 +289,7 @@ export function writeSlMk3Column(i) {
 // Schermo centrale (il quinto display, colonna 8 del protocollo SL MkIII): quattro testi da 9
 // caratteri. A sinistra lo strumento e il banco, a destra il nome del programma su due righe.
 export function slMk3CenterTexts() {
+  if (banner) return banner;
   let l1 = ["MINI", "SAMP", "POLI", "BASS"][currentScreen] || "",
     l2 = "",
     name = "";
@@ -308,6 +315,28 @@ export function slMk3CenterTexts() {
     }
   }
   return [l1, l2, r1, r2];
+}
+
+let banner = null,
+  bannerTimer = null;
+
+/** Shows two texts (up to 9 characters each) on the central screen for ms, e.g. "2" and "FUGA". */
+export function slMk3Banner(top, name, ms = 2000) {
+  clearTimeout(bannerTimer);
+  banner = [String(top), "", String(name), ""];
+  refreshSlDisplay(true);
+  bannerTimer = setTimeout(() => {
+    banner = null;
+    refreshSlDisplay(true);
+  }, ms);
+}
+
+/** Removes the texts of slMk3Banner before their time. */
+export function endSlMk3Banner() {
+  if (!banner) return;
+  clearTimeout(bannerTimer);
+  banner = null;
+  refreshSlDisplay(true);
 }
 
 /** SysEx bytes of the central screen: instrument, bank and program. */
@@ -451,6 +480,8 @@ export const afterSetSlDisplay = (fn) => setSlDisplayHook.add(fn);
  * you enter InControl.
  */
 export function init() {
+  // LEARN, drag, removal and RESET MIDI all save the map: the names on the display follow
+  afterSaveMidiMap(() => refreshSlDisplay());
   // La SL non avvisa quando entri in InControl: se per 3 secondi non è stato mandato niente,
   // riscrive i display (poche centinaia di byte), così Volante compare poco dopo aver premuto InControl.
   setInterval(() => {

@@ -16,6 +16,7 @@ import { t } from "../../i18n/index.js";
 export let vLive;
 
 const opened = createHook(),
+  closed = createHook(),
   resetAsked = createHook();
 let page,
   body,
@@ -33,6 +34,9 @@ export const isLiveOpen = () => open;
 /** Calls fn() each time the LIVE page is opened. */
 export const afterLiveOpen = (fn) => opened.add(fn);
 
+/** Calls fn() each time the LIVE page is closed. */
+export const afterLiveClose = (fn) => closed.add(fn);
+
 /** Calls fn() when RESET MIDI is pressed on the LIVE page. */
 export const onLiveMidiReset = (fn) => resetAsked.add(fn);
 
@@ -46,6 +50,7 @@ function show(on) {
   open = on;
   document.body.classList.toggle("liveOn", on);
   if (on) opened.run();
+  else closed.run();
 }
 
 // REC e MASTER anche sulla pagina LIVE: sono gli stessi di tutti gli strumenti
