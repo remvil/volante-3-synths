@@ -244,7 +244,6 @@ export default {
     "live.whatShouldItDo": "cosa deve fare? vale da qualunque schermata",
     "live.whichDrumPadShould": "quale pad del drumpad deve suonare?",
     "live.genericKeyboard": "Tastiera generica",
-    "live.livePageSlots": "Posti della pagina LIVE",
     "live.drumPads": "Pad del drumpad",
     "live.general": "Generale",
     "live.selectedPad": "Pad selezionato",
