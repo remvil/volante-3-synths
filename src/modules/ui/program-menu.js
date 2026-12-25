@@ -440,7 +440,8 @@ export function init() {
         "</div>";
     } else if (f === "SL") {
       h =
-        '<div class="slx"><div class="wh"><div data-w="pitch"><i></i><span>PITCH</span></div><div data-w="mod"><i></i><span>MOD</span></div></div>' +
+        '<div class="slx"><div class="wh"><div data-w="pitch"><i></i><span>PITCH</span></div><div data-w="mod"><i></i><span>MOD</span></div>' +
+        '<div data-touch role="button" tabindex="0" aria-label="TOUCH"><i></i><span>TOUCH</span></div></div>' +
         '<div class="kns">' +
         Array.from({ length: 8 }, (_, i) => cellHTML("k" + i, i + 1)).join("") +
         "</div>" +

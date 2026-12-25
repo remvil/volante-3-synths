@@ -552,6 +552,12 @@ export default {
     "fmt.moveWheel": "Muovi la ruota {1}",
     "msg.pressKeyForSlot": "Premi il tasto da usare in questo posto",
     "msg.wheelFree": "Ruota libera",
+    "touch.free": "LIBERA",
+    "touch.isFree": "TOUCH libero",
+    "touch.tapControl": "TOUCH: ora tocca il controllo da collegare",
+    "touch.howTo": "Accendi LEARN, tocca TOUCH e poi il controllo da muovere con la pressione.",
+    "touch.notThis": "TOUCH muove solo i controlli che si sentono sulla nota tenuta: scegline un altro",
+    "fmt.touchLinked": "TOUCH → {1} ✓ · SALVA per tenerlo in questo suono",
     "fmt.ccAlreadyDrives": "«{1}» comanda già {2}.<br>Vuoi sostituirla con {3}?",
     "fmt.rowSlot": "il posto {1} della fila",
     "live.howToUse":

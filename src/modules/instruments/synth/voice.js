@@ -18,7 +18,7 @@ import {
   voices,
 } from "../../audio/engine.js";
 import { clamp, midiNoteToHz } from "../../core/util.js";
-import { synthParams } from "./state.js";
+import { synthOverlay, synthParams } from "./state.js";
 
 /** Sets waveform w on oscillator osc (pulse and shark are custom waves). */
 export function setWave(osc, w) {
@@ -174,8 +174,12 @@ export class Voice {
   }
 }
 
-// motore note (con tempo)
+/** Starts Synth note n at time t (o: acc, legato, glide). */
 export function startVoice(n, t, o = {}) {
+  synthOverlay.run(() => playVoice(n, t, o));
+}
+
+function playVoice(n, t, o) {
   if (synthParams.mono) {
     let v = voices[0];
     if (!v) {

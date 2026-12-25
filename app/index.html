@@ -375,7 +375,7 @@ header {
   position: absolute;
   inset: 8px;
   border-radius: 50%;
-  transform: rotate(var(--r, 0deg));
+  transform: rotate(calc(var(--r, 0deg) + var(--touch, 0deg)));
   background: repeating-conic-gradient(#121010 0 5deg, #2e2a26 5deg 10deg);
   box-shadow:
     0 0 0 2px #050404,
@@ -4257,6 +4257,18 @@ body.learn .flpads [data-t] {
   background: #5a4a3a;
   top: 40%;
 }
+.slx .wh:has([data-touch]) {
+  width: 81px;
+}
+.slx .wh [data-touch] {
+  cursor: pointer;
+}
+.slx .wh [data-touch] i {
+  top: auto;
+  bottom: 13px;
+  height: calc(var(--level, 0) * (100% - 17px));
+  background: #ff8a2a;
+}
 .slx .wh .has {
   border-color: #ff8a2a;
 }
@@ -4408,7 +4420,8 @@ body.learn * {
   -webkit-user-select: none;
 }
 body.learn .slx [data-t],
-body.learn .slx [data-w] {
+body.learn .slx [data-w],
+body.learn .slx [data-touch] {
   outline: 1px dashed #ffb35a;
   outline-offset: 1px;
 }
@@ -4798,6 +4811,101 @@ body.learn .tgk {
 .km.km-hide-layouts #kmSL,
 .km.km-hide-layouts .kml {
   display: none;
+}
+/* ===== TOUCH: aftertouch ===== */
+.tarc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(
+    from 225deg,
+    transparent var(--a),
+    #ff8a2a var(--a) var(--b),
+    transparent var(--b)
+  );
+  -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 88%);
+  mask: radial-gradient(closest-side, transparent 86%, #000 88%);
+}
+.touchpop {
+  position: fixed;
+  z-index: 8800;
+  width: min(340px, calc(100vw - 16px));
+  padding: 12px;
+  background: #17120e;
+  color: #efe8d8;
+  border: 1px solid #ff8a2a;
+  border-radius: 8px;
+  box-shadow: 0 14px 40px #000c;
+  font:
+    500 13px "Oswald",
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+.touchpop [hidden] {
+  display: none !important;
+}
+.tp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tp-row b {
+  font-weight: 500;
+}
+.tp-amount b {
+  text-transform: uppercase;
+}
+.touchpop .btn {
+  flex: none;
+  width: auto;
+  padding: 0 12px;
+}
+.tp-to {
+  flex: 1;
+  color: #ffb35a;
+}
+.tp-row input {
+  flex: 1;
+  min-width: 0;
+  accent-color: #ff8a2a;
+}
+.tp-row output {
+  width: 48px;
+  text-align: right;
+  color: #ffb35a;
+}
+.tp-meter {
+  height: 6px;
+  background: #0c0a09;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.tp-meter i {
+  display: block;
+  height: 100%;
+  width: calc(var(--level, 0) * 100%);
+  background: #ff8a2a;
+}
+.tp-how {
+  margin: 10px 0 0;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #cbbfae;
+}
+/* the row was already full on narrow windows: the room for TOUCH comes from the gaps */
+@media (max-width: 1480px) {
+  .slx {
+    gap: 7px;
+  }
+  .slx .wh:has([data-touch]) {
+    width: 74px;
+    gap: 3px;
+  }
+  .slx .kns {
+    column-gap: 6px;
+  }
 }
 /* GESTIONE BANCHI (src/modules/ui/bank-manager.js) */
 .bmWrap{position:fixed;inset:0;z-index:9000;background:#0a0908cc;display:none;align-items:center;justify-content:center;padding:24px}
@@ -6296,6 +6404,31 @@ registerProcessor("volante-rec", VolanteRec);
   var formatPercent = (v) => Math.round(v * 100) + "";
   var escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+  // src/modules/core/param-overlay.js
+  function createParamOverlay(get, put2) {
+    let change3 = null, running = false;
+    return {
+      /** Sets the function that changes the copy (through the knobs' own set), or null for none. */
+      setChange(fn) {
+        change3 = fn;
+      },
+      /** Runs fn, which sends the parameters to the engine, with the changed copy in place. */
+      run(fn) {
+        if (!change3 || running) return fn();
+        const base = get();
+        running = true;
+        try {
+          put2(clone(base));
+          change3();
+          return fn();
+        } finally {
+          put2(base);
+          running = false;
+        }
+      }
+    };
+  }
+
   // src/modules/instruments/synth/defaults.js
   var STEP_RATES = [
     ["1/4", 1],
@@ -6573,6 +6706,7 @@ registerProcessor("volante-rec", VolanteRec);
   function setSynthParams(value) {
     return synthParams = value;
   }
+  var synthOverlay = createParamOverlay(() => synthParams, setSynthParams);
   function setPlayMode(value) {
     return playMode = value;
   }
@@ -7221,6 +7355,12 @@ registerProcessor("volante-rec", VolanteRec);
       "fmt.moveWheel": "Muovi la ruota {1}",
       "msg.pressKeyForSlot": "Premi il tasto da usare in questo posto",
       "msg.wheelFree": "Ruota libera",
+      "touch.free": "LIBERA",
+      "touch.isFree": "TOUCH libero",
+      "touch.tapControl": "TOUCH: ora tocca il controllo da collegare",
+      "touch.howTo": "Accendi LEARN, tocca TOUCH e poi il controllo da muovere con la pressione.",
+      "touch.notThis": "TOUCH muove solo i controlli che si sentono sulla nota tenuta: scegline un altro",
+      "fmt.touchLinked": "TOUCH → {1} ✓ · SALVA per tenerlo in questo suono",
       "fmt.ccAlreadyDrives": "«{1}» comanda già {2}.<br>Vuoi sostituirla con {3}?",
       "fmt.rowSlot": "il posto {1} della fila",
       "live.howToUse": "Trascina una voce su un posto, oppure toccala e poi tocca il posto. <b>MANOPOLA / SLIDER</b> cambia il tipo, <b>✕</b> lo toglie.",
@@ -7942,6 +8082,12 @@ registerProcessor("volante-rec", VolanteRec);
       "fmt.moveWheel": "Move the {1} wheel",
       "msg.pressKeyForSlot": "Press the key to use for this slot",
       "msg.wheelFree": "Wheel free",
+      "touch.free": "UNLINK",
+      "touch.isFree": "TOUCH unlinked",
+      "touch.tapControl": "TOUCH: now tap the control to link",
+      "touch.howTo": "Turn LEARN on, tap TOUCH, then the control to move with pressure.",
+      "touch.notThis": "TOUCH only moves controls you can hear on a held note: pick another one",
+      "fmt.touchLinked": "TOUCH → {1} ✓ · SAVE to keep it in this sound",
       "fmt.ccAlreadyDrives": "«{1}» already controls {2}.<br>Replace it with {3}?",
       "fmt.rowSlot": "slot {1} of the row",
       "live.howToUse": "Drag an item onto a slot, or tap it and then tap the slot. <b>KNOB / SLIDER</b> changes the type, <b>✕</b> removes it.",
@@ -8873,9 +9019,9 @@ registerProcessor("volante-rec", VolanteRec);
     const drum = createDrumEcho(ac, shared && shared.drum);
     rEcho.output.connect(destination);
     drum.output.connect(destination);
-    const strips = {};
+    const strips2 = {};
     function strip(name) {
-      if (strips[name]) return strips[name];
+      if (strips2[name]) return strips2[name];
       const g = (v) => {
         const x = ac.createGain();
         x.gain.value = v;
@@ -8907,7 +9053,7 @@ registerProcessor("volante-rec", VolanteRec);
           ensemble.setAll(f.ensP);
         }
       }
-      return strips[name] = { input, output, ensemble, apply };
+      return strips2[name] = { input, output, ensemble, apply };
     }
     return {
       rEcho,
@@ -8919,7 +9065,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/effects/common/panel-kit.js
-  var CSS = `
+  var CSS2 = `
 .fx-k{--bg:#141517;--metal:#1d1f22;--metal2:#26292d;--edge:#3a3e44;--green:#335b1e;--green2:#27461a;--cream:#e9e4d4;--dim:#a9a28f;--amber:#f2b33d;--red:#d8442e;color:var(--cream);font:15px/1.45 Barlow,system-ui,sans-serif}
 .fx-k *{box-sizing:border-box;min-width:0}
 .fx-panel{background:linear-gradient(180deg,var(--metal2),var(--metal));border:1px solid var(--edge);border-radius:10px;padding:14px;box-shadow:inset 0 1px 0 #ffffff14}
@@ -8967,7 +9113,7 @@ registerProcessor("volante-rec", VolanteRec);
     if (document.getElementById("fx-kit-css")) return;
     const s = document.createElement("style");
     s.id = "fx-kit-css";
-    s.textContent = CSS + EXTRA_CSS.join("\n");
+    s.textContent = CSS2 + EXTRA_CSS.join("\n");
     document.head.appendChild(s);
   }
   var EXTRA_CSS = [];
@@ -8996,7 +9142,7 @@ registerProcessor("volante-rec", VolanteRec);
     };
     const id = ctx.register ? ctx.register(label, ctl) : null;
     if (id) el2.dataset.kid = id;
-    const armed = (e) => {
+    const armed2 = (e) => {
       if (id && ctx.learning && ctx.learning()) {
         e.preventDefault();
         e.stopPropagation();
@@ -9005,7 +9151,7 @@ registerProcessor("volante-rec", VolanteRec);
       }
       return false;
     };
-    return { ctl, armed };
+    return { ctl, armed: armed2 };
   }
   function knob(host2, ctx, key, label, o = {}) {
     const d = document.createElement("div");
@@ -9023,7 +9169,7 @@ registerProcessor("volante-rec", VolanteRec);
       out.textContent = fmt(v);
       kn.setAttribute("aria-valuetext", fmt(v));
     };
-    const { ctl, armed } = learnable(ctx, d, label, key, o, draw3);
+    const { ctl, armed: armed2 } = learnable(ctx, d, label, key, o, draw3);
     const set2 = (v) => {
       ctl.set(v);
       draw3();
@@ -9031,7 +9177,7 @@ registerProcessor("volante-rec", VolanteRec);
     };
     let y0, v0;
     kn.addEventListener("pointerdown", (e) => {
-      if (armed(e)) return;
+      if (armed2(e)) return;
       kn.setPointerCapture(e.pointerId);
       y0 = e.clientY;
       v0 = ctx.get(key);
@@ -9061,8 +9207,8 @@ registerProcessor("volante-rec", VolanteRec);
       out.textContent = fmt(ctx.get(key));
       i.value = Math.round(ctx.get(key) * 1e3);
     };
-    const { ctl, armed } = learnable(ctx, d, label, key, o, draw3);
-    i.addEventListener("pointerdown", (e) => armed(e));
+    const { ctl, armed: armed2 } = learnable(ctx, d, label, key, o, draw3);
+    i.addEventListener("pointerdown", (e) => armed2(e));
     i.oninput = () => {
       ctl.set(i.value / 1e3);
       draw3();
@@ -9146,19 +9292,19 @@ registerProcessor("volante-rec", VolanteRec);
   function animate(el2, fn) {
     let last = 0, on2 = true, gen = 0, at = null;
     const winOf = () => el2.ownerDocument && el2.ownerDocument.defaultView || window;
-    const tick = (g) => () => {
+    const tick2 = (g) => () => {
       if (!on2 || g !== gen) return;
       const now2 = performance.now();
       const dt = last ? Math.max(0, Math.min(0.05, (now2 - last) / 1e3)) : 0;
       last = now2;
       if (el2.isConnected && el2.offsetParent !== null) fn(dt);
       at = winOf();
-      at.requestAnimationFrame(tick(g));
+      at.requestAnimationFrame(tick2(g));
     };
     const start = () => {
       gen++;
       at = winOf();
-      at.requestAnimationFrame(tick(gen));
+      at.requestAnimationFrame(tick2(gen));
     };
     start();
     const watch = setInterval(() => {
@@ -10460,6 +10606,9 @@ registerProcessor("volante-rec", VolanteRec);
     }
   };
   function startVoice(n, t2, o = {}) {
+    synthOverlay.run(() => playVoice(n, t2, o));
+  }
+  function playVoice(n, t2, o) {
     if (synthParams.mono) {
       let v = voices[0];
       if (!v) {
@@ -13040,11 +13189,11 @@ registerProcessor("volante-rec", VolanteRec);
     Object.keys(user).forEach((k) => {
       if (keep(+k)) out[k] = user[k];
     });
-    let cur = s.cur, free = POLY_USER_START;
+    let cur = s.cur, free2 = POLY_USER_START;
     Object.keys(user).map(Number).filter((k) => !keep(k)).sort((a, b) => a - b).forEach((k) => {
-      while (out[free]) free++;
-      out[free] = user[k];
-      if (k === s.cur) cur = free;
+      while (out[free2]) free2++;
+      out[free2] = user[k];
+      if (k === s.cur) cur = free2;
     });
     return Object.assign({}, s, { cur, user: out, layout: POLY_LAYOUT });
   }
@@ -13173,6 +13322,93 @@ registerProcessor("volante-rec", VolanteRec);
       e.preventDefault();
       e.stopPropagation();
     });
+  }
+
+  // src/modules/midi/aftertouch.js
+  var TOUCH_THRESHOLD = 30;
+  var TOUCH_DEFAULT_AMOUNT = 0.25;
+  var RISE_MS = 60;
+  var FALL_MS = 90;
+  var TICK_MS = 15;
+  var INSTRUMENTS = {
+    0: {
+      params: () => synthParams,
+      put: setSynthParams,
+      overlay: () => synthOverlay,
+      send: applyGlobals,
+      changed: applyGlobals,
+      controls: /^(oscs:(Intonaz\.|Livello)|mix:(Rumore|Volume)|filt:(Taglio|Enfasi|Drive|Tastiera)|lfo:.*|echo:.*):\d+$/
+    },
+    2: {
+      params: () => polyParams,
+      put: setPolyParams,
+      overlay: () => polyOverlay,
+      send: sendPolyParams,
+      changed: onPolyParamsChanged,
+      controls: /^((poA|poB|pmix|pvcf|pfe|pae|ppm|plfo):.*|pvoice:(Detune|Volume|Eco .*)):\d+$/
+    }
+  };
+  var state = { 0: { target: 0, level: 0 }, 2: { target: 0, level: 0 } };
+  var levelHook = createHook();
+  var pressureLevel = (value) => clamp((value - TOUCH_THRESHOLD) / (127 - TOUCH_THRESHOLD), 0, 1);
+  var touchedPosition = (position, amount, level) => clamp(position + amount * level, 0, 1);
+  var canTouch = (s, id) => !!INSTRUMENTS[s] && INSTRUMENTS[s].controls.test(id) && !!knobRegistry[id];
+  function touchLink(s) {
+    const link2 = INSTRUMENTS[s] && INSTRUMENTS[s].params().touch;
+    return link2 && canTouch(s, link2.id) && Number.isFinite(link2.amount) ? { id: link2.id, amount: clamp(link2.amount, -1, 1) } : null;
+  }
+  function setTouchLink(s, link2) {
+    const I = INSTRUMENTS[s];
+    const params = Object.assign({}, I.params());
+    if (link2) params.touch = { id: link2.id, amount: clamp(link2.amount, -1, 1) };
+    else delete params.touch;
+    I.put(params);
+    I.changed();
+  }
+  var touchLevel = (s) => state[s] ? state[s].level : 0;
+  var afterTouchLevel = (fn) => levelHook.add(fn);
+  function change(s) {
+    const link2 = touchLink(s);
+    if (!link2) return;
+    const k = knobRegistry[link2.id];
+    k.o.set(k.fromN(touchedPosition(clamp(k.toN(k.o.get()), 0, 1), link2.amount, state[s].level)));
+  }
+  var timer = null;
+  var lastTick = 0;
+  function tick() {
+    const now2 = performance.now(), dt = Math.min(now2 - lastTick, 100);
+    lastTick = now2;
+    let moving = false;
+    Object.keys(state).forEach((s) => {
+      const st2 = state[s];
+      if (st2.level === st2.target) return;
+      const gap = st2.target - st2.level;
+      st2.level = Math.abs(gap) < 4e-3 ? st2.target : st2.level + gap * (1 - Math.exp(-dt / (gap > 0 ? RISE_MS : FALL_MS)));
+      if (st2.level !== st2.target) moving = true;
+      INSTRUMENTS[s].overlay().setChange(st2.level > 0 ? () => change(s) : null);
+      if (touchLink(s)) INSTRUMENTS[s].send();
+      levelHook.run(+s);
+    });
+    if (!moving) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+  function setTarget(s, level) {
+    if (state[s].target === level) return;
+    state[s].target = level;
+    if (timer) return;
+    lastTick = performance.now();
+    timer = setInterval(tick, TICK_MS);
+  }
+  function onAftertouch(value) {
+    if (state[currentScreen]) setTarget(currentScreen, pressureLevel(value));
+  }
+  function releaseAftertouch() {
+    Object.keys(state).forEach((s) => setTarget(s, 0));
+  }
+  function init6() {
+    afterScreenChange(releaseAftertouch);
   }
 
   // src/modules/instruments/poly8/bank-ops.js
@@ -13447,7 +13683,7 @@ registerProcessor("volante-rec", VolanteRec);
     return polyBank = value;
   }
   var afterRenderPolyPrograms = (fn) => renderPolyProgramsHook.add(fn);
-  function init6() {
+  function init7() {
     polyBank = Math.floor(polyState.cur / 8);
     $("#ySave").onclick = () => storePolyProgram(polyState.cur);
     const locked2 = () => {
@@ -13589,7 +13825,7 @@ registerProcessor("volante-rec", VolanteRec);
     else if (currentScreen === 1) setProg((drumPrograms.cur + d + 10) % 10);
   }
   var interceptProgramAction = (fn) => programActionHook.add(fn);
-  function init7() {
+  function init8() {
     delete DEFAULT_CC_SYNTH[48];
     delete DEFAULT_CC_PAD[48];
     delete DEFAULT_CC_POLY[48];
@@ -13710,7 +13946,7 @@ registerProcessor("volante-rec", VolanteRec);
       data.cur = Math.max(0, data.cur - 1);
     }
   }
-  function init8() {
+  function init9() {
     try {
       const j = readJSON("v3live", null);
       if (j && j.panels && j.panels.length) data = j;
@@ -13745,7 +13981,7 @@ registerProcessor("volante-rec", VolanteRec);
   var vKb3Port;
   var vKmClick;
   var vKmLab;
-  function init9() {
+  function init10() {
     const STR2 = ["MINI", "SAMP", "POLI", "BASS"];
     const MODELS = [
       { id: "gen", name: t("live.genericKeyboard"), keys: 49, k: 8, f: 0, p: 8, re: null },
@@ -14245,7 +14481,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/midi/keyboards.js
   var vKbd;
-  function init10() {
+  function init11() {
     const PROFS = ["SL", "MPK", "ALTRA"];
     const prof = (src) => {
       const n = src && src.name || "";
@@ -14700,7 +14936,7 @@ registerProcessor("volante-rec", VolanteRec);
     b.title = s;
     b.setAttribute("aria-label", s);
   }
-  function makeDetachable(panel, bar, opt) {
+  function makeDetachable(panel2, bar, opt) {
     setup();
     let win2 = null, mark = null, geomT = 0;
     const b = document.createElement("button");
@@ -14752,9 +14988,9 @@ registerProcessor("volante-rec", VolanteRec);
       st2.textContent = WINDOW_CSS;
       d.head.appendChild(st2);
       mark = document.createComment("detached: " + opt.name);
-      panel.parentNode.insertBefore(mark, panel);
-      panel.classList.add("vdetached");
-      d.body.appendChild(panel);
+      panel2.parentNode.insertBefore(mark, panel2);
+      panel2.classList.add("vdetached");
+      d.body.appendChild(panel2);
       win2 = w;
       windows.add(w);
       ["keydown", "keyup"].forEach(
@@ -14792,9 +15028,9 @@ registerProcessor("volante-rec", VolanteRec);
       windows.delete(w);
       clearTimeout(geomT);
       saveGeom(w);
-      panel.classList.remove("vdetached");
-      if (mark && mark.parentNode) mark.parentNode.replaceChild(panel, mark);
-      else document.body.appendChild(panel);
+      panel2.classList.remove("vdetached");
+      if (mark && mark.parentNode) mark.parentNode.replaceChild(panel2, mark);
+      else document.body.appendChild(panel2);
       mark = null;
       if (!closedByUser)
         try {
@@ -14813,7 +15049,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/midi/midi-log.js
   var vMidiLog;
-  function init11() {
+  function init12() {
     const LOG = [], MAX = 500;
     let box = null, sep = null;
     const ts = () => {
@@ -15211,7 +15447,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/ui/wide-view.js
   var fitAll;
-  function init12() {
+  function init13() {
     const deskQ = () => innerWidth >= 1e3 && innerHeight >= 520 && !matchMedia("(pointer:coarse)").matches;
     const isD = () => document.body.classList.contains("desk");
     const LR = { 0: [], 2: [] };
@@ -15355,7 +15591,7 @@ registerProcessor("volante-rec", VolanteRec);
   var vProgName0;
   var banksDrawn = createHook();
   var afterRenderMonoBanks = (fn) => banksDrawn.add(fn);
-  function init13() {
+  function init14() {
     const BANKS = [
       t("synth.sirensAlarms"),
       t("synth.chases"),
@@ -16141,8 +16377,8 @@ registerProcessor("volante-rec", VolanteRec);
       toast(t("msg.factorySoundRestored"));
     };
     $("#mName").addEventListener("keydown", (e) => e.stopPropagation());
-    function applyBanks(state, reload) {
-      MB = state;
+    function applyBanks(state2, reload) {
+      MB = state2;
       bank = Math.min(bank, monoBankCount(MB) - 1);
       if (reload) return mLoad(MB.cur);
       saveMB();
@@ -16297,7 +16533,7 @@ registerProcessor("volante-rec", VolanteRec);
       { attributes: true, attributeFilter: ["class"] }
     );
     stR();
-    const panel = $("#panel"), mods = [...panel.children].filter((m) => m.classList.contains("mod"));
+    const panel2 = $("#panel"), mods = [...panel2.children].filter((m) => m.classList.contains("mod"));
     ["osc", "mix", "filt", "fenv", "aenv", "lfo", "perf", "echo", "clk"].forEach(
       (n, i) => mods[i] && mods[i].classList.add("ga-" + n)
     );
@@ -16312,7 +16548,7 @@ registerProcessor("volante-rec", VolanteRec);
       const c = document.createElement("div");
       c.className = "mcap c" + (i + 1);
       c.textContent = t2;
-      panel.appendChild(c);
+      panel2.appendChild(c);
     });
     const mixOsc = document.createElement("div");
     mixOsc.id = "mixOsc";
@@ -16345,7 +16581,7 @@ registerProcessor("volante-rec", VolanteRec);
           line.appendChild(m.lv);
           mixOsc.appendChild(line);
         });
-        panel.classList.add("mm");
+        panel2.classList.add("mm");
       } else if (!want && mixOsc.parentNode) {
         moved.forEach((m) => {
           m.rkP.insertBefore(m.rk, m.rkNext && m.rkNext.parentNode === m.rkP ? m.rkNext : null);
@@ -16353,7 +16589,7 @@ registerProcessor("volante-rec", VolanteRec);
         });
         mixOsc.innerHTML = "";
         mixOsc.remove();
-        panel.classList.remove("mm");
+        panel2.classList.remove("mm");
       }
     }
     mixLayout();
@@ -16568,7 +16804,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/ui/transfer-wizard.js
-  var INSTRUMENTS = ["poly8", "mini"];
+  var INSTRUMENTS2 = ["poly8", "mini"];
   var LABEL = { poly8: "POLI 8", mini: "MINI" };
   var wiz = null;
   var st = freshState();
@@ -16660,7 +16896,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   function renderDest() {
     const tg = targets();
-    return INSTRUMENTS.filter((inst) => st.groups.some((g) => g.inst === inst)).map((inst) => {
+    return INSTRUMENTS2.filter((inst) => st.groups.some((g) => g.inst === inst)).map((inst) => {
       let rows3 = "";
       for (let k = tg[inst].first; k < bankTotal(st.plan, tg, inst); k++) rows3 += renderBank(inst, k, tg);
       return '<div class="twSec">' + tag(inst) + t(inst === "poly8" ? "tw.ownBanks" : "tw.allBanks") + "</div>" + rows3 + (bankTotal(st.plan, tg, inst) < tg[inst].max ? '<button class="twNew" data-inst="' + inst + '" data-new="1">' + t("tw.newBankDrop") + "</button>" : "");
@@ -16670,7 +16906,7 @@ registerProcessor("volante-rec", VolanteRec);
     return '<div class="twLab">' + t("tw.placeQ") + '</div><div class="twTray">' + renderTray() + '</div><div class="twDest">' + renderDest() + "</div>";
   }
   function renderExport() {
-    const rows3 = INSTRUMENTS.map(
+    const rows3 = INSTRUMENTS2.map(
       (inst) => exportBanks(inst).map((b, k) => {
         const idx = [0, 1, 2, 3, 4, 5, 6, 7].map((j) => b.first + j);
         const used = idx.filter((i) => nameAt(inst, i));
@@ -16795,7 +17031,7 @@ registerProcessor("volante-rec", VolanteRec);
     setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1e3);
   }
   function applyImport() {
-    for (const inst of INSTRUMENTS) {
+    for (const inst of INSTRUMENTS2) {
       const r = importResult(st.plan, st.items, inst);
       if (!r.puts.length) continue;
       if (inst === "mini") r.puts = r.puts.map(([i, p]) => [i, { n: p.n, p: p.p, s: p.s || null }]);
@@ -16811,7 +17047,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   function applyExport() {
     const banks = [];
-    for (const inst of INSTRUMENTS)
+    for (const inst of INSTRUMENTS2)
       exportBanks(inst).forEach((b) => {
         const programs = [0, 1, 2, 3, 4, 5, 6, 7].map(
           (j) => st.sel.has(inst + ":" + (b.first + j)) ? programAt(inst, b.first + j) : null
@@ -16986,7 +17222,7 @@ registerProcessor("volante-rec", VolanteRec);
       render();
     }
   }
-  function init14() {
+  function init15() {
     wiz = document.createElement("div");
     wiz.id = "transferWiz";
     wiz.className = "bmWrap";
@@ -17173,7 +17409,7 @@ registerProcessor("volante-rec", VolanteRec);
     list.addEventListener("pointerup", end);
     list.addEventListener("pointercancel", end);
   }
-  function init15() {
+  function init16() {
     win = document.createElement("div");
     win.id = "bankMgr";
     win.className = "bmWrap";
@@ -17260,7 +17496,7 @@ registerProcessor("volante-rec", VolanteRec);
   function addLearnSwitch(id, text, el2) {
     extra.set(el2, { id, text });
   }
-  function init16() {
+  function init17() {
     let TG = {}, SLT = { b: [], p: [] }, WH = {}, slotArm = null, pend = null, pendT = 0;
     const setPend = (v) => {
       pend = v;
@@ -17269,7 +17505,7 @@ registerProcessor("volante-rec", VolanteRec);
         pendT = setTimeout(() => {
           pend = null;
           slotArm = null;
-          paint();
+          paint2();
         }, 15e3);
     };
     try {
@@ -17397,14 +17633,14 @@ registerProcessor("volante-rec", VolanteRec);
         save();
         toast((wn === "mod" ? "MOD" : "PITCH") + " → " + whName(target) + " ✓", 2200);
         setPend(null);
-        paint();
+        paint2();
       });
     }
     function linkSlotKey(si, target) {
       const k = SLT.b[si];
       if (!k) {
         toast(t("msg.learnNeedsDevice"), 4e3);
-        paint();
+        paint2();
         return;
       }
       confirmRepl(keyConflicts(k, target, si), () => {
@@ -17414,7 +17650,7 @@ registerProcessor("volante-rec", VolanteRec);
         TG[k] = target;
         save();
         toast(t("fmt.keyLinked", label(target)), 2200);
-        paint();
+        paint2();
       });
     }
     const physK = (k) => k[0] === "n" ? t("fmt.physNote", k.slice(1).split(":")[1]) : "CC " + k.slice(1).split(":")[1];
@@ -17440,18 +17676,18 @@ registerProcessor("volante-rec", VolanteRec);
         markArmedKnob();
       } catch (_) {
       }
-      paint();
+      paint2();
       askConfirm(
         lines.join("<br>") + "<br>" + t("msg.replaceIt"),
         () => {
           busy = false;
           yes();
-          paint();
+          paint2();
         },
         () => {
           busy = false;
           toast(t("live.cancelled"));
-          paint();
+          paint2();
         }
       );
     }
@@ -17481,7 +17717,7 @@ registerProcessor("volante-rec", VolanteRec);
       return o && o !== target && knobRegistry[o] ? [t("fmt.wheelDrives", wn === "mod" ? "MOD" : "PITCH", whName(o), whName(target))] : [];
     }
     function apply(ty, ch, n, mp) {
-      const arm = learnArmedId, k = keyOf(ty, ch, n);
+      const arm2 = learnArmedId, k = keyOf(ty, ch, n);
       if (busy) return;
       const go3 = () => {
         const sl = slotOf(k, mp);
@@ -17490,16 +17726,16 @@ registerProcessor("volante-rec", VolanteRec);
           return;
         }
         Object.keys(TG).forEach((q) => {
-          if (TG[q] === arm) delete TG[q];
+          if (TG[q] === arm2) delete TG[q];
         });
-        TG[k] = arm;
+        TG[k] = arm2;
         save();
         setLearnArmedId(null);
         markArmedKnob();
-        toast((ty === "n" ? t("fmt.physNote", n) : "CC " + n) + " → " + label(arm) + " ✓", 2200);
-        paint();
+        toast((ty === "n" ? t("fmt.physNote", n) : "CC " + n) + " → " + label(arm2) + " ✓", 2200);
+        paint2();
       };
-      confirmRepl(keyConflicts(k, arm, null), go3);
+      confirmRepl(keyConflicts(k, arm2, null), go3);
     }
     vTg = {
       drop: (x, y, id) => {
@@ -17535,7 +17771,7 @@ registerProcessor("volante-rec", VolanteRec);
           slotArm = { t: "b", i: +c.dataset.t.slice(1), target: id };
           toast(t("msg.pressKeyHere"), 4500);
         }
-        paint();
+        paint2();
         return true;
       }
     };
@@ -17621,7 +17857,7 @@ registerProcessor("volante-rec", VolanteRec);
             save();
             toast(t("fmt.keyLinked", label(id)), 2200);
             setPend(null);
-            paint();
+            paint2();
           });
           return;
         }
@@ -17633,7 +17869,7 @@ registerProcessor("volante-rec", VolanteRec);
           setLearnArmedId(null);
           markArmedKnob();
           toast(t("msg.mappingRemoved"));
-          paint();
+          paint2();
           return;
         }
         if (!needMIDI()) {
@@ -17658,7 +17894,7 @@ registerProcessor("volante-rec", VolanteRec);
           save();
           toast((w === "mod" ? "MOD" : "PITCH") + " → " + whName(id) + " ✓", 2200);
           setPend(null);
-          paint();
+          paint2();
         });
         return true;
       }
@@ -17691,7 +17927,7 @@ registerProcessor("volante-rec", VolanteRec);
               slotArm = null;
               toast(t("fmt.wheelKnown", wn === "mod" ? "MOD" : "PITCH"), 4500);
             }
-            paint();
+            paint2();
           }
           return;
         }
@@ -17714,33 +17950,33 @@ registerProcessor("volante-rec", VolanteRec);
               TG[k] = tgt;
               save();
               toast(t("fmt.keyLinked", label(tgt)), 2200);
-              paint();
+              paint2();
             } else {
               save();
               setPend({ k });
               toast(t("msg.keyKnown"), 4500);
-              paint();
+              paint2();
             }
           };
           slotArm = null;
           confirmRepl(keyConflicts(k, tgt, si), go3);
-          paint();
+          paint2();
         }
         return;
       }
       if (wn && learnMode && learnArmedId && knobRegistry[learnArmedId]) {
         flashMidiActivity();
-        const arm = learnArmedId;
-        confirmRepl(wheelConflict(wn, arm), () => {
+        const arm2 = learnArmedId;
+        confirmRepl(wheelConflict(wn, arm2), () => {
           Object.keys(WH).forEach((q) => {
-            if (WH[q] === arm) delete WH[q];
+            if (WH[q] === arm2) delete WH[q];
           });
-          WH[wn] = arm;
+          WH[wn] = arm2;
           save();
           setLearnArmedId(null);
           markArmedKnob();
-          toast((wn === "mod" ? "MOD" : "PITCH") + " → " + whName(arm) + " ✓", 2200);
-          paint();
+          toast((wn === "mod" ? "MOD" : "PITCH") + " → " + whName(arm2) + " ✓", 2200);
+          paint2();
         });
         return;
       }
@@ -17751,11 +17987,11 @@ registerProcessor("volante-rec", VolanteRec);
       }
       const isTg = learnMode && learnArmedId && String(learnArmedId).startsWith("tg:");
       if (!isTg && learnMode && learnArmedId && ty === 176 && b > 0 && TG[keyOf("c", ch, a)]) {
-        const arm = learnArmedId, k = keyOf("c", ch, a);
-        confirmRepl([t("fmt.keyDrivesNew", physK(k), label(TG[k]), controlName(arm))], () => {
+        const arm2 = learnArmedId, k = keyOf("c", ch, a);
+        confirmRepl([t("fmt.keyDrivesNew", physK(k), label(TG[k]), controlName(arm2))], () => {
           delete TG[k];
           save();
-          learnApply(ch, a, arm);
+          learnApply(ch, a, arm2);
         });
         return;
       }
@@ -17786,7 +18022,7 @@ registerProcessor("volante-rec", VolanteRec);
             if (m && (ty === 144 && b > 0 || ty === 176 && b > 0)) {
               initAudio();
               m.el.click();
-              paint();
+              paint2();
             }
             return;
           }
@@ -17794,7 +18030,7 @@ registerProcessor("volante-rec", VolanteRec);
       }
       return next(ev);
     });
-    function paint() {
+    function paint2() {
       const L = list();
       document.querySelectorAll(".slx [data-t],.flpads [data-t]").forEach((c) => {
         const t2 = c.dataset.t, k = SLT[t2[0]][+t2.slice(1)], id = k && TG[k], m = id && L[id];
@@ -17833,12 +18069,12 @@ registerProcessor("volante-rec", VolanteRec);
             setPend({ w: w.dataset.w });
             toast(t("fmt.wheelChosen", w.dataset.w === "mod" ? "MOD" : "PITCH"), 4500);
           } else toast(t("msg.learnNeedsDevice"), 4e3);
-          paint();
+          paint2();
           return;
         }
         slotArm = w ? { t: "w", n: w.dataset.w } : { t: "b", i: +c0.dataset.t.slice(1) };
         toast(w ? t("fmt.moveWheel", w.dataset.w === "mod" ? "MOD" : "PITCH") : t("msg.pressKeyForSlot"), 4500);
-        paint();
+        paint2();
         return;
       }
     });
@@ -17849,7 +18085,7 @@ registerProcessor("volante-rec", VolanteRec);
       if (m && !learnMode) {
         initAudio();
         m.el.click();
-        paint();
+        paint2();
       }
     });
     afterMidiReset((what) => {
@@ -17861,14 +18097,14 @@ registerProcessor("volante-rec", VolanteRec);
         SLT = { b: [], p: [] };
       }
       save();
-      paint();
+      paint2();
     });
     document.addEventListener("dblclick", (e) => {
       const w = e.target.closest && e.target.closest(".slx [data-w]");
       if (w && learnMode) {
         delete WH[w.dataset.w];
         save();
-        paint();
+        paint2();
         toast(t("msg.wheelFree"));
         return;
       }
@@ -17879,7 +18115,7 @@ registerProcessor("volante-rec", VolanteRec);
       delete TG[k];
       SLT[st2[0]][+st2.slice(1)] = null;
       save();
-      paint();
+      paint2();
       toast(t("msg.slotFree"));
     });
     const LED_ON = 64, LED_OFF = 0;
@@ -17923,7 +18159,7 @@ registerProcessor("volante-rec", VolanteRec);
     __led = () => ({ ledPrev });
     setInterval(() => {
       if (!document.hidden) {
-        paint();
+        paint2();
         try {
           ledSync();
         } catch (_) {
@@ -17935,7 +18171,7 @@ registerProcessor("volante-rec", VolanteRec);
   // src/modules/ui/program-menu.js
   var vRow;
   var vRowLabels;
-  function init17() {
+  function init18() {
     const dd = document.createElement("div");
     dd.className = "progdd";
     dd.setAttribute("role", "listbox");
@@ -18212,7 +18448,7 @@ registerProcessor("volante-rec", VolanteRec);
           (_, i) => '<div class="flpad" data-t="b' + (21 + i) + '" data-d="' + String(pads2[i] || "—").replace(/"/g, "") + '"><em>PAD ' + (i + 1) + "</em><span>" + (pads2[i] || "—") + "</span></div>"
         ).join("") + '</div><div class="flkn mpk">' + Array.from({ length: 8 }, (_, i) => cellHTML("k" + i, i + 1)).join("") + "</div>";
       } else if (f === "SL") {
-        h = '<div class="slx"><div class="wh"><div data-w="pitch"><i></i><span>PITCH</span></div><div data-w="mod"><i></i><span>MOD</span></div></div><div class="kns">' + Array.from({ length: 8 }, (_, i) => cellHTML("k" + i, i + 1)).join("") + '</div><div class="fsec"><div class="sb">' + Array.from({ length: 16 }, (_, i) => '<div class="bt" data-t="b' + i + '"></div>').join("") + '</div><div class="fcols">' + Array.from({ length: 8 }, (_, i) => cellHTML("f" + i, "F" + (i + 1))).join("") + '</div></div><div class="rr">' + [["▲", 16], ["▼", 17], null, ["■", 18], ["▶", 19], ["●", 20]].map(
+        h = '<div class="slx"><div class="wh"><div data-w="pitch"><i></i><span>PITCH</span></div><div data-w="mod"><i></i><span>MOD</span></div><div data-touch role="button" tabindex="0" aria-label="TOUCH"><i></i><span>TOUCH</span></div></div><div class="kns">' + Array.from({ length: 8 }, (_, i) => cellHTML("k" + i, i + 1)).join("") + '</div><div class="fsec"><div class="sb">' + Array.from({ length: 16 }, (_, i) => '<div class="bt" data-t="b' + i + '"></div>').join("") + '</div><div class="fcols">' + Array.from({ length: 8 }, (_, i) => cellHTML("f" + i, "F" + (i + 1))).join("") + '</div></div><div class="rr">' + [["▲", 16], ["▼", 17], null, ["■", 18], ["▶", 19], ["●", 20]].map(
           (x) => x ? '<div class="bt" data-t="b' + x[1] + '" data-d="' + x[0] + '">' + x[0] + "</div>" : '<div class="sp"></div>'
         ).join("") + "</div></div>";
       } else {
@@ -18469,37 +18705,37 @@ registerProcessor("volante-rec", VolanteRec);
   };
   var physicalControlName = (ch, cc) => ch === 1 && cc >= 21 && cc <= 28 ? t("fmt.physKnob", cc - 20) : ch === 1 && cc >= 41 && cc <= 48 ? t("fmt.physFader", cc - 40) : "CC " + cc;
   var controlName = (id) => id.startsWith("act:") ? id === "act:prev" ? t("msg.programPrev") : t("msg.programNext") : catalogName(id);
-  function learnApply(ch, cc, arm) {
+  function learnApply(ch, cc, arm2) {
     delete midiMap[ch + ":" + cc];
-    if (arm === "mix:Master:0") {
+    if (arm2 === "mix:Master:0") {
       Object.keys(midiMap).forEach((k) => {
         if (midiMap[k] === "mix:Master:0" || k.endsWith("|" + ch + ":" + cc)) delete midiMap[k];
       });
-      midiMap["G|" + ch + ":" + cc] = arm;
+      midiMap["G|" + ch + ":" + cc] = arm2;
     } else {
       const gk = "G|" + ch + ":" + cc;
       if (midiMap[gk] === "mix:Master:0")
         toast(
-          t("fmt.masterWasCC", knobRegistry[arm] ? knobRegistry[arm].o.label : t("msg.theNewControl")),
+          t("fmt.masterWasCC", knobRegistry[arm2] ? knobRegistry[arm2].o.label : t("msg.theNewControl")),
           4e3
         );
       delete midiMap[gk];
-      midiMap[screenOfControl(arm) + "|" + ch + ":" + cc] = arm;
+      midiMap[screenOfControl(arm2) + "|" + ch + ":" + cc] = arm2;
     }
-    if (arm !== "mix:Master:0" && !String(arm).startsWith("act:")) {
-      const sc = screenOfControl(arm), D = sc === 2 ? DEFAULT_CC_POLY : sc === 0 ? DEFAULT_CC_SYNTH : null;
+    if (arm2 !== "mix:Master:0" && !String(arm2).startsWith("act:")) {
+      const sc = screenOfControl(arm2), D = sc === 2 ? DEFAULT_CC_POLY : sc === 0 ? DEFAULT_CC_SYNTH : null;
       Object.keys(midiMap).forEach((k) => {
-        if (midiMap[k] === arm && k.startsWith(sc + "|") && k !== sc + "|" + ch + ":" + cc) delete midiMap[k];
+        if (midiMap[k] === arm2 && k.startsWith(sc + "|") && k !== sc + "|" + ch + ":" + cc) delete midiMap[k];
       });
       if (D)
         Object.keys(D).forEach((c2) => {
           c2 = +c2;
-          if (D[c2] === arm && !(ch === 1 && c2 === cc) && !midiMap[sc + "|1:" + c2])
+          if (D[c2] === arm2 && !(ch === 1 && c2 === cc) && !midiMap[sc + "|1:" + c2])
             midiMap[sc + "|1:" + c2] = "none";
         });
     }
     saveMidiMap();
-    const lab = knobRegistry[arm] ? knobRegistry[arm].o.label : arm === "act:prev" ? t("msg.programPrev") : t("msg.programNext");
+    const lab = knobRegistry[arm2] ? knobRegistry[arm2].o.label : arm2 === "act:prev" ? t("msg.programPrev") : t("msg.programNext");
     setLearnArmedId(null);
     markArmedKnob();
     renderCcBadges();
@@ -18552,16 +18788,16 @@ registerProcessor("volante-rec", VolanteRec);
     if (learnPending) return;
     if (learnMode && learnArmedId) {
       if (ch === 16 && (cc >= 21 && cc <= 28 || cc >= 41 && cc <= 47)) ch = 1;
-      const arm = learnArmedId, sc = screenOfControl(arm), cur = arm === "mix:Master:0" ? null : learnCurrentTarget(sc, ch, cc);
+      const arm2 = learnArmedId, sc = screenOfControl(arm2), cur = arm2 === "mix:Master:0" ? null : learnCurrentTarget(sc, ch, cc);
       const go3 = () => {
-        learnApply(ch, cc, arm);
+        learnApply(ch, cc, arm2);
       };
-      if (cur && cur !== arm && !String(arm).startsWith("act:")) {
+      if (cur && cur !== arm2 && !String(arm2).startsWith("act:")) {
         setLearnArmedId(null);
         setLearnPending(true);
         markArmedKnob();
         askConfirm(
-          t("fmt.ccAlreadyDrives", physicalControlName(ch, cc), controlName(cur), controlName(arm)),
+          t("fmt.ccAlreadyDrives", physicalControlName(ch, cc), controlName(cur), controlName(arm2)),
           () => {
             setLearnPending(false);
             go3();
@@ -18665,7 +18901,8 @@ registerProcessor("volante-rec", VolanteRec);
       if (currentScreen === 2) polyPitchWheel(bv);
       else if (currentScreen === 0) pitchWheel(bv);
       else if (currentScreen === 3) bassPitchWheel(bv);
-    } else if (ty === 192) {
+    } else if (ty === 208) onAftertouch(a);
+    else if (ty === 192) {
       if (currentScreen === 2) loadPolyProgram(a % POLY_PROGRAM_COUNT);
       else if (currentScreen === 1) setProg(a % 10);
     }
@@ -18767,6 +19004,7 @@ registerProcessor("volante-rec", VolanteRec);
       return midiStatus();
     };
     midiAccess.onstatechange = () => {
+      releaseAftertouch();
       const n2 = hook();
       toast(
         n2 ? "MIDI: " + midiInputs().map((i) => i.name).join(", ") : t("msg.midiNoKeyboardConnected")
@@ -18809,7 +19047,7 @@ registerProcessor("volante-rec", VolanteRec);
     );
   }
   var afterMidiInit = (fn) => midiInitHook.add(fn);
-  function init18() {
+  function init19() {
     document.querySelectorAll(".midib").forEach((b) => b.onclick = toggleMidi);
   }
 
@@ -18982,7 +19220,7 @@ registerProcessor("volante-rec", VolanteRec);
     document.querySelectorAll(".mod").forEach((m) => m.classList.toggle("show", m.dataset.p === p));
     tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.p === p));
   }
-  function init19() {
+  function init20() {
     synthParams.osc.forEach((_, i) => {
       const row = document.createElement("div");
       row.className = "oscrow";
@@ -19243,7 +19481,7 @@ registerProcessor("volante-rec", VolanteRec);
     $("#lock").classList.toggle("on", locked);
     updateBodyPadding();
   };
-  function init20() {
+  function init21() {
     dock = $("#dock");
     locked = readText("v3lock") !== "0";
     $("#lock").onclick = () => {
@@ -19304,7 +19542,7 @@ registerProcessor("volante-rec", VolanteRec);
     $("#trV").textContent = "TR " + (transpose > 0 ? "+" : "") + transpose;
     $("#trV").classList.toggle("on", transpose !== 0);
   };
-  function init21() {
+  function init22() {
     seg(
       $("#modeSeg"),
       [
@@ -19411,7 +19649,7 @@ registerProcessor("volante-rec", VolanteRec);
   var arpPos = 0;
   var slidePrev = null;
   var stepUiQueue = [];
-  var timer;
+  var timer2;
   function stepDuration() {
     return 60 / seqSettings.bpm * STEP_RATES[seqSettings.rate][1];
   }
@@ -19429,7 +19667,7 @@ registerProcessor("volante-rec", VolanteRec);
   function stopClock() {
     if (!playing) return;
     playing = false;
-    clearTimeout(timer);
+    clearTimeout(timer2);
     if (audioCtx) {
       releaseVoice(null, now());
     }
@@ -19446,7 +19684,7 @@ registerProcessor("volante-rec", VolanteRec);
       nextStepTime += dur;
       stepIndex++;
     }
-    timer = setTimeout(scheduleAhead, 25);
+    timer2 = setTimeout(scheduleAhead, 25);
   }
   function schedule(k, t2, dur) {
     if (playMode === "seq") {
@@ -19564,7 +19802,7 @@ registerProcessor("volante-rec", VolanteRec);
   var markKey = (n, on2) => synthKeyboard.mark(n, on2);
   var PC_KEYBOARD_LAYOUT = "awsedftgyhujkolp;'";
   var pcKeysHeld = {};
-  function init22() {
+  function init23() {
     keyboardEl = $("#kbd");
     synthKeyboard = keyboard(keyboardEl, {
       count: visibleKeyCount,
@@ -19679,7 +19917,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   var polyPitchWheel;
   var polyModWheel;
-  function init23() {
+  function init24() {
     polyKeyboardEl = $("#ykbd");
     polyKeyboard = keyboard(polyKeyboardEl, {
       count: visibleKeyCount,
@@ -19808,7 +20046,9 @@ registerProcessor("volante-rec", VolanteRec);
     polyInit.busy = false;
   }
   function sendPolyParams() {
-    if (!polyNode) return;
+    if (polyNode) polyOverlay.run(postPolyParams);
+  }
+  function postPolyParams() {
     polyNode.port.postMessage({ t: "p", p: Object.assign({}, polyParams) });
     const t2 = audioCtx.currentTime;
     polyOutput.gain.setTargetAtTime(polyParams.vol, t2, 0.02);
@@ -19845,10 +20085,11 @@ registerProcessor("volante-rec", VolanteRec);
   function setPolyParams(value) {
     return polyParams = value;
   }
+  var polyOverlay = createParamOverlay(() => polyParams, setPolyParams);
   function setYEdited(value) {
     return yEdited = value;
   }
-  function init24() {
+  function init25() {
     try {
       const s = readJSON("v3poly", null);
       if (s && typeof s.cur === "number") {
@@ -20196,7 +20437,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   var beforeSendToSlMk3 = (fn) => sendToSlMk3Hook.add(fn);
   var afterSetSlDisplay = (fn) => setSlDisplayHook.add(fn);
-  function init25() {
+  function init26() {
     afterSaveMidiMap(() => refreshSlDisplay());
     setInterval(() => {
       if (!slDisplayOn || !slMk3Active || document.hidden || Date.now() - slMk3LastOut < 3e3) return;
@@ -20378,7 +20619,7 @@ registerProcessor("volante-rec", VolanteRec);
   function setBassParams(value) {
     return bassParams = value;
   }
-  function init26() {
+  function init27() {
     try {
       const s = readJSON("v3bass", null);
       if (s && typeof s.cur === "number") bassState = s;
@@ -20516,7 +20757,7 @@ registerProcessor("volante-rec", VolanteRec);
       renderPad();
     }, 1800);
   }
-  function init27() {
+  function init28() {
     padEl = $("#padScreen");
     for (let i = 0; i < 8; i++) {
       const b = document.createElement("button");
@@ -20675,7 +20916,7 @@ registerProcessor("volante-rec", VolanteRec);
       true
     );
   }
-  function init28() {
+  function init29() {
     polyEl = $("#polyScreen");
     SCREEN_OVERLAYS = [
       [padEl, 1],
@@ -20768,7 +21009,7 @@ registerProcessor("volante-rec", VolanteRec);
     });
   }
   var afterSaveMidiMap = (fn) => saveMidiMapHook.add(fn);
-  function init29() {
+  function init30() {
     try {
       midiMap = readJSON("v3midi", {}) || {};
     } catch (_) {
@@ -20880,7 +21121,7 @@ registerProcessor("volante-rec", VolanteRec);
     });
   }
   var clearArmedAt = 0;
-  function init30() {
+  function init31() {
     $("#prLoad").onclick = () => {
       setProg(progSel);
       setView("play");
@@ -20967,7 +21208,7 @@ registerProcessor("volante-rec", VolanteRec);
       o
     )
   );
-  function init31() {
+  function init32() {
     seg(
       $("#fxType"),
       [
@@ -21038,7 +21279,7 @@ registerProcessor("volante-rec", VolanteRec);
       padBus.gain.setTargetAtTime(drumPrograms.vol, audioCtx.currentTime, 0.02);
     }
   }
-  function init32() {
+  function init33() {
     Object.keys(PAD_SCENE_DEFAULTS).forEach((n) => {
       const b = document.createElement("button");
       b.className = "btn";
@@ -21204,7 +21445,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   var sampleFileInput;
   var removeArmedAt = 0;
-  function init33() {
+  function init34() {
     knob2($("#pvolK"), {
       label: "Volume",
       min: 0,
@@ -21728,8 +21969,10 @@ registerProcessor("volante-rec", VolanteRec);
     synthModWheelAmount = v;
     if (!audioCtx) return;
     const t2 = audioCtx.currentTime;
-    lfoToPitch.gain.setTargetAtTime(synthParams.lfoPitch + v * 60, t2, 0.02);
-    lfoToFilter.gain.setTargetAtTime(synthParams.lfoFilt + v * 2400, t2, 0.02);
+    synthOverlay.run(() => {
+      lfoToPitch.gain.setTargetAtTime(synthParams.lfoPitch + v * 60, t2, 0.02);
+      lfoToFilter.gain.setTargetAtTime(synthParams.lfoFilt + v * 2400, t2, 0.02);
+    });
   }
   var masterVolumeGain = null;
   var limiter = null;
@@ -21822,7 +22065,9 @@ registerProcessor("volante-rec", VolanteRec);
     drawScope();
   }
   function applyGlobals() {
-    if (!audioCtx) return;
+    if (audioCtx) synthOverlay.run(sendSynthParams);
+  }
+  function sendSynthParams() {
     const t2 = audioCtx.currentTime;
     master.gain.setTargetAtTime(synthParams.vol, t2, 0.02);
     lfo.frequency.setTargetAtTime(synthParams.lfoRate, t2, 0.02);
@@ -21835,14 +22080,14 @@ registerProcessor("volante-rec", VolanteRec);
   function assignMasterVolume(value) {
     return masterVolume = value;
   }
-  function init34() {
+  function init35() {
     const m = parseFloat(readText("v3mv"));
     if (m >= 0 && m <= 1.2) masterVolume = m;
   }
 
   // src/modules/instruments/synth/autosave.js
   var lastSave = "";
-  function init35() {
+  function init36() {
     setInterval(() => {
       const s = JSON.stringify({ P: synthParams, R: seqSettings, steps });
       if (s !== lastSave) {
@@ -21860,7 +22105,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/midi/reset.js
-  function init36() {
+  function init37() {
     $("#pUnlink").onclick = () => {
       const m = drumPrograms.padMidi[selectedPad];
       if (!m) return;
@@ -21936,7 +22181,7 @@ registerProcessor("volante-rec", VolanteRec);
     document.querySelectorAll("#ytabs button").forEach((b) => b.classList.toggle("on", b.dataset.y === k));
     if (k === "prog") renderPolyPrograms();
   }
-  function init37() {
+  function init38() {
     addPolyKnob("#poA", "Freq", "aFreq", { min: -24, max: 36, step: 1, fmt: formatSemitones });
     addPolyKnob("#poA", "PW", "aPw", { min: 0.03, max: 0.97, fmt: formatPercent });
     addPolyToggle("#poA", "SAW", "aSaw");
@@ -22162,7 +22407,7 @@ registerProcessor("volante-rec", VolanteRec);
     toast(t("fmt.backupDownloaded", info), 4e3);
   }
   var bkIn;
-  function init38() {
+  function init39() {
     bkIn = document.createElement("input");
     bkIn.type = "file";
     bkIn.accept = ".json,application/json";
@@ -22371,7 +22616,7 @@ registerProcessor("volante-rec", VolanteRec);
     setTimeout(() => URL.revokeObjectURL(url), 3e4);
     toast(t("fmt.recordingDownloaded", secs), 4e3);
   }
-  function init39() {
+  function init40() {
     document.querySelectorAll(".recb").forEach(
       (b) => b.onclick = () => {
         recOn ? recStop() : recStart();
@@ -22380,7 +22625,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/ui/power-on.js
-  function init40() {
+  function init41() {
     $("#start").onclick = () => {
       initAudio();
       midiInit(true).then(() => autoSlDisplay());
@@ -22391,7 +22636,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/instruments/bass/demo-riffs.js
-  function init41() {
+  function init42() {
     const G = [
       [
         "FUNK IN MI",
@@ -22554,7 +22799,7 @@ registerProcessor("volante-rec", VolanteRec);
     const GR = G.map(([n, bpm, b]) => ({ n, bpm, bars: parse2(b) }));
     let sel2 = 0;
     sel2 = Math.min(GR.length - 1, +readText("v3giro") || 0);
-    let on2 = false, t0 = 0, step = 0, timer2 = null, cur = null;
+    let on2 = false, t0 = 0, step = 0, timer3 = null, cur = null;
     const wrap = document.createElement("div");
     wrap.className = "giro";
     wrap.innerHTML = '<label class="lab" for="bGiroSel">' + t("nav.groove") + '</label><select id="bGiroSel"></select><button class="btn" id="bGiro">▶ PLAY</button>';
@@ -22585,7 +22830,7 @@ registerProcessor("volante-rec", VolanteRec);
         cur = null;
       }
     }
-    function tick() {
+    function tick2() {
       if (!on2) return;
       const now2 = performance.now(), g = GR[sel2], st2 = ST();
       while (t0 + step * st2 <= now2 + 5) {
@@ -22602,7 +22847,7 @@ registerProcessor("volante-rec", VolanteRec);
         }
         step++;
       }
-      timer2 = setTimeout(tick, 8);
+      timer3 = setTimeout(tick2, 8);
     }
     function start() {
       initAudio();
@@ -22612,11 +22857,11 @@ registerProcessor("volante-rec", VolanteRec);
       t0 = performance.now() + 40;
       btn.textContent = t("nav.stop");
       btn.classList.add("on");
-      tick();
+      tick2();
     }
     function stop() {
       on2 = false;
-      clearTimeout(timer2);
+      clearTimeout(timer3);
       off();
       btn.textContent = "▶ PLAY";
       btn.classList.remove("on");
@@ -22634,7 +22879,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/instruments/poly8/views.js
   var polyView;
-  function init42() {
+  function init43() {
     const PS = $("#polyScreen"), YP = $("#ypanel");
     const isD = () => document.body.classList.contains("desk");
     POLY_DEFAULTS.aFine = 0;
@@ -22870,7 +23115,7 @@ registerProcessor("volante-rec", VolanteRec);
       })
     );
   }
-  function init43() {
+  function init44() {
     const st2 = $("#start");
     if (!st2) return;
     const lang = getLanguage();
@@ -22893,7 +23138,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/midi/learn-per-instrument.js
   var vMidiReset;
-  function init44() {
+  function init45() {
     const NOMI = { 0: "MINI", 1: "SAMP", 2: "POLI", 3: "BASS" };
     const prof = (src) => {
       const n = src && src.name || "";
@@ -23142,7 +23387,7 @@ registerProcessor("volante-rec", VolanteRec);
     });
     renderMasterFaders();
   }
-  function init45() {
+  function init46() {
     const el2 = document.createElement("div");
     el2.id = "liveScreen";
     el2.setAttribute("role", "region");
@@ -23191,7 +23436,7 @@ registerProcessor("volante-rec", VolanteRec);
     vLive.open();
   }
   var openMapping = () => show2(true);
-  function init46() {
+  function init47() {
     const page2 = liveElement(), back = document.createElement("button");
     back.type = "button";
     back.className = "btn slback";
@@ -23440,7 +23685,7 @@ registerProcessor("volante-rec", VolanteRec);
   function markup() {
     return '<div class="lvsub"><span class="lab">' + t("live.panel") + '</span><div class="seg" id="lvPanels"></div><span class="lab">' + t("live.slots") + '</span><div class="seg" id="lvN"><button data-n="8">8</button><button data-n="12">12</button><button data-n="16">16</button></div><button class="btn lvpbtn" id="lvRen">' + t("pad.rename") + '</button><button class="btn lvpbtn" id="lvDel">' + t("live.delete") + '</button><span class="lvsp"></span><span class="lab" id="lvCount"></span><button class="btn" id="lvComp">' + t("live.build") + '</button></div><div class="lvbody"><div class="lvmain"><div class="lvpanel"><div class="lvrt"><b>' + t("live.knobs18") + '</b></div><div class="lvgrid" id="lvRow1"></div></div><div class="lvpanel" id="lvP2"><div class="lvrt"><b>' + t("live.row916") + "</b><span>" + t("live.slidersOrKnobsFor") + '</span></div><div class="lvgrid" id="lvRow2"></div></div><p class="lvnote" id="lvNote"></p></div><aside class="lvdrawer" id="lvDrawer"><div class="lvrt"><b>' + t("live.instrumentControls") + '</b></div><div class="seg lvtabs" id="lvTabs">' + STR.map((s, i) => '<button data-s="' + i + '">' + s + "</button>").join("") + '</div><div class="lvcat" id="lvCat"></div><p class="lvnote">' + t("live.howToUse") + "</p></aside></div>";
   }
-  function init47() {
+  function init48() {
     const body2 = liveBody();
     body2.insertAdjacentHTML("beforeend", markup());
     el = body2.closest("#liveScreen");
@@ -23510,7 +23755,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/live/slot-learn.js
   var reserved = (ch, cc) => ch === 1 && cc >= 51 && cc <= 58 || cc >= 76 && cc <= 79 || cc === 48 || cc === 1;
-  function init48() {
+  function init49() {
     onLiveMidiReset(() => {
       Object.keys(midiMap).forEach((k) => {
         if (String(midiMap[k]).startsWith("live:")) delete midiMap[k];
@@ -23565,60 +23810,60 @@ registerProcessor("volante-rec", VolanteRec);
   var NOTE_COLORS = ["pink", "blue", "green", "yellow"];
   var NAME_MAX = 24;
   var setName = (n) => t("setlist.defaultName", n);
-  var newSet = (state, name) => ({ id: ++state.seq, name, lock: false, pieces: [], notes: [] });
-  var nextSetNumber = (state) => state.sets.reduce((m, s) => Math.max(m, +(/(\d+)\s*$/.exec(s.name) || [0, 0])[1]), 0) + 1;
+  var newSet = (state2, name) => ({ id: ++state2.seq, name, lock: false, pieces: [], notes: [] });
+  var nextSetNumber = (state2) => state2.sets.reduce((m, s) => Math.max(m, +(/(\d+)\s*$/.exec(s.name) || [0, 0])[1]), 0) + 1;
   function emptyState() {
-    const state = { v: 1, cur: 0, column: true, seq: 0, hidden: {}, sets: [] };
-    state.sets.push(newSet(state, setName(1)));
-    return state;
+    const state2 = { v: 1, cur: 0, column: true, seq: 0, hidden: {}, sets: [] };
+    state2.sets.push(newSet(state2, setName(1)));
+    return state2;
   }
   function readState(data2) {
     if (!data2 || !Array.isArray(data2.sets) || !data2.sets.length) return emptyState();
-    const state = Object.assign({ v: 1, cur: 0, column: true, seq: 0, hidden: {} }, data2);
-    state.sets.forEach((s) => {
+    const state2 = Object.assign({ v: 1, cur: 0, column: true, seq: 0, hidden: {} }, data2);
+    state2.sets.forEach((s) => {
       s.pieces = s.pieces || [];
       s.notes = s.notes || [];
       s.notes.forEach((n) => n.on = n.on || []);
     });
-    state.cur = Math.min(Math.max(0, state.cur | 0), state.sets.length - 1);
-    return state;
+    state2.cur = Math.min(Math.max(0, state2.cur | 0), state2.sets.length - 1);
+    return state2;
   }
-  var currentSet = (state) => state.sets[state.cur];
-  function addSet(state) {
-    state.sets.push(newSet(state, setName(nextSetNumber(state))));
-    state.cur = state.sets.length - 1;
+  var currentSet = (state2) => state2.sets[state2.cur];
+  function addSet(state2) {
+    state2.sets.push(newSet(state2, setName(nextSetNumber(state2))));
+    state2.cur = state2.sets.length - 1;
   }
-  function renameSet(state, name, id = currentSet(state).id) {
-    const s = state.sets.find((x) => x.id === id), v = String(name).trim().toUpperCase().slice(0, NAME_MAX);
+  function renameSet(state2, name, id = currentSet(state2).id) {
+    const s = state2.sets.find((x) => x.id === id), v = String(name).trim().toUpperCase().slice(0, NAME_MAX);
     if (!s || s.lock || !v) return false;
     s.name = v;
     return true;
   }
-  function deleteSet(state) {
-    if (currentSet(state).lock || state.sets.length < 2) return false;
-    state.sets.splice(state.cur, 1);
-    state.cur = Math.max(0, state.cur - 1);
+  function deleteSet(state2) {
+    if (currentSet(state2).lock || state2.sets.length < 2) return false;
+    state2.sets.splice(state2.cur, 1);
+    state2.cur = Math.max(0, state2.cur - 1);
     return true;
   }
-  function dropTargetSet(state) {
-    for (let i = state.sets.length - 1; i >= 0; i--) if (!state.sets[i].lock) return i;
+  function dropTargetSet(state2) {
+    for (let i = state2.sets.length - 1; i >= 0; i--) if (!state2.sets[i].lock) return i;
     return -1;
   }
-  function addPiece(state, k, name, ref) {
-    const s = state.sets[k];
+  function addPiece(state2, k, name, ref) {
+    const s = state2.sets[k];
     if (!s || s.lock) return null;
-    const piece = { id: ++state.seq, name, ref };
+    const piece = { id: ++state2.seq, name, ref };
     s.pieces.push(piece);
     return piece;
   }
-  function reorderPiece(state, pieceId, overId) {
-    const s = currentSet(state), from = s.pieces.findIndex((p) => p.id === pieceId), to = s.pieces.findIndex((p) => p.id === overId);
+  function reorderPiece(state2, pieceId, overId) {
+    const s = currentSet(state2), from = s.pieces.findIndex((p) => p.id === pieceId), to = s.pieces.findIndex((p) => p.id === overId);
     if (s.lock || from < 0 || to < 0 || from === to) return false;
     s.pieces.splice(to, 0, s.pieces.splice(from, 1)[0]);
     return true;
   }
-  function movePieceToSet(state, pieceId, k) {
-    const from = currentSet(state), to = state.sets[k], i = from.pieces.findIndex((p) => p.id === pieceId);
+  function movePieceToSet(state2, pieceId, k) {
+    const from = currentSet(state2), to = state2.sets[k], i = from.pieces.findIndex((p) => p.id === pieceId);
     if (!to || to === from || from.lock || to.lock || i < 0) return false;
     to.pieces.push(from.pieces.splice(i, 1)[0]);
     from.notes = from.notes.filter((n) => {
@@ -23629,23 +23874,23 @@ registerProcessor("volante-rec", VolanteRec);
         to.notes.push(n);
         return false;
       }
-      to.notes.push(Object.assign({}, n, { id: ++state.seq, on: [pieceId], pos: n.pos && { ...n.pos } }));
+      to.notes.push(Object.assign({}, n, { id: ++state2.seq, on: [pieceId], pos: n.pos && { ...n.pos } }));
       return true;
     });
     return true;
   }
-  function deletePiece(state, pieceId) {
-    const s = currentSet(state);
+  function deletePiece(state2, pieceId) {
+    const s = currentSet(state2);
     if (s.lock) return false;
     s.pieces = s.pieces.filter((p) => p.id !== pieceId);
     s.notes.forEach((n) => n.on = n.on.filter((id) => id !== pieceId));
     return true;
   }
-  function addNote(state) {
-    const s = currentSet(state);
+  function addNote(state2) {
+    const s = currentSet(state2);
     if (s.lock) return null;
     const note = {
-      id: ++state.seq,
+      id: ++state2.seq,
       text: "",
       color: NOTE_COLORS[s.notes.length % NOTE_COLORS.length],
       on: [],
@@ -23654,33 +23899,33 @@ registerProcessor("volante-rec", VolanteRec);
     s.notes.push(note);
     return note;
   }
-  function updateNote(state, noteId, changes) {
-    const s = currentSet(state), note = s.notes.find((n) => n.id === noteId);
+  function updateNote(state2, noteId, changes) {
+    const s = currentSet(state2), note = s.notes.find((n) => n.id === noteId);
     if (s.lock || !note) return false;
     Object.assign(note, changes);
     return true;
   }
-  function moveNote(state, noteId, pos) {
-    const s = currentSet(state), note = s.notes.find((n) => n.id === noteId);
+  function moveNote(state2, noteId, pos) {
+    const s = currentSet(state2), note = s.notes.find((n) => n.id === noteId);
     if (!note) return false;
     const size = s.lock && note.pos ? note.pos : pos;
     note.pos = { x: pos.x, y: pos.y, w: size.w, h: size.h };
     return true;
   }
-  function deleteNote(state, noteId) {
-    const s = currentSet(state);
+  function deleteNote(state2, noteId) {
+    const s = currentSet(state2);
     if (s.lock) return false;
     s.notes = s.notes.filter((n) => n.id !== noteId);
     return true;
   }
-  function attachNote(state, noteId, pieceId) {
-    const note = currentSet(state).notes.find((n) => n.id === noteId);
+  function attachNote(state2, noteId, pieceId) {
+    const note = currentSet(state2).notes.find((n) => n.id === noteId);
     if (!note || note.on.includes(pieceId)) return false;
-    return updateNote(state, noteId, { on: [...note.on, pieceId] });
+    return updateNote(state2, noteId, { on: [...note.on, pieceId] });
   }
-  function detachNote(state, noteId, pieceId) {
-    const note = currentSet(state).notes.find((n) => n.id === noteId);
-    return !!note && updateNote(state, noteId, { on: note.on.filter((id) => id !== pieceId) });
+  function detachNote(state2, noteId, pieceId) {
+    const note = currentSet(state2).notes.find((n) => n.id === noteId);
+    return !!note && updateNote(state2, noteId, { on: note.on.filter((id) => id !== pieceId) });
   }
   function hashText(text) {
     let h = 2166136261;
@@ -23699,7 +23944,7 @@ registerProcessor("volante-rec", VolanteRec);
   var setlists;
   var changed = createHook();
   var afterSetlistChange = (fn) => changed.add(fn);
-  function change(fn) {
+  function change2(fn) {
     const out = fn(setlists);
     writeJSON("v3setlist", setlists);
     changed.run();
@@ -23710,14 +23955,14 @@ registerProcessor("volante-rec", VolanteRec);
     writeJSON("v3setlist", setlists);
     return out;
   }
-  function init49() {
+  function init50() {
     setlists = readState(readJSON("v3setlist", null));
   }
 
   // src/modules/live/programs.js
   var instrumentNames = () => ["MINI", "SAMP", "POLI", t("nav.bass")];
   var range = (n) => Array.from({ length: n }, (_, i) => i);
-  var INSTRUMENTS2 = [
+  var INSTRUMENTS3 = [
     {
       names: () => monoBank.get().slots.map((s, i) => monoBank.ops.isEmpty(i) ? "" : s.n),
       groups: () => range(monoBank.ops.count()).map((k) => ({ label: monoBank.ops.bankName(k), from: k * 8, size: 8 })),
@@ -23757,19 +24002,19 @@ registerProcessor("volante-rec", VolanteRec);
       load: (i) => loadBassPreset(i)
     }
   ];
-  var fingerprint = (inst, i) => hashText(INSTRUMENTS2[inst].print(i));
+  var fingerprint = (inst, i) => hashText(INSTRUMENTS3[inst].print(i));
   var programRef = (inst, i) => ({
     inst,
     i,
-    n: INSTRUMENTS2[inst].names()[i] || "",
+    n: INSTRUMENTS3[inst].names()[i] || "",
     fp: fingerprint(inst, i)
   });
-  var locate = (ref, names2 = INSTRUMENTS2[ref.inst].names()) => findProgram(ref, names2, (i) => fingerprint(ref.inst, i));
-  var currentProgram = (inst) => INSTRUMENTS2[inst].current();
-  var programName = (inst, i) => tName(INSTRUMENTS2[inst].names()[i] || "");
+  var locate = (ref, names2 = INSTRUMENTS3[ref.inst].names()) => findProgram(ref, names2, (i) => fingerprint(ref.inst, i));
+  var currentProgram = (inst) => INSTRUMENTS3[inst].current();
+  var programName = (inst, i) => tName(INSTRUMENTS3[inst].names()[i] || "");
   function programGroups(inst) {
-    const names2 = INSTRUMENTS2[inst].names();
-    return INSTRUMENTS2[inst].groups().map((g) => ({
+    const names2 = INSTRUMENTS3[inst].names();
+    return INSTRUMENTS3[inst].groups().map((g) => ({
       label: g.label,
       items: range(g.size).map((k) => g.from + k).filter((i) => names2[i]).map((i) => ({ i, name: tName(names2[i]) }))
     })).filter((g) => g.items.length);
@@ -23792,7 +24037,7 @@ registerProcessor("volante-rec", VolanteRec);
     initAudio();
     setScreen(ref.inst);
     if (i < 0) return false;
-    INSTRUMENTS2[ref.inst].load(i);
+    INSTRUMENTS3[ref.inst].load(i);
     return true;
   }
 
@@ -23879,7 +24124,7 @@ registerProcessor("volante-rec", VolanteRec);
     };
     return button2;
   };
-  function init50() {
+  function init51() {
     const all = [...document.querySelectorAll(".live")].filter((el2) => !el2.closest("#liveScreen")), poly = all.find((el2) => el2.closest("#polyScreen"));
     rows2 = { 0: all.find((el2) => el2 !== poly), 2: poly };
     on = readText("v3lvPage") === "1";
@@ -23960,10 +24205,10 @@ registerProcessor("volante-rec", VolanteRec);
       if (draft.i < 0) return toast(t("setlist.pickProgram"), 2500);
       const name = draft.name.trim().toUpperCase() || programName(draft.inst, draft.i).toUpperCase();
       const data2 = { name: name.slice(0, NAME_MAX), ref: programRef(draft.inst, draft.i) };
-      change((state) => {
-        if (!piece) return addPiece(state, draft.set, data2.name, data2.ref);
+      change2((state2) => {
+        if (!piece) return addPiece(state2, draft.set, data2.name, data2.ref);
         Object.assign(piece, data2);
-        movePieceToSet(state, piece.id, draft.set);
+        movePieceToSet(state2, piece.id, draft.set);
       });
       bg.remove();
     }
@@ -24029,7 +24274,7 @@ registerProcessor("volante-rec", VolanteRec);
           t("setlist.delete"),
           false,
           () => askConfirm(t("setlist.deletePieceAsk", escapeHtml(piece.name)), () => {
-            change((s) => deletePiece(s, piece.id));
+            change2((s) => deletePiece(s, piece.id));
             bg.remove();
           })
         ).classList.add("del");
@@ -24156,7 +24401,7 @@ registerProcessor("volante-rec", VolanteRec);
     add.textContent = "+ " + t("setlist.newNote");
     add.disabled = set2.lock;
     add.onclick = () => {
-      const n = change(addNote);
+      const n = change2(addNote);
       if (!n) return;
       editing = n.id;
       redraw2();
@@ -24187,7 +24432,7 @@ registerProcessor("volante-rec", VolanteRec);
       if (!set2.lock) {
         chip.title = t("setlist.detach", piece.name);
         chip.onpointerdown = (e) => e.stopPropagation();
-        chip.onclick = () => change((s) => detachNote(s, note.id, id));
+        chip.onclick = () => change2((s) => detachNote(s, note.id, id));
       }
       on2.appendChild(chip);
     });
@@ -24198,7 +24443,7 @@ registerProcessor("volante-rec", VolanteRec);
       redraw2();
     };
     noteButton(el2, "✎", t("setlist.edit"), edit);
-    const remove = () => change((s) => deleteNote(s, note.id));
+    const remove = () => change2((s) => deleteNote(s, note.id));
     noteButton(
       el2,
       "✕",
@@ -24214,7 +24459,7 @@ registerProcessor("volante-rec", VolanteRec);
       dot.setAttribute("aria-label", dot.title);
       dot.setAttribute("aria-pressed", note.color === color);
       dot.onpointerdown = (e) => e.stopPropagation();
-      dot.onclick = () => change((s) => updateNote(s, note.id, { color }));
+      dot.onclick = () => change2((s) => updateNote(s, note.id, { color }));
       dots.appendChild(dot);
     });
     el2.appendChild(dots);
@@ -24225,7 +24470,7 @@ registerProcessor("volante-rec", VolanteRec);
         move: (under) => hit(under, "[data-piece]")?.classList.add("slover"),
         drop: (under) => {
           const piece = hit(under, "[data-piece]");
-          if (piece) change((s) => attachNote(s, note.id, +piece.dataset.piece));
+          if (piece) change2((s) => attachNote(s, note.id, +piece.dataset.piece));
         }
       });
     };
@@ -24265,7 +24510,7 @@ registerProcessor("volante-rec", VolanteRec);
     icon.onpointerenter = (e) => e.pointerType === "mouse" && show3(icon, piece, notes());
     icon.onpointerleave = hideNotePeek;
   }
-  function init51() {
+  function init52() {
     document.addEventListener("pointerdown", hideNotePeek, true);
   }
 
@@ -24422,12 +24667,12 @@ registerProcessor("volante-rec", VolanteRec);
         (s.lock ? LOCK(true) : "") + escapeHtml(s.name),
         () => {
           finishRename?.();
-          change((state) => state.cur = k);
+          change2((state2) => state2.cur = k);
         }
       );
       tab2.dataset.set = k;
     });
-    button3(bar, "btn", "+", () => change(addSet)).title = t("setlist.newSetlist");
+    button3(bar, "btn", "+", () => change2(addSet)).title = t("setlist.newSetlist");
     const rename2 = button3(bar, "btn", escapeHtml(t("pad.rename")), () => {
       renaming3 = true;
       draw2();
@@ -24436,7 +24681,7 @@ registerProcessor("volante-rec", VolanteRec);
       if (setlists.sets.length < 2) return toast(t("setlist.onlyOne"), 2500);
       askConfirm(
         t("setlist.deleteAsk", escapeHtml(set2.name)),
-        () => change(deleteSet),
+        () => change2(deleteSet),
         () => {
         }
       );
@@ -24446,7 +24691,7 @@ registerProcessor("volante-rec", VolanteRec);
       bar,
       "btn sllock" + (set2.lock ? " on" : ""),
       LOCK(set2.lock) + escapeHtml(set2.lock ? t("setlist.isLocked") : t("setlist.lock")),
-      () => change((state) => currentSet(state).lock = !set2.lock)
+      () => change2((state2) => currentSet(state2).lock = !set2.lock)
     );
     lock.setAttribute("aria-pressed", set2.lock);
     bar.appendChild(stepButtons().box);
@@ -24463,7 +24708,7 @@ registerProcessor("volante-rec", VolanteRec);
       if (!renaming3) return;
       renaming3 = false;
       finishRename = null;
-      if (keep) change((s) => renameSet(s, box.value, set2.id));
+      if (keep) change2((s) => renameSet(s, box.value, set2.id));
       else draw2();
     };
     box.onkeydown = (e) => {
@@ -24521,14 +24766,14 @@ registerProcessor("volante-rec", VolanteRec);
         if (tab2) {
           const to = setlists.sets[+tab2.dataset.set];
           if (to.lock) return toast(t("setlist.locked"), 3e3);
-          if (change((s) => movePieceToSet(s, piece.id, +tab2.dataset.set)))
+          if (change2((s) => movePieceToSet(s, piece.id, +tab2.dataset.set)))
             toast(t("setlist.movedTo", piece.name, to.name), 2500);
-        } else if (over) change((s) => reorderPiece(s, piece.id, +over.dataset.piece));
+        } else if (over) change2((s) => reorderPiece(s, piece.id, +over.dataset.piece));
       }
     });
     return el2;
   }
-  function init52() {
+  function init53() {
     const page2 = liveElement();
     addLearnSwitch("tg:live:prev", t("live.learnPrev"), stepButtons().prev);
     addLearnSwitch("tg:live:next", t("live.learnNext"), stepButtons().next);
@@ -24538,7 +24783,7 @@ registerProcessor("volante-rec", VolanteRec);
     root.innerHTML = '<div class="slbar"></div><div class="slbody"><div class="slnotes"></div><div class="slmain"><h4></h4><p class="slhelp"></p><div class="slgrid"></div><button type="button" class="slpostit"></button></div></div>';
     root.querySelector(".slmain h4").textContent = t("setlist.piecesTitle");
     root.querySelector(".slpostit").textContent = t("setlist.postits");
-    root.querySelector(".slpostit").onclick = () => change((s) => s.column = !s.column);
+    root.querySelector(".slpostit").onclick = () => change2((s) => s.column = !s.column);
     page2.querySelector(".ptop").insertAdjacentElement("afterend", root);
     afterLiveOpen(draw2);
     afterScreenChange(() => isLiveOpen() && writeDisplay());
@@ -24617,7 +24862,7 @@ registerProcessor("volante-rec", VolanteRec);
     const { key, notes } = notesOnScreen();
     if (!notes.length) return toast(t("setlist.noNotes"), 2200);
     editing2 = null;
-    change((s) => {
+    change2((s) => {
       if (s.hidden[key]) delete s.hidden[key];
       else s.hidden[key] = true;
     });
@@ -24687,7 +24932,7 @@ registerProcessor("volante-rec", VolanteRec);
     el2.appendChild(grip);
     return el2;
   }
-  function init53() {
+  function init54() {
     layer = document.createElement("div");
     layer.className = "pnlayer";
     document.body.appendChild(layer);
@@ -24719,7 +24964,7 @@ registerProcessor("volante-rec", VolanteRec);
   // src/modules/storage/program-drag.js
   var dropped = createHook();
   var interceptProgramDrop = (fn) => dropped.add(fn);
-  function init54() {
+  function init55() {
     const css = document.createElement("style");
     css.textContent = ".pdghost{position:fixed;z-index:99998;pointer-events:none;background:linear-gradient(#ffb066,#e08a2c);color:#1f0e02;padding:5px 12px;border-radius:6px;font:600 12px Oswald,sans-serif;letter-spacing:.06em;box-shadow:0 4px 14px #000a;white-space:nowrap}.pdover{outline:2px dashed #ffb35a;outline-offset:1px}body.pdrag,body.pdrag *{cursor:grabbing!important;user-select:none!important}";
     document.head.appendChild(css);
@@ -24894,12 +25139,12 @@ registerProcessor("volante-rec", VolanteRec);
     if (!el2 || !el2.closest("[data-live-drop]")) return false;
     const inst = SCREEN_OF[kind2], name = programName(inst, i);
     if (!name) return true;
-    const set2 = change((state) => {
-      const k = dropTargetSet(state);
+    const set2 = change2((state2) => {
+      const k = dropTargetSet(state2);
       if (k < 0) return null;
-      addPiece(state, k, name.toUpperCase().slice(0, NAME_MAX), programRef(inst, i));
-      state.cur = k;
-      return state.sets[k].name;
+      addPiece(state2, k, name.toUpperCase().slice(0, NAME_MAX), programRef(inst, i));
+      state2.cur = k;
+      return state2.sets[k].name;
     });
     if (!set2) {
       toast(t("setlist.allLocked"), 3e3);
@@ -24914,7 +25159,7 @@ registerProcessor("volante-rec", VolanteRec);
     { item: ".progdd .pdit[data-i]", index: (b) => +b.dataset.i }
   ];
   var KINDS = ["mono", "pad", "poly", "bass"];
-  function init55() {
+  function init56() {
     interceptProgramDrop(dropOnLive);
     document.addEventListener("pointerdown", (e) => {
       const list = LISTS.find((l) => e.target.closest?.(l.item));
@@ -24927,8 +25172,156 @@ registerProcessor("volante-rec", VolanteRec);
     });
   }
 
+  // src/modules/ui/touch-strip.js
+  var controlName2 = (id) => catalogName(id).split(" · ")[1].toUpperCase();
+  var percent = (v) => (v > 0 ? "+" : "") + Math.round(v * 100) + "%";
+  var armed = false;
+  var panel = null;
+  var strips = () => document.querySelectorAll(".slx [data-touch]");
+  function arm(on2) {
+    armed = on2;
+    strips().forEach((el2) => el2.classList.toggle("tgarmed", on2));
+  }
+  function link(s, id) {
+    const old = touchLink(s);
+    setTouchLink(s, { id, amount: old ? old.amount : TOUCH_DEFAULT_AMOUNT });
+    toast(t("fmt.touchLinked", controlName2(id)), 3200);
+    paint();
+  }
+  function free(s) {
+    setTouchLink(s, null);
+    toast(t("touch.isFree"), 2e3);
+    paint();
+  }
+  var knobsOf = (id) => document.querySelectorAll('.knob[data-kid="' + CSS.escape(id) + '"]');
+  var drawn2 = "";
+  function paintArc(l) {
+    const k = l && knobRegistry[l.id], from = k ? clamp(k.toN(k.o.get()), 0, 1) : 0, to = k ? touchedPosition(from, l.amount, 1) : 0, knobs = k ? [...knobsOf(l.id)] : [], key = k ? [l.id, from.toFixed(3), to.toFixed(3)].join("|") : "";
+    if (key === drawn2 && knobs.every((w) => w.querySelector(".tarc"))) return;
+    drawn2 = key;
+    document.querySelectorAll(".tarc").forEach((a) => {
+      a.closest(".knob").style.removeProperty("--touch");
+      a.remove();
+    });
+    knobs.forEach((w) => {
+      const a = document.createElement("i");
+      a.className = "tarc";
+      a.style.setProperty("--a", Math.min(from, to) * 270 + "deg");
+      a.style.setProperty("--b", Math.max(from, to) * 270 + "deg");
+      w.querySelector(".kwrap").appendChild(a);
+    });
+  }
+  function paintLevel() {
+    const s = currentScreen, level = touchLevel(s), l = touchLink(s);
+    strips().forEach((el2) => el2.style.setProperty("--level", level));
+    if (panel) panel.style.setProperty("--level", level);
+    if (!l) return;
+    const k = knobRegistry[l.id], from = clamp(k.toN(k.o.get()), 0, 1), turn = (touchedPosition(from, l.amount, level) - from) * 270 + "deg";
+    knobsOf(l.id).forEach((w) => w.style.setProperty("--touch", turn));
+  }
+  function paint() {
+    if (armed && !learnMode) arm(false);
+    const l = touchLink(currentScreen);
+    strips().forEach((el2) => {
+      el2.title = l ? "TOUCH → " + controlName2(l.id) + " " + percent(l.amount) : t("touch.howTo");
+      el2.classList.toggle("has", !!l);
+      el2.classList.toggle("tgarmed", armed);
+    });
+    paintArc(l);
+    if (!panel) return;
+    if (learnMode) return closePanel();
+    panel.querySelector(".tp-to").textContent = l ? controlName2(l.id) : t("ui.free").toUpperCase();
+    panel.querySelector(".tp-free").hidden = !l;
+    panel.querySelector(".tp-amount").hidden = !l;
+    panel.querySelector(".tp-how").hidden = !!l;
+    if (!l) return;
+    const range2 = panel.querySelector("input"), value = String(Math.round(l.amount * 100));
+    if (range2.value !== value) range2.value = value;
+    panel.querySelector("output").textContent = percent(l.amount);
+  }
+  function closePanel() {
+    if (panel) panel.remove();
+    panel = null;
+  }
+  function openPanel(strip) {
+    closePanel();
+    const s = currentScreen;
+    panel = document.createElement("div");
+    panel.className = "touchpop";
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "TOUCH");
+    panel.innerHTML = '<div class="tp-row"><b>TOUCH →</b><span class="tp-to"></span><button class="btn sm tp-free">' + t("touch.free") + '</button><button class="btn sm tp-x" aria-label="' + t("nav.close") + '">✕</button></div><label class="tp-row tp-amount"><b>' + t("poly.amount") + '</b><input type="range" min="-100" max="100" step="1"><output></output></label><div class="tp-meter"><i></i></div><p class="tp-how">' + t("touch.howTo") + "</p>";
+    panel.querySelector(".tp-x").onclick = closePanel;
+    panel.querySelector(".tp-free").onclick = () => free(s);
+    const range2 = panel.querySelector("input");
+    range2.oninput = () => {
+      const l = touchLink(s);
+      if (l) setTouchLink(s, { id: l.id, amount: +range2.value / 100 });
+      paint();
+      paintLevel();
+    };
+    panel.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closePanel();
+      e.stopPropagation();
+    });
+    document.body.appendChild(panel);
+    const r = strip.getBoundingClientRect();
+    panel.style.left = clamp(r.left, 8, innerWidth - panel.offsetWidth - 8) + "px";
+    panel.style.top = Math.min(r.bottom + 8, innerHeight - panel.offsetHeight - 8) + "px";
+    paint();
+    paintLevel();
+  }
+  function onStrip(strip) {
+    if (!learnMode) return panel ? closePanel() : openPanel(strip);
+    setLearnArmedId(null);
+    markArmedKnob();
+    arm(!armed);
+    if (armed) toast(t("touch.tapControl"), 4500);
+  }
+  function init57() {
+    interceptArmKnobForLearn((id) => {
+      if (!armed) return false;
+      if (!canTouch(currentScreen, id)) {
+        toast(t("touch.notThis"), 3500);
+        return true;
+      }
+      arm(false);
+      link(currentScreen, id);
+      return true;
+    });
+    document.addEventListener("click", (e) => {
+      const strip = e.target.closest(".slx [data-touch]");
+      if (strip) return onStrip(strip);
+      if (armed && e.target.closest(".slx [data-w],.slx [data-t]")) arm(false);
+      if (panel && !e.target.closest(".touchpop")) closePanel();
+    });
+    document.addEventListener("keydown", (e) => {
+      const strip = e.target.closest && e.target.closest(".slx [data-touch]");
+      if (strip && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        onStrip(strip);
+      } else if (e.key === "Escape") {
+        arm(false);
+        closePanel();
+      }
+    });
+    document.addEventListener("dblclick", (e) => {
+      if (learnMode && e.target.closest(".slx [data-touch]") && touchLink(currentScreen)) {
+        arm(false);
+        free(currentScreen);
+      }
+    });
+    afterTouchLevel((s) => s === currentScreen && paintLevel());
+    afterScreenChange(() => {
+      arm(false);
+      closePanel();
+      paint();
+    });
+    setInterval(() => !document.hidden && paint(), 150);
+  }
+
   // src/modules/ui/midi-bar.js
-  function init56() {
+  function init58() {
     const $2 = (q) => document.querySelector(q);
     const defs = [
       {
@@ -24994,7 +25387,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/ui/wide-banks.js
-  function init57() {
+  function init59() {
     const $2 = (q) => document.querySelector(q);
     const pre = $2("#presets"), dock2 = $2("#dock");
     let home = null;
@@ -25066,7 +25459,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/live/shortcut-live.js
-  function init58() {
+  function init60() {
     const $2 = (q) => document.querySelector(q);
     const bars = [...document.querySelectorAll(".mbar")];
     if (!bars.length) return;
@@ -25110,7 +25503,7 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/ui/windows.js
   var vZ;
-  function init59() {
+  function init61() {
     const KEY2 = "v3winpos";
     let POS = {};
     try {
@@ -25189,7 +25582,7 @@ registerProcessor("volante-rec", VolanteRec);
   var menu = () => {
   };
   var openBackupMenu = () => menu();
-  function init60() {
+  function init62() {
     const GR = [
       ["synth", t("check.groupSynth"), ["v3state", "v3monoBanks", "v3giro"]],
       ["poly", t("check.groupPoly"), ["v3poly", "v3polyView"]],
@@ -25403,7 +25796,7 @@ registerProcessor("volante-rec", VolanteRec);
     if (oldExp) oldExp.onclick = exportar;
     if (oldImp) oldImp.onclick = importar;
     let n = 0;
-    const timer2 = setInterval(() => {
+    const timer3 = setInterval(() => {
       n++;
       const c = document.getElementById("kmClose");
       if (c && !document.getElementById("bkxA")) {
@@ -25413,13 +25806,13 @@ registerProcessor("volante-rec", VolanteRec);
         c.insertAdjacentElement("beforebegin", b);
         b.insertAdjacentElement("beforebegin", a);
       }
-      if (document.getElementById("bkxA") || n > 100) clearInterval(timer2);
+      if (document.getElementById("bkxA") || n > 100) clearInterval(timer3);
     }, 300);
   }
 
   // src/modules/effects/fx-window.js
   var vFx;
-  function init61() {
+  function init63() {
     const FX = volanteFx;
     let saved = {};
     try {
@@ -25791,67 +26184,69 @@ registerProcessor("volante-rec", VolanteRec);
   // src/modules/main.js
   staticTexts();
   init();
-  init34();
-  init19();
-  init21();
+  init35();
+  init20();
+  init22();
   init5();
   init2();
-  init22();
-  init20();
-  init35();
+  init23();
+  init21();
+  init36();
   init4();
-  init27();
+  init28();
+  init34();
+  init31();
+  init29();
+  init32();
   init33();
   init30();
-  init28();
-  init31();
-  init32();
-  init29();
-  init18();
-  init36();
-  init24();
+  init19();
   init37();
-  init6();
-  init23();
-  init7();
   init25();
-  init26();
-  init3();
   init38();
+  init7();
+  init24();
+  init8();
+  init26();
+  init27();
+  init3();
   init39();
   init40();
-  init12();
   init41();
   init13();
   init42();
-  init10();
+  init14();
   init43();
+  init11();
   init44();
   init45();
-  init8();
-  init47();
-  init48();
+  init46();
   init9();
-  init17();
-  init16();
-  init11();
-  init56();
+  init48();
+  init49();
+  init10();
+  init18();
+  init6();
   init57();
+  init17();
+  init12();
   init58();
   init59();
   init60();
-  init54();
-  init15();
-  init49();
-  init52();
+  init61();
+  init62();
+  init55();
+  init16();
   init50();
-  init46();
   init53();
   init51();
-  init55();
+  init47();
+  init54();
+  init52();
+  init56();
   onBackupRequest(openBackupMenu);
-  init14();
-  init61();
+  init15();
+  init63();
   exposeConsole();
 })();
 </script>

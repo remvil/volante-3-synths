@@ -549,6 +549,12 @@ const EN = {
     "fmt.moveWheel": "Move the {1} wheel",
     "msg.pressKeyForSlot": "Press the key to use for this slot",
     "msg.wheelFree": "Wheel free",
+    "touch.free": "UNLINK",
+    "touch.isFree": "TOUCH unlinked",
+    "touch.tapControl": "TOUCH: now tap the control to link",
+    "touch.howTo": "Turn LEARN on, tap TOUCH, then the control to move with pressure.",
+    "touch.notThis": "TOUCH only moves controls you can hear on a held note: pick another one",
+    "fmt.touchLinked": "TOUCH → {1} ✓ · SAVE to keep it in this sound",
     "fmt.ccAlreadyDrives": "«{1}» already controls {2}.<br>Replace it with {3}?",
     "fmt.rowSlot": "slot {1} of the row",
     "live.howToUse":

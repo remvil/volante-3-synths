@@ -21,6 +21,10 @@ agganci di `ui/screens.js` (`currentScreen`, `beforeScreenChange`, `afterScreenC
 - **I nomi dei parametri sono per sempre.** Finiscono nei programmi salvati e nei backup. Un
   parametro nuovo ha un valore predefinito, così i programmi vecchi si caricano uguali.
 
+- **Il motore legge i parametri dentro l'overlay.** L'aftertouch cambia quello che si sente, non il
+  programma: chi manda `synthParams` o `polyParams` al suono lo fa dentro `synthOverlay.run()` o
+  `polyOverlay.run()` (`core/param-overlay.js`). Chi salva li legge fuori.
+
 ## Come aggiungere
 
 - Un parametro: il valore predefinito nei dati, la lettura nel motore, il controllo nel pannello con

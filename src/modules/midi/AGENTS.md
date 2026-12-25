@@ -7,7 +7,8 @@ un controllo (`learn-arm.js`), salvare un collegamento (`learn.js`), LEARN per s
 MIDI (`learn-per-instrument.js`), interruttori collegabili (`learn-switches.js`), più tastiere e
 mappa guidata della MPK (`keyboards.js`), mappatura libera e terza tastiera (`free-mapping.js`),
 CC predefiniti (`default-cc.js`), registro (`midi-log.js`; l'aftertouch raggruppato per pressione in `aftertouch-log.js`), display e luci della SL MkIII
-(`sl-mk3.js`).
+(`sl-mk3.js`), aftertouch (`aftertouch.js`: TOUCH, il collegamento sta nel programma in `params.touch`; la
+striscia è `ui/touch-strip.js`).
 
 **Può importare:** tutti i layer sotto (`core`, `components`, `audio`, `effects`, `instruments`),
 `ui/`, `src/i18n/`. È un layer che orchestra.
