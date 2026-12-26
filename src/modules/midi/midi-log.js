@@ -5,6 +5,7 @@
 import { analyser, initAudio } from "../audio/engine.js";
 import { drumPrograms, afterSaveDrumPrograms } from "../instruments/drumpad/programs.js";
 import { liveSlots } from "../live/slots-store.js";
+import { addToPress, channelsText } from "./aftertouch-log.js";
 import { addMidiLayer } from "./dispatch.js";
 import { midiInputs, afterMidiInit } from "./input.js";
 import { vKbd } from "./keyboards.js";
@@ -103,6 +104,29 @@ export function init() {
   function push(r) {
     LOG.push(r);
     if (LOG.length > MAX) LOG.shift();
+    if (box && box.style.display !== "none") draw();
+  }
+  // aftertouch: one row per press and per port, updated in place while the pressure changes
+  const presses = new Map();
+  function logAftertouch(src, d, outcome) {
+    const open = presses.get(src);
+    const r = addToPress(open && open.press, (d[0] & 15) + 1, d[1]);
+    if (!r.changed) return;
+    const { value, max, channels } = r.press;
+    const msg = t(
+      channels.length > 1 ? "fmt.logAftertouchMany" : "fmt.logAftertouch",
+      value,
+      max,
+      channelsText(channels),
+    );
+    // the row may be gone: CANCELLA, or pushed out by newer rows
+    if (r.isNew || !LOG.includes(open.row)) {
+      const row = { t: ts(), port: (src && src.name) || "?", p: prof(src), msg, outcome };
+      presses.set(src, { press: r.press, row });
+      push(row);
+      return;
+    }
+    open.row.msg = msg;
     if (box && box.style.display !== "none") draw();
   }
   function note(text) {
@@ -239,8 +263,10 @@ export function init() {
       const d = ev && ev.data;
       if (d && d.length && d[0] < 0xf0) {
         const src = ev.currentTarget || ev.target,
-          r = logRow(src, d);
-        if (vKbd && vKbd.blocked(src, d)) {
+          r = logRow(src, d),
+          blocked = vKbd && vKbd.blocked(src, d);
+        if ((d[0] & 0xf0) === 0xd0) logAftertouch(src, d, blocked ? t("fmt.logIgnored", vKbd.route().G) : "");
+        if (blocked) {
           if (r) {
             r.outcome = t("fmt.logIgnored", vKbd.route().G);
             push(r);

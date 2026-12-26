@@ -7,7 +7,7 @@ import { readJSON, readText } from "../core/storage.js";
 import { createMasterDynamics } from "../effects/dynamics/engine.js";
 import { volanteFx } from "../effects/index.js";
 import { padAudioInit } from "../instruments/drumpad/audio.js";
-import { synthParams } from "../instruments/synth/state.js";
+import { synthOverlay, synthParams } from "../instruments/synth/state.js";
 import { drawScope } from "../ui/scope.js";
 
 export let masterVolume = 1;
@@ -19,8 +19,10 @@ export function setSynthModWheel(v) {
   synthModWheelAmount = v;
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
-  lfoToPitch.gain.setTargetAtTime(synthParams.lfoPitch + v * 60, t, 0.02);
-  lfoToFilter.gain.setTargetAtTime(synthParams.lfoFilt + v * 2400, t, 0.02);
+  synthOverlay.run(() => {
+    lfoToPitch.gain.setTargetAtTime(synthParams.lfoPitch + v * 60, t, 0.02);
+    lfoToFilter.gain.setTargetAtTime(synthParams.lfoFilt + v * 2400, t, 0.02);
+  });
 }
 
 export let masterVolumeGain = null,
@@ -133,7 +135,10 @@ export function initAudio() {
 
 /** Sends the Synth parameters that are not per note (volume, LFO, glide…) to the audio chain. */
 export function applyGlobals() {
-  if (!audioCtx) return;
+  if (audioCtx) synthOverlay.run(sendSynthParams);
+}
+
+function sendSynthParams() {
   const t = audioCtx.currentTime;
   master.gain.setTargetAtTime(synthParams.vol, t, 0.02);
   lfo.frequency.setTargetAtTime(synthParams.lfoRate, t, 0.02);
