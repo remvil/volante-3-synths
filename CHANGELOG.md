@@ -1,7 +1,7 @@
 # Novità di Volante
 
-## V2.10.1 — 26/12/2026
-Nella pagina LIVE si passa al pezzo precedente o successivo e si apre il cruscotto dello strumento.
+## V2.11.0 — 26/12/2026
+Arriva TOUCH, l'aftertouch su MINI e POLI; nella pagina LIVE si passa al pezzo precedente o successivo.
 
 - **◀ ▶ nella scaletta.** Passano al pezzo precedente o successivo: il nome compare in grande per 2 secondi (anche sul display della SL 49), poi si apre lo strumento con quel suono. **Esc** annulla.
 - **DASHBOARD LIVE** anche nella pagina LIVE, con i controlli dello strumento in uso.
