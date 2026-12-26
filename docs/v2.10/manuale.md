@@ -1,4 +1,4 @@
-# Volante · Manuale (V2.11.0)
+# Volante · Manuale (V2.11.1)
 
 ## Novità della 2.11.0
 
