@@ -1,6 +1,6 @@
 # Volante · Manuale V2.10
 
-Guida all'uso di Volante aggiornata alla V2.11.1 (il PDF è quello della 2.10.0): strumenti MINI, SAMP, POLI e BASS, effetti R-ECHO, TAMBURO ed ENSEMBLE, pannelli che si staccano, RESET MIDI a due livelli, italiano e inglese.
+Guida all'uso di Volante aggiornata alla V2.11.2 (il PDF è quello della 2.10.0): strumenti MINI, SAMP, POLI e BASS, effetti R-ECHO, TAMBURO ed ENSEMBLE, pannelli che si staccano, RESET MIDI a due livelli, italiano e inglese.
 
 | Documento | Cosa trovi |
 |---|---|

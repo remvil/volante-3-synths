@@ -1,4 +1,8 @@
-# Volante · Manuale (V2.11.1)
+# Volante · Manuale (V2.11.2)
+
+## Novità della 2.11.2
+
+- I **bottoni** della fila collegati con LEARN sono separati per strumento: lo stesso tasto può fare una cosa sul MINI e un'altra sul POLI.
 
 ## Novità della 2.11.0
 

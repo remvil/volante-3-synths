@@ -4,7 +4,7 @@
 (`dispatch.js`: `onMidi`, catena di strati con `addMidiLayer`, `midiNoteOn`), controlli in ingresso
 (`cc.js`), mappa e stato del LEARN (`map.js`: `midiMap` salvata in `v3midi`, `learnMode`), armare
 un controllo (`learn-arm.js`), salvare un collegamento (`learn.js`), LEARN per strumento e RESET
-MIDI (`learn-per-instrument.js`), interruttori collegabili (`learn-switches.js`), più tastiere e
+MIDI (`learn-per-instrument.js`), interruttori collegabili (`learn-switches.js`; i collegamenti per strumento in `switch-links.js`), più tastiere e
 mappa guidata della MPK (`keyboards.js`), mappatura libera e terza tastiera (`free-mapping.js`),
 CC predefiniti (`default-cc.js`), registro (`midi-log.js`; l'aftertouch raggruppato per pressione in `aftertouch-log.js`), display e luci della SL MkIII
 (`sl-mk3.js`), aftertouch (`aftertouch.js`: TOUCH, il collegamento sta nel programma in `params.touch`; la
