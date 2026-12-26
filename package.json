@@ -1,7 +1,7 @@
 {
   "name": "volante-3-synths",
   "productName": "Volante",
-  "version": "2.11.1",
+  "version": "2.11.2",
   "description": "Volante: MINI, SAMP, POLI e BASS per i live della band",
   "author": "remvil",
   "main": "main.js",

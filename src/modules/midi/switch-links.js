@@ -15,7 +15,7 @@ export function screenOfSwitch(id) {
   return id.startsWith("tg:padScreen:") ? 1 : 0;
 }
 
-/** Links saved before 2.12 have the key alone: each goes to the instrument of its switch. */
+/** Links saved before 2.11.2 have the key alone: each goes to the instrument of its switch. */
 export function upgradeLinks(saved) {
   const links = {};
   Object.entries(saved || {}).forEach(([entry, id]) => {
