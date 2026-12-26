@@ -2,6 +2,7 @@
 // Program menu on the display and live row shaped like the chosen keyboard.
 // ------------------------------------------------------------------------------------------------
 
+import { vMidiLog } from "../midi/midi-log.js";
 import { initAudio } from "../audio/engine.js";
 import { knob } from "../components/knob.js";
 import { readJSON, readText, writeJSON } from "../core/storage.js";
@@ -27,7 +28,7 @@ import { needMIDI } from "../midi/input.js";
 import { vKbd } from "../midi/keyboards.js";
 import { armKnobForLearn, renderCcBadges } from "../midi/learn-arm.js";
 import { vTg } from "../midi/learn-switches.js";
-import { learnMode, midiMap, saveMidiMap } from "../midi/map.js";
+import { learnMode, midiMap, saveMidiMap, afterSaveMidiMap } from "../midi/map.js";
 import { $, knobRegistry } from "./dom.js";
 import { currentScreen, afterScreenChange } from "./screens.js";
 import { toast } from "./toast.js";
@@ -212,6 +213,8 @@ export function init() {
     initAudio();
     ddOpen("mono", sd);
   };
+  // doppio clic sul display di MINI, POLI e BASS: apre ONDA (i due clic aprono e richiudono il menu)
+  [sd, yl, bl].forEach((el) => el.addEventListener("dblclick", () => vMidiLog && vMidiLog.waveOpen()));
   sd.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
@@ -455,7 +458,7 @@ export function init() {
               : '<div class="sp"></div>',
           )
           .join("") +
-        "</div></div>";
+        '</div><div class="tcell" data-touch role="button" tabindex="0" aria-label="TOUCH"><div class="tlight"><i></i><i></i></div><span>TOUCH</span><em></em></div></div>';
     } else {
       const K = k3(),
         n = K && K.ctl ? Object.keys(K.ctl).filter((k) => k[0] === "k" || k[0] === "f") : [];
@@ -728,5 +731,11 @@ export function init() {
       : null;
   afterScreenChange((s) => {
     if (SECS[s]) build(s);
+  });
+  // a changed map (LEARN, removal, RESET MIDI) redraws the on-screen rows, once per burst
+  let rebuild = 0;
+  afterSaveMidiMap(() => {
+    clearTimeout(rebuild);
+    rebuild = setTimeout(() => [0, 2].forEach((s) => SECS[s] && build(s)), 0);
   });
 }

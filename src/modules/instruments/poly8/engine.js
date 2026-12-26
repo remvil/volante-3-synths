@@ -5,6 +5,7 @@
 
 import { audioCtx, comp, fxRack, initAudio } from "../../audio/engine.js";
 import { readJSON, writeJSON } from "../../core/storage.js";
+import { createParamOverlay } from "../../core/param-overlay.js";
 import { POLY_DEFAULTS } from "./defaults.js";
 import { POLY_CLASSIC_PROGRAMS } from "./factory-classics.js";
 import { POLY_LAYOUT, migratePolyLayout, polyBanksFor } from "./layout.js";
@@ -139,7 +140,10 @@ export async function polyInit() {
  * strip.
  */
 export function sendPolyParams() {
-  if (!polyNode) return;
+  if (polyNode) polyOverlay.run(postPolyParams);
+}
+
+function postPolyParams() {
   polyNode.port.postMessage({ t: "p", p: Object.assign({}, polyParams) });
   const t = audioCtx.currentTime;
   polyOutput.gain.setTargetAtTime(polyParams.vol, t, 0.02);
@@ -187,6 +191,9 @@ export function renderPolyLcd() {
 export function setPolyParams(value) {
   return (polyParams = value);
 }
+
+/** The aftertouch on top of polyParams: sendPolyParams works inside run(). */
+export const polyOverlay = createParamOverlay(() => polyParams, setPolyParams);
 
 /** Sets yEdited from another module. */
 export function setYEdited(value) {

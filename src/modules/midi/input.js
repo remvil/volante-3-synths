@@ -2,6 +2,7 @@
 // Opening the MIDI ports (midiInit), status and the MIDI button.
 // ------------------------------------------------------------------------------------------------
 
+import { releaseAftertouch } from "./aftertouch.js";
 import { createHook } from "../core/hooks.js";
 import { initAudio } from "../audio/engine.js";
 import { dispatchMidi } from "./dispatch.js";
@@ -60,6 +61,7 @@ async function openMidi(silent) {
     return midiStatus();
   };
   midiAccess.onstatechange = () => {
+    releaseAftertouch(); // an unplugged keyboard never sends the final 0
     const n = hook();
     toast(
       n

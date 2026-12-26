@@ -1,4 +1,13 @@
-# Volante · Manuale (V2.10.0)
+# Volante · Manuale (V2.11.0)
+
+## Novità della 2.11.0
+
+- **TOUCH**: su MINI e POLI l'aftertouch muove il controllo che scegli tu, diverso per ogni suono.
+- Nella pagina LIVE, **◀ ▶** passano al pezzo precedente o successivo e **DASHBOARD LIVE** apre i controlli dello strumento in uso. Vedi il capitolo 10.
+- Eliminare un pezzo chiede conferma.
+- Un doppio clic sul display di MINI, POLI o BASS apre **ONDA**.
+- **RESET MIDI** compare solo con il LEARN acceso.
+- Importando un file, i classici del POLI non modificati non vengono ricaricati.
 
 ## Novità della 2.10.0
 
@@ -78,7 +87,7 @@ Sul POLI a destra ci sono anche **OTT**, **HOLD**, **UNISONO** e **STOP**.
 
 ![RESET MIDI](img/12-reset-midi.png)
 
-**RESET MIDI** chiede cosa azzerare:
+Il tasto **RESET MIDI** compare solo con il LEARN acceso. **RESET MIDI** chiede cosa azzerare:
 
 - **SOLO MINI** (o lo strumento in cui sei): i collegamenti di questo strumento.
 - **TUTTO**: tutti gli strumenti, la pagina LIVE, le manopole della MPK, PITCH e MOD.
@@ -145,6 +154,8 @@ Dalla gestione banchi, su POLI o su MINI, **SALVA E CARICA…** apre la procedur
 2. **Conferma:** controlla il riepilogo e premi **ESPORTA**: Volante salva il file.
 
 I file si chiamano per esempio `volante-poli8-<nome>.json` o `volante-mini-<nome>.json`. Sono quelli che puoi tenere come copia di sicurezza o portare su un altro computer.
+
+I classici del POLI non modificati, presi da un banco CLASSICI, non vengono ricaricati: ci sono già.
 
 ## 7. Effetti
 
@@ -217,6 +228,7 @@ MPK Mini e 49SL si collegano con LEARN dalla schermata principale (§8, §10).
 Sotto la barra MIDI di MINI e POLI c'è la fila delle manopole 1–8 e dei fader della tastiera.
 
 - **La forma segue la tastiera** scelta in **SUONA DA**: con **49SL** ruote PITCH e MOD, 8 manopole, 16 tasti sopra gli 8 fader e i tasti ▲ ▼ ■ ▶ ● a destra; con **MPK** 8 manopole e 8 pad.
+- **TOUCH** (con **49SL**, su MINI e POLI) è il quadratino che si illumina con l'aftertouch, cioè quando premi a fondo un tasto già suonato. Per collegarlo accendi **LEARN**, tocca TOUCH e poi il controllo da muovere. A LEARN spento un clic apre la **QUANTITÀ** (anche negativa) e **LIBERA**. Quando lasci, il suono torna com'era. Il collegamento è del singolo suono: premi **SALVA** per tenerlo. Si collegano solo i controlli che si sentono su una nota tenuta.
 - **DASHBOARD LIVE** la mostra o la nasconde. La scelta viene ricordata.
 
 **Collegare un posto della fila:**
@@ -244,12 +256,14 @@ Si apre con **LIVE** nella testata di qualunque strumento. È la scaletta del se
 6. **Blocca** la scaletta con **BLOCCA**.
 7. **Fai un BACKUP**: comprende scalette e post-it (voce «LIVE»).
 
-Se non scrivi un nome, il pezzo prende quello del programma. Con **✎** cambi nome, strumento, programma o scaletta, oppure **ELIMINA** il pezzo: attenzione, lo elimina subito, senza chiedere conferma.
+Se non scrivi un nome, il pezzo prende quello del programma. Con **✎** cambi nome, strumento, programma o scaletta, oppure **ELIMINA** il pezzo: chiede conferma.
 
 ### Usare il set live
 
 - **Un clic sul pezzo** apre il suo strumento con il suo programma: suoni subito.
-- Per il pezzo seguente premi di nuovo **LIVE** e clicca il riquadro. L'ultimo aperto resta evidenziato.
+- **◀ ▶** passano al pezzo precedente o successivo: il nome compare in grande per 2 secondi, poi si apre lo strumento. Premendo ancora cambi pezzo senza aspettare, **Esc** annulla. In alternativa premi di nuovo **LIVE** e clicca il riquadro.
+- **DASHBOARD LIVE** nella pagina LIVE mostra o nasconde i controlli dello strumento in uso.
+- Per usare ◀, ▶ e DASHBOARD LIVE dal controller: premi **MIDI** (LEARN) nella pagina LIVE, clicca il comando, poi premi il tasto. Se quel tasto fa già altro, Volante chiede conferma.
 - Sullo strumento compaiono i post-it di quel programma.
 - Con la scaletta **bloccata** i pezzi si aprono e basta: non si spostano, non si modificano e non si eliminano. Sugli strumenti i post-it si possono solo spostare.
 - Se sposti o rinomini un programma, il pezzo lo segue. Se non lo trova più scrive **Programma non trovato**: con la scaletta sbloccata un clic apre il pezzo per sceglierne un altro.

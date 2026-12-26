@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { readJSON } from "../../core/storage.js";
+import { createParamOverlay } from "../../core/param-overlay.js";
 import { clone, merge } from "../../core/util.js";
 import { DEFAULT_STEPS, SEQ_DEFAULTS, SYNTH_DEFAULTS } from "./defaults.js";
 
@@ -31,6 +32,9 @@ export function setTranspose(value) {
 export function setSynthParams(value) {
   return (synthParams = value);
 }
+
+/** The aftertouch on top of synthParams: who sends them to the sound does it inside run(). */
+export const synthOverlay = createParamOverlay(() => synthParams, setSynthParams);
 
 /** Sets playMode from another module. */
 export function setPlayMode(value) {

@@ -15,7 +15,7 @@ import {
   interceptArmKnobForLearn,
   startLearnArmTimeout,
 } from "./learn-arm.js";
-import { controlName } from "./learn.js";
+import { controlName, learnApply } from "./learn.js";
 import { afterMidiReset, learnArmedId, learnMode, midiMap, screenOfControl, setLearnArmedId } from "./map.js";
 import { sendToSlMk3, slDisplayOn, slMk3Active } from "./sl-mk3.js";
 import { askConfirm } from "../ui/confirm.js";
@@ -24,6 +24,13 @@ import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 
 export let __led, __sa, __tgList, __tgSupp, vTg;
+
+const extra = new Map();
+
+/** Adds a button of a page as a switch that LEARN can link to a key or pad (the LIVE page). */
+export function addLearnSwitch(id, text, el) {
+  extra.set(el, { id, text });
+}
 
 /**
  * At start: lets the panel switches (waves, HOLD, MONO, steps, programs…) and the wheels be linked
@@ -73,6 +80,7 @@ export function init() {
     add("tg:yuni", "UNI", document.getElementById("yUni"));
     add("tg:yhold", "HOLD P", document.getElementById("yHold"));
     add("tg:fx", t("pad.effects"), document.getElementById("fxOn"));
+    extra.forEach(({ id, text }, el) => add(id, text, el));
     // tutti gli altri bottoni di Synth, Poli 8 e Pad (non il basso)
     const NO = ".live,.progdd,#midiLog,.kbmap,.kbdrow,.flseg,.lvh,.lang,#start,.tabs,.fxbox";
     const BAD = (e) =>
@@ -265,7 +273,32 @@ export function init() {
       if (ok && ok !== k && TG[ok] && (!target || TG[ok] !== target))
         L.push(t("fmt.slotHas", label(TG[ok]), physK(ok)));
     }
+    // the LIVE commands work on every screen: warn also when the key does something built in
+    if (!o && target && target.startsWith("tg:live:")) {
+      const use = builtInUse(k);
+      if (use) L.push(use);
+    }
     return L;
+  }
+  /** What key k does without any link, as a warning line (null: nothing). */
+  function builtInUse(k) {
+    if (k[0] === "n") return t("fmt.keyPlays", physK(k));
+    const [ch, cc] = k.slice(1).split(":").map(Number);
+    const use =
+      cc === 1 || cc === 7 || cc === 64
+        ? "live.useWheel"
+        : cc >= 76 && cc <= 79
+          ? "live.useInstrument"
+          : cc === 48
+            ? "live.useMaster"
+            : ch === 1 && cc >= 51 && cc <= 58
+              ? "live.usePads"
+              : ch === 16 && [51, 52, 81, 82, 102, 103].includes(cc)
+                ? "live.useProgram"
+                : ch === 16 && cc >= 83 && cc <= 88
+                  ? "live.useBank"
+                  : null;
+    return use ? t("fmt.keyBuiltIn", physK(k), t(use)) : null;
   }
   function wheelConflict(wn, target) {
     const o = WH[wn];
@@ -561,6 +594,17 @@ export function init() {
       return;
     }
     const isTg = learnMode && learnArmedId && String(learnArmedId).startsWith("tg:");
+    // a knob learned on a CC that presses a switch: ask before taking it away
+    if (!isTg && learnMode && learnArmedId && ty === 0xb0 && b > 0 && TG[keyOf("c", ch, a)]) {
+      const arm = learnArmedId,
+        k = keyOf("c", ch, a);
+      confirmRepl([t("fmt.keyDrivesNew", physK(k), label(TG[k]), controlName(arm))], () => {
+        delete TG[k];
+        save();
+        learnApply(ch, a, arm);
+      });
+      return;
+    }
     if (isTg) {
       if (ty === 0x90 && b > 0) {
         flashMidiActivity();

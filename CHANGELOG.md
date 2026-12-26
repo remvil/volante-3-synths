@@ -1,5 +1,24 @@
 # Novità di Volante
 
+## V2.11.0 — 26/12/2026
+Arriva TOUCH, l'aftertouch su MINI e POLI; nella pagina LIVE si passa al pezzo precedente o successivo.
+
+- **◀ ▶ nella scaletta.** Passano al pezzo precedente o successivo: il nome compare in grande per 2 secondi (anche sul display della SL 49), poi si apre lo strumento con quel suono. **Esc** annulla.
+- **DASHBOARD LIVE** anche nella pagina LIVE, con i controlli dello strumento in uso.
+- **LEARN** per ◀, ▶ e DASHBOARD LIVE: se il tasto fa già altro, chiede conferma.
+- **Eliminare un pezzo** ora chiede conferma.
+- **TOUCH: aftertouch su MINI e POLI.** Il quadratino a destra in SHORTCUT LIVE si illumina quando premi i tasti a fondo. Con il LEARN lo colleghi a un controllo (per esempio il taglio del filtro); a LEARN spento un clic apre quantità e LIBERA. Ogni suono ha il suo collegamento: premi SALVA per tenerlo.
+- **Registro MIDI:** mostra anche l'aftertouch.
+- **Importazione:** i classici del Poli 8 non modificati non diventano più banchi doppi.
+- **SL 49:** i nomi sul display seguono i nuovi collegamenti, e anche SHORTCUT LIVE si aggiorna.
+- Corretto un difetto interno dei post-it, che restavano in ascolto anche dopo essere stati tolti.
+- Nella mappatura libera non c'è più la scheda LIVE 1–16; i collegamenti già salvati restano.
+- I messaggi del LEARN non parlano più di «tastiera».
+- **Doppio clic sul display** di MINI, POLI e BASS apre la finestra ONDA.
+- **RESET MIDI** compare solo con il LEARN acceso.
+- I messaggi a schermo compaiono **in basso** e si possono chiudere con la **✕**.
+- **Per chi ci lavora:** tag e release partono quando una versione nuova arriva su `main`.
+
 ## V2.10.0 — 14/12/2026
 La pagina LIVE diventa la scaletta per il set live, con i post-it sugli strumenti.
 
