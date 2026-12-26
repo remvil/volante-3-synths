@@ -17,6 +17,7 @@ import {
   sharkWave,
   voices,
 } from "../../audio/engine.js";
+import { createEnvelope } from "../../audio/envelope.js";
 import { clamp, midiNoteToHz } from "../../core/util.js";
 import { synthOverlay, synthParams } from "./state.js";
 
@@ -76,6 +77,8 @@ export class Voice {
     this.nz.connect(this.ng);
     this.ng.connect(this.mix);
     this.nz.start(t, Math.random() * 1.5);
+    this.amp = createEnvelope(this.vca.gain, 0);
+    this.fEnv = this.fs.map((f) => createEnvelope(f.detune, 0));
     this.releasing = false;
     this.dead = false;
     this.setNote(n, t, 0);
@@ -118,27 +121,25 @@ export class Voice {
   trigger(t, acc) {
     clearTimeout(this.kill);
     this.releasing = false;
-    const pk = acc ? 1.3 : 1,
-      g = this.vca.gain;
-    holdParamAt(g, t);
-    g.linearRampToValueAtTime(pk, t + synthParams.aa);
-    g.setTargetAtTime(synthParams.as * pk, t + synthParams.aa, synthParams.ad / 4 + 0.001);
+    const pk = acc ? 1.3 : 1;
+    this.amp.hold(t);
+    this.amp.ramp(t, pk, synthParams.aa);
+    this.amp.approach(t + synthParams.aa, synthParams.as * pk, synthParams.ad / 4 + 0.001);
     const fp = synthParams.famt * 1200 * (acc ? 1.4 : 1);
-    this.fs.forEach((f) => {
-      const d = f.detune;
-      holdParamAt(d, t);
-      d.linearRampToValueAtTime(fp, t + synthParams.fa);
-      d.setTargetAtTime(fp * synthParams.fs, t + synthParams.fa, synthParams.fd / 4 + 0.001);
+    this.fEnv.forEach((env) => {
+      env.hold(t);
+      env.ramp(t, fp, synthParams.fa);
+      env.approach(t + synthParams.fa, fp * synthParams.fs, synthParams.fd / 4 + 0.001);
     });
   }
   release(t) {
     if (this.releasing) return;
     this.releasing = true;
-    holdParamAt(this.vca.gain, t);
-    this.vca.gain.setTargetAtTime(0, t, synthParams.ar / 4 + 0.001);
-    this.fs.forEach((f) => {
-      holdParamAt(f.detune, t);
-      f.detune.setTargetAtTime(0, t, synthParams.fr / 4 + 0.001);
+    this.amp.hold(t);
+    this.amp.approach(t, 0, synthParams.ar / 4 + 0.001);
+    this.fEnv.forEach((env) => {
+      env.hold(t);
+      env.approach(t, 0, synthParams.fr / 4 + 0.001);
     });
     clearTimeout(this.kill);
     this.kill = setTimeout(
