@@ -227,6 +227,7 @@ MPK Mini e 49SL si collegano con LEARN dalla schermata principale (§8, §10).
 Sotto la barra MIDI di MINI e POLI c'è la fila delle manopole 1–8 e dei fader della tastiera.
 
 - **La forma segue la tastiera** scelta in **SUONA DA**: con **49SL** ruote PITCH e MOD, 8 manopole, 16 tasti sopra gli 8 fader e i tasti ▲ ▼ ■ ▶ ● a destra; con **MPK** 8 manopole e 8 pad.
+- **TOUCH** (con **49SL**, su MINI e POLI) è il quadratino che si illumina con l'aftertouch, cioè quando premi a fondo un tasto già suonato. Per collegarlo accendi **LEARN**, tocca TOUCH e poi il controllo da muovere. A LEARN spento un clic apre la **QUANTITÀ** (anche negativa) e **LIBERA**. Quando lasci, il suono torna com'era. Il collegamento è del singolo suono: premi **SALVA** per tenerlo. Si collegano solo i controlli che si sentono su una nota tenuta.
 - **DASHBOARD LIVE** la mostra o la nasconde. La scelta viene ricordata.
 
 **Collegare un posto della fila:**

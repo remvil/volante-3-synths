@@ -56,6 +56,8 @@ import { init as liveProgramDrop } from "./live/program-drop.js";
 import { init as liveMappingView } from "./live/mapping-view.js";
 import { init as midiFreeMapping } from "./midi/free-mapping.js";
 import { init as uiProgramMenu } from "./ui/program-menu.js";
+import { init as midiAftertouch } from "./midi/aftertouch.js";
+import { init as uiTouchLight } from "./ui/touch-light.js";
 import { init as midiLearnSwitches } from "./midi/learn-switches.js";
 import { init as midiMidiLog } from "./midi/midi-log.js";
 import { init as uiMidiBar } from "./ui/midi-bar.js";
@@ -114,6 +116,8 @@ liveControlSlots();
 liveSlotLearn();
 midiFreeMapping();
 uiProgramMenu();
+midiAftertouch();
+uiTouchLight(); // before learn-switches: a tapped control goes to TOUCH first
 midiLearnSwitches();
 midiMidiLog();
 uiMidiBar();

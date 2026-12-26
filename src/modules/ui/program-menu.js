@@ -458,7 +458,7 @@ export function init() {
               : '<div class="sp"></div>',
           )
           .join("") +
-        "</div></div>";
+        '</div><div class="tcell" data-touch role="button" tabindex="0" aria-label="TOUCH"><div class="tlight"><i></i><i></i></div><span>TOUCH</span><em></em></div></div>';
     } else {
       const K = k3(),
         n = K && K.ctl ? Object.keys(K.ctl).filter((k) => k[0] === "k" || k[0] === "f") : [];

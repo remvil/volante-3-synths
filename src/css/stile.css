@@ -360,7 +360,7 @@ header {
   position: absolute;
   inset: 8px;
   border-radius: 50%;
-  transform: rotate(var(--r, 0deg));
+  transform: rotate(calc(var(--r, 0deg) + var(--touch, 0deg)));
   background: repeating-conic-gradient(#121010 0 5deg, #2e2a26 5deg 10deg);
   box-shadow:
     0 0 0 2px #050404,
@@ -4417,7 +4417,8 @@ body.learn * {
   -webkit-user-select: none;
 }
 body.learn .slx [data-t],
-body.learn .slx [data-w] {
+body.learn .slx [data-w],
+body.learn .slx [data-touch] {
   outline: 1px dashed #ffb35a;
   outline-offset: 1px;
 }
@@ -4807,4 +4808,206 @@ body.learn .tgk {
 .km.km-hide-layouts #kmSL,
 .km.km-hide-layouts .kml {
   display: none;
+}
+/* ===== TOUCH: aftertouch ===== */
+.tarc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(
+    from 225deg,
+    transparent var(--a),
+    #ff8a2a var(--a) var(--b),
+    transparent var(--b)
+  );
+  -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 88%);
+  mask: radial-gradient(closest-side, transparent 86%, #000 88%);
+}
+.touchpop {
+  position: fixed;
+  z-index: 8800;
+  width: min(340px, calc(100vw - 16px));
+  padding: 12px;
+  background: #17120e;
+  color: #efe8d8;
+  border: 1px solid #ff8a2a;
+  border-radius: 8px;
+  box-shadow: 0 14px 40px #000c;
+  font:
+    500 13px "Oswald",
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+.touchpop [hidden] {
+  display: none !important;
+}
+.tp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tp-row b {
+  font-weight: 500;
+}
+.tp-amount b {
+  text-transform: uppercase;
+}
+.touchpop .btn {
+  flex: none;
+  width: auto;
+  padding: 0 12px;
+}
+.tp-to {
+  flex: 1;
+  color: #ffb35a;
+}
+.tp-row input {
+  flex: 1;
+  min-width: 0;
+  accent-color: #ff8a2a;
+}
+.tp-row output {
+  width: 48px;
+  text-align: right;
+  color: #ffb35a;
+}
+.tp-meter {
+  height: 6px;
+  background: #0c0a09;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.tp-meter i {
+  display: block;
+  height: 100%;
+  width: calc(var(--level, 0) * 100%);
+  background: #ff8a2a;
+}
+.tp-how {
+  margin: 10px 0 0;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #cbbfae;
+}
+/* the light: it grows from the center and pulses while pressed; it is also the TOUCH control */
+.tcell {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  border-radius: 7px;
+  cursor: pointer;
+  text-align: center;
+  color: #efe8d8;
+}
+.tcell span {
+  max-width: 100%;
+  margin-top: 5px;
+  font:
+    500 10px "Oswald",
+    sans-serif;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+.tcell em {
+  font:
+    500 10px "IBM Plex Mono",
+    monospace;
+  color: #ff8a2a;
+}
+.tlight {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 7px;
+  border: 1px solid #3a322c;
+  background: radial-gradient(
+    circle,
+    rgb(255 226 170 / var(--level, 0)) 0,
+    rgb(255 138 42 / var(--level, 0)) calc(var(--level, 0) * 38%),
+    transparent calc(8% + var(--level, 0) * 66%),
+    #0c0a09 100%
+  );
+  background-color: #0c0a09;
+}
+.tcell.has .tlight {
+  border-color: #ff8a2a;
+}
+.tlight::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 3px);
+  border-radius: 50%;
+  background: #4a3a2a;
+}
+.tcell.lit .tlight::before {
+  background: #ffe2aa;
+}
+.tlight i {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 2px solid #ffb35a;
+  opacity: 0;
+}
+.tcell.lit i {
+  animation: tlight-pulse 0.9s linear infinite;
+}
+.tcell.lit i + i {
+  animation-delay: -0.45s;
+}
+@keyframes tlight-pulse {
+  from {
+    transform: scale(0.1);
+    opacity: var(--level, 0);
+  }
+  to {
+    transform: scale(calc(0.4 + var(--level, 0) * 1));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tcell.lit i {
+    animation: none;
+  }
+}
+/* the LEARN help goes on the title line: at the end of the row there is TOUCH */
+.desk .live {
+  position: relative;
+}
+.slx + .flnote {
+  position: absolute;
+  top: 7px;
+  left: 150px;
+  right: 240px;
+  max-width: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* narrow windows cut the right end of the row: there TOUCH stays next to the wheels, smaller */
+@media (max-width: 1400px) {
+  .slx {
+    gap: 8px;
+  }
+  .slx .kns {
+    column-gap: 4px;
+  }
+  .slx .wh {
+    order: -2;
+  }
+  .tcell {
+    order: -1;
+    width: 46px;
+  }
+  .tlight {
+    width: 42px;
+    height: 42px;
+  }
 }

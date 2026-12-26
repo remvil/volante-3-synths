@@ -7,6 +7,8 @@ Nella pagina LIVE si passa al pezzo precedente o successivo e si apre il cruscot
 - **DASHBOARD LIVE** anche nella pagina LIVE, con i controlli dello strumento in uso.
 - **LEARN** per ◀, ▶ e DASHBOARD LIVE: se il tasto fa già altro, chiede conferma.
 - **Eliminare un pezzo** ora chiede conferma.
+- **TOUCH: aftertouch su MINI e POLI.** Il quadratino a destra in SHORTCUT LIVE si illumina quando premi i tasti a fondo. Con il LEARN lo colleghi a un controllo (per esempio il taglio del filtro); a LEARN spento un clic apre quantità e LIBERA. Ogni suono ha il suo collegamento: premi SALVA per tenerlo.
+- **Registro MIDI:** mostra anche l'aftertouch.
 - **Importazione:** i classici del Poli 8 non modificati non diventano più banchi doppi.
 - **SL 49:** i nomi sul display seguono i nuovi collegamenti, e anche SHORTCUT LIVE si aggiorna.
 - Corretto un difetto interno dei post-it, che restavano in ascolto anche dopo essere stati tolti.

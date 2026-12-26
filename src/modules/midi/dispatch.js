@@ -18,6 +18,7 @@ import { POLY_PROGRAM_COUNT, loadPolyProgram } from "../instruments/poly8/engine
 import { polyKey, polyPitchWheel, yDown } from "../instruments/poly8/keyboard.js";
 import { heldNotes, keyOff, keyOn } from "../instruments/synth/notes.js";
 import { pitchWheel } from "../instruments/synth/wheels.js";
+import { onAftertouch } from "./aftertouch.js";
 import { midiCC } from "./cc.js";
 import { vKbd } from "./keyboards.js";
 import { flashMidiActivity, showMidiMessage } from "./learn-arm.js";
@@ -87,7 +88,7 @@ function passToLayer(i, ev) {
 
 /**
  * The base handling of a MIDI message, after the layers: SL MkIII InControl messages, notes,
- * control changes, pitch bend and program change, for the instrument on screen.
+ * control changes, pitch bend, aftertouch and program change, for the instrument on screen.
  */
 export function handleMidiMessage(ev) {
   const d = ev.data;
@@ -112,7 +113,8 @@ export function handleMidiMessage(ev) {
     if (currentScreen === 2) polyPitchWheel(bv);
     else if (currentScreen === 0) pitchWheel(bv);
     else if (currentScreen === 3) bassPitchWheel(bv);
-  } else if (ty === 0xc0) {
+  } else if (ty === 0xd0) onAftertouch(a);
+  else if (ty === 0xc0) {
     if (currentScreen === 2) loadPolyProgram(a % POLY_PROGRAM_COUNT);
     else if (currentScreen === 1) setProg(a % 10);
   }
