@@ -1,7 +1,8 @@
-# Volante · Manuale (V2.10.1)
+# Volante · Manuale (V2.11.0)
 
-## Novità della 2.10.1
+## Novità della 2.11.0
 
+- **TOUCH**: su MINI e POLI l'aftertouch muove il controllo che scegli tu, diverso per ogni suono.
 - Nella pagina LIVE, **◀ ▶** passano al pezzo precedente o successivo e **DASHBOARD LIVE** apre i controlli dello strumento in uso. Vedi il capitolo 10.
 - Eliminare un pezzo chiede conferma.
 - Un doppio clic sul display di MINI, POLI o BASS apre **ONDA**.
