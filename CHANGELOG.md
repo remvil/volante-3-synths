@@ -1,5 +1,10 @@
 # Novità di Volante
 
+## V2.11.1 — 26/12/2026
+Corretto un click del MINI.
+
+- **MINI in MONO:** una nota suonata mentre la precedente sta ancora sfumando non fa più «clic»: volume e filtro ripartono dal livello in cui si trovano.
+
 ## V2.11.0 — 26/12/2026
 Arriva TOUCH, l'aftertouch su MINI e POLI; nella pagina LIVE si passa al pezzo precedente o successivo.
 
