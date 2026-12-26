@@ -2225,7 +2225,7 @@ button.lcd {
 #toast {
   position: fixed;
   left: 50%;
-  top: calc(10px + env(safe-area-inset-top));
+  bottom: calc(10px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 9200;
   background: #170b02;
@@ -2246,6 +2246,30 @@ button.lcd {
 }
 #toast.show {
   opacity: 1;
+  pointer-events: auto;
+}
+#toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+}
+#toast:not(.show) {
+  visibility: hidden;
+}
+#toast .tclose {
+  flex: none;
+  background: none;
+  border: 1px solid #ff8a2a66;
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  padding: 3px 7px;
+  cursor: pointer;
+}
+#toast .tclose:hover {
+  border-color: #ff8a2a;
 }
 @media (orientation: portrait) {
   .pfx {
@@ -13583,12 +13607,28 @@ registerProcessor("volante-rec", VolanteRec);
 
   // src/modules/ui/toast.js
   var toastTimer;
-  function toast(t2, ms2 = 2400) {
+  var hideToast = () => $("#toast").classList.remove("show");
+  function closeButton() {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tclose";
+    b.textContent = "✕";
+    b.setAttribute("aria-label", t("nav.close"));
+    b.onclick = (e) => {
+      e.stopPropagation();
+      clearTimeout(toastTimer);
+      hideToast();
+    };
+    return b;
+  }
+  function toast(message, ms2 = 2400) {
     const el2 = $("#toast");
-    el2.textContent = t2;
+    const text = document.createElement("span");
+    text.textContent = message;
+    el2.replaceChildren(text, closeButton());
     el2.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el2.classList.remove("show"), ms2);
+    toastTimer = setTimeout(hideToast, ms2);
   }
 
   // src/modules/instruments/poly8/programs.js
@@ -18344,7 +18384,7 @@ registerProcessor("volante-rec", VolanteRec);
       initAudio();
       ddOpen("mono", sd);
     };
-    sd.ondblclick = () => vMidiLog && vMidiLog.waveOpen();
+    [sd, yl, bl].forEach((el2) => el2.addEventListener("dblclick", () => vMidiLog && vMidiLog.waveOpen()));
     sd.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();

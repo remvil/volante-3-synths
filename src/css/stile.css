@@ -2210,7 +2210,7 @@ button.lcd {
 #toast {
   position: fixed;
   left: 50%;
-  top: calc(10px + env(safe-area-inset-top));
+  bottom: calc(10px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 9200;
   background: #170b02;
@@ -2231,6 +2231,30 @@ button.lcd {
 }
 #toast.show {
   opacity: 1;
+  pointer-events: auto;
+}
+#toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+}
+#toast:not(.show) {
+  visibility: hidden;
+}
+#toast .tclose {
+  flex: none;
+  background: none;
+  border: 1px solid #ff8a2a66;
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  padding: 3px 7px;
+  cursor: pointer;
+}
+#toast .tclose:hover {
+  border-color: #ff8a2a;
 }
 @media (orientation: portrait) {
   .pfx {
