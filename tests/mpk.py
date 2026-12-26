@@ -314,9 +314,9 @@ def main() -> int:
         drag(switch, '[data-t="b0"]')
         tg = ls("v3tg")
         check("senza tastiera un interruttore va sul tasto 1 e prende il tasto già salvato (CC 60)",
-              list(tg.keys()) == ["c1:60"], str(tg))
+              list(tg.keys()) == ["0|c1:60"], str(tg))
         drag(switch.replace(".find(", ".filter(").replace("b.offsetParent)", "b.offsetParent)[1]"), '[data-t="b1"]')
-        check("senza tastiera un tasto mai imparato non si collega", list(ls("v3tg").keys()) == ["c1:60"],
+        check("senza tastiera un tasto mai imparato non si collega", list(ls("v3tg").keys()) == ["0|c1:60"],
               str(ls("v3tg")))
         check("…e un messaggio dice di collegare un dispositivo MIDI",
               "dispositivo midi" in app.pg.inner_text("#toast").lower(), app.pg.inner_text("#toast"))

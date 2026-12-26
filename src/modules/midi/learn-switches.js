@@ -18,8 +18,20 @@ import {
 import { controlName, learnApply } from "./learn.js";
 import { afterMidiReset, learnArmedId, learnMode, midiMap, screenOfControl, setLearnArmedId } from "./map.js";
 import { sendToSlMk3, slDisplayOn, slMk3Active } from "./sl-mk3.js";
+import {
+  findLink,
+  keyInUse,
+  linkedKeys,
+  linkToReplace,
+  moveKey,
+  removeLink,
+  screenOfSwitch,
+  setLink,
+  upgradeLinks,
+} from "./switch-links.js";
 import { askConfirm } from "../ui/confirm.js";
 import { knobRegistry } from "../ui/dom.js";
+import { currentScreen } from "../ui/screens.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 
@@ -55,7 +67,7 @@ export function init() {
   };
   try {
     WH = readJSON("v3wh", {}) || {};
-    TG = readJSON("v3tg", {}) || {};
+    TG = upgradeLinks(readJSON("v3tg", {}));
     SLT = readJSON("v3slt", null) || SLT;
   } catch (_) {}
   const save = () => {
@@ -216,10 +228,7 @@ export function init() {
       return;
     }
     confirmRepl(keyConflicts(k, target, si), () => {
-      Object.keys(TG).forEach((q) => {
-        if (TG[q] === target) delete TG[q];
-      });
-      TG[k] = target;
+      setLink(TG, k, target);
       save();
       toast(t("fmt.keyLinked", label(target)), 2200);
       paint();
@@ -227,12 +236,17 @@ export function init() {
   }
   const physK = (k) =>
     k[0] === "n" ? t("fmt.physNote", k.slice(1).split(":")[1]) : "CC " + k.slice(1).split(":")[1];
-  const oldOfKey = (k) => {
-    if (TG[k]) return label(TG[k]);
+  const oldOfKey = (k, screen) => {
+    const sw = linkToReplace(TG, k, screen);
+    if (sw) return label(sw);
     const m = /^c(\d+):(\d+)$/.exec(k);
     if (!m) return null;
     const hit = Object.keys(midiMap).find(
-      (q) => q.endsWith("|" + m[1] + ":" + m[2]) && midiMap[q] && midiMap[q] !== "none",
+      (q) =>
+        q.endsWith("|" + m[1] + ":" + m[2]) &&
+        (screen === "G" || q.startsWith(screen + "|") || q.startsWith("G|")) &&
+        midiMap[q] &&
+        midiMap[q] !== "none",
     );
     return hit ? controlName(midiMap[hit]) : null;
   };
@@ -265,13 +279,14 @@ export function init() {
   }
   function keyConflicts(k, target, slotI) {
     const L = [],
-      o = oldOfKey(k);
-    if (o && (!target || !TG[k] || TG[k] !== target))
+      screen = target ? screenOfSwitch(target) : currentScreen,
+      o = oldOfKey(k, screen);
+    if (o && (!target || linkToReplace(TG, k, screen) !== target))
       L.push(target ? t("fmt.keyDrivesNew", physK(k), o, label(target)) : t("fmt.keyDrives", physK(k), o));
     if (slotI != null) {
       const ok = SLT.b[slotI];
-      if (ok && ok !== k && TG[ok] && (!target || TG[ok] !== target))
-        L.push(t("fmt.slotHas", label(TG[ok]), physK(ok)));
+      const was = ok && ok !== k ? linkToReplace(TG, ok, screen) : null;
+      if (was && was !== target) L.push(t("fmt.slotHas", label(was), physK(ok)));
     }
     // the LIVE commands work on every screen: warn also when the key does something built in
     if (!o && target && target.startsWith("tg:live:")) {
@@ -316,10 +331,7 @@ export function init() {
         toast(t("msg.slotsFull"), 3000);
         return;
       }
-      Object.keys(TG).forEach((q) => {
-        if (TG[q] === arm) delete TG[q];
-      });
-      TG[k] = arm;
+      setLink(TG, k, arm);
       save();
       setLearnArmedId(null);
       markArmedKnob();
@@ -446,10 +458,7 @@ export function init() {
       if (pend && pend.k) {
         const pk = pend.k;
         confirmRepl(keyConflicts(pk, id, null), () => {
-          Object.keys(TG).forEach((q) => {
-            if (TG[q] === id) delete TG[q];
-          });
-          TG[pk] = id;
+          setLink(TG, pk, id);
           save();
           toast(t("fmt.keyLinked", label(id)), 2200);
           setPend(null);
@@ -545,16 +554,13 @@ export function init() {
           tgt = slotArm.target;
         const go = () => {
           const ok = SLT.b[si];
-          if (ok && ok !== k && TG[ok] && (tgt || true)) delete TG[ok];
+          if (ok && ok !== k) moveKey(TG, ok, k);
           SLT.b.forEach((q, i) => {
             if (q === k) SLT.b[i] = null;
           });
           SLT.b[si] = k;
           if (tgt) {
-            Object.keys(TG).forEach((q) => {
-              if (TG[q] === tgt) delete TG[q];
-            });
-            TG[k] = tgt;
+            setLink(TG, k, tgt);
             save();
             toast(t("fmt.keyLinked", label(tgt)), 2200);
             paint();
@@ -595,11 +601,13 @@ export function init() {
     }
     const isTg = learnMode && learnArmedId && String(learnArmedId).startsWith("tg:");
     // a knob learned on a CC that presses a switch: ask before taking it away
-    if (!isTg && learnMode && learnArmedId && ty === 0xb0 && b > 0 && TG[keyOf("c", ch, a)]) {
+    const armScreen = !isTg && learnMode && learnArmedId ? screenOfControl(learnArmedId) : null;
+    const taken = armScreen == null ? null : linkToReplace(TG, keyOf("c", ch, a), armScreen);
+    if (taken && ty === 0xb0 && b > 0) {
       const arm = learnArmedId,
         k = keyOf("c", ch, a);
-      confirmRepl([t("fmt.keyDrivesNew", physK(k), label(TG[k]), controlName(arm))], () => {
-        delete TG[k];
+      confirmRepl([t("fmt.keyDrivesNew", physK(k), label(taken), controlName(arm))], () => {
+        removeLink(TG, k, armScreen);
         save();
         learnApply(ch, a, arm);
       });
@@ -626,7 +634,7 @@ export function init() {
     if (!learnMode) {
       if (ty === 0x90 || ty === 0x80 || ty === 0xb0) {
         const k = keyOf(ty === 0xb0 ? "c" : "n", ch, a),
-          id = TG[k];
+          id = findLink(TG, k, currentScreen);
         if (id) {
           const m = list()[id];
           flashMidiActivity();
@@ -641,20 +649,23 @@ export function init() {
     }
     return next(ev);
   });
+  const rowScreen = (c) => (c.closest("#polyScreen") ? 2 : 0);
+  const linkOf = (c, k) => k && findLink(TG, k, rowScreen(c));
   // nella fila live: etichette e stato; clic sul posto = premi; doppio clic in LEARN = libera
   function paint() {
     const L = list();
     document.querySelectorAll(".slx [data-t],.flpads [data-t]").forEach((c) => {
       const t = c.dataset.t,
         k = SLT[t[0]][+t.slice(1)],
-        id = k && TG[k],
-        m = id && L[id];
+        id = linkOf(c, k),
+        m = id && L[id],
+        lost = !!k && !m && !keyInUse(TG, k);
       c.classList.toggle("has", !!m);
       c.classList.toggle("on", !!m && m.el.classList.contains("on"));
       if (c.classList.contains("flpad")) {
         const sp = c.querySelector("span");
-        if (sp) sp.textContent = m ? m.label : k ? "?" : c.dataset.d || "—";
-      } else c.textContent = m ? m.label : k ? "?" : c.dataset.d || "";
+        if (sp) sp.textContent = m ? m.label : lost ? "?" : c.dataset.d || "—";
+      } else c.textContent = m ? m.label : lost ? "?" : c.dataset.d || "";
       c.title = m ? m.label + " (" + k + ")" : "";
     });
     document.querySelectorAll(".slx [data-w]").forEach((w) => {
@@ -706,7 +717,7 @@ export function init() {
     if (!c) return;
     const t = c.dataset.t,
       k = SLT[t[0]][+t.slice(1)],
-      id = k && TG[k],
+      id = linkOf(c, k),
       m = id && list()[id];
     if (m && !learnMode) {
       initAudio();
@@ -742,8 +753,8 @@ export function init() {
     const st = c.dataset.t,
       k = SLT[st[0]][+st.slice(1)];
     if (!k) return;
-    delete TG[k];
-    SLT[st[0]][+st.slice(1)] = null;
+    removeLink(TG, k, rowScreen(c));
+    if (!keyInUse(TG, k)) SLT[st[0]][+st.slice(1)] = null;
     save();
     paint();
     toast(t("msg.slotFree"));
@@ -773,9 +784,9 @@ export function init() {
     const L = list(),
       now = {};
     const mk = new Set((SLT.b || []).slice(21));
-    Object.keys(TG).forEach((k) => {
+    linkedKeys(TG).forEach((k) => {
       if (mk.has(k)) return;
-      const m = L[TG[k]];
+      const m = L[findLink(TG, k, currentScreen)];
       if (m) now[k] = isOn(m.el) ? LED_ON : LED_OFF;
     });
     Object.keys(ledPrev).forEach((k) => {

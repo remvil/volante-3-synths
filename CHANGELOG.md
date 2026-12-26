@@ -1,5 +1,11 @@
 # Novità di Volante
 
+## V2.11.2 — 26/12/2026
+I bottoni della fila ora cambiano con lo strumento, come manopole e fader.
+
+- **Bottoni per strumento:** lo stesso tasto può premere un interruttore sul MINI e un altro sul POLI. I collegamenti già salvati vanno allo strumento del loro interruttore.
+- **Se torni a una versione precedente**, dopo aver cambiato i bottoni, quella non legge i nuovi collegamenti: fai un **BACKUP** prima di aggiornare.
+
 ## V2.11.1 — 26/12/2026
 Corretto un click del MINI.
 
