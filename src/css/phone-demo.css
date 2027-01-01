@@ -1,0 +1,97 @@
+/* ---------- phone demo view (see ui/phone-demo.js) ---------- */
+#phoneDemo,
+#phoneDemoBack {
+  display: none;
+}
+#phoneDemo.open {
+  position: fixed;
+  inset: 0;
+  z-index: 8; /* under the start screen */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: #161412;
+  font-family: "Oswald", sans-serif;
+  color: var(--cream);
+  user-select: none;
+}
+#phoneDemo button,
+#phoneDemoBack {
+  min-width: 48px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: #24211e;
+  color: var(--cream);
+  font: 15px "Oswald", sans-serif;
+}
+.pdHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pdHead b {
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+.pdHead b span {
+  color: var(--amber);
+}
+.pdName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  line-height: 44px;
+  border-radius: 8px;
+  background: #0c1410;
+  color: #7dff9a;
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+.pdKnobs {
+  display: flex;
+  justify-content: space-around;
+  padding: 6px 0;
+  border-top: 2px solid var(--amber);
+  border-radius: 10px;
+  background: #1f1c19;
+}
+.pdKnobs .knob {
+  width: 100px;
+}
+.pdPlay {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  min-height: 0;
+}
+.pdSide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 64px;
+}
+.pdSide button {
+  flex: 1;
+  min-height: 0 !important;
+}
+#phoneDemo .pdSide button.on {
+  background: var(--amber);
+  color: #1f0e02;
+}
+#phoneDemoBack.open {
+  display: block;
+  position: fixed;
+  right: 10px;
+  top: 50%;
+  z-index: 8;
+  padding: 0 14px;
+  background: var(--amber);
+  color: #1f0e02;
+}

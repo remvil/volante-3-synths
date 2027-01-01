@@ -5825,6 +5825,103 @@ body:not(.desk) .sldash {
     animation: none;
   }
 }
+/* ---------- phone demo view (see ui/phone-demo.js) ---------- */
+#phoneDemo,
+#phoneDemoBack {
+  display: none;
+}
+#phoneDemo.open {
+  position: fixed;
+  inset: 0;
+  z-index: 8; /* under the start screen */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: #161412;
+  font-family: "Oswald", sans-serif;
+  color: var(--cream);
+  user-select: none;
+}
+#phoneDemo button,
+#phoneDemoBack {
+  min-width: 48px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: #24211e;
+  color: var(--cream);
+  font: 15px "Oswald", sans-serif;
+}
+.pdHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pdHead b {
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+.pdHead b span {
+  color: var(--amber);
+}
+.pdName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  line-height: 44px;
+  border-radius: 8px;
+  background: #0c1410;
+  color: #7dff9a;
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+.pdKnobs {
+  display: flex;
+  justify-content: space-around;
+  padding: 6px 0;
+  border-top: 2px solid var(--amber);
+  border-radius: 10px;
+  background: #1f1c19;
+}
+.pdKnobs .knob {
+  width: 100px;
+}
+.pdPlay {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  min-height: 0;
+}
+.pdSide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 64px;
+}
+.pdSide button {
+  flex: 1;
+  min-height: 0 !important;
+}
+#phoneDemo .pdSide button.on {
+  background: var(--amber);
+  color: #1f0e02;
+}
+#phoneDemoBack.open {
+  display: block;
+  position: fixed;
+  right: 10px;
+  top: 50%;
+  z-index: 8;
+  padding: 0 14px;
+  background: var(--amber);
+  color: #1f0e02;
+}
 </style>
 </head>
 <body>
@@ -6970,6 +7067,7 @@ registerProcessor("volante-rec", VolanteRec);
       "nav.liveShortcut": "SHORTCUT LIVE",
       "nav.keyboardKnobs18": "= manopole 1–8 della tastiera",
       "nav.keys": "TASTI",
+      "nav.fullApp": "Apri l'app completa",
       "nav.oct": "OTT",
       "nav.note": "NOTA",
       "nav.banks": "BANCHI",
@@ -7697,6 +7795,7 @@ registerProcessor("volante-rec", VolanteRec);
       "nav.liveShortcut": "LIVE SHORTCUT",
       "nav.keyboardKnobs18": "= keyboard knobs 1–8",
       "nav.keys": "KEYS",
+      "nav.fullApp": "Open the full app",
       "nav.oct": "OCT",
       "nav.note": "NOTE",
       "nav.banks": "BANKS",
@@ -9281,17 +9380,17 @@ registerProcessor("volante-rec", VolanteRec);
     const kn = d.querySelector(".fx-kn"), out = d.querySelector("output");
     kn.setAttribute("aria-label", label);
     const min = o.min ?? 0, max = o.max ?? 1, span = max - min, fmt = o.fmt || pct;
-    const draw3 = () => {
+    const draw4 = () => {
       const v = ctx.get(key), n = clamp2((v - min) / span, 0, 1);
       kn.style.setProperty("--a", -135 + 270 * n + "deg");
       kn.querySelector(".fx-tk").style.setProperty("--p", n * 75 + "%");
       out.textContent = fmt(v);
       kn.setAttribute("aria-valuetext", fmt(v));
     };
-    const { ctl, armed: armed2 } = learnable(ctx, d, label, key, o, draw3);
+    const { ctl, armed: armed2 } = learnable(ctx, d, label, key, o, draw4);
     const set2 = (v) => {
       ctl.set(v);
-      draw3();
+      draw4();
       o.after && o.after();
     };
     let y0, v0;
@@ -9311,8 +9410,8 @@ registerProcessor("volante-rec", VolanteRec);
       if (e.key === "ArrowUp" || e.key === "ArrowRight") set2(ctx.get(key) + s), e.preventDefault();
       if (e.key === "ArrowDown" || e.key === "ArrowLeft") set2(ctx.get(key) - s), e.preventDefault();
     });
-    draw3();
-    return { draw: draw3, el: d, out };
+    draw4();
+    return { draw: draw4, el: d, out };
   }
   function slider(host2, ctx, key, label, o = {}) {
     const d = document.createElement("div");
@@ -9322,24 +9421,24 @@ registerProcessor("volante-rec", VolanteRec);
     host2.appendChild(d);
     const i = d.querySelector("input"), out = d.querySelector("output"), fmt = o.fmt || pct;
     i.setAttribute("aria-label", label);
-    const draw3 = () => {
+    const draw4 = () => {
       out.textContent = fmt(ctx.get(key));
       i.value = Math.round(ctx.get(key) * 1e3);
     };
-    const { ctl, armed: armed2 } = learnable(ctx, d, label, key, o, draw3);
+    const { ctl, armed: armed2 } = learnable(ctx, d, label, key, o, draw4);
     i.addEventListener("pointerdown", (e) => armed2(e));
     i.oninput = () => {
       ctl.set(i.value / 1e3);
-      draw3();
+      draw4();
       o.after && o.after();
     };
     i.ondblclick = () => {
       ctl.set(ctl.def);
-      draw3();
+      draw4();
       o.after && o.after();
     };
-    draw3();
-    return { draw: draw3, el: d };
+    draw4();
+    return { draw: draw4, el: d };
   }
   function button(host2, label, onClick2, cls = "") {
     const b = document.createElement("button");
@@ -15285,7 +15384,7 @@ registerProcessor("volante-rec", VolanteRec);
     function push(r) {
       LOG.push(r);
       if (LOG.length > MAX) LOG.shift();
-      if (box && box.style.display !== "none") draw3();
+      if (box && box.style.display !== "none") draw4();
     }
     const presses = /* @__PURE__ */ new Map();
     function logAftertouch(src, d, outcome) {
@@ -15306,7 +15405,7 @@ registerProcessor("volante-rec", VolanteRec);
         return;
       }
       open3.row.msg = msg;
-      if (box && box.style.display !== "none") draw3();
+      if (box && box.style.display !== "none") draw4();
     }
     function note(text) {
       push({ t: ts(), port: "", p: "", msg: text, outcome: "", ev: 1 });
@@ -15439,7 +15538,7 @@ registerProcessor("volante-rec", VolanteRec);
       }
       return next(ev);
     });
-    function draw3() {
+    function draw4() {
       if (!box) return;
       const ins = typeof midiInputs === "function" ? midiInputs().map((i) => i.name) : [];
       box.querySelector(".lg-ports").textContent = ins.length ? t("fmt.logPorts", ins.join(" · ")) : t("log.noKeyboard");
@@ -15465,12 +15564,12 @@ registerProcessor("volante-rec", VolanteRec);
           height: 560,
           onAttach: (closedByUser) => {
             box.style.display = closedByUser ? "none" : "flex";
-            draw3();
+            draw4();
           }
         });
         box.querySelector("#lgClr").onclick = () => {
           LOG.length = 0;
-          draw3();
+          draw4();
         };
         box.querySelector("#lgCopy").onclick = async () => {
           const txt = logText(), doc = box.ownerDocument;
@@ -15492,7 +15591,7 @@ registerProcessor("volante-rec", VolanteRec);
         box.querySelector("#lgWave").onclick = () => waveToggle();
       }
       box.style.display = "flex";
-      draw3();
+      draw4();
       if (sep.detached()) sep.focus();
     }
     document.addEventListener("click", (e) => {
@@ -20021,7 +20120,12 @@ registerProcessor("volante-rec", VolanteRec);
   var lowestKeyNote = () => (visibleKeyCount() > 25 ? 36 : 48) + octaveShift * 12;
   var synthKeyboard;
   var buildKbd = () => synthKeyboard.build();
-  var markKey = (n, on2) => synthKeyboard.mark(n, on2);
+  var keyMarked = createHook();
+  var afterMarkKey = (fn) => keyMarked.add(fn);
+  var markKey = (n, on2) => {
+    synthKeyboard.mark(n, on2);
+    keyMarked.run(n, on2);
+  };
   var PC_KEYBOARD_LAYOUT = "awsedftgyhujkolp;'";
   var pcKeysHeld = {};
   function init23() {
@@ -21243,7 +21347,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/components/knob.js
-  function knob2(parent, o) {
+  function draw(parent, o, kid) {
     const w = document.createElement("div");
     w.className = "knob";
     let ticks = "";
@@ -21267,7 +21371,7 @@ registerProcessor("volante-rec", VolanteRec);
       e.preventDefault();
       initAudio();
       if (learnMode) {
-        armKnobForLearn(w.dataset.kid);
+        armKnobForLearn(kid());
         return;
       }
       wrap.setPointerCapture(e.pointerId);
@@ -21292,14 +21396,35 @@ registerProcessor("volante-rec", VolanteRec);
     const end = () => w.classList.remove("act");
     wrap.addEventListener("pointerup", end);
     wrap.addEventListener("pointercancel", end);
+    return { w, toN, fromN, render: render3 };
+  }
+  function knob2(parent, o) {
+    let kid = null;
+    const { w, toN, fromN, render: render3 } = draw(parent, o, () => kid);
+    renders.push(render3);
+    render3();
     const kb = ((parent.id ? parent : parent.closest("[id]")) || { id: "x" }).id + ":" + sourceText(o.label);
-    let kid = kb + ":0", kd = 0;
+    let kd = 0;
+    kid = kb + ":0";
     while (knobRegistry[kid]) kid = kb + ":" + ++kd;
     w.dataset.kid = kid;
     knobRegistry[kid] = { o, toN, fromN, render: render3, w };
+    return render3;
+  }
+  function mirrorKnob(parent, id, label) {
+    const source = knobRegistry[id];
+    if (!source) return false;
+    const o = Object.assign({}, source.o, {
+      label,
+      after: () => {
+        source.o.after && source.o.after();
+        source.render();
+      }
+    });
+    const { render: render3 } = draw(parent, o, () => id);
     renders.push(render3);
     render3();
-    return render3;
+    return true;
   }
 
   // src/modules/instruments/drumpad/program-list.js
@@ -24315,7 +24440,7 @@ registerProcessor("volante-rec", VolanteRec);
     });
     return sec;
   }
-  function draw() {
+  function draw2() {
     putBack();
     button2.classList.toggle("on", on);
     button2.setAttribute("aria-pressed", on);
@@ -24342,7 +24467,7 @@ registerProcessor("volante-rec", VolanteRec);
     button2.onclick = () => {
       on = !on;
       writeText("v3lvPage", on ? "1" : "0");
-      draw();
+      draw2();
     };
     return button2;
   };
@@ -24354,9 +24479,9 @@ registerProcessor("volante-rec", VolanteRec);
     host.className = "sldash";
     document.querySelector("#liveScreen .slbar").insertAdjacentElement("afterend", host);
     dashboardButton();
-    afterLiveOpen(draw);
+    afterLiveOpen(draw2);
     afterLiveClose(putBack);
-    afterScreenChange(() => isLiveOpen() && draw());
+    afterScreenChange(() => isLiveOpen() && draw2());
   }
 
   // src/modules/live/program-menu-field.js
@@ -24434,7 +24559,7 @@ registerProcessor("volante-rec", VolanteRec);
       });
       bg.remove();
     }
-    function draw3() {
+    function draw4() {
       bg.innerHTML = '<div class="slwin" role="dialog" aria-modal="true" tabindex="-1"><h4></h4><label class="slfld"><span></span><input class="slname" maxlength="' + NAME_MAX + '"></label><div class="slfld"><span></span><div class="slchips inst"></div></div><div class="slfld"><span></span><button type="button" class="slpick"></button></div><div class="slfld sets"><span></span><div class="slchips"></div></div><div class="slrow"></div></div>';
       const win2 = bg.firstChild, labels = win2.querySelectorAll(".slfld > span");
       win2.querySelector("h4").textContent = t("setlist.editPiece", number);
@@ -24463,7 +24588,7 @@ registerProcessor("volante-rec", VolanteRec);
           draft.inst = k;
           draft.i = first();
           draft.search = "";
-          draw3();
+          draw4();
         })
       );
       const pick2 = win2.querySelector(".slpick");
@@ -24472,19 +24597,19 @@ registerProcessor("volante-rec", VolanteRec);
       pick2.setAttribute("aria-expanded", draft.menu);
       pick2.onclick = () => {
         draft.menu = !draft.menu;
-        draw3();
+        draw4();
       };
       if (draft.menu)
         programMenu(pick2.parentNode, draft, (i) => {
           draft.i = i;
           draft.menu = false;
-          draw3();
+          draw4();
         });
       else if (bg.isConnected) setTimeout(() => bg.contains(document.activeElement) || win2.focus(), 0);
       setlists.sets.forEach((s, k) => {
         const b = chip(win2.querySelector(".sets .slchips"), s.name, k === draft.set, () => {
           draft.set = k;
-          draw3();
+          draw4();
         });
         b.disabled = s.lock;
       });
@@ -24502,7 +24627,7 @@ registerProcessor("volante-rec", VolanteRec);
         ).classList.add("del");
       chip(row, t("poly.save"), true, save);
     }
-    draw3();
+    draw4();
     bg.firstChild.focus();
     if (!piece) setTimeout(() => bg.querySelector(".slname").focus(), 0);
   }
@@ -24833,7 +24958,7 @@ registerProcessor("volante-rec", VolanteRec);
   // src/modules/live/setlist-page.js
   var backupAsked = createHook();
   var onBackupRequest = (fn) => backupAsked.add(fn);
-  var LOCK = (closed2) => '<svg width="13" height="15" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1.5" y="7" width="11" height="8" rx="1.5" fill="' + (closed2 ? "currentColor" : "none") + '"/><path d="' + (closed2 ? "M4 7V4.5a3 3 0 016 0V7" : "M4 7V4.5a3 3 0 015.8-1") + '"/></svg>';
+  var LOCK = (closed3) => '<svg width="13" height="15" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1.5" y="7" width="11" height="8" rx="1.5" fill="' + (closed3 ? "currentColor" : "none") + '"/><path d="' + (closed3 ? "M4 7V4.5a3 3 0 016 0V7" : "M4 7V4.5a3 3 0 015.8-1") + '"/></svg>';
   var root;
   var renaming3 = false;
   var finishRename = null;
@@ -24851,7 +24976,7 @@ registerProcessor("volante-rec", VolanteRec);
     const set2 = currentSet(setlists);
     setLiveDisplay(set2.name, t("setlist.lcd", set2.pieces.length, instrumentNames()[currentScreen]));
   }
-  function draw2() {
+  function draw3() {
     if (!document.body.classList.contains("liveOn")) return;
     hideNotePeek();
     writeDisplay();
@@ -24860,7 +24985,7 @@ registerProcessor("volante-rec", VolanteRec);
     drawBar(bar, set2);
     const column = root.querySelector(".slnotes");
     column.hidden = !setlists.column;
-    if (setlists.column) drawColumn(column, draw2);
+    if (setlists.column) drawColumn(column, draw3);
     root.querySelector(".slhelp").textContent = set2.lock ? t("setlist.helpLocked") : t("setlist.help");
     if (followPrograms(set2.pieces)) changeQuietly(() => {
     });
@@ -24897,7 +25022,7 @@ registerProcessor("volante-rec", VolanteRec);
     button3(bar, "btn", "+", () => change2(addSet)).title = t("setlist.newSetlist");
     const rename2 = button3(bar, "btn", escapeHtml(t("pad.rename")), () => {
       renaming3 = true;
-      draw2();
+      draw3();
     });
     const remove = button3(bar, "btn", escapeHtml(t("setlist.delete")), () => {
       if (setlists.sets.length < 2) return toast(t("setlist.onlyOne"), 2500);
@@ -24931,7 +25056,7 @@ registerProcessor("volante-rec", VolanteRec);
       renaming3 = false;
       finishRename = null;
       if (keep) change2((s) => renameSet(s, box.value, set2.id));
-      else draw2();
+      else draw3();
     };
     box.onkeydown = (e) => {
       e.stopPropagation();
@@ -25007,9 +25132,9 @@ registerProcessor("volante-rec", VolanteRec);
     root.querySelector(".slpostit").textContent = t("setlist.postits");
     root.querySelector(".slpostit").onclick = () => change2((s) => s.column = !s.column);
     page2.querySelector(".ptop").insertAdjacentElement("afterend", root);
-    afterLiveOpen(draw2);
+    afterLiveOpen(draw3);
     afterScreenChange(() => isLiveOpen() && writeDisplay());
-    afterSetlistChange(draw2);
+    afterSetlistChange(draw3);
   }
 
   // src/modules/live/postit-overlay.js
@@ -26339,6 +26464,82 @@ registerProcessor("volante-rec", VolanteRec);
     });
   }
 
+  // src/modules/ui/phone-demo.js
+  var SMALL = "(pointer: coarse) and (orientation: landscape) and (max-height: 500px)";
+  var KNOBS = [
+    ["filt:Taglio:0", "synth.cutoff"],
+    ["filt:Enfasi:0", "synth.emphasis"],
+    ["aenv:Attacco:0", "synth.attack"],
+    ["aenv:Rilascio:0", "synth.release"],
+    ["perf:Glide:0", null, "Glide"],
+    ["echo:R-ECHO:0", null, "R-ECHO"]
+  ];
+  var closed2 = false;
+  function init64() {
+    const view2 = document.createElement("div");
+    view2.id = "phoneDemo";
+    view2.innerHTML = '<div class="pdHead"><b>VOLANTE<span>-MINI</span></b><button class="pdPrev">◀</button><div class="pdName"></div><button class="pdNext">▶</button><button class="pdFull">⋯</button></div><div class="pdKnobs"></div><div class="pdPlay"><div class="pdSide"><button class="pdUp">OTT +</button><button class="pdDown">OTT −</button><button class="pdHold">HOLD</button></div><div class="kbd"></div></div>';
+    const back = document.createElement("button");
+    back.id = "phoneDemoBack";
+    back.textContent = "DEMO";
+    document.body.append(view2, back);
+    const q = (s) => view2.querySelector(s);
+    KNOBS.forEach(([id, key, label]) => mirrorKnob(q(".pdKnobs"), id, key ? t(key) : label));
+    const lowest = () => 48 + octaveShift * 12;
+    const kb = keyboard(q(".kbd"), {
+      count: () => 24,
+      lowest,
+      on: keyOn,
+      off: keyOff,
+      held: () => heldNotes
+    });
+    kb.build();
+    afterMarkKey((n, on2) => kb.mark(n, on2));
+    const name = () => q(".pdName").textContent = vProgName0 ? vProgName0() : "";
+    name();
+    afterRenderMonoBanks(name);
+    const press = (cls, id, after) => {
+      q(cls).onclick = () => {
+        $(id).click();
+        after && after();
+      };
+    };
+    press(".pdPrev", "#sPrev");
+    press(".pdNext", "#sNext");
+    press(".pdUp", "#octUp", kb.build);
+    press(".pdDown", "#octDn", kb.build);
+    press(".pdHold", "#hold");
+    const hold = $("#hold");
+    new MutationObserver(() => q(".pdHold").classList.toggle("on", hold.classList.contains("on"))).observe(hold, {
+      attributes: true,
+      attributeFilter: ["class"]
+    });
+    q(".pdPrev").setAttribute("aria-label", t("aria.previousProgram"));
+    q(".pdNext").setAttribute("aria-label", t("aria.nextProgram"));
+    q(".pdFull").setAttribute("aria-label", t("nav.fullApp"));
+    const media = matchMedia(SMALL);
+    const update2 = () => {
+      const small = media.matches && currentScreen === 0;
+      view2.classList.toggle("open", small && !closed2);
+      back.classList.toggle("open", small && closed2);
+      if (view2.classList.contains("open")) {
+        kb.build();
+        name();
+      }
+    };
+    q(".pdFull").onclick = () => {
+      closed2 = true;
+      update2();
+    };
+    back.onclick = () => {
+      closed2 = false;
+      update2();
+    };
+    media.addEventListener("change", update2);
+    afterScreenChange(update2);
+    update2();
+  }
+
   // src/modules/console.js
   function exposeConsole() {
     window.volante = {
@@ -26475,6 +26676,7 @@ registerProcessor("volante-rec", VolanteRec);
   onBackupRequest(openBackupMenu);
   init15();
   init63();
+  init64();
   exposeConsole();
 })();
 </script>

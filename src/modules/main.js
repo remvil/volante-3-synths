@@ -70,6 +70,7 @@ import { init as storageProgramDrag } from "./storage/program-drag.js";
 import { init as uiBankManager } from "./ui/bank-manager.js";
 import { init as uiTransferWizard } from "./ui/transfer-wizard.js";
 import { init as effectsFxWindow } from "./effects/fx-window.js";
+import { init as uiPhoneDemo } from "./ui/phone-demo.js";
 import { exposeConsole } from "./console.js";
 
 staticTexts(); // the texts of index.html in the chosen language, before the panels are built
@@ -137,4 +138,5 @@ liveProgramDrop();
 onBackupRequest(openBackupMenu);
 uiTransferWizard();
 effectsFxWindow();
+uiPhoneDemo();
 exposeConsole();
