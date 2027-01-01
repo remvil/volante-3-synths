@@ -1,0 +1,66 @@
+/* ===== MOTION TRACKING: the camera over the keyboard ===== */
+.motion {
+  position: fixed;
+  z-index: 8000;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: clamp(320px, 36vw, 640px);
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px #ff8c2e88;
+  overflow: hidden;
+  pointer-events: none;
+}
+.motion video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  transform: scaleX(-1);
+  opacity: 0.4;
+}
+.motion canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.motion-note,
+.motion-close {
+  position: absolute;
+  top: 8px;
+  background: #17120ee0;
+  border: 1px solid #ff8c2e;
+  border-radius: 5px;
+  color: #fff;
+  font:
+    600 15px Oswald,
+    "Arial Narrow",
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+.motion-note {
+  right: 8px;
+  padding: 4px 9px;
+  text-transform: uppercase;
+}
+.motion-note:empty {
+  display: none;
+}
+.motion-close {
+  left: 8px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.mbar .motion-wait {
+  animation: motion-wait 1s ease-in-out infinite alternate;
+}
+@keyframes motion-wait {
+  to {
+    opacity: 0.45;
+  }
+}

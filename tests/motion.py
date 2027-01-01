@@ -1,0 +1,123 @@
+"""Test di MOTION TRACKING: gesti e manopole (src/modules/motion/), con mani finte al posto
+della telecamera.
+
+Uso (dalla cartella del repository):
+    python tests/motion.py
+"""
+import pathlib
+import sys
+
+from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import mpk  # noqa: E402
+
+RESULTS = []
+
+
+def check(name, ok, detail=""):
+    RESULTS.append(ok)
+    print(f"{'OK' if ok else 'FALLITO'}: {name}" + (f"  ({detail})" if detail and not ok else ""))
+
+
+# mano aperta con il palmo verso la telecamera, in altezze dell'immagine, dal polso
+OPEN = [(0, 0), (.06, -.02), (.11, -.07), (.14, -.11), (.17, -.15),
+        (.05, -.17), (.07, -.24), (.08, -.28), (.09, -.32),
+        (.01, -.18), (.015, -.26), (.02, -.31), (.02, -.35),
+        (-.03, -.17), (-.035, -.24), (-.04, -.29), (-.04, -.33),
+        (-.065, -.14), (-.08, -.2), (-.09, -.23), (-.1, -.26)]
+
+
+def hand(x, y, pose="open"):
+    """Una mano con il polso in (x, y)."""
+    pts = list(OPEN)
+    if pose in ("index", "middle"):  # la punta del dito tocca il pollice
+        pts[4] = (.1, -.22)
+        pts[8 if pose == "index" else 12] = (.105, -.225)
+    if pose == "fist":
+        pts[4] = (.03, -.13)
+        for tip in (8, 12, 16, 20):
+            pts[tip] = (pts[tip - 3][0], pts[tip - 3][1] + .06)
+    return [{"x": x + a * 9 / 16, "y": y + b, "z": 0} for a, b in pts]
+
+
+def main() -> int:
+    with sync_playwright() as p:
+        app = mpk.App(p)
+        pg = app.pg
+
+        def frames(*hands_list):
+            """Un fotogramma ogni 40 ms, come la telecamera."""
+            for hands in hands_list:
+                pg.evaluate("h => volante.onHandsFrame(h)", hands)
+                pg.wait_for_timeout(40)
+
+        def move(x, y0, y1, pose, steps=8):
+            frames(*[[hand(x, y0 + (y1 - y0) * i / steps, pose)] for i in range(steps + 1)])
+            frames(*[[hand(x, y1, pose)]] * 6)
+
+        def value(kid):
+            return pg.evaluate("k => volante.knobRegistry[k].toN(volante.knobRegistry[k].o.get())", kid)
+
+        def put(kid, n):
+            pg.evaluate("""([k, n]) => { const r = volante.knobRegistry[k];
+                r.o.set(r.fromN(n)); r.render(); r.o.after && r.o.after(); }""", [kid, n])
+
+        check("c'è un pulsante accanto a ogni DASHBOARD LIVE",
+              pg.evaluate("() => [...document.querySelectorAll('.lvtog')]"
+                          ".every(b => b.previousElementSibling.matches('.motion-toggle'))"))
+
+        screens = (("MINI", 0, "filt:Taglio:0", "echo:R-ECHO:0"), ("SAMP", 1, "fxF:Taglio:0", "fxE:Mix:0"),
+                   ("POLI", 2, "pvcf:Taglio:0", "pvoice:Eco R-ECHO:0"),
+                   ("BASS", 3, "bknobs:Taglio:0", "fxStrip:ECO 1 · R-ECHO:0"))
+        for name, screen, cutoff, echo in screens:
+            pg.evaluate("s => volante.setScreen(s)", screen)
+            pg.wait_for_timeout(500)
+            for pose, kid, other in (("index", cutoff, echo), ("middle", echo, cutoff)):
+                put(kid, .3)
+                start, still = value(kid), value(other)
+                frames(*[[hand(.5, .7)]] * 3, *[[hand(.5, .7, pose)]] * 4)
+                check(f"{name}: unendo le dita {kid} non salta", abs(value(kid) - start) < .02, str(value(kid)))
+                move(.5, .7, .52, pose)
+                up = value(kid)
+                check(f"{name}: la mano su alza {kid}", abs(up - start - .4) < .05, f"{start} → {up}")
+                check(f"{name}: {other} resta fermo", value(other) == still)
+                move(.5, .52, .61, pose)
+                check(f"{name}: la mano giù lo abbassa", value(kid) < up - .1, str(value(kid)))
+                frames(*[[hand(.5, .61)]] * 3)
+                kept = value(kid)
+                move(.5, .61, .45, "open")
+                check(f"{name}: aprendo le dita resta dov'è", value(kid) == kept)
+                frames([])
+                pg.wait_for_timeout(300)
+                frames([])
+
+        pg.evaluate("() => volante.setScreen(0)")
+        pg.wait_for_timeout(500)
+        kid = "filt:Taglio:0"
+        put(kid, .5)
+        before = value(kid)
+        move(.5, 1.1, .99, "index")
+        check("sotto la linea i gesti non valgono", value(kid) == before)
+        move(.5, .99, 1.1, "open")
+        move(.5, .7, .5, "fist")
+        check("il pugno non muove niente", value(kid) == before)
+        move(.5, .5, .7, "open")
+        frames(*[[hand(.3, .7, "index"), hand(.7, .7, "middle")]] * 3)
+        put("echo:R-ECHO:0", 0)
+        frames([], [])
+        pg.wait_for_timeout(300)
+        frames([], *[[hand(.3, .7, "index"), hand(.7, .7, "middle")]] * 3,
+               *[[hand(.3, .6, "index"), hand(.7, .6, "middle")]] * 12)
+        check("due mani muovono taglio ed eco insieme",
+              value(kid) > before + .1 and value("echo:R-ECHO:0") > .1,
+              f"{value(kid)} {value('echo:R-ECHO:0')}")
+        check("nessun errore JavaScript", not app.errors, "; ".join(app.errors))
+        app.close()
+    bad = RESULTS.count(False)
+    print(f"{'CI SONO PROBLEMI' if bad else 'TUTTO OK'}: {len(RESULTS) - bad} controlli su {len(RESULTS)} passati")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

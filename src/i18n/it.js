@@ -380,6 +380,11 @@ export default {
     // texts found by the check of tests/i18n.py (screens, EDIT, FX, LEARN, ?, EFFETTI, BACKUP, LIVE)
     "check.learnTapAControl":
       "LEARN: tocca un controllo e muovi quello del controller. Doppio clic su un posto = libero.",
+    "motion.title": "Comandi con le mani dalla telecamera: pollice e indice uniti = taglio, pollice e medio uniti = eco",
+    "motion.close": "Spegni la telecamera",
+    "motion.starting": "Accendo la telecamera…",
+    "motion.notAllowed": "Telecamera non permessa: attivala in Impostazioni di Sistema → Privacy e sicurezza → Fotocamera",
+    "motion.failed": "Il riconoscimento delle mani non parte: controlla che la telecamera sia libera",
     "check.showHideShortcut": "Mostra o nascondi lo SHORTCUT LIVE (manopole 1–8 e fader)",
     "check.dragSoundToSwap": "Trascina su un altro suono per scambiarli · Alt per copiare",
     "check.sl49Summary": "49 tasti · 8 manopole · 8 pad",

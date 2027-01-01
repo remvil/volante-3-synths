@@ -64,6 +64,7 @@ import { init as uiMidiBar } from "./ui/midi-bar.js";
 import { init as uiWideBanks } from "./ui/wide-banks.js";
 import { init as liveShortcutLive } from "./live/shortcut-live.js";
 import { init as liveDashboard } from "./live/live-dashboard.js";
+import { init as motionTracking } from "./motion/motion.js";
 import { init as uiWindows } from "./ui/windows.js";
 import { init as storageBackupChoice, openBackupMenu } from "./storage/backup-choice.js";
 import { init as storageProgramDrag } from "./storage/program-drag.js";
@@ -123,6 +124,7 @@ midiMidiLog();
 uiMidiBar();
 uiWideBanks();
 liveShortcutLive();
+motionTracking(); // after the DASHBOARD LIVE buttons: its own go next to them
 uiWindows();
 storageBackupChoice();
 storageProgramDrag();

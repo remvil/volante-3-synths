@@ -27,7 +27,7 @@ import { setSynthParams, synthParams } from "./instruments/synth/state.js";
 import { vFx } from "./effects/fx-window.js";
 import { peekLines } from "./live/postit-peek.js";
 import { findProgram } from "./live/setlist-model.js";
-import { motionProbe } from "./motion/probe.js";
+import { onHandsFrame } from "./motion/motion.js";
 import { slDisplayOn, slMk3Active, toSlAscii } from "./midi/sl-mk3.js";
 import { flushSaves } from "./storage/backup.js";
 import { knobRegistry } from "./ui/dom.js";
@@ -53,7 +53,7 @@ export function exposeConsole() {
     peekLines,
     toSlAscii,
     flushSaves,
-    motionProbe,
+    onHandsFrame,
     knobRegistry,
     volanteFx,
     applyGlobals,

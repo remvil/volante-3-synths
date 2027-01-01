@@ -378,6 +378,11 @@ const EN = {
     // texts found by the check of tests/i18n.py (screens, EDIT, FX, LEARN, ?, EFFETTI, BACKUP, LIVE)
     "check.learnTapAControl":
       "LEARN: tap a control and move the one on the controller. Double-click a slot = free.",
+    "motion.title": "Hand controls from the camera: thumb and index together = cutoff, thumb and middle finger together = echo",
+    "motion.close": "Turn the camera off",
+    "motion.starting": "Turning the camera on…",
+    "motion.notAllowed": "Camera not allowed: turn it on in System Settings → Privacy & Security → Camera",
+    "motion.failed": "Hand tracking does not start: check that no other app is using the camera",
     "check.showHideShortcut": "Show or hide the LIVE SHORTCUT (knobs 1–8 and faders)",
     "check.dragSoundToSwap": "Drag onto another sound to swap them · Alt to copy",
     "check.sl49Summary": "49 keys · 8 knobs · 8 pads",

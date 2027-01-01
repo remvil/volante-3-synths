@@ -5825,6 +5825,72 @@ body:not(.desk) .sldash {
     animation: none;
   }
 }
+/* ===== MOTION TRACKING: the camera over the keyboard ===== */
+.motion {
+  position: fixed;
+  z-index: 8000;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: clamp(320px, 36vw, 640px);
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px #ff8c2e88;
+  overflow: hidden;
+  pointer-events: none;
+}
+.motion video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  transform: scaleX(-1);
+  opacity: 0.4;
+}
+.motion canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.motion-note,
+.motion-close {
+  position: absolute;
+  top: 8px;
+  background: #17120ee0;
+  border: 1px solid #ff8c2e;
+  border-radius: 5px;
+  color: #fff;
+  font:
+    600 15px Oswald,
+    "Arial Narrow",
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+.motion-note {
+  right: 8px;
+  padding: 4px 9px;
+  text-transform: uppercase;
+}
+.motion-note:empty {
+  display: none;
+}
+.motion-close {
+  left: 8px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.mbar .motion-wait {
+  animation: motion-wait 1s ease-in-out infinite alternate;
+}
+@keyframes motion-wait {
+  to {
+    opacity: 0.45;
+  }
+}
 </style>
 </head>
 <body>
@@ -6501,6 +6567,10 @@ async function load(lib) {
     found = (r.multiHandLandmarks || []).map((points) => points.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z })));
   });
   await hands.initialize();
+  // the very first picture takes seconds (the graphics card prepares): an empty one, before "ready"
+  const empty = new OffscreenCanvas(640, 360);
+  empty.getContext("2d").fillRect(0, 0, 640, 360);
+  await hands.send({ image: empty.transferToImageBitmap() });
   model = hands;
   postMessage({ ready: true });
 }
@@ -7381,6 +7451,11 @@ self.onmessage = ({ data }) => {
       "effects.ensemble.modeBoth": "lento e veloce insieme",
       // texts found by the check of tests/i18n.py (screens, EDIT, FX, LEARN, ?, EFFETTI, BACKUP, LIVE)
       "check.learnTapAControl": "LEARN: tocca un controllo e muovi quello del controller. Doppio clic su un posto = libero.",
+      "motion.title": "Comandi con le mani dalla telecamera: pollice e indice uniti = taglio, pollice e medio uniti = eco",
+      "motion.close": "Spegni la telecamera",
+      "motion.starting": "Accendo la telecamera…",
+      "motion.notAllowed": "Telecamera non permessa: attivala in Impostazioni di Sistema → Privacy e sicurezza → Fotocamera",
+      "motion.failed": "Il riconoscimento delle mani non parte: controlla che la telecamera sia libera",
       "check.showHideShortcut": "Mostra o nascondi lo SHORTCUT LIVE (manopole 1–8 e fader)",
       "check.dragSoundToSwap": "Trascina su un altro suono per scambiarli · Alt per copiare",
       "check.sl49Summary": "49 tasti · 8 manopole · 8 pad",
@@ -8108,6 +8183,11 @@ self.onmessage = ({ data }) => {
       "effects.ensemble.modeBoth": "slow and fast together",
       // texts found by the check of tests/i18n.py (screens, EDIT, FX, LEARN, ?, EFFETTI, BACKUP, LIVE)
       "check.learnTapAControl": "LEARN: tap a control and move the one on the controller. Double-click a slot = free.",
+      "motion.title": "Hand controls from the camera: thumb and index together = cutoff, thumb and middle finger together = echo",
+      "motion.close": "Turn the camera off",
+      "motion.starting": "Turning the camera on…",
+      "motion.notAllowed": "Camera not allowed: turn it on in System Settings → Privacy & Security → Camera",
+      "motion.failed": "Hand tracking does not start: check that no other app is using the camera",
       "check.showHideShortcut": "Show or hide the LIVE SHORTCUT (knobs 1–8 and faders)",
       "check.dragSoundToSwap": "Drag onto another sound to swap them · Alt to copy",
       "check.sl49Summary": "49 keys · 8 knobs · 8 pads",
@@ -9481,7 +9561,7 @@ self.onmessage = ({ data }) => {
     };
   }
   function animate(el2, fn) {
-    let last = 0, on2 = true, gen = 0, at2 = null;
+    let last = 0, on2 = true, gen = 0, at = null;
     const winOf = () => el2.ownerDocument && el2.ownerDocument.defaultView || window;
     const tick2 = (g) => () => {
       if (!on2 || g !== gen) return;
@@ -9489,17 +9569,17 @@ self.onmessage = ({ data }) => {
       const dt = last ? Math.max(0, Math.min(0.05, (now2 - last) / 1e3)) : 0;
       last = now2;
       if (el2.isConnected && el2.offsetParent !== null) fn(dt);
-      at2 = winOf();
-      at2.requestAnimationFrame(tick2(g));
+      at = winOf();
+      at.requestAnimationFrame(tick2(g));
     };
     const start = () => {
       gen++;
-      at2 = winOf();
-      at2.requestAnimationFrame(tick2(gen));
+      at = winOf();
+      at.requestAnimationFrame(tick2(gen));
     };
     start();
     const watch = setInterval(() => {
-      if (on2 && (at2.closed || at2 !== winOf())) start();
+      if (on2 && (at.closed || at !== winOf())) start();
     }, 500);
     return () => {
       on2 = false;
@@ -13513,7 +13593,7 @@ self.onmessage = ({ data }) => {
   }
   function fader(el2, { max, def, step = 0.05, get, set: set2, learn }) {
     const track = el2.querySelector(".mtrack");
-    const at2 = (e) => {
+    const at = (e) => {
       const r = track.getBoundingClientRect();
       set2((e.clientX - r.left) / r.width * max);
     };
@@ -13535,12 +13615,12 @@ self.onmessage = ({ data }) => {
         return;
       }
       lastTap = t2;
-      at2(e);
+      at(e);
     });
     el2.addEventListener("pointermove", (e) => {
       if (el2.hasPointerCapture(e.pointerId)) {
         e.stopPropagation();
-        at2(e);
+        at(e);
       }
     });
     const end = () => el2.classList.remove("act");
@@ -13582,7 +13662,7 @@ self.onmessage = ({ data }) => {
   var state = { 0: { target: 0, level: 0 }, 2: { target: 0, level: 0 } };
   var levelHook = createHook();
   var pressureLevel = (value) => clamp((value - TOUCH_THRESHOLD) / (127 - TOUCH_THRESHOLD), 0, 1);
-  var touchedPosition = (position, amount, level) => clamp(position + amount * level, 0, 1);
+  var touchedPosition = (position2, amount, level) => clamp(position2 + amount * level, 0, 1);
   var canTouch = (s, id) => !!INSTRUMENTS[s] && INSTRUMENTS[s].controls.test(id) && !!knobRegistry[id];
   function touchLink(s) {
     const link2 = INSTRUMENTS[s] && INSTRUMENTS[s].params().touch;
@@ -13613,8 +13693,8 @@ self.onmessage = ({ data }) => {
     Object.keys(state).forEach((s) => {
       const st2 = state[s];
       if (st2.level === st2.target) return;
-      const gap = st2.target - st2.level;
-      st2.level = Math.abs(gap) < 4e-3 ? st2.target : st2.level + gap * (1 - Math.exp(-dt / (gap > 0 ? RISE_MS : FALL_MS)));
+      const gap2 = st2.target - st2.level;
+      st2.level = Math.abs(gap2) < 4e-3 ? st2.target : st2.level + gap2 * (1 - Math.exp(-dt / (gap2 > 0 ? RISE_MS : FALL_MS)));
       if (st2.level !== st2.target) moving = true;
       INSTRUMENTS[s].overlay().setChange(st2.level > 0 ? () => change(s) : null);
       if (touchLink(s)) INSTRUMENTS[s].send();
@@ -14357,13 +14437,13 @@ self.onmessage = ({ data }) => {
     pk.addEventListener("click", (e) => {
       if (e.target === pk) pkClose();
     });
-    let wait2 = null, waitT;
+    let wait = null, waitT;
     function listen(o) {
-      wait2 = o;
+      wait = o;
       clearTimeout(waitT);
       waitT = setTimeout(() => {
-        if (wait2) {
-          wait2 = null;
+        if (wait) {
+          wait = null;
           toast(t("live.noControlReceivedTry"), 2500);
           refresh2();
         }
@@ -14373,26 +14453,26 @@ self.onmessage = ({ data }) => {
     }
     addMidiLayer(function(ev, next) {
       const d = ev.data;
-      if (wait2 && d && d.length && d[0] < 240) {
+      if (wait && d && d.length && d[0] < 240) {
         const src = ev.currentTarget || ev.target, ty = d[0] & 240, ch = (d[0] & 15) + 1, a = d[1], b = d[2];
         const p = vKbd ? vKbd.prof(src) : "";
-        if (!wait2.prof || wait2.prof === p) {
-          if (wait2.kind === "cc" && ty === 176) {
+        if (!wait.prof || wait.prof === p) {
+          if (wait.kind === "cc" && ty === 176) {
             if (p !== "MPK" && (ch === 1 && a >= 51 && a <= 58 || a >= 76 && a <= 79 || a === 48)) {
               toast(t("live.thisControlIsFixed"), 3e3);
               return;
             }
-            const w = wait2;
-            wait2 = null;
+            const w = wait;
+            wait = null;
             clearTimeout(waitT);
             flashMidiActivity();
             w.done(ch, a);
             refresh2();
             return;
           }
-          if (wait2.kind === "note" && ty === 144 && b > 0) {
-            const w = wait2;
-            wait2 = null;
+          if (wait.kind === "note" && ty === 144 && b > 0) {
+            const w = wait;
+            wait = null;
             clearTimeout(waitT);
             flashMidiActivity();
             w.done(ch, a);
@@ -14406,8 +14486,8 @@ self.onmessage = ({ data }) => {
     addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         if (pk.classList.contains("show")) pkClose();
-        else if (wait2) {
-          wait2 = null;
+        else if (wait) {
+          wait = null;
           toast(t("live.cancelled"), 1500);
           refresh2();
         }
@@ -16624,8 +16704,8 @@ self.onmessage = ({ data }) => {
       toast(t("msg.factorySoundRestored"));
     };
     $("#mName").addEventListener("keydown", (e) => e.stopPropagation());
-    function applyBanks(state2, reload) {
-      MB = state2;
+    function applyBanks(state3, reload) {
+      MB = state3;
       bank = Math.min(bank, monoBankCount(MB) - 1);
       if (reload) return mLoad(MB.cur);
       saveMB();
@@ -23636,7 +23716,7 @@ self.onmessage = ({ data }) => {
     const f = m0.cloneNode(true);
     f.classList.remove("act", "armed");
     top.appendChild(f);
-    const tr = f.querySelector(".mtrack"), at2 = (e) => {
+    const tr = f.querySelector(".mtrack"), at = (e) => {
       const q = tr.getBoundingClientRect();
       setMasterVolume((e.clientX - q.left) / q.width * 1.2);
     };
@@ -23659,12 +23739,12 @@ self.onmessage = ({ data }) => {
         return;
       }
       lt = now2;
-      at2(e);
+      at(e);
     });
     f.addEventListener("pointermove", (e) => {
       if (f.hasPointerCapture(e.pointerId)) {
         e.stopPropagation();
-        at2(e);
+        at(e);
       }
     });
     const end = () => f.classList.remove("act");
@@ -24104,60 +24184,60 @@ self.onmessage = ({ data }) => {
   var NOTE_COLORS = ["pink", "blue", "green", "yellow"];
   var NAME_MAX = 24;
   var setName = (n) => t("setlist.defaultName", n);
-  var newSet = (state2, name) => ({ id: ++state2.seq, name, lock: false, pieces: [], notes: [] });
-  var nextSetNumber = (state2) => state2.sets.reduce((m, s) => Math.max(m, +(/(\d+)\s*$/.exec(s.name) || [0, 0])[1]), 0) + 1;
+  var newSet = (state3, name) => ({ id: ++state3.seq, name, lock: false, pieces: [], notes: [] });
+  var nextSetNumber = (state3) => state3.sets.reduce((m, s) => Math.max(m, +(/(\d+)\s*$/.exec(s.name) || [0, 0])[1]), 0) + 1;
   function emptyState() {
-    const state2 = { v: 1, cur: 0, column: true, seq: 0, hidden: {}, sets: [] };
-    state2.sets.push(newSet(state2, setName(1)));
-    return state2;
+    const state3 = { v: 1, cur: 0, column: true, seq: 0, hidden: {}, sets: [] };
+    state3.sets.push(newSet(state3, setName(1)));
+    return state3;
   }
   function readState(data2) {
     if (!data2 || !Array.isArray(data2.sets) || !data2.sets.length) return emptyState();
-    const state2 = Object.assign({ v: 1, cur: 0, column: true, seq: 0, hidden: {} }, data2);
-    state2.sets.forEach((s) => {
+    const state3 = Object.assign({ v: 1, cur: 0, column: true, seq: 0, hidden: {} }, data2);
+    state3.sets.forEach((s) => {
       s.pieces = s.pieces || [];
       s.notes = s.notes || [];
       s.notes.forEach((n) => n.on = n.on || []);
     });
-    state2.cur = Math.min(Math.max(0, state2.cur | 0), state2.sets.length - 1);
-    return state2;
+    state3.cur = Math.min(Math.max(0, state3.cur | 0), state3.sets.length - 1);
+    return state3;
   }
-  var currentSet = (state2) => state2.sets[state2.cur];
-  function addSet(state2) {
-    state2.sets.push(newSet(state2, setName(nextSetNumber(state2))));
-    state2.cur = state2.sets.length - 1;
+  var currentSet = (state3) => state3.sets[state3.cur];
+  function addSet(state3) {
+    state3.sets.push(newSet(state3, setName(nextSetNumber(state3))));
+    state3.cur = state3.sets.length - 1;
   }
-  function renameSet(state2, name, id = currentSet(state2).id) {
-    const s = state2.sets.find((x) => x.id === id), v = String(name).trim().toUpperCase().slice(0, NAME_MAX);
+  function renameSet(state3, name, id = currentSet(state3).id) {
+    const s = state3.sets.find((x) => x.id === id), v = String(name).trim().toUpperCase().slice(0, NAME_MAX);
     if (!s || s.lock || !v) return false;
     s.name = v;
     return true;
   }
-  function deleteSet(state2) {
-    if (currentSet(state2).lock || state2.sets.length < 2) return false;
-    state2.sets.splice(state2.cur, 1);
-    state2.cur = Math.max(0, state2.cur - 1);
+  function deleteSet(state3) {
+    if (currentSet(state3).lock || state3.sets.length < 2) return false;
+    state3.sets.splice(state3.cur, 1);
+    state3.cur = Math.max(0, state3.cur - 1);
     return true;
   }
-  function dropTargetSet(state2) {
-    for (let i = state2.sets.length - 1; i >= 0; i--) if (!state2.sets[i].lock) return i;
+  function dropTargetSet(state3) {
+    for (let i = state3.sets.length - 1; i >= 0; i--) if (!state3.sets[i].lock) return i;
     return -1;
   }
-  function addPiece(state2, k, name, ref) {
-    const s = state2.sets[k];
+  function addPiece(state3, k, name, ref) {
+    const s = state3.sets[k];
     if (!s || s.lock) return null;
-    const piece = { id: ++state2.seq, name, ref };
+    const piece = { id: ++state3.seq, name, ref };
     s.pieces.push(piece);
     return piece;
   }
-  function reorderPiece(state2, pieceId, overId) {
-    const s = currentSet(state2), from = s.pieces.findIndex((p) => p.id === pieceId), to = s.pieces.findIndex((p) => p.id === overId);
+  function reorderPiece(state3, pieceId, overId) {
+    const s = currentSet(state3), from = s.pieces.findIndex((p) => p.id === pieceId), to = s.pieces.findIndex((p) => p.id === overId);
     if (s.lock || from < 0 || to < 0 || from === to) return false;
     s.pieces.splice(to, 0, s.pieces.splice(from, 1)[0]);
     return true;
   }
-  function movePieceToSet(state2, pieceId, k) {
-    const from = currentSet(state2), to = state2.sets[k], i = from.pieces.findIndex((p) => p.id === pieceId);
+  function movePieceToSet(state3, pieceId, k) {
+    const from = currentSet(state3), to = state3.sets[k], i = from.pieces.findIndex((p) => p.id === pieceId);
     if (!to || to === from || from.lock || to.lock || i < 0) return false;
     to.pieces.push(from.pieces.splice(i, 1)[0]);
     from.notes = from.notes.filter((n) => {
@@ -24168,23 +24248,23 @@ self.onmessage = ({ data }) => {
         to.notes.push(n);
         return false;
       }
-      to.notes.push(Object.assign({}, n, { id: ++state2.seq, on: [pieceId], pos: n.pos && { ...n.pos } }));
+      to.notes.push(Object.assign({}, n, { id: ++state3.seq, on: [pieceId], pos: n.pos && { ...n.pos } }));
       return true;
     });
     return true;
   }
-  function deletePiece(state2, pieceId) {
-    const s = currentSet(state2);
+  function deletePiece(state3, pieceId) {
+    const s = currentSet(state3);
     if (s.lock) return false;
     s.pieces = s.pieces.filter((p) => p.id !== pieceId);
     s.notes.forEach((n) => n.on = n.on.filter((id) => id !== pieceId));
     return true;
   }
-  function addNote(state2) {
-    const s = currentSet(state2);
+  function addNote(state3) {
+    const s = currentSet(state3);
     if (s.lock) return null;
     const note = {
-      id: ++state2.seq,
+      id: ++state3.seq,
       text: "",
       color: NOTE_COLORS[s.notes.length % NOTE_COLORS.length],
       on: [],
@@ -24193,33 +24273,33 @@ self.onmessage = ({ data }) => {
     s.notes.push(note);
     return note;
   }
-  function updateNote(state2, noteId, changes) {
-    const s = currentSet(state2), note = s.notes.find((n) => n.id === noteId);
+  function updateNote(state3, noteId, changes) {
+    const s = currentSet(state3), note = s.notes.find((n) => n.id === noteId);
     if (s.lock || !note) return false;
     Object.assign(note, changes);
     return true;
   }
-  function moveNote(state2, noteId, pos) {
-    const s = currentSet(state2), note = s.notes.find((n) => n.id === noteId);
+  function moveNote(state3, noteId, pos) {
+    const s = currentSet(state3), note = s.notes.find((n) => n.id === noteId);
     if (!note) return false;
     const size = s.lock && note.pos ? note.pos : pos;
     note.pos = { x: pos.x, y: pos.y, w: size.w, h: size.h };
     return true;
   }
-  function deleteNote(state2, noteId) {
-    const s = currentSet(state2);
+  function deleteNote(state3, noteId) {
+    const s = currentSet(state3);
     if (s.lock) return false;
     s.notes = s.notes.filter((n) => n.id !== noteId);
     return true;
   }
-  function attachNote(state2, noteId, pieceId) {
-    const note = currentSet(state2).notes.find((n) => n.id === noteId);
+  function attachNote(state3, noteId, pieceId) {
+    const note = currentSet(state3).notes.find((n) => n.id === noteId);
     if (!note || note.on.includes(pieceId)) return false;
-    return updateNote(state2, noteId, { on: [...note.on, pieceId] });
+    return updateNote(state3, noteId, { on: [...note.on, pieceId] });
   }
-  function detachNote(state2, noteId, pieceId) {
-    const note = currentSet(state2).notes.find((n) => n.id === noteId);
-    return !!note && updateNote(state2, noteId, { on: note.on.filter((id) => id !== pieceId) });
+  function detachNote(state3, noteId, pieceId) {
+    const note = currentSet(state3).notes.find((n) => n.id === noteId);
+    return !!note && updateNote(state3, noteId, { on: note.on.filter((id) => id !== pieceId) });
   }
   function hashText(text) {
     let h = 2166136261;
@@ -24499,10 +24579,10 @@ self.onmessage = ({ data }) => {
       if (draft.i < 0) return toast(t("setlist.pickProgram"), 2500);
       const name = draft.name.trim().toUpperCase() || programName(draft.inst, draft.i).toUpperCase();
       const data2 = { name: name.slice(0, NAME_MAX), ref: programRef(draft.inst, draft.i) };
-      change2((state2) => {
-        if (!piece) return addPiece(state2, draft.set, data2.name, data2.ref);
+      change2((state3) => {
+        if (!piece) return addPiece(state3, draft.set, data2.name, data2.ref);
         Object.assign(piece, data2);
-        movePieceToSet(state2, piece.id, draft.set);
+        movePieceToSet(state3, piece.id, draft.set);
       });
       bg.remove();
     }
@@ -24961,7 +25041,7 @@ self.onmessage = ({ data }) => {
         (s.lock ? LOCK(true) : "") + escapeHtml(s.name),
         () => {
           finishRename?.();
-          change2((state2) => state2.cur = k);
+          change2((state3) => state3.cur = k);
         }
       );
       tab2.dataset.set = k;
@@ -24985,7 +25065,7 @@ self.onmessage = ({ data }) => {
       bar,
       "btn sllock" + (set2.lock ? " on" : ""),
       LOCK(set2.lock) + escapeHtml(set2.lock ? t("setlist.isLocked") : t("setlist.lock")),
-      () => change2((state2) => currentSet(state2).lock = !set2.lock)
+      () => change2((state3) => currentSet(state3).lock = !set2.lock)
     );
     lock.setAttribute("aria-pressed", set2.lock);
     bar.appendChild(stepButtons().box);
@@ -25433,12 +25513,12 @@ self.onmessage = ({ data }) => {
     if (!el2 || !el2.closest("[data-live-drop]")) return false;
     const inst = SCREEN_OF[kind2], name = programName(inst, i);
     if (!name) return true;
-    const set2 = change2((state2) => {
-      const k = dropTargetSet(state2);
+    const set2 = change2((state3) => {
+      const k = dropTargetSet(state3);
       if (k < 0) return null;
-      addPiece(state2, k, name.toUpperCase().slice(0, NAME_MAX), programRef(inst, i));
-      state2.cur = k;
-      return state2.sets[k].name;
+      addPiece(state3, k, name.toUpperCase().slice(0, NAME_MAX), programRef(inst, i));
+      state3.cur = k;
+      return state3.sets[k].name;
     });
     if (!set2) {
       toast(t("setlist.allLocked"), 3e3);
@@ -25490,14 +25570,14 @@ self.onmessage = ({ data }) => {
   var knobsOf = (id) => document.querySelectorAll('.knob[data-kid="' + CSS.escape(id) + '"]');
   var drawn2 = "";
   function paintArc(l) {
-    const k = l && knobRegistry[l.id], from = k ? clamp(k.toN(k.o.get()), 0, 1) : 0, to = k ? touchedPosition(from, l.amount, 1) : 0, knobs = k ? [...knobsOf(l.id)] : [], key = k ? [l.id, from.toFixed(3), to.toFixed(3)].join("|") : "";
-    if (key === drawn2 && knobs.every((w) => w.querySelector(".tarc"))) return;
+    const k = l && knobRegistry[l.id], from = k ? clamp(k.toN(k.o.get()), 0, 1) : 0, to = k ? touchedPosition(from, l.amount, 1) : 0, knobs2 = k ? [...knobsOf(l.id)] : [], key = k ? [l.id, from.toFixed(3), to.toFixed(3)].join("|") : "";
+    if (key === drawn2 && knobs2.every((w) => w.querySelector(".tarc"))) return;
     drawn2 = key;
     document.querySelectorAll(".tarc").forEach((a) => {
       a.closest(".knob").style.removeProperty("--touch");
       a.remove();
     });
-    knobs.forEach((w) => {
+    knobs2.forEach((w) => {
       const a = document.createElement("i");
       a.className = "tarc";
       a.style.setProperty("--a", Math.min(from, to) * 270 + "deg");
@@ -25801,9 +25881,362 @@ self.onmessage = ({ data }) => {
     requestAnimationFrame(() => requestAnimationFrame(() => k.remove()));
   }
 
+  // src/modules/motion/gestures.js
+  var LINE = 0.78;
+  var TOUCH = 0.3;
+  var RELEASE = 0.46;
+  var KEEP_MS = 280;
+  var NEAR = 3;
+  var FINGERS = { index: [8, 5], middle: [12, 9] };
+  var WRIST = 0;
+  var THUMB = 4;
+  var KNUCKLE = 9;
+  var gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  function createSmoother() {
+    let value = null, speed = 0;
+    const weight = (cutoff, dt) => 1 / (1 + 1 / (2 * Math.PI * cutoff * dt));
+    return (x, dt) => {
+      if (value === null) return value = x;
+      speed += weight(1, dt) * ((x - value) / dt - speed);
+      value += weight(1.2 + 6 * Math.abs(speed), dt) * (x - value);
+      return value;
+    };
+  }
+  function pinchDistances(hand, palm) {
+    const out = {};
+    for (const name in FINGERS) {
+      const [tip, base] = FINGERS[name].map((i) => hand[i]);
+      const open2 = gap(tip, hand[WRIST]) > gap(base, hand[WRIST]) * 1.05;
+      out[name] = open2 ? gap(tip, hand[THUMB]) / palm : Infinity;
+    }
+    return out;
+  }
+  function readPinch(hand, palm, before) {
+    if (before) return gap(hand[FINGERS[before][0]], hand[THUMB]) / palm < RELEASE ? before : null;
+    const d = pinchDistances(hand, palm);
+    const nearest = d.index <= d.middle ? "index" : "middle";
+    return d[nearest] < TOUCH ? nearest : null;
+  }
+  function createHandFollower() {
+    let followed = [], nextId = 1;
+    function update2(track, points, shape, palm, now2) {
+      const dt = Math.max(4e-3, (now2 - track.seen) / 1e3);
+      Object.assign(track, { seen: now2, points, at: shape[KNUCKLE] });
+      track.y = track.smooth(points[KNUCKLE].y, dt);
+      track.active = track.y < LINE;
+      track.pinch = track.active ? readPinch(shape, palm, track.pinch) : null;
+    }
+    function next(hands, now2, aspect) {
+      const found = hands.map((points) => {
+        const shape = points.map((p) => ({ x: p.x * aspect, y: p.y }));
+        const palm = Math.max(gap(shape[0], shape[9]), gap(shape[5], shape[17]) * 1.4) || 1;
+        return { points, shape, palm };
+      });
+      const pairs = followed.flatMap(
+        (track) => found.map((hand) => ({ track, hand, d: gap(track.at, hand.shape[KNUCKLE]) }))
+      );
+      pairs.sort((a, b) => a.d - b.d);
+      const taken = /* @__PURE__ */ new Set();
+      for (const { track, hand, d } of pairs) {
+        if (taken.has(track) || taken.has(hand) || d > hand.palm * NEAR) continue;
+        taken.add(track).add(hand);
+        update2(track, hand.points, hand.shape, hand.palm, now2);
+      }
+      for (const hand of found) {
+        if (taken.has(hand)) continue;
+        const track = { id: nextId++, seen: now2 - 16, pinch: null, smooth: createSmoother() };
+        update2(track, hand.points, hand.shape, hand.palm, now2);
+        followed.push(track);
+      }
+      followed = followed.filter((track) => now2 - track.seen < KEEP_MS);
+      return followed;
+    }
+    return { next };
+  }
+
+  // src/modules/motion/hand-knobs.js
+  var TARGETS = {
+    index: ["filt:Taglio:0", "fxF:Taglio:0", "pvcf:Taglio:0", "bknobs:Taglio:0"],
+    middle: ["echo:R-ECHO:0", "fxE:Mix:0", "pvoice:Eco R-ECHO:0", "fxStrip:ECO 1 · R-ECHO:0"]
+  };
+  var TRAVEL = 0.45;
+  var GLIDE_MS = 35;
+  var position = (id) => {
+    const k = knobRegistry[id];
+    return clamp(k.toN(k.o.get()), 0, 1);
+  };
+  function createHandKnobs() {
+    const held = /* @__PURE__ */ new Map();
+    let last = 0, frame = 0;
+    function grab(hand) {
+      const knob3 = TARGETS[hand.pinch][currentScreen];
+      if (!knobRegistry[knob3] || [...held.values()].some((h) => h.knob === knob3)) return;
+      const from = position(knob3);
+      const { pinch, y: fromY } = hand;
+      held.set(hand.id, { knob: knob3, screen: currentScreen, pinch, fromY, from, value: from, target: from });
+    }
+    function glide(now2) {
+      const k = 1 - Math.exp(-Math.min(100, now2 - last) / GLIDE_MS);
+      last = now2;
+      let moving = false;
+      for (const h of held.values()) {
+        if (h.value === h.target) continue;
+        h.value += (h.target - h.value) * k;
+        if (Math.abs(h.target - h.value) < 1e-3) h.value = h.target;
+        applyCcToKnob(h.knob, h.value * 127);
+        moving = true;
+      }
+      frame = moving ? requestAnimationFrame(glide) : 0;
+    }
+    return {
+      /** Takes the hands of a frame (see gestures.js). */
+      update(hands) {
+        for (const [id, h] of held) {
+          const hand = hands.find((x) => x.id === id);
+          if (!hand || hand.pinch !== h.pinch || h.screen !== currentScreen || learnMode) held.delete(id);
+        }
+        if (learnMode) return;
+        for (const hand of hands) {
+          const h = held.get(hand.id);
+          if (h) h.target = clamp(h.from + (h.fromY - hand.y) / TRAVEL, 0, 1);
+          else if (hand.pinch && hand.pinch !== hand.lastPinch) grab(hand);
+          hand.lastPinch = hand.pinch;
+        }
+        if (!frame && held.size) {
+          last = performance.now();
+          frame = requestAnimationFrame(glide);
+        }
+      },
+      release() {
+        held.clear();
+      },
+      /** What the hands are moving: "Taglio 1.2k", or "" for nothing. */
+      describe: () => [...held.values()].map(({ knob: knob3 }) => {
+        const { o } = knobRegistry[knob3];
+        return controlLabel(knob3) + " " + o.fmt(o.get());
+      }).join("  ·  ")
+    };
+  }
+
+  // src/modules/motion/hand-tracker.js
+  var LIB = "lib/hands/";
+  function startWorker() {
+    const source = document.getElementById("handWorkerSrc").textContent;
+    const url = URL.createObjectURL(new Blob([source], { type: "application/javascript" }));
+    const worker = new Worker(url);
+    return new Promise((resolve, reject) => {
+      const fail2 = (message) => {
+        worker.terminate();
+        reject(new Error(message));
+      };
+      worker.onerror = (e) => fail2(e.message || "hand tracking did not start");
+      worker.onmessage = ({ data: data2 }) => data2.ready ? resolve(worker) : fail2(data2.error);
+      worker.postMessage({ lib: new URL(LIB, document.baseURI).href });
+    }).finally(() => URL.revokeObjectURL(url));
+  }
+  function createHandTracker({ onHands, onError = () => {
+  } }) {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    let worker = null, stream = null, running = false;
+    async function sendFrame() {
+      if (!running) return;
+      const frame = await createImageBitmap(video);
+      if (running) worker.postMessage({ frame }, [frame]);
+      else frame.close();
+    }
+    const nextFrame = () => video.requestVideoFrameCallback(() => sendFrame().catch(fail2));
+    function stop() {
+      running = false;
+      worker?.terminate();
+      worker = null;
+      stream?.getTracks().forEach((track) => track.stop());
+      stream = null;
+      video.srcObject = null;
+    }
+    function fail2(e) {
+      if (!running) return;
+      stop();
+      onError(e);
+    }
+    async function start() {
+      if (running) return;
+      running = true;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 30 } }
+        });
+        video.srcObject = stream;
+        await video.play();
+        worker = await startWorker();
+      } catch (e) {
+        stop();
+        throw e;
+      }
+      if (!running) return stop();
+      worker.onerror = (e) => fail2(new Error(e.message));
+      worker.onmessage = ({ data: data2 }) => {
+        if (data2.error) return fail2(new Error(data2.error));
+        onHands(data2.hands, data2.ms);
+        if (running) nextFrame();
+      };
+      nextFrame();
+    }
+    return { video, start, stop };
+  }
+
+  // src/modules/motion/motion-overlay.js
+  var BONES = [
+    [0, 1, 2, 3, 4],
+    [0, 5, 6, 7, 8],
+    [5, 9, 10, 11, 12],
+    [9, 13, 14, 15, 16],
+    [13, 17, 18, 19, 20],
+    [0, 17]
+  ];
+  var PINCH_TIP = { index: 8, middle: 12 };
+  var ORANGE = "#ff8c2e";
+  var LIGHT = "#fff3e0";
+  function createMotionOverlay(video, onClose) {
+    const box = document.createElement("div");
+    box.className = "motion";
+    const canvas = document.createElement("canvas");
+    const note = document.createElement("div");
+    note.className = "motion-note";
+    const close3 = document.createElement("button");
+    close3.type = "button";
+    close3.className = "motion-close";
+    close3.textContent = "✕";
+    close3.title = t("motion.close");
+    close3.setAttribute("aria-label", t("motion.close"));
+    close3.onclick = onClose;
+    box.append(video, canvas, close3, note);
+    const g = canvas.getContext("2d");
+    function fitCanvas() {
+      const k = devicePixelRatio || 1, w = Math.round(box.clientWidth * k), h = Math.round(box.clientHeight * k);
+      if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+      return k;
+    }
+    function drawHand(hand, k) {
+      const at = (i) => [hand.points[i].x * canvas.width, hand.points[i].y * canvas.height];
+      g.globalAlpha = hand.active ? 1 : 0.35;
+      g.strokeStyle = ORANGE;
+      g.lineWidth = 2 * k;
+      g.beginPath();
+      for (const chain2 of BONES) chain2.forEach((p, i) => i ? g.lineTo(...at(p)) : g.moveTo(...at(p)));
+      g.stroke();
+      g.fillStyle = LIGHT;
+      hand.points.forEach((_, i) => {
+        g.beginPath();
+        g.arc(...at(i), 2.5 * k, 0, 7);
+        g.fill();
+      });
+      if (hand.pinch) {
+        g.beginPath();
+        g.arc(...at(PINCH_TIP[hand.pinch]), 9 * k, 0, 7);
+        g.fillStyle = ORANGE;
+        g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+    return {
+      show() {
+        document.body.appendChild(box);
+      },
+      hide() {
+        box.remove();
+      },
+      /** Writes what the hands are moving; "" hides the label. */
+      setNote(text) {
+        if (note.textContent !== text) note.textContent = text;
+      },
+      draw(hands) {
+        const k = fitCanvas(), y = canvas.height * LINE;
+        g.clearRect(0, 0, canvas.width, canvas.height);
+        g.strokeStyle = ORANGE;
+        g.lineWidth = 1.5 * k;
+        g.setLineDash([6 * k, 5 * k]);
+        g.beginPath();
+        g.moveTo(0, y);
+        g.lineTo(canvas.width, y);
+        g.stroke();
+        g.setLineDash([]);
+        hands.forEach((hand) => drawHand(hand, k));
+      }
+    };
+  }
+
+  // src/modules/motion/motion.js
+  var buttons3 = [];
+  var state2 = "off";
+  var tracker;
+  var overlay;
+  var follower;
+  var knobs;
+  function setState(s) {
+    state2 = s;
+    buttons3.forEach((b) => {
+      b.classList.toggle("on", s === "on");
+      b.classList.toggle("motion-wait", s === "starting");
+      b.setAttribute("aria-pressed", s === "on" ? "true" : "false");
+    });
+  }
+  function onHandsFrame(list, now2 = performance.now()) {
+    const { videoWidth: w, videoHeight: h } = tracker.video;
+    const hands = follower.next(list, now2, w && h ? w / h : 16 / 9);
+    knobs.update(hands);
+    overlay.draw(hands);
+    overlay.setNote(knobs.describe());
+  }
+  function turnOff() {
+    setState("off");
+    tracker.stop();
+    knobs.release();
+    overlay.hide();
+  }
+  function fail(e) {
+    console.error(e);
+    turnOff();
+    toast(t(e.name === "NotAllowedError" ? "motion.notAllowed" : "motion.failed"), 6e3);
+  }
+  async function turnOn() {
+    setState("starting");
+    follower = createHandFollower();
+    overlay.draw([]);
+    overlay.setNote(t("motion.starting"));
+    overlay.show();
+    try {
+      await tracker.start();
+    } catch (e) {
+      if (state2 !== "off") fail(e);
+      return;
+    }
+    if (state2 === "starting") {
+      setState("on");
+      overlay.setNote("");
+    }
+  }
+  function init61() {
+    follower = createHandFollower();
+    knobs = createHandKnobs();
+    tracker = createHandTracker({ onHands: (hands) => onHandsFrame(hands), onError: fail });
+    overlay = createMotionOverlay(tracker.video, turnOff);
+    document.querySelectorAll(".mbar .lvtog").forEach((dashboard) => {
+      const b = document.createElement("button");
+      b.className = "btn motion-toggle";
+      b.textContent = "MOTION TRACKING";
+      b.title = t("motion.title");
+      b.onclick = () => state2 === "off" ? turnOn() : turnOff();
+      dashboard.before(b);
+      buttons3.push(b);
+    });
+    setState("off");
+  }
+
   // src/modules/ui/windows.js
   var vZ;
-  function init61() {
+  function init62() {
     const KEY2 = "v3winpos";
     let POS = {};
     try {
@@ -25882,7 +26315,7 @@ self.onmessage = ({ data }) => {
   var menu = () => {
   };
   var openBackupMenu = () => menu();
-  function init62() {
+  function init63() {
     const GR = [
       ["synth", t("check.groupSynth"), ["v3state", "v3monoBanks", "v3giro"]],
       ["poly", t("check.groupPoly"), ["v3poly", "v3polyView"]],
@@ -26112,7 +26545,7 @@ self.onmessage = ({ data }) => {
 
   // src/modules/effects/fx-window.js
   var vFx;
-  function init63() {
+  function init64() {
     const FX = volanteFx;
     let saved = {};
     try {
@@ -26411,128 +26844,6 @@ self.onmessage = ({ data }) => {
     });
   }
 
-  // src/modules/motion/hand-tracker.js
-  var LIB = "lib/hands/";
-  function startWorker() {
-    const source = document.getElementById("handWorkerSrc").textContent;
-    const url = URL.createObjectURL(new Blob([source], { type: "application/javascript" }));
-    const worker = new Worker(url);
-    return new Promise((resolve, reject) => {
-      const fail = (message) => {
-        worker.terminate();
-        reject(new Error(message));
-      };
-      worker.onerror = (e) => fail(e.message || "hand tracking did not start");
-      worker.onmessage = ({ data: data2 }) => data2.ready ? resolve(worker) : fail(data2.error);
-      worker.postMessage({ lib: new URL(LIB, document.baseURI).href });
-    }).finally(() => URL.revokeObjectURL(url));
-  }
-  function createHandTracker({ onHands, onError = () => {
-  } }) {
-    const video = document.createElement("video");
-    video.muted = true;
-    video.playsInline = true;
-    let worker = null, stream = null, running = false;
-    async function sendFrame() {
-      if (!running) return;
-      const frame = await createImageBitmap(video);
-      if (running) worker.postMessage({ frame }, [frame]);
-      else frame.close();
-    }
-    const nextFrame = () => video.requestVideoFrameCallback(() => sendFrame().catch(fail));
-    function stop() {
-      running = false;
-      worker?.terminate();
-      worker = null;
-      stream?.getTracks().forEach((track) => track.stop());
-      stream = null;
-      video.srcObject = null;
-    }
-    function fail(e) {
-      if (!running) return;
-      stop();
-      onError(e);
-    }
-    async function start() {
-      if (running) return;
-      running = true;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 30 } }
-        });
-        video.srcObject = stream;
-        await video.play();
-        worker = await startWorker();
-      } catch (e) {
-        stop();
-        throw e;
-      }
-      if (!running) return stop();
-      worker.onerror = (e) => fail(new Error(e.message));
-      worker.onmessage = ({ data: data2 }) => {
-        if (data2.error) return fail(new Error(data2.error));
-        onHands(data2.hands, data2.ms);
-        if (running) nextFrame();
-      };
-      nextFrame();
-    }
-    return { video, start, stop };
-  }
-
-  // src/modules/motion/probe.js
-  var at = (list, q) => +(list[Math.min(list.length - 1, Math.floor(list.length * q))] ?? 0).toFixed(1);
-  function watchTimer() {
-    const late = [];
-    let last = performance.now();
-    const id = setInterval(() => {
-      const now2 = performance.now();
-      late.push(Math.max(0, now2 - last - 10));
-      last = now2;
-    }, 10);
-    return () => {
-      clearInterval(id);
-      late.sort((a, b) => a - b);
-      return { median: at(late, 0.5), p99: at(late, 0.99), max: at(late, 1) };
-    };
-  }
-  var wait = (s) => new Promise((resolve) => setTimeout(resolve, s * 1e3));
-  async function motionProbe(seconds = 10) {
-    let endTimer = watchTimer();
-    await wait(seconds);
-    const timerWithout = endTimer();
-    const busy = [];
-    let withHands = 0, most = 0;
-    const tracker = createHandTracker({
-      onHands: (hands, ms2) => {
-        busy.push(ms2);
-        if (hands.length) withHands++;
-        most = Math.max(most, hands.length);
-      },
-      onError: (e) => console.error(e)
-    });
-    const from = performance.now();
-    await tracker.start();
-    const startMs = Math.round(performance.now() - from);
-    await wait(3);
-    busy.length = withHands = 0;
-    endTimer = watchTimer();
-    await wait(seconds);
-    const timerWith = endTimer();
-    tracker.stop();
-    const frames = busy.length;
-    busy.sort((a, b) => a - b);
-    return {
-      startMs,
-      framesPerSecond: +(frames / seconds).toFixed(1),
-      framesWithHands: withHands,
-      frames,
-      mostHands: most,
-      frameMs: { median: at(busy, 0.5), p99: at(busy, 0.99), max: at(busy, 1) },
-      timerWithout,
-      timerWith
-    };
-  }
-
   // src/modules/console.js
   function exposeConsole() {
     window.volante = {
@@ -26552,7 +26863,7 @@ self.onmessage = ({ data }) => {
       peekLines,
       toSlAscii,
       flushSaves,
-      motionProbe,
+      onHandsFrame,
       knobRegistry,
       volanteFx,
       applyGlobals,
@@ -26658,6 +26969,7 @@ self.onmessage = ({ data }) => {
   init60();
   init61();
   init62();
+  init63();
   init55();
   init16();
   init50();
@@ -26669,7 +26981,7 @@ self.onmessage = ({ data }) => {
   init56();
   onBackupRequest(openBackupMenu);
   init15();
-  init63();
+  init64();
   exposeConsole();
 })();
 </script>

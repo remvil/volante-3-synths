@@ -53,6 +53,10 @@ async function load(lib) {
     found = (r.multiHandLandmarks || []).map((points) => points.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z })));
   });
   await hands.initialize();
+  // the very first picture takes seconds (the graphics card prepares): an empty one, before "ready"
+  const empty = new OffscreenCanvas(640, 360);
+  empty.getContext("2d").fillRect(0, 0, 640, 360);
+  await hands.send({ image: empty.transferToImageBitmap() });
   model = hands;
   postMessage({ ready: true });
 }
