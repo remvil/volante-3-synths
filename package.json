@@ -39,6 +39,7 @@
     "test:effects": "npm run -s test:r-echo && npm run -s test:ensemble && npm run -s test:drum-echo"
   },
   "devDependencies": {
+    "@mediapipe/hands": "0.4.1675469240",
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.25.12",
@@ -66,6 +67,7 @@
       ],
       "identity": null,
       "extendInfo": {
+        "NSCameraUsageDescription": "Volante usa la telecamera per i comandi con le mani. Le immagini restano sul computer.",
         "NSMicrophoneUsageDescription": "Volante non usa il microfono."
       }
     },

@@ -6446,6 +6446,78 @@ class VolanteRec extends AudioWorkletProcessor {
 }
 registerProcessor("volante-rec", VolanteRec);
 </script>
+<script type="text/plain" id="handWorkerSrc">// ------------------------------------------------------------------------------------------------
+// Hand recognition in its own thread, so a camera frame never delays MIDI, sequencer and display.
+// The page puts this file in a Blob (see hand-tracker.js).
+//   in:  { lib }               address of the folder with the MediaPipe files: load them
+//        { frame }             an ImageBitmap to look at
+//   out: { ready }, { hands, ms }, { error }
+// ------------------------------------------------------------------------------------------------
+
+// MediaPipe Hands expects a page. It only uses it to add scripts and to create canvases: this is
+// the small part of a page that it needs.
+function fakeScript() {
+  const script = new EventTarget();
+  script.setAttribute = (name, value) => {
+    script[name] = value;
+  };
+  return script;
+}
+
+function fakeCanvas() {
+  const canvas = new OffscreenCanvas(1, 1);
+  canvas.style = {};
+  return canvas;
+}
+
+function addToPage(element) {
+  if (!element.src) return;
+  importScripts(element.src);
+  element.dispatchEvent(new Event("load"));
+}
+
+self.window = self;
+self.document = {
+  createElement: (tag) => (tag === "script" ? fakeScript() : fakeCanvas()),
+  body: { appendChild: addToPage },
+  head: { appendChild: addToPage },
+  addEventListener() {},
+};
+
+let model = null,
+  found = [];
+
+async function load(lib) {
+  importScripts(lib + "hands.js");
+  const hands = new self.Hands({ locateFile: (file) => lib + file });
+  hands.setOptions({
+    maxNumHands: 2,
+    modelComplexity: 1,
+    minDetectionConfidence: 0.6,
+    minTrackingConfidence: 0.5,
+  });
+  hands.onResults((r) => {
+    // mirrored, like a mirror in front of the player
+    found = (r.multiHandLandmarks || []).map((points) => points.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z })));
+  });
+  await hands.initialize();
+  model = hands;
+  postMessage({ ready: true });
+}
+
+async function look(frame) {
+  const from = performance.now();
+  found = [];
+  await model.send({ image: frame });
+  frame.close();
+  postMessage({ hands: found, ms: performance.now() - from });
+}
+
+self.onmessage = ({ data }) => {
+  const work = data.lib ? load(data.lib) : look(data.frame);
+  work.catch((e) => postMessage({ error: String(e?.message || e) }));
+};
+</script>
 <script>
 (() => {
   var __defProp = Object.defineProperty;
@@ -9409,7 +9481,7 @@ registerProcessor("volante-rec", VolanteRec);
     };
   }
   function animate(el2, fn) {
-    let last = 0, on2 = true, gen = 0, at = null;
+    let last = 0, on2 = true, gen = 0, at2 = null;
     const winOf = () => el2.ownerDocument && el2.ownerDocument.defaultView || window;
     const tick2 = (g) => () => {
       if (!on2 || g !== gen) return;
@@ -9417,17 +9489,17 @@ registerProcessor("volante-rec", VolanteRec);
       const dt = last ? Math.max(0, Math.min(0.05, (now2 - last) / 1e3)) : 0;
       last = now2;
       if (el2.isConnected && el2.offsetParent !== null) fn(dt);
-      at = winOf();
-      at.requestAnimationFrame(tick2(g));
+      at2 = winOf();
+      at2.requestAnimationFrame(tick2(g));
     };
     const start = () => {
       gen++;
-      at = winOf();
-      at.requestAnimationFrame(tick2(gen));
+      at2 = winOf();
+      at2.requestAnimationFrame(tick2(gen));
     };
     start();
     const watch = setInterval(() => {
-      if (on2 && (at.closed || at !== winOf())) start();
+      if (on2 && (at2.closed || at2 !== winOf())) start();
     }, 500);
     return () => {
       on2 = false;
@@ -13441,7 +13513,7 @@ registerProcessor("volante-rec", VolanteRec);
   }
   function fader(el2, { max, def, step = 0.05, get, set: set2, learn }) {
     const track = el2.querySelector(".mtrack");
-    const at = (e) => {
+    const at2 = (e) => {
       const r = track.getBoundingClientRect();
       set2((e.clientX - r.left) / r.width * max);
     };
@@ -13463,12 +13535,12 @@ registerProcessor("volante-rec", VolanteRec);
         return;
       }
       lastTap = t2;
-      at(e);
+      at2(e);
     });
     el2.addEventListener("pointermove", (e) => {
       if (el2.hasPointerCapture(e.pointerId)) {
         e.stopPropagation();
-        at(e);
+        at2(e);
       }
     });
     const end = () => el2.classList.remove("act");
@@ -14285,13 +14357,13 @@ registerProcessor("volante-rec", VolanteRec);
     pk.addEventListener("click", (e) => {
       if (e.target === pk) pkClose();
     });
-    let wait = null, waitT;
+    let wait2 = null, waitT;
     function listen(o) {
-      wait = o;
+      wait2 = o;
       clearTimeout(waitT);
       waitT = setTimeout(() => {
-        if (wait) {
-          wait = null;
+        if (wait2) {
+          wait2 = null;
           toast(t("live.noControlReceivedTry"), 2500);
           refresh2();
         }
@@ -14301,26 +14373,26 @@ registerProcessor("volante-rec", VolanteRec);
     }
     addMidiLayer(function(ev, next) {
       const d = ev.data;
-      if (wait && d && d.length && d[0] < 240) {
+      if (wait2 && d && d.length && d[0] < 240) {
         const src = ev.currentTarget || ev.target, ty = d[0] & 240, ch = (d[0] & 15) + 1, a = d[1], b = d[2];
         const p = vKbd ? vKbd.prof(src) : "";
-        if (!wait.prof || wait.prof === p) {
-          if (wait.kind === "cc" && ty === 176) {
+        if (!wait2.prof || wait2.prof === p) {
+          if (wait2.kind === "cc" && ty === 176) {
             if (p !== "MPK" && (ch === 1 && a >= 51 && a <= 58 || a >= 76 && a <= 79 || a === 48)) {
               toast(t("live.thisControlIsFixed"), 3e3);
               return;
             }
-            const w = wait;
-            wait = null;
+            const w = wait2;
+            wait2 = null;
             clearTimeout(waitT);
             flashMidiActivity();
             w.done(ch, a);
             refresh2();
             return;
           }
-          if (wait.kind === "note" && ty === 144 && b > 0) {
-            const w = wait;
-            wait = null;
+          if (wait2.kind === "note" && ty === 144 && b > 0) {
+            const w = wait2;
+            wait2 = null;
             clearTimeout(waitT);
             flashMidiActivity();
             w.done(ch, a);
@@ -14334,8 +14406,8 @@ registerProcessor("volante-rec", VolanteRec);
     addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         if (pk.classList.contains("show")) pkClose();
-        else if (wait) {
-          wait = null;
+        else if (wait2) {
+          wait2 = null;
           toast(t("live.cancelled"), 1500);
           refresh2();
         }
@@ -23564,7 +23636,7 @@ registerProcessor("volante-rec", VolanteRec);
     const f = m0.cloneNode(true);
     f.classList.remove("act", "armed");
     top.appendChild(f);
-    const tr = f.querySelector(".mtrack"), at = (e) => {
+    const tr = f.querySelector(".mtrack"), at2 = (e) => {
       const q = tr.getBoundingClientRect();
       setMasterVolume((e.clientX - q.left) / q.width * 1.2);
     };
@@ -23587,12 +23659,12 @@ registerProcessor("volante-rec", VolanteRec);
         return;
       }
       lt = now2;
-      at(e);
+      at2(e);
     });
     f.addEventListener("pointermove", (e) => {
       if (f.hasPointerCapture(e.pointerId)) {
         e.stopPropagation();
-        at(e);
+        at2(e);
       }
     });
     const end = () => f.classList.remove("act");
@@ -26339,6 +26411,128 @@ registerProcessor("volante-rec", VolanteRec);
     });
   }
 
+  // src/modules/motion/hand-tracker.js
+  var LIB = "lib/hands/";
+  function startWorker() {
+    const source = document.getElementById("handWorkerSrc").textContent;
+    const url = URL.createObjectURL(new Blob([source], { type: "application/javascript" }));
+    const worker = new Worker(url);
+    return new Promise((resolve, reject) => {
+      const fail = (message) => {
+        worker.terminate();
+        reject(new Error(message));
+      };
+      worker.onerror = (e) => fail(e.message || "hand tracking did not start");
+      worker.onmessage = ({ data: data2 }) => data2.ready ? resolve(worker) : fail(data2.error);
+      worker.postMessage({ lib: new URL(LIB, document.baseURI).href });
+    }).finally(() => URL.revokeObjectURL(url));
+  }
+  function createHandTracker({ onHands, onError = () => {
+  } }) {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    let worker = null, stream = null, running = false;
+    async function sendFrame() {
+      if (!running) return;
+      const frame = await createImageBitmap(video);
+      if (running) worker.postMessage({ frame }, [frame]);
+      else frame.close();
+    }
+    const nextFrame = () => video.requestVideoFrameCallback(() => sendFrame().catch(fail));
+    function stop() {
+      running = false;
+      worker?.terminate();
+      worker = null;
+      stream?.getTracks().forEach((track) => track.stop());
+      stream = null;
+      video.srcObject = null;
+    }
+    function fail(e) {
+      if (!running) return;
+      stop();
+      onError(e);
+    }
+    async function start() {
+      if (running) return;
+      running = true;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 30 } }
+        });
+        video.srcObject = stream;
+        await video.play();
+        worker = await startWorker();
+      } catch (e) {
+        stop();
+        throw e;
+      }
+      if (!running) return stop();
+      worker.onerror = (e) => fail(new Error(e.message));
+      worker.onmessage = ({ data: data2 }) => {
+        if (data2.error) return fail(new Error(data2.error));
+        onHands(data2.hands, data2.ms);
+        if (running) nextFrame();
+      };
+      nextFrame();
+    }
+    return { video, start, stop };
+  }
+
+  // src/modules/motion/probe.js
+  var at = (list, q) => +(list[Math.min(list.length - 1, Math.floor(list.length * q))] ?? 0).toFixed(1);
+  function watchTimer() {
+    const late = [];
+    let last = performance.now();
+    const id = setInterval(() => {
+      const now2 = performance.now();
+      late.push(Math.max(0, now2 - last - 10));
+      last = now2;
+    }, 10);
+    return () => {
+      clearInterval(id);
+      late.sort((a, b) => a - b);
+      return { median: at(late, 0.5), p99: at(late, 0.99), max: at(late, 1) };
+    };
+  }
+  var wait = (s) => new Promise((resolve) => setTimeout(resolve, s * 1e3));
+  async function motionProbe(seconds = 10) {
+    let endTimer = watchTimer();
+    await wait(seconds);
+    const timerWithout = endTimer();
+    const busy = [];
+    let withHands = 0, most = 0;
+    const tracker = createHandTracker({
+      onHands: (hands, ms2) => {
+        busy.push(ms2);
+        if (hands.length) withHands++;
+        most = Math.max(most, hands.length);
+      },
+      onError: (e) => console.error(e)
+    });
+    const from = performance.now();
+    await tracker.start();
+    const startMs = Math.round(performance.now() - from);
+    await wait(3);
+    busy.length = withHands = 0;
+    endTimer = watchTimer();
+    await wait(seconds);
+    const timerWith = endTimer();
+    tracker.stop();
+    const frames = busy.length;
+    busy.sort((a, b) => a - b);
+    return {
+      startMs,
+      framesPerSecond: +(frames / seconds).toFixed(1),
+      framesWithHands: withHands,
+      frames,
+      mostHands: most,
+      frameMs: { median: at(busy, 0.5), p99: at(busy, 0.99), max: at(busy, 1) },
+      timerWithout,
+      timerWith
+    };
+  }
+
   // src/modules/console.js
   function exposeConsole() {
     window.volante = {
@@ -26358,6 +26552,7 @@ registerProcessor("volante-rec", VolanteRec);
       peekLines,
       toSlAscii,
       flushSaves,
+      motionProbe,
       knobRegistry,
       volanteFx,
       applyGlobals,

@@ -21,7 +21,7 @@
 // quindi può accorciare anche i nomi che i moduli si scambiano. Dalla console e
 // dai test si arriva all'app solo con window.volante (src/modules/console.js).
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { buildSync, transformSync } from "esbuild";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -71,6 +71,24 @@ export function build({ min = false } = {}) {
   });
 }
 
+// Motion tracking: MediaPipe Hands cannot live inside the page (16 MB of model and wasm), so its
+// files go next to it, in app/lib/hands/ (not in the repository).
+const HANDS_FILES = [
+  "hands.js",
+  "hands.binarypb",
+  "hand_landmark_full.tflite",
+  "hands_solution_packed_assets.data",
+  "hands_solution_packed_assets_loader.js",
+  "hands_solution_simd_wasm_bin.js",
+  "hands_solution_simd_wasm_bin.wasm",
+];
+
+function copyHandsLibrary() {
+  const to = join(ROOT, "app", "lib", "hands");
+  mkdirSync(to, { recursive: true });
+  for (const f of HANDS_FILES) copyFileSync(join(ROOT, "node_modules", "@mediapipe", "hands", f), join(to, f));
+}
+
 const min = process.argv.includes("--min");
 const html = build({ min });
 if (process.argv.includes("--check")) {
@@ -82,6 +100,7 @@ if (process.argv.includes("--check")) {
   console.log("app/index.html è aggiornato");
 } else {
   writeFileSync(OUT, html);
+  copyHandsLibrary();
   const kb = (Buffer.byteLength(html) / 1024).toFixed(0);
   console.log(`app/index.html scritto, versione ${min ? "compatta" : "leggibile"} (${kb} KB)`);
 }

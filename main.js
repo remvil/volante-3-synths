@@ -64,8 +64,13 @@ function createWindow() {
 function setupSession() {
   const ses = session.defaultSession;
   // MIDI e SysEx (display della SL) sempre concessi, senza avvisi.
-  ses.setPermissionRequestHandler((_wc, permission, callback) => callback(ALLOWED.has(permission)));
-  ses.setPermissionCheckHandler((_wc, permission) => ALLOWED.has(permission));
+  // Motion tracking: la telecamera sì, il microfono no. Su Mac il sistema chiede comunque il consenso.
+  const onlyCamera = (permission, types) =>
+    permission === 'media' && types.length > 0 && types.every((type) => type === 'video');
+  ses.setPermissionRequestHandler((_wc, permission, callback, details) =>
+    callback(ALLOWED.has(permission) || onlyCamera(permission, details.mediaTypes || [])));
+  ses.setPermissionCheckHandler((_wc, permission, _origin, details) =>
+    ALLOWED.has(permission) || onlyCamera(permission, [details.mediaType]));
 
   // REC e backup: propone di salvare in Musica/Volante.
   ses.on('will-download', (_e, item) => {
