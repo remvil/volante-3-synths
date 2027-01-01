@@ -25884,10 +25884,14 @@ self.onmessage = ({ data }) => {
   // src/modules/motion/gestures.js
   var LINE = 0.78;
   var TOUCH = 0.3;
+  var TOUCH_MIDDLE = 0.34;
+  var MUCH_CLOSER = 0.4;
+  var SURE_MS = 70;
   var RELEASE = 0.46;
   var KEEP_MS = 280;
   var NEAR = 3;
   var FINGERS = { index: [8, 5], middle: [12, 9] };
+  var FOUR_FINGERS = [FINGERS.index, FINGERS.middle, [16, 13], [20, 17]];
   var WRIST = 0;
   var THUMB = 4;
   var KNUCKLE = 9;
@@ -25902,20 +25906,25 @@ self.onmessage = ({ data }) => {
       return value;
     };
   }
-  function pinchDistances(hand, palm) {
-    const out = {};
-    for (const name in FINGERS) {
-      const [tip, base] = FINGERS[name].map((i) => hand[i]);
-      const open2 = gap(tip, hand[WRIST]) > gap(base, hand[WRIST]) * 1.05;
-      out[name] = open2 ? gap(tip, hand[THUMB]) / palm : Infinity;
-    }
-    return out;
+  function isFist(hand) {
+    const closed2 = ([tip, base]) => gap(hand[tip], hand[WRIST]) < gap(hand[base], hand[WRIST]) * 1.05;
+    return FOUR_FINGERS.every(closed2);
   }
-  function readPinch(hand, palm, before) {
-    if (before) return gap(hand[FINGERS[before][0]], hand[THUMB]) / palm < RELEASE ? before : null;
-    const d = pinchDistances(hand, palm);
-    const nearest = d.index <= d.middle ? "index" : "middle";
-    return d[nearest] < TOUCH ? nearest : null;
+  function touchingFinger(hand, palm) {
+    if (isFist(hand)) return null;
+    const distance = (finger) => gap(hand[FINGERS[finger][0]], hand[THUMB]) / palm;
+    const index = distance("index"), middle = distance("middle");
+    if (middle < TOUCH_MIDDLE && index > middle * MUCH_CLOSER) return "middle";
+    return index < TOUCH ? "index" : null;
+  }
+  function readPinch(track, hand, palm, now2) {
+    if (track.pinch) {
+      if (gap(hand[FINGERS[track.pinch][0]], hand[THUMB]) / palm > RELEASE) track.pinch = track.maybe = null;
+      return;
+    }
+    const finger = touchingFinger(hand, palm);
+    if (finger !== track.maybe) Object.assign(track, { maybe: finger, since: now2 });
+    else if (finger && now2 - track.since >= SURE_MS) track.pinch = finger;
   }
   function createHandFollower() {
     let followed = [], nextId = 1;
@@ -25924,7 +25933,8 @@ self.onmessage = ({ data }) => {
       Object.assign(track, { seen: now2, points, at: shape[KNUCKLE] });
       track.y = track.smooth(points[KNUCKLE].y, dt);
       track.active = track.y < LINE;
-      track.pinch = track.active ? readPinch(shape, palm, track.pinch) : null;
+      if (track.active) readPinch(track, shape, palm, now2);
+      else track.pinch = track.maybe = null;
     }
     function next(hands, now2, aspect) {
       const found = hands.map((points) => {
@@ -25944,7 +25954,7 @@ self.onmessage = ({ data }) => {
       }
       for (const hand of found) {
         if (taken.has(hand)) continue;
-        const track = { id: nextId++, seen: now2 - 16, pinch: null, smooth: createSmoother() };
+        const track = { id: nextId++, seen: now2 - 16, pinch: null, maybe: null, smooth: createSmoother() };
         update2(track, hand.points, hand.shape, hand.palm, now2);
         followed.push(track);
       }

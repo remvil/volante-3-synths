@@ -34,6 +34,14 @@ def hand(x, y, pose="open"):
     if pose in ("index", "middle"):  # la punta del dito tocca il pollice
         pts[4] = (.1, -.22)
         pts[8 if pose == "index" else 12] = (.105, -.225)
+    if pose == "middle near index":  # l'indice è ancora più vicino al pollice del medio
+        pts[4], pts[8], pts[12] = (.1, -.22), (.115, -.24), (.105, -.25)
+    if pose == "middle bent":  # il medio si piega molto per arrivare al pollice
+        pts[4], pts[8], pts[12] = (.07, -.16), (.1, -.2), (.065, -.165)
+    if pose == "index, others closed":
+        pts[4], pts[8] = (.1, -.22), (.105, -.225)
+        for tip in (12, 16, 20):
+            pts[tip] = (pts[tip - 3][0], pts[tip - 3][1] + .06)
     if pose == "fist":
         pts[4] = (.03, -.13)
         for tip in (8, 12, 16, 20):
@@ -112,6 +120,28 @@ def main() -> int:
         check("due mani muovono taglio ed eco insieme",
               value(kid) > before + .1 and value("echo:R-ECHO:0") > .1,
               f"{value(kid)} {value('echo:R-ECHO:0')}")
+        echo = "echo:R-ECHO:0"
+        frames([])
+        pg.wait_for_timeout(300)
+        frames([])
+        for pose, mine, other in (("middle near index", echo, kid), ("middle bent", echo, kid),
+                                  ("index, others closed", kid, echo)):
+            put(kid, .4)
+            put(echo, .4)
+            still = value(other)
+            frames(*[[hand(.5, .7)]] * 3)
+            move(.5, .7, .55, pose)
+            check(f"«{pose}» muove solo {mine}", value(mine) > .55 and value(other) == still,
+                  f"{value(mine)} {value(other)}")
+            frames(*[[hand(.5, .55)]] * 3)
+        # il pollice tocca per un attimo l'indice mentre va verso il medio
+        put(kid, .4)
+        put(echo, .4)
+        still = value(kid)
+        frames(*[[hand(.5, .7)]] * 3, [hand(.5, .7, "index")])
+        move(.5, .7, .55, "middle")
+        check("sfiorando l'indice prima del medio si muove l'eco", value(echo) > .5 and value(kid) == still,
+              f"{value(echo)} {value(kid)}")
         check("nessun errore JavaScript", not app.errors, "; ".join(app.errors))
         app.close()
     bad = RESULTS.count(False)

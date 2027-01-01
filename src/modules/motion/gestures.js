@@ -6,12 +6,16 @@
 export const LINE = 0.78;
 
 const TOUCH = 0.3, // fingertip-thumb distance over the palm size: closer, the pinch starts
+  TOUCH_MIDDLE = 0.34, // the same for the middle finger, which the camera sees less well
+  MUCH_CLOSER = 0.4, // the index wins over the middle finger only below this part of its distance
+  SURE_MS = 70, // the fingers meet one after the other: wait before choosing which one it is
   RELEASE = 0.46, // ...and farther than this it ends
   KEEP_MS = 280, // a hand that disappears for less than this is still there
   NEAR = 3; // in palm sizes: a hand does not move more than this between two frames
 
 // MediaPipe points: fingertip and base knuckle
 const FINGERS = { index: [8, 5], middle: [12, 9] };
+const FOUR_FINGERS = [FINGERS.index, FINGERS.middle, [16, 13], [20, 17]];
 const WRIST = 0,
   THUMB = 4,
   KNUCKLE = 9; // base of the middle finger: it stays still when the fingers open
@@ -31,23 +35,35 @@ function createSmoother() {
   };
 }
 
-/** How far each finger is from the thumb, in palm sizes; Infinity when the finger is closed (a fist). */
-function pinchDistances(hand, palm) {
-  const out = {};
-  for (const name in FINGERS) {
-    const [tip, base] = FINGERS[name].map((i) => hand[i]);
-    const open = gap(tip, hand[WRIST]) > gap(base, hand[WRIST]) * 1.05;
-    out[name] = open ? gap(tip, hand[THUMB]) / palm : Infinity;
-  }
-  return out;
+/** True when the four fingers are all closed: in a fist the fingertips are near the thumb too. */
+function isFist(hand) {
+  const closed = ([tip, base]) => gap(hand[tip], hand[WRIST]) < gap(hand[base], hand[WRIST]) * 1.05;
+  return FOUR_FINGERS.every(closed);
 }
 
-/** The pinch of a hand, given the one it had before: "index", "middle" or null. */
-function readPinch(hand, palm, before) {
-  if (before) return gap(hand[FINGERS[before][0]], hand[THUMB]) / palm < RELEASE ? before : null;
-  const d = pinchDistances(hand, palm);
-  const nearest = d.index <= d.middle ? "index" : "middle";
-  return d[nearest] < TOUCH ? nearest : null;
+/**
+ * Which finger touches the thumb now, or null. When the middle finger touches it the index is always
+ * close too, often closer; when the index touches it the middle finger stays away. So the middle
+ * finger wins, unless the index is much closer.
+ */
+function touchingFinger(hand, palm) {
+  if (isFist(hand)) return null;
+  const distance = (finger) => gap(hand[FINGERS[finger][0]], hand[THUMB]) / palm;
+  const index = distance("index"),
+    middle = distance("middle");
+  if (middle < TOUCH_MIDDLE && index > middle * MUCH_CLOSER) return "middle";
+  return index < TOUCH ? "index" : null;
+}
+
+/** Updates track.pinch: "index", "middle" or null. A pinch counts once it has been the same for a moment. */
+function readPinch(track, hand, palm, now) {
+  if (track.pinch) {
+    if (gap(hand[FINGERS[track.pinch][0]], hand[THUMB]) / palm > RELEASE) track.pinch = track.maybe = null;
+    return;
+  }
+  const finger = touchingFinger(hand, palm);
+  if (finger !== track.maybe) Object.assign(track, { maybe: finger, since: now });
+  else if (finger && now - track.since >= SURE_MS) track.pinch = finger;
 }
 
 /**
@@ -65,7 +81,8 @@ export function createHandFollower() {
     Object.assign(track, { seen: now, points, at: shape[KNUCKLE] });
     track.y = track.smooth(points[KNUCKLE].y, dt);
     track.active = track.y < LINE;
-    track.pinch = track.active ? readPinch(shape, palm, track.pinch) : null;
+    if (track.active) readPinch(track, shape, palm, now);
+    else track.pinch = track.maybe = null;
   }
 
   function next(hands, now, aspect) {
@@ -87,7 +104,7 @@ export function createHandFollower() {
     }
     for (const hand of found) {
       if (taken.has(hand)) continue;
-      const track = { id: nextId++, seen: now - 16, pinch: null, smooth: createSmoother() };
+      const track = { id: nextId++, seen: now - 16, pinch: null, maybe: null, smooth: createSmoother() };
       update(track, hand.points, hand.shape, hand.palm, now);
       followed.push(track);
     }
