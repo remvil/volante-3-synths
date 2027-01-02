@@ -4,6 +4,7 @@
 
 import { initAudio } from "../../audio/engine.js";
 import { keyboard } from "../../components/keyboard.js";
+import { createHook } from "../../core/hooks.js";
 import { wheel } from "../../components/wheel.js";
 import { polyInit, polyNode } from "./engine.js";
 import { buildKbd, visibleKeyCount } from "../synth/keyboard.js";
@@ -24,8 +25,16 @@ export let polyKeyboard;
 /** Draws the Poli 8 on-screen keyboard. */
 export const buildPolyKeyboard = () => polyKeyboard.build();
 
+const keyMarked = createHook();
+
+/** Calls fn(n, on) when a note of the Poli 8 is lit or turned off. */
+export const afterMarkPolyKey = (fn) => keyMarked.add(fn);
+
 /** Lights or turns off key n of the Poli 8 keyboard. */
-export const markPolyKey = (n, on) => polyKeyboard.mark(n, on);
+export const markPolyKey = (n, on) => {
+  polyKeyboard.mark(n, on);
+  keyMarked.run(n, on);
+};
 
 /** Poli 8 key n pressed (on) or released; the first press starts the engine. */
 export function polyKey(n, on, vel = 0.8) {
@@ -106,7 +115,7 @@ export function init() {
   $("#yStop").onclick = () => {
     if (polyNode) polyNode.port.postMessage({ t: "panic" });
     yDown.clear();
-    document.querySelectorAll("#ykbd .down").forEach((k) => k.classList.remove("down"));
+    document.querySelectorAll("#ykbd .down, #phoneDemo .pdPoly .down").forEach((k) => k.classList.remove("down"));
     setPolyHold(false);
   };
   polyPitchWheel = wheel($("#yPitchW"), true, (v) => {

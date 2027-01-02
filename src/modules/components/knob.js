@@ -30,12 +30,8 @@ import { armKnobForLearn } from "../midi/learn-arm.js";
 import { knobRegistry, renders } from "../ui/dom.js";
 import { sourceText } from "../../i18n/index.js";
 
-/**
- * Crea una manopola dentro `parent` e la registra in knobRegistry.
- * @param {HTMLElement} parent contenitore in cui aggiungerla
- * @param {object} o opzioni (vedi sopra)
- */
-export function knob(parent, o) {
+/** Draws the dial of options o inside `parent`; `kid()` is the control it moves. */
+function draw(parent, o, kid) {
   const w = document.createElement("div");
   w.className = "knob";
   let ticks = "";
@@ -64,17 +60,19 @@ export function knob(parent, o) {
     dial.style.setProperty("--r", -135 + 270 * n + "deg");
     kv.textContent = o.fmt(o.get());
   };
-  let sy,
+  let sx,
+    sy,
     sn,
     lastTap = 0;
   wrap.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     initAudio();
     if (learnMode) {
-      armKnobForLearn(w.dataset.kid);
+      armKnobForLearn(kid());
       return;
     }
     wrap.setPointerCapture(e.pointerId);
+    sx = e.clientX;
     sy = e.clientY;
     sn = clamp(toN(o.get()), 0, 1);
     w.classList.add("act");
@@ -88,6 +86,12 @@ export function knob(parent, o) {
   });
   wrap.addEventListener("pointermove", (e) => {
     if (!wrap.hasPointerCapture(e.pointerId)) return;
+    // on a page that can be swiped, a sideways gesture does not turn the knob
+    const dy = Math.abs(e.clientY - sy);
+    if (o.swipeSafe && (dy < 8 || dy < Math.abs(e.clientX - sx))) {
+      if (Math.abs(e.clientX - sx) > 8) lastTap = 0; // a swipe is not the first of a double tap
+      return;
+    }
     const sens = e.pointerType === "mouse" ? 180 : 150;
     o.set(fromN(clamp(sn + (sy - e.clientY) / sens, 0, 1)));
     render();
@@ -96,14 +100,46 @@ export function knob(parent, o) {
   const end = () => w.classList.remove("act");
   wrap.addEventListener("pointerup", end);
   wrap.addEventListener("pointercancel", end);
+  return { w, toN, fromN, render };
+}
+
+/**
+ * Creates a knob inside `parent` and registers it in knobRegistry.
+ * @param {HTMLElement} parent where to add it
+ * @param {object} o options (see above)
+ */
+export function knob(parent, o) {
+  let kid = null;
+  const { w, toN, fromN, render } = draw(parent, o, () => kid);
+  renders.push(render);
+  render();
   // the id uses the Italian label in every language: it is saved in the MIDI links and in LIVE
   const kb = ((parent.id ? parent : parent.closest("[id]")) || { id: "x" }).id + ":" + sourceText(o.label);
-  let kid = kb + ":0",
-    kd = 0;
+  let kd = 0;
+  kid = kb + ":0";
   while (knobRegistry[kid]) kid = kb + ":" + ++kd;
   w.dataset.kid = kid;
   knobRegistry[kid] = { o, toN, fromN, render, w };
+  return render;
+}
+
+/**
+ * A second view of the knob registered as `id`, with its own label: same value, no new entry in
+ * knobRegistry. Returns false when there is no such knob.
+ */
+export function mirrorKnob(parent, id, label) {
+  const source = knobRegistry[id];
+  if (!source) return false;
+  const o = Object.assign({}, source.o, {
+    label: label || source.o.label,
+    swipeSafe: true,
+    after: () => {
+      source.o.after && source.o.after();
+      source.render();
+    },
+  });
+  const { render } = draw(parent, o, () => id);
   renders.push(render);
   render();
-  return render;
+  return true;
 }

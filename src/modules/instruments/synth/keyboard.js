@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 
 import { keyboard } from "../../components/keyboard.js";
+import { createHook } from "../../core/hooks.js";
 import { noteName } from "../../core/util.js";
 import { bassKey } from "../bass/engine.js";
 import { bOct, bassLowestKeyNote } from "../bass/panel.js";
@@ -33,8 +34,16 @@ export let synthKeyboard;
 /** Draws the Synth on-screen keyboard. */
 export const buildKbd = () => synthKeyboard.build();
 
+const keyMarked = createHook();
+
+/** Calls fn(n, on) when a note of the Synth is lit or turned off. */
+export const afterMarkKey = (fn) => keyMarked.add(fn);
+
 /** Lights or turns off key n of the Synth keyboard. */
-export const markKey = (n, on) => synthKeyboard.mark(n, on);
+export const markKey = (n, on) => {
+  synthKeyboard.mark(n, on);
+  keyMarked.run(n, on);
+};
 
 export const PC_KEYBOARD_LAYOUT = "awsedftgyhujkolp;'";
 

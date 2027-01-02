@@ -20,6 +20,7 @@ const EN = {
     "nav.liveShortcut": "LIVE SHORTCUT",
     "nav.keyboardKnobs18": "= keyboard knobs 1–8",
     "nav.keys": "KEYS",
+    "nav.fullApp": "Open the full app",
     "nav.oct": "OCT",
     "nav.note": "NOTE",
     "nav.banks": "BANKS",
