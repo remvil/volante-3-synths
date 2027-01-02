@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import mpk  # noqa: E402
+import setlist  # noqa: E402
 
 RESULTS = []
 
@@ -38,10 +39,20 @@ def hand(x, y, pose="open"):
         pts[4], pts[8], pts[12] = (.1, -.22), (.115, -.24), (.105, -.25)
     if pose == "middle bent":  # il medio si piega molto per arrivare al pollice
         pts[4], pts[8], pts[12] = (.07, -.16), (.1, -.2), (.065, -.165)
+    if pose == "loose fist":  # mano chiusa ma rilassata, misurata su una mano vera
+        pts[4] = (.05, -.2)
+        pts[8], pts[12], pts[16], pts[20] = (.06, -.17), (.02, -.19), (-.03, -.19), (-.07, -.16)
+    if pose == "middle, index up":  # l'indice dritto, le altre dita piegate verso il pollice
+        pts[4], pts[12] = (.05, -.2), (.04, -.21)
+        pts[16], pts[20] = (-.02, -.215), (-.06, -.2)
     if pose == "index, others closed":
         pts[4], pts[8] = (.1, -.22), (.105, -.225)
         for tip in (12, 16, 20):
             pts[tip] = (pts[tip - 3][0], pts[tip - 3][1] + .06)
+    if pose in ("one", "two"):  # il pollice sta sul medio o sull'anulare chiuso
+        pts[4] = (.02, -.13)
+        for tip in (12, 16, 20) if pose == "one" else (16, 20):
+            pts[tip] = (pts[tip - 3][0], pts[tip - 3][1] + .05)
     if pose == "fist":
         pts[4] = (.03, -.13)
         for tip in (8, 12, 16, 20):
@@ -111,6 +122,11 @@ def main() -> int:
         move(.5, .7, .5, "fist")
         check("il pugno non muove niente", value(kid) == before)
         move(.5, .5, .7, "open")
+        still = value("echo:R-ECHO:0")
+        move(.5, .7, .5, "loose fist")
+        check("la mano chiusa rilassata non muove niente",
+              value(kid) == before and value("echo:R-ECHO:0") == still)
+        move(.5, .5, .7, "open")
         frames(*[[hand(.3, .7, "index"), hand(.7, .7, "middle")]] * 3)
         put("echo:R-ECHO:0", 0)
         frames([], [])
@@ -125,7 +141,7 @@ def main() -> int:
         pg.wait_for_timeout(300)
         frames([])
         for pose, mine, other in (("middle near index", echo, kid), ("middle bent", echo, kid),
-                                  ("index, others closed", kid, echo)):
+                                  ("middle, index up", echo, kid), ("index, others closed", kid, echo)):
             put(kid, .4)
             put(echo, .4)
             still = value(other)
@@ -142,7 +158,81 @@ def main() -> int:
         move(.5, .7, .55, "middle")
         check("sfiorando l'indice prima del medio si muove l'eco", value(echo) > .5 and value(kid) == still,
               f"{value(echo)} {value(kid)}")
+        # programmi e scaletta
+        def clear():
+            frames([])
+            pg.wait_for_timeout(1300)
+            frames([])
+
+        def hold(pose, n=18, y=.6):
+            frames(*[[hand(.5, y, pose)]] * n)
+
+        def slide(x0, x1, rest=8, steps=5, y=.6):
+            frames(*[[hand(x0, y)]] * rest)
+            frames(*[[hand(x0 + (x1 - x0) * i / steps, y)] for i in range(1, steps + 1)])
+
+        knobs = lambda: (value(kid), value(echo))  # noqa: E731
+        for name, screen in (("MINI", 0), ("SAMP", 1), ("POLI", 2), ("BASS", 3)):
+            pg.evaluate("s => volante.setScreen(s)", screen)
+            pg.wait_for_timeout(400)
+            shown = lambda: pg.evaluate("s => volante.currentProgram(s)", screen)  # noqa: E731, B023
+            if screen in (1, 3):  # parte dal secondo, per poter tornare indietro
+                clear()
+                hold("one")
+            clear()
+            first = shown()
+            hold("one")
+            second = shown()
+            check(f"{name}: indice alzato = programma dopo", second == first + 1, f"{first} → {second}")
+            hold("one", 40)
+            check(f"{name}: tenendolo alzato non ne passa altri", shown() == second, str(shown()))
+            clear()
+            hold("two")
+            check(f"{name}: indice e medio alzati = programma prima", shown() == first, str(shown()))
+        pg.evaluate("() => volante.setScreen(0)")
+        pg.wait_for_timeout(400)
+        clear()
+        shown = lambda: pg.evaluate("() => volante.currentProgram(0)")  # noqa: E731
+        first, still = shown(), knobs()
+        hold("one", 7)
+        clear()
+        check("indice alzato per poco: niente", shown() == first)
+        frames(*[[hand(.5, .6, "index, others closed")]] * 5, *[[hand(.5, .6, "one")]] * 15)
+        check("aprendo il pizzico non cambia programma", shown() == first)
+        clear()
+        hold("middle, index up")
+        check("medio e pollice uniti con l'indice alzato: non cambia programma", shown() == first)
+        clear()
+        hold("one", 20, 1.1)
+        check("sotto la linea l'indice alzato non vale", shown() == first)
+        check("con l'indice alzato le manopole restano ferme", knobs() == still, f"{still} {knobs()}")
+
+        # tre pezzi in scaletta, dalla pagina LIVE
+        setlist.live(pg)
+        for piece, inst in (("Uno", 2), ("Due", 0), ("Tre", 3)):
+            setlist.new_piece(pg, piece, inst)
+        name = lambda: pg.inner_text(".slann-name") if pg.query_selector(".slann") else ""  # noqa: E731
+        check("la pagina LIVE è aperta", pg.evaluate("() => document.body.classList.contains('liveOn')"))
+        clear()
+        frames(*[[hand(.2 + .1 * i, .6)] for i in range(7)])
+        check("una mano che passa senza fermarsi non fa niente", name() == "", name())
+        clear()
+        slide(.35, .7)
+        check("LIVE: mano aperta verso destra = pezzo dopo", "DUE" in name(), name())
+        frames(*[[hand(.7, .6)]] * 2)
+        slide(.7, .35, rest=2)
+        check("la mano che torna indietro non conta", "DUE" in name(), name())
+        pg.wait_for_timeout(2300)
+        check("dopo 2 secondi si apre lo strumento del pezzo", app.screen() == 0 and name() == "")
+        clear()
+        slide(.7, .35)
+        check("mano aperta verso sinistra = pezzo prima", "UNO" in name(), name())
+        pg.wait_for_timeout(2300)
+        clear()
+
         # l'immagine: si sposta, si ridimensiona, cambia opacità e ricorda tutto
+        pg.evaluate("() => volante.setScreen(0)")
+        pg.wait_for_timeout(700)
         pg.evaluate("() => { navigator.mediaDevices.getUserMedia = () => new Promise(() => {}); }")
         pg.click(".motion-toggle")
         box = lambda: pg.query_selector(".motion").bounding_box()  # noqa: E731

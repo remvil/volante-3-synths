@@ -380,8 +380,10 @@ export default {
     // texts found by the check of tests/i18n.py (screens, EDIT, FX, LEARN, ?, EFFETTI, BACKUP, LIVE)
     "check.learnTapAControl":
       "LEARN: tocca un controllo e muovi quello del controller. Doppio clic su un posto = libero.",
-    "motion.title": "Comandi con le mani dalla telecamera: pollice e indice uniti = taglio, pollice e medio uniti = eco",
+    "motion.title": "Comandi con le mani dalla telecamera: pollice e indice uniti = taglio · pollice e medio uniti = eco · indice alzato = programma successivo · indice e medio alzati = programma precedente · mano aperta che scorre = scaletta",
     "motion.close": "Spegni la telecamera",
+    "motion.nextPiece": "SCALETTA ▶",
+    "motion.prevPiece": "SCALETTA ◀",
     "motion.move": "Trascina per spostare l'immagine · doppio clic: torna al suo posto",
     "motion.resize": "Trascina per cambiare la grandezza",
     "motion.opacity": "Opacità dell'immagine",

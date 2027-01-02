@@ -26,6 +26,7 @@ import { monoBank } from "./instruments/synth/banks.js";
 import { setSynthParams, synthParams } from "./instruments/synth/state.js";
 import { vFx } from "./effects/fx-window.js";
 import { peekLines } from "./live/postit-peek.js";
+import { currentProgram } from "./live/programs.js";
 import { findProgram } from "./live/setlist-model.js";
 import { onHandsFrame } from "./motion/motion.js";
 import { slDisplayOn, slMk3Active, toSlAscii } from "./midi/sl-mk3.js";
@@ -50,6 +51,7 @@ export function exposeConsole() {
     openTransferWizard,
     readBankFile,
     findProgram,
+    currentProgram,
     peekLines,
     toSlAscii,
     flushSaves,

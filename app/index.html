@@ -7496,8 +7496,10 @@ self.onmessage = ({ data }) => {
       "effects.ensemble.modeBoth": "lento e veloce insieme",
       // texts found by the check of tests/i18n.py (screens, EDIT, FX, LEARN, ?, EFFETTI, BACKUP, LIVE)
       "check.learnTapAControl": "LEARN: tocca un controllo e muovi quello del controller. Doppio clic su un posto = libero.",
-      "motion.title": "Comandi con le mani dalla telecamera: pollice e indice uniti = taglio, pollice e medio uniti = eco",
+      "motion.title": "Comandi con le mani dalla telecamera: pollice e indice uniti = taglio · pollice e medio uniti = eco · indice alzato = programma successivo · indice e medio alzati = programma precedente · mano aperta che scorre = scaletta",
       "motion.close": "Spegni la telecamera",
+      "motion.nextPiece": "SCALETTA ▶",
+      "motion.prevPiece": "SCALETTA ◀",
       "motion.move": "Trascina per spostare l'immagine · doppio clic: torna al suo posto",
       "motion.resize": "Trascina per cambiare la grandezza",
       "motion.opacity": "Opacità dell'immagine",
@@ -8231,8 +8233,10 @@ self.onmessage = ({ data }) => {
       "effects.ensemble.modeBoth": "slow and fast together",
       // texts found by the check of tests/i18n.py (screens, EDIT, FX, LEARN, ?, EFFETTI, BACKUP, LIVE)
       "check.learnTapAControl": "LEARN: tap a control and move the one on the controller. Double-click a slot = free.",
-      "motion.title": "Hand controls from the camera: thumb and index together = cutoff, thumb and middle finger together = echo",
+      "motion.title": "Hand controls from the camera: thumb and index together = cutoff · thumb and middle finger together = echo · index up = next program · index and middle finger up = previous program · open hand sliding = setlist",
       "motion.close": "Turn the camera off",
+      "motion.nextPiece": "SETLIST ▶",
+      "motion.prevPiece": "SETLIST ◀",
       "motion.move": "Drag to move the picture · double click: back to its place",
       "motion.resize": "Drag to change the size",
       "motion.opacity": "Opacity of the picture",
@@ -25941,6 +25945,13 @@ self.onmessage = ({ data }) => {
   var RELEASE = 0.46;
   var KEEP_MS = 280;
   var NEAR = 3;
+  var HOLD_MS = 500;
+  var QUIET_MS = 1e3;
+  var POSE_LOST_MS = 130;
+  var STILL = 0.05;
+  var REST_MS = 200;
+  var SLIDE = 0.35;
+  var SLIDE_MS = 600;
   var FINGERS = { index: [8, 5], middle: [12, 9] };
   var FOUR_FINGERS = [FINGERS.index, FINGERS.middle, [16, 13], [20, 17]];
   var WRIST = 0;
@@ -25957,25 +25968,72 @@ self.onmessage = ({ data }) => {
       return value;
     };
   }
-  function isFist(hand) {
-    const closed2 = ([tip, base]) => gap(hand[tip], hand[WRIST]) < gap(hand[base], hand[WRIST]) * 1.05;
-    return FOUR_FINGERS.every(closed2);
+  var reach = (hand, [tip, base]) => gap(hand[tip], hand[WRIST]) / gap(hand[base], hand[WRIST]);
+  function readPose(hand) {
+    const [index, middle, ring, little] = FOUR_FINGERS.map((finger) => reach(hand, finger));
+    const up = (r) => r > 1.45, closed2 = (r) => r < 1;
+    if (!up(index)) return null;
+    if (up(middle) && up(ring) && up(little)) return "open";
+    const pointsUp = hand[FINGERS.index[0]].y < hand[FINGERS.index[1]].y;
+    if (!pointsUp || !closed2(ring) || !closed2(little)) return null;
+    const palm = gap(hand[WRIST], hand[KNUCKLE]);
+    if (gap(hand[FINGERS.index[0]], hand[THUMB]) / palm < RELEASE) return null;
+    return up(middle) ? "two" : closed2(middle) ? "one" : null;
+  }
+  function isFist(hand, limit) {
+    return FOUR_FINGERS.every((finger) => reach(hand, finger) < limit);
   }
   function touchingFinger(hand, palm) {
-    if (isFist(hand)) return null;
+    if (isFist(hand, 1.05)) return null;
     const distance = (finger) => gap(hand[FINGERS[finger][0]], hand[THUMB]) / palm;
     const index = distance("index"), middle = distance("middle");
-    if (middle < TOUCH_MIDDLE && index > middle * MUCH_CLOSER) return "middle";
+    if (middle < TOUCH_MIDDLE && index > middle * MUCH_CLOSER) {
+      return isFist(hand, 1.22) ? null : "middle";
+    }
     return index < TOUCH ? "index" : null;
   }
   function readPinch(track, hand, palm, now2) {
     if (track.pinch) {
-      if (gap(hand[FINGERS[track.pinch][0]], hand[THUMB]) / palm > RELEASE) track.pinch = track.maybe = null;
+      if (gap(hand[FINGERS[track.pinch][0]], hand[THUMB]) / palm > RELEASE) {
+        track.pinch = track.maybe = null;
+        track.quietUntil = now2 + QUIET_MS;
+      }
       return;
     }
-    const finger = touchingFinger(hand, palm);
+    const finger = track.pose === "one" || track.pose === "two" ? null : touchingFinger(hand, palm);
     if (finger !== track.maybe) Object.assign(track, { maybe: finger, since: now2 });
     else if (finger && now2 - track.since >= SURE_MS) track.pinch = finger;
+  }
+  function followPose(track, hand, now2) {
+    const pose = readPose(hand);
+    if (pose === track.pose) track.poseSeen = now2;
+    else if (pose || now2 - track.poseSeen > POSE_LOST_MS)
+      Object.assign(track, { pose, poseSeen: now2, poseSince: now2, done: false, rest: null });
+  }
+  function readCommand(track, now2) {
+    const { at, pose } = track;
+    if (!pose || track.pinch || track.maybe || now2 < track.quietUntil) {
+      track.rest = null;
+      return null;
+    }
+    if (!track.rest) track.rest = { at, from: now2, to: now2 };
+    if (gap(at, track.rest.at) < STILL) track.rest.to = now2;
+    const { rest } = track;
+    if (pose !== "open") {
+      if (rest.to !== now2) track.rest = null;
+      else if (!track.done && now2 - Math.max(rest.from, track.poseSince) >= HOLD_MS) {
+        track.done = true;
+        return pose;
+      }
+      return null;
+    }
+    const dx = at.x - rest.at.x, dy = at.y - rest.at.y;
+    if (rest.to - rest.from >= REST_MS && Math.abs(dx) > SLIDE && Math.abs(dy) < Math.abs(dx) * 0.6) {
+      track.rest = null;
+      return dx > 0 ? "right" : "left";
+    }
+    if (now2 - rest.to > SLIDE_MS || rest.to !== now2 && rest.to - rest.from < REST_MS) track.rest = null;
+    return null;
   }
   function createHandFollower() {
     let followed = [], nextId = 1;
@@ -25984,8 +26042,14 @@ self.onmessage = ({ data }) => {
       Object.assign(track, { seen: now2, points, at: shape[KNUCKLE] });
       track.y = track.smooth(points[KNUCKLE].y, dt);
       track.active = track.y < LINE;
-      if (track.active) readPinch(track, shape, palm, now2);
-      else track.pinch = track.maybe = null;
+      track.command = null;
+      if (!track.active) {
+        Object.assign(track, { pinch: null, maybe: null, pose: null, rest: null });
+        return;
+      }
+      followPose(track, shape, now2);
+      readPinch(track, shape, palm, now2);
+      track.command = readCommand(track, now2);
     }
     function next(hands, now2, aspect) {
       const found = hands.map((points) => {
@@ -26005,14 +26069,49 @@ self.onmessage = ({ data }) => {
       }
       for (const hand of found) {
         if (taken.has(hand)) continue;
-        const track = { id: nextId++, seen: now2 - 16, pinch: null, maybe: null, smooth: createSmoother() };
+        const track = { id: nextId++, seen: now2 - 16, smooth: createSmoother() };
+        Object.assign(track, {
+          pinch: null,
+          maybe: null,
+          pose: null,
+          poseSeen: now2,
+          rest: null,
+          quietUntil: 0
+        });
         update2(track, hand.points, hand.shape, hand.palm, now2);
         followed.push(track);
       }
+      for (const track of followed) if (track.seen !== now2) track.command = null;
       followed = followed.filter((track) => now2 - track.seen < KEEP_MS);
       return followed;
     }
     return { next };
+  }
+
+  // src/modules/motion/hand-commands.js
+  var COMMANDS = {
+    right: { text: "motion.nextPiece", run: () => stepPiece(1) },
+    left: { text: "motion.prevPiece", run: () => stepPiece(-1) },
+    one: { text: "msg.programNext", run: () => runProgramAction("act:next") },
+    two: { text: "msg.programPrev", run: () => runProgramAction("act:prev") }
+  };
+  var PAUSE_MS = 1e3;
+  function createHandCommands() {
+    let last = -Infinity, text = "";
+    return {
+      /** Takes the hands of a frame (see gestures.js) and runs the command of one of them, if any. */
+      update(hands, now2) {
+        if (now2 - last < PAUSE_MS) return;
+        text = "";
+        const command = !learnMode && COMMANDS[hands.find((hand) => hand.command)?.command];
+        if (!command) return;
+        last = now2;
+        text = t(command.text);
+        command.run();
+      },
+      /** The command just given, for as long as the pause; then "". */
+      describe: () => text
+    };
   }
 
   // src/modules/motion/hand-knobs.js
@@ -26327,6 +26426,7 @@ self.onmessage = ({ data }) => {
   var overlay;
   var follower;
   var knobs;
+  var commands;
   function setState(s) {
     state2 = s;
     buttons3.forEach((b) => {
@@ -26339,8 +26439,9 @@ self.onmessage = ({ data }) => {
     const { videoWidth: w, videoHeight: h } = tracker.video;
     const hands = follower.next(list, now2, w && h ? w / h : 16 / 9);
     knobs.update(hands);
+    commands.update(hands, now2);
     overlay.draw(hands);
-    overlay.setNote(knobs.describe());
+    overlay.setNote(commands.describe() || knobs.describe());
   }
   function turnOff() {
     setState("off");
@@ -26373,6 +26474,7 @@ self.onmessage = ({ data }) => {
   function init61() {
     follower = createHandFollower();
     knobs = createHandKnobs();
+    commands = createHandCommands();
     tracker = createHandTracker({ onHands: (hands) => onHandsFrame(hands), onError: fail });
     overlay = createMotionOverlay(tracker.video, turnOff);
     document.querySelectorAll(".mbar .lvtog").forEach((dashboard) => {
@@ -27013,6 +27115,7 @@ self.onmessage = ({ data }) => {
       openTransferWizard,
       readBankFile,
       findProgram,
+      currentProgram,
       peekLines,
       toSlAscii,
       flushSaves,

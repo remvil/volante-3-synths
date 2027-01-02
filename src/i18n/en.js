@@ -378,8 +378,10 @@ const EN = {
     // texts found by the check of tests/i18n.py (screens, EDIT, FX, LEARN, ?, EFFETTI, BACKUP, LIVE)
     "check.learnTapAControl":
       "LEARN: tap a control and move the one on the controller. Double-click a slot = free.",
-    "motion.title": "Hand controls from the camera: thumb and index together = cutoff, thumb and middle finger together = echo",
+    "motion.title": "Hand controls from the camera: thumb and index together = cutoff · thumb and middle finger together = echo · index up = next program · index and middle finger up = previous program · open hand sliding = setlist",
     "motion.close": "Turn the camera off",
+    "motion.nextPiece": "SETLIST ▶",
+    "motion.prevPiece": "SETLIST ◀",
     "motion.move": "Drag to move the picture · double click: back to its place",
     "motion.resize": "Drag to change the size",
     "motion.opacity": "Opacity of the picture",

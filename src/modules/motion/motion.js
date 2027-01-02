@@ -5,6 +5,7 @@
 import { toast } from "../ui/toast.js";
 import { t } from "../../i18n/index.js";
 import { createHandFollower } from "./gestures.js";
+import { createHandCommands } from "./hand-commands.js";
 import { createHandKnobs } from "./hand-knobs.js";
 import { createHandTracker } from "./hand-tracker.js";
 import { createMotionOverlay } from "./motion-overlay.js";
@@ -14,7 +15,8 @@ let state = "off", // "off" | "starting" | "on"
   tracker,
   overlay,
   follower,
-  knobs;
+  knobs,
+  commands;
 
 function setState(s) {
   state = s;
@@ -25,13 +27,14 @@ function setState(s) {
   });
 }
 
-/** The hands of a camera frame: moves the knobs and draws them. Tests call it with their own hands. */
+/** The hands of a camera frame: moves the knobs, runs the commands and draws them. Tests call it with their own hands. */
 export function onHandsFrame(list, now = performance.now()) {
   const { videoWidth: w, videoHeight: h } = tracker.video;
   const hands = follower.next(list, now, w && h ? w / h : 16 / 9);
   knobs.update(hands);
+  commands.update(hands, now);
   overlay.draw(hands);
-  overlay.setNote(knobs.describe());
+  overlay.setNote(commands.describe() || knobs.describe());
 }
 
 function turnOff() {
@@ -69,6 +72,7 @@ async function turnOn() {
 export function init() {
   follower = createHandFollower();
   knobs = createHandKnobs();
+  commands = createHandCommands();
   tracker = createHandTracker({ onHands: (hands) => onHandsFrame(hands), onError: fail });
   overlay = createMotionOverlay(tracker.video, turnOff);
   document.querySelectorAll(".mbar .lvtog").forEach((dashboard) => {
