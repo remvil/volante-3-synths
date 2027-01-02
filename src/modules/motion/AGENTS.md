@@ -10,6 +10,7 @@
 | `gestures.js` | dai punti delle mani ai gesti: solo calcoli, niente pagina né audio |
 | `hand-knobs.js` | pollice e indice uniti = taglio, pollice e medio uniti = eco |
 | `motion-overlay.js` | immagine trasparente sopra la tastiera, con le mani disegnate |
+| `overlay-frame.js` | posto, grandezza e opacità dell'immagine, salvati in `v3motion` |
 
 **Può importare:** `core`, `midi`, `ui`, `src/i18n/`. Nessuno importa da qui, tranne `main.js` e
 `console.js`. È un layer che orchestra.

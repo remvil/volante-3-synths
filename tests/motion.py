@@ -142,6 +142,45 @@ def main() -> int:
         move(.5, .7, .55, "middle")
         check("sfiorando l'indice prima del medio si muove l'eco", value(echo) > .5 and value(kid) == still,
               f"{value(echo)} {value(kid)}")
+        # l'immagine: si sposta, si ridimensiona, cambia opacità e ricorda tutto
+        pg.evaluate("() => { navigator.mediaDevices.getUserMedia = () => new Promise(() => {}); }")
+        pg.click(".motion-toggle")
+        box = lambda: pg.query_selector(".motion").bounding_box()  # noqa: E731
+
+        def drag(sel, dx, dy):
+            b = pg.query_selector(sel).bounding_box()
+            x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+            pg.mouse.move(x, y)
+            pg.mouse.down()
+            pg.mouse.move(x + dx / 2, y + dy / 2)
+            pg.mouse.move(x + dx, y + dy)
+            pg.mouse.up()
+
+        first = box()
+        under = pg.evaluate("([x, y]) => document.elementFromPoint(x, y).closest('.motion') === null",
+                            [first["x"] + first["width"] / 2, first["y"] + first["height"] / 2])
+        check("i clic passano attraverso l'immagine", under)
+        drag(".motion-grip", -200, -150)
+        b = box()
+        check("la maniglia sposta l'immagine",
+              abs(b["x"] - first["x"] + 200) < 2 and abs(b["y"] - first["y"] + 150) < 2, str(b))
+        drag(".motion-corner", -160, -90)
+        check("l'angolo la rimpicciolisce", abs(box()["width"] - b["width"] + 160) < 2, str(box()))
+        drag(".motion-grip", 3000, 3000)
+        b, size = box(), pg.viewport_size
+        check("l'immagine non esce dalla finestra",
+              b["x"] + b["width"] <= size["width"] + 1 and b["y"] + b["height"] <= size["height"] + 1, str(b))
+        pg.evaluate("""() => { const s = document.querySelector('.motion-opacity'); s.value = 70;
+            s.dispatchEvent(new Event('input')); s.dispatchEvent(new Event('change')); }""")
+        check("il cursore cambia l'opacità",
+              pg.evaluate("() => getComputedStyle(document.querySelector('.motion video')).opacity") == "0.7")
+        saved = pg.evaluate("() => JSON.parse(localStorage.getItem('v3motion'))")
+        check("posto, grandezza e opacità sono salvati",
+              saved["opacity"] == .7 and saved["place"] is not None, str(saved))
+        pg.dblclick(".motion-grip")
+        check("doppio clic: torna al suo posto", abs(box()["x"] - first["x"]) < 2, str(box()))
+        pg.click(".motion-close")
+        check("la ✕ chiude l'immagine", pg.query_selector(".motion") is None)
         check("nessun errore JavaScript", not app.errors, "; ".join(app.errors))
         app.close()
     bad = RESULTS.count(False)

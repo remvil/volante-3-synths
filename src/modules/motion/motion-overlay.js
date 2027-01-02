@@ -1,10 +1,10 @@
 // ------------------------------------------------------------------------------------------------
 // The camera picture over the keyboard: see-through, with the hands drawn on it. Clicks go through
-// it to the keys; only its ✕ can be clicked.
+// it to what is under it; only its bar and its corner (overlay-frame.js) can be used.
 // ------------------------------------------------------------------------------------------------
 
-import { t } from "../../i18n/index.js";
 import { LINE } from "./gestures.js";
+import { addOverlayFrame } from "./overlay-frame.js";
 
 // pairs of MediaPipe points joined by a line
 const BONES = [
@@ -26,14 +26,8 @@ export function createMotionOverlay(video, onClose) {
   const canvas = document.createElement("canvas");
   const note = document.createElement("div");
   note.className = "motion-note";
-  const close = document.createElement("button");
-  close.type = "button";
-  close.className = "motion-close";
-  close.textContent = "✕";
-  close.title = t("motion.close");
-  close.setAttribute("aria-label", t("motion.close"));
-  close.onclick = onClose;
-  box.append(video, canvas, close, note);
+  box.append(video, canvas, note);
+  addOverlayFrame(box, onClose);
   const g = canvas.getContext("2d");
 
   function fitCanvas() {

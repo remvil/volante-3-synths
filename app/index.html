@@ -5828,7 +5828,7 @@ body:not(.desk) .sldash {
 /* ===== MOTION TRACKING: the camera over the keyboard ===== */
 .motion {
   position: fixed;
-  z-index: 8000;
+  z-index: 9400; /* over the wave and the EFFETTI window, under the dialogs */
   left: 50%;
   bottom: 18px;
   transform: translateX(-50%);
@@ -5839,6 +5839,10 @@ body:not(.desk) .sldash {
   overflow: hidden;
   pointer-events: none;
 }
+.motion.placed {
+  bottom: auto;
+  transform: none;
+}
 .motion video {
   position: absolute;
   inset: 0;
@@ -5846,7 +5850,7 @@ body:not(.desk) .sldash {
   height: 100%;
   object-fit: fill;
   transform: scaleX(-1);
-  opacity: 0.4;
+  opacity: var(--opacity, 0.4);
 }
 .motion canvas {
   position: absolute;
@@ -5855,9 +5859,8 @@ body:not(.desk) .sldash {
   height: 100%;
 }
 .motion-note,
-.motion-close {
+.motion-bar {
   position: absolute;
-  top: 8px;
   background: #17120ee0;
   border: 1px solid #ff8c2e;
   border-radius: 5px;
@@ -5866,22 +5869,64 @@ body:not(.desk) .sldash {
     600 15px Oswald,
     "Arial Narrow",
     sans-serif;
-  letter-spacing: 0.06em;
 }
 .motion-note {
-  right: 8px;
+  right: 28px;
+  bottom: 8px;
   padding: 4px 9px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .motion-note:empty {
   display: none;
 }
-.motion-close {
+.motion-bar {
   left: 8px;
-  width: 32px;
+  top: 8px;
+  display: flex;
+  align-items: center;
   height: 32px;
-  cursor: pointer;
+  opacity: 0.85;
   pointer-events: auto;
+}
+.motion-bar:hover,
+.motion-bar:focus-within {
+  opacity: 1;
+}
+.motion-close,
+.motion-grip {
+  width: 32px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  border-right: 1px solid #ff8c2e66;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.motion-grip {
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+.motion-opacity {
+  width: 84px;
+  margin: 0 10px;
+  accent-color: #ff8c2e;
+  cursor: pointer;
+}
+.motion-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  background: linear-gradient(135deg, transparent 50%, #ff8c2ecc 50%);
+  cursor: nwse-resize;
+  pointer-events: auto;
+  touch-action: none;
 }
 .mbar .motion-wait {
   animation: motion-wait 1s ease-in-out infinite alternate;
@@ -7453,6 +7498,9 @@ self.onmessage = ({ data }) => {
       "check.learnTapAControl": "LEARN: tocca un controllo e muovi quello del controller. Doppio clic su un posto = libero.",
       "motion.title": "Comandi con le mani dalla telecamera: pollice e indice uniti = taglio, pollice e medio uniti = eco",
       "motion.close": "Spegni la telecamera",
+      "motion.move": "Trascina per spostare l'immagine · doppio clic: torna al suo posto",
+      "motion.resize": "Trascina per cambiare la grandezza",
+      "motion.opacity": "Opacità dell'immagine",
       "motion.starting": "Accendo la telecamera…",
       "motion.notAllowed": "Telecamera non permessa: attivala in Impostazioni di Sistema → Privacy e sicurezza → Fotocamera",
       "motion.failed": "Il riconoscimento delle mani non parte: controlla che la telecamera sia libera",
@@ -8185,6 +8233,9 @@ self.onmessage = ({ data }) => {
       "check.learnTapAControl": "LEARN: tap a control and move the one on the controller. Double-click a slot = free.",
       "motion.title": "Hand controls from the camera: thumb and index together = cutoff, thumb and middle finger together = echo",
       "motion.close": "Turn the camera off",
+      "motion.move": "Drag to move the picture · double click: back to its place",
+      "motion.resize": "Drag to change the size",
+      "motion.opacity": "Opacity of the picture",
       "motion.starting": "Turning the camera on…",
       "motion.notAllowed": "Camera not allowed: turn it on in System Settings → Privacy & Security → Camera",
       "motion.failed": "Hand tracking does not start: check that no other app is using the camera",
@@ -26096,6 +26147,104 @@ self.onmessage = ({ data }) => {
     return { video, start, stop };
   }
 
+  // src/modules/motion/overlay-frame.js
+  var KEY2 = "v3motion";
+  var OPACITY = 0.4;
+  var MIN_WIDTH = 200;
+  var SHAPE = 16 / 9;
+  function onDrag(handle, { start, move, end }) {
+    handle.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      start();
+      const onMove = (ev) => move(ev.clientX - e.clientX, ev.clientY - e.clientY);
+      const onEnd = () => {
+        handle.removeEventListener("pointermove", onMove);
+        handle.removeEventListener("pointerup", onEnd);
+        handle.removeEventListener("pointercancel", onEnd);
+        end();
+      };
+      handle.addEventListener("pointermove", onMove);
+      handle.addEventListener("pointerup", onEnd);
+      handle.addEventListener("pointercancel", onEnd);
+    });
+  }
+  function element(tag2, className, title) {
+    const el2 = document.createElement(tag2);
+    el2.className = className;
+    if (title) {
+      el2.title = title;
+      el2.setAttribute("aria-label", title);
+    }
+    return el2;
+  }
+  function addOverlayFrame(box, onClose) {
+    let { opacity = OPACITY, place = null } = readJSON(KEY2, {}) || {};
+    const save = () => writeJSON(KEY2, { opacity, place });
+    function apply() {
+      box.style.setProperty("--opacity", opacity);
+      box.classList.toggle("placed", !!place);
+      if (!place) {
+        box.style.left = box.style.top = box.style.width = "";
+        return;
+      }
+      const w = clamp(place.w, MIN_WIDTH, Math.max(MIN_WIDTH, Math.min(innerWidth, innerHeight * SHAPE)));
+      box.style.width = w + "px";
+      box.style.left = clamp(place.x, 0, innerWidth - w) + "px";
+      box.style.top = clamp(place.y, 0, innerHeight - w / SHAPE) + "px";
+    }
+    let from;
+    const start = () => {
+      const r = box.getBoundingClientRect();
+      from = { x: r.left, y: r.top, w: r.width };
+    };
+    const bar = element("div", "motion-bar");
+    const close3 = element("button", "motion-close", t("motion.close"));
+    close3.type = "button";
+    close3.textContent = "✕";
+    close3.onclick = onClose;
+    const grip = element("div", "motion-grip", t("motion.move"));
+    grip.textContent = "✥";
+    onDrag(grip, {
+      start,
+      move(dx, dy) {
+        place = { ...from, x: from.x + dx, y: from.y + dy };
+        apply();
+      },
+      end: save
+    });
+    grip.addEventListener("dblclick", () => {
+      place = null;
+      apply();
+      save();
+    });
+    const slider3 = element("input", "motion-opacity", t("motion.opacity"));
+    Object.assign(slider3, { type: "range", min: 0, max: 100, step: 1, value: Math.round(opacity * 100) });
+    slider3.addEventListener("input", () => {
+      opacity = slider3.value / 100;
+      apply();
+    });
+    slider3.addEventListener("change", () => {
+      save();
+      slider3.blur();
+    });
+    bar.append(close3, grip, slider3);
+    const corner = element("div", "motion-corner", t("motion.resize"));
+    onDrag(corner, {
+      start,
+      move(dx, dy) {
+        const w = from.w + Math.max(dx, dy * SHAPE);
+        place = { ...from, w: clamp(w, MIN_WIDTH, innerWidth) };
+        apply();
+      },
+      end: save
+    });
+    box.append(bar, corner);
+    addEventListener("resize", apply);
+    apply();
+  }
+
   // src/modules/motion/motion-overlay.js
   var BONES = [
     [0, 1, 2, 3, 4],
@@ -26114,14 +26263,8 @@ self.onmessage = ({ data }) => {
     const canvas = document.createElement("canvas");
     const note = document.createElement("div");
     note.className = "motion-note";
-    const close3 = document.createElement("button");
-    close3.type = "button";
-    close3.className = "motion-close";
-    close3.textContent = "✕";
-    close3.title = t("motion.close");
-    close3.setAttribute("aria-label", t("motion.close"));
-    close3.onclick = onClose;
-    box.append(video, canvas, close3, note);
+    box.append(video, canvas, note);
+    addOverlayFrame(box, onClose);
     const g = canvas.getContext("2d");
     function fitCanvas() {
       const k = devicePixelRatio || 1, w = Math.round(box.clientWidth * k), h = Math.round(box.clientHeight * k);
@@ -26247,15 +26390,15 @@ self.onmessage = ({ data }) => {
   // src/modules/ui/windows.js
   var vZ;
   function init62() {
-    const KEY2 = "v3winpos";
+    const KEY3 = "v3winpos";
     let POS = {};
     try {
-      POS = readJSON(KEY2, {}) || {};
+      POS = readJSON(KEY3, {}) || {};
     } catch (_) {
     }
     const save = () => {
       try {
-        writeJSON(KEY2, POS);
+        writeJSON(KEY3, POS);
       } catch (_) {
       }
     };
