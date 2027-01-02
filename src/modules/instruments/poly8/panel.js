@@ -36,6 +36,7 @@ export const addPolyKnob = (par, label, key, o) =>
 export function addPolyToggle(par, label, key) {
   const b = document.createElement("button");
   b.className = "btn ytog";
+  b.dataset.yk = key;
   b.textContent = label;
   const host = $(par);
   let g = host.querySelector(".ytg");
