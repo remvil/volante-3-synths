@@ -1,0 +1,195 @@
+/* ---------- phone demo view (see ui/phone-demo.js) ---------- */
+#phoneDemo,
+#phoneDemoBack {
+  display: none;
+}
+#phoneDemo.open {
+  position: fixed;
+  inset: 0;
+  z-index: 25; /* over the POLI screen, under the start screen */
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: #161412;
+  font-family: "Oswald", sans-serif;
+  color: var(--cream);
+  user-select: none;
+}
+#phoneDemo button,
+#phoneDemoBack {
+  min-width: 48px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: #24211e;
+  color: var(--cream);
+  font: 15px "Oswald", sans-serif;
+}
+.pdInst {
+  display: none;
+}
+.pdInst.open {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+#start {
+  z-index: 26;
+}
+#phoneDemo button.pdGo.on {
+  background: var(--amber);
+  color: #1f0e02;
+}
+.pdHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pdHead b {
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+.pdHead b span {
+  color: var(--amber);
+}
+.pdName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  line-height: 44px;
+  border-radius: 8px;
+  background: #0c1410;
+  color: #7dff9a;
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+.pdTabs {
+  display: flex;
+  gap: 4px;
+}
+#phoneDemo .pdTabs button {
+  flex: 1;
+  min-height: 34px;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+#phoneDemo .pdTabs button.on {
+  background: #1f1c19;
+  color: var(--amber);
+}
+.pdPage {
+  display: none;
+  align-items: center;
+  justify-content: space-around;
+  height: 100px;
+  border-top: 2px solid var(--amber);
+  border-radius: 10px;
+  background: #1f1c19;
+  touch-action: none;
+}
+.pdPage.on {
+  display: flex;
+}
+.pdPage .knob {
+  width: 96px;
+}
+.pdAdsr .knob {
+  width: 76px;
+}
+.pdCap {
+  color: var(--dim);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+#phoneDemo .pdSwitch.on,
+#phoneDemo .pdWaves button.on {
+  background: var(--amber);
+  color: #1f0e02;
+}
+.pdWaves {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  gap: 4px;
+}
+#phoneDemo .pdWaves button {
+  min-height: 40px;
+  background: #0c0b0a;
+}
+.pdWaves svg {
+  width: 30px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.pdPlay {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  min-height: 0;
+}
+.pdSide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 64px;
+}
+.pdSide button {
+  flex: 1;
+  min-height: 0 !important;
+}
+#phoneDemo .pdSide button.on {
+  background: var(--amber);
+  color: #1f0e02;
+}
+#phoneDemoBack.open {
+  display: block;
+  position: fixed;
+  right: 10px;
+  top: 50%;
+  z-index: 25;
+  padding: 0 14px;
+  background: var(--amber);
+  color: #1f0e02;
+}
+.pdSwitches {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 4px;
+}
+.pdSwitches:has(> :nth-child(5)) {
+  grid-template-columns: repeat(3, auto);
+}
+.pdSwitches:has(> :nth-child(7)) {
+  grid-template-columns: repeat(4, auto);
+}
+#phoneDemo .pdSwitches button,
+#phoneDemo .pdColumn button {
+  min-height: 28px;
+  min-width: 58px;
+  background: #0c0b0a;
+  font-size: 13px;
+}
+#phoneDemo .pdSwitches button.on,
+#phoneDemo .pdColumn button.on {
+  background: var(--amber);
+  color: #1f0e02;
+}
+.pdSwitches:not(:has(> :nth-child(7))) button {
+  min-height: 40px !important;
+}
+.pdColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}

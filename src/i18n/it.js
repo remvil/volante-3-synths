@@ -21,6 +21,7 @@ export default {
     "nav.liveShortcut": "SHORTCUT LIVE",
     "nav.keyboardKnobs18": "= manopole 1–8 della tastiera",
     "nav.keys": "TASTI",
+    "nav.fullApp": "Apri l'app completa",
     "nav.oct": "OTT",
     "nav.note": "NOTA",
     "nav.banks": "BANCHI",
