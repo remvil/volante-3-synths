@@ -6,10 +6,9 @@
 #phoneDemo.open {
   position: fixed;
   inset: 0;
-  z-index: 8; /* under the start screen */
+  z-index: 25; /* over the POLI screen, under the start screen */
   display: flex;
   flex-direction: column;
-  gap: 8px;
   box-sizing: border-box;
   padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
     max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
@@ -27,6 +26,23 @@
   background: #24211e;
   color: var(--cream);
   font: 15px "Oswald", sans-serif;
+}
+.pdInst {
+  display: none;
+}
+.pdInst.open {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+#start {
+  z-index: 26;
+}
+#phoneDemo button.pdGo.on {
+  background: var(--amber);
+  color: #1f0e02;
 }
 .pdHead {
   display: flex;
@@ -95,7 +111,7 @@
   writing-mode: vertical-rl;
   transform: rotate(180deg);
 }
-#phoneDemo .pdRocker.on,
+#phoneDemo .pdSwitch.on,
 #phoneDemo .pdWaves button.on {
   background: var(--amber);
   color: #1f0e02;
@@ -141,8 +157,39 @@
   position: fixed;
   right: 10px;
   top: 50%;
-  z-index: 8;
+  z-index: 25;
   padding: 0 14px;
   background: var(--amber);
   color: #1f0e02;
+}
+.pdSwitches {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 4px;
+}
+.pdSwitches:has(> :nth-child(5)) {
+  grid-template-columns: repeat(3, auto);
+}
+.pdSwitches:has(> :nth-child(7)) {
+  grid-template-columns: repeat(4, auto);
+}
+#phoneDemo .pdSwitches button,
+#phoneDemo .pdColumn button {
+  min-height: 28px;
+  min-width: 58px;
+  background: #0c0b0a;
+  font-size: 13px;
+}
+#phoneDemo .pdSwitches button.on,
+#phoneDemo .pdColumn button.on {
+  background: var(--amber);
+  color: #1f0e02;
+}
+.pdSwitches:not(:has(> :nth-child(7))) button {
+  min-height: 40px !important;
+}
+.pdColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }

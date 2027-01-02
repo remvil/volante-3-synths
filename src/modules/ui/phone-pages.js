@@ -1,48 +1,23 @@
 // ------------------------------------------------------------------------------------------------
-// Pages of controls of the phone demo view: tabs and a sideways swipe move between them. Every
-// control is a second view of one of the full app.
+// Pages of controls of the phone demo view: tabs and a sideways swipe move between them. Also the
+// helpers to put in a page a second view of a control of the full app.
 // ------------------------------------------------------------------------------------------------
 
 import { mirrorKnob } from "../components/knob.js";
-import { t } from "../../i18n/index.js";
 
-const LIVE = [
-  ["filt:Taglio:0", "synth.cutoff"],
-  ["filt:Enfasi:0", "synth.emphasis"],
-  ["aenv:Attacco:0", "synth.attack"],
-  ["aenv:Rilascio:0", "synth.release"],
-  ["perf:Glide:0", null, "Glide"],
-  ["echo:R-ECHO:0", null, "R-ECHO"],
-];
-
-const FILTER = [
-  ["filt:Taglio:0", "synth.cutoff"],
-  ["filt:Enfasi:0", "synth.emphasis"],
-  ["filt:Drive:0", null, "Drive"],
-  ["filt:Inviluppo:0", "synth.envelope"],
-  ["filt:Tastiera:0", "synth.keyboard"],
-];
-
-// attack, decay, sustain, release of an envelope ("fenv" or "aenv")
-const adsr = (env) => [
-  [env + ":Attacco:0", "synth.attack"],
-  [env + ":Decad.:0", "synth.decay"],
-  [env + ":Sostegno:0", "synth.sustain"],
-  [env + ":Rilascio:0", "synth.release"],
-];
-
-const add = (parent, tag, cls, text) => {
+/** Adds to `parent` a new `tag` element with class `cls` and text `text`. */
+export const add = (parent, tag, cls, text) => {
   const el = parent.appendChild(document.createElement(tag));
   el.className = cls;
   if (text) el.textContent = text;
   return el;
 };
 
-const knobs = (page, list) =>
-  list.forEach(([id, key, label]) => mirrorKnob(page, id, key ? t(key) : label));
+/** Adds to `page` a second view of each knob of `ids` (ids of knobRegistry). */
+export const knobs = (page, ids) => ids.forEach((id) => mirrorKnob(page, id));
 
-// a button that presses `source` and shows it as on when `source` is
-function mirrorButton(parent, source, cls) {
+/** Adds a button that presses `source` and shows it as on when `source` is. */
+export function mirrorButton(parent, source, cls) {
   const b = add(parent, "button", cls);
   b.innerHTML = source.innerHTML;
   if (source.title) b.setAttribute("aria-label", source.title);
@@ -53,38 +28,10 @@ function mirrorButton(parent, source, cls) {
   render();
 }
 
-function oscillator(page, i) {
-  const row = document.querySelectorAll("#oscs .oscrow")[i];
-  // on a computer the app moves the switches to the mixer, so they are not looked for in the row
-  mirrorButton(page, document.querySelectorAll(".rocker")[i], "pdRocker");
-  const waves = add(page, "div", "pdWaves");
-  row.querySelectorAll(".seg button").forEach((b) => mirrorButton(waves, b, ""));
-  knobs(page, [
-    ["oscs:Piedi:" + i, "synth.range"],
-    ["oscs:Intonaz.:" + i, "synth.tune"],
-    ["oscs:Livello:" + i, "synth.level"],
-  ]);
-}
-
-function envelopes(page) {
-  page.classList.add("pdAdsr");
-  add(page, "span", "pdCap", t("synth.filter"));
-  knobs(page, adsr("fenv"));
-  add(page, "span", "pdCap", "Volume");
-  knobs(page, adsr("aenv"));
-}
-
-/** Builds the tabs and the pages in `box`; the full app panel must be built already. */
-export function pager(box) {
+/** Builds tabs and pages in `box` from a list of [name, build(page)]. */
+export function pager(box, list) {
   const tabs = add(box, "div", "pdTabs");
-  const pages = [
-    ["LIVE", (page) => knobs(page, LIVE)],
-    ["OSC 1", (page) => oscillator(page, 0)],
-    ["OSC 2", (page) => oscillator(page, 1)],
-    ["OSC 3", (page) => oscillator(page, 2)],
-    [t("synth.filter"), (page) => knobs(page, FILTER)],
-    ["ADSR", envelopes],
-  ].map(([name, build]) => {
+  const pages = list.map(([name, build]) => {
     const page = add(box, "div", "pdPage");
     build(page);
     return { page, tab: add(tabs, "button", "", name) };

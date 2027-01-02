@@ -27,44 +27,44 @@ with sync_playwright() as p:
     page.wait_for_timeout(600)
     view = page.locator("#phoneDemo")
     check(view.is_visible(), "phone sideways: the demo view is shown")
-    check(page.locator("#phoneDemo .pdPage.on .knob").count() == 6, "six knobs on the first page")
-    check(page.locator("#phoneDemo .kbd .w").count() == 14, "two octaves")
+    check(page.locator("#phoneDemo .pdInst.open .pdPage.on .knob").count() == 6, "six knobs on the first page")
+    check(page.locator("#phoneDemo .pdInst.open .kbd .w").count() == 14, "two octaves")
     outside = page.evaluate(
         """() => [...document.querySelectorAll('#phoneDemo button, #phoneDemo .kwrap, #phoneDemo .kbd')]
         .filter(e => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.bottom > innerHeight + 1 }).length"""
     )
     check(outside == 0, "nothing is cut off")
-    name = page.inner_text("#phoneDemo .pdName")
-    page.click("#phoneDemo .pdNext")
-    check(page.inner_text("#phoneDemo .pdName") != name, "next sound changes the name")
-    value = "#phoneDemo .pdPage.on .knob:first-child .kv"
+    name = page.inner_text("#phoneDemo .pdInst.open .pdName")
+    page.click("#phoneDemo .pdInst.open .pdNext")
+    check(page.inner_text("#phoneDemo .pdInst.open .pdName") != name, "next sound changes the name")
+    value = "#phoneDemo .pdInst.open .pdPage.on .knob:first-child .kv"
     before = page.inner_text(value)
-    box = page.locator("#phoneDemo .pdPage.on .knob:first-child .kwrap").bounding_box()
+    box = page.locator("#phoneDemo .pdInst.open .pdPage.on .knob:first-child .kwrap").bounding_box()
     x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
     page.mouse.move(x, y)
     page.mouse.down()
     page.mouse.move(x, y - 50, steps=5)
     page.mouse.up()
     check(page.inner_text(value) != before, "the knob changes the cutoff")
-    key = page.locator("#phoneDemo .kbd .w").first.bounding_box()
+    key = page.locator("#phoneDemo .pdInst.open .kbd .w").first.bounding_box()
     page.mouse.move(key["x"] + 10, key["y"] + key["height"] - 10)
     page.mouse.down()
-    check(page.locator("#phoneDemo .kbd .down").count() == 1, "a pressed key lights up")
+    check(page.locator("#phoneDemo .pdInst.open .kbd .down").count() == 1, "a pressed key lights up")
     page.mouse.up()
-    check(page.locator("#phoneDemo .kbd .down").count() == 0, "and turns off on release")
-    page.click("#phoneDemo .pdHold")
+    check(page.locator("#phoneDemo .pdInst.open .kbd .down").count() == 0, "and turns off on release")
+    page.click("#phoneDemo .pdInst.open .pdHold")
     check("on" in page.get_attribute("#hold", "class"), "HOLD drives the HOLD of the app")
-    page.click("#phoneDemo .pdHold")
+    page.click("#phoneDemo .pdInst.open .pdHold")
 
     def swipe(dx):
-        r = page.locator("#phoneDemo .pdPage.on .kwrap").first.bounding_box()
+        r = page.locator("#phoneDemo .pdInst.open .pdPage.on .kwrap").first.bounding_box()
         x, y = r["x"] + r["width"] / 2, r["y"] + r["height"] / 2
         page.mouse.move(x, y)
         page.mouse.down()
         page.mouse.move(x + dx, y + 4, steps=8)
         page.mouse.up()
 
-    tab = "#phoneDemo .pdTabs button.on"
+    tab = "#phoneDemo .pdInst.open .pdTabs button.on"
     page.wait_for_timeout(400)  # not a double tap on the knob just turned
     first = page.inner_text(value)
     swipe(-150)
@@ -72,26 +72,53 @@ with sync_playwright() as p:
     swipe(150)
     check(page.inner_text(tab) == "LIVE", "swipe right: previous page")
     check(page.inner_text(value) == first, "a swipe does not turn the knob")
-    tabs = page.locator("#phoneDemo .pdTabs button")
+    tabs = page.locator("#phoneDemo .pdInst.open .pdTabs button")
     check(tabs.count() == 6, "six pages")
     for i in range(6):
         tabs.nth(i).click()
         cut = page.evaluate(
-            """() => [...document.querySelectorAll('#phoneDemo .pdPage.on button, #phoneDemo .pdPage.on .knob')]
+            """() => [...document.querySelectorAll('#phoneDemo .pdInst.open .pdPage.on button, #phoneDemo .pdInst.open .pdPage.on .knob')]
             .filter(e => { const r = e.getBoundingClientRect(), s = e.closest('.pdPage').getBoundingClientRect();
               return r.right > s.right + 1 || r.left < s.left - 1 || r.bottom > s.bottom + 1 || r.top < s.top - 1 }).length"""
         )
         check(cut == 0, "page %d fits" % (i + 1))
         page.screenshot(path="/tmp/ph/page%d.png" % i)
     tabs.nth(1).click()
-    page.click("#phoneDemo .pdPage.on .pdWaves button[data-v=square]")
+    page.click("#phoneDemo .pdInst.open .pdPage.on .pdWaves button[data-v=square]")
     check(page.evaluate("() => document.querySelector('#oscs .oscrow button[data-v=square]').classList.contains('on')"),
           "the wave of OSC 1 is changed in the app")
-    page.click("#phoneDemo .pdPage.on .pdRocker")
+    page.click("#phoneDemo .pdInst.open .pdPage.on .pdSwitch")
     check(page.evaluate("() => !document.querySelector('.rocker').classList.contains('on')"), "OSC 1 is turned off")
-    page.click("#phoneDemo .pdPage.on .pdRocker")
+    page.click("#phoneDemo .pdInst.open .pdPage.on .pdSwitch")
     tabs.nth(0).click()
-    page.click("#phoneDemo .pdFull")
+    page.click("#phoneDemo .pdInst.open .pdGo:not(.on)")
+    page.wait_for_timeout(900)
+    check(page.locator("#phoneDemo .pdPOLI").is_visible(), "POLI: its demo view is shown")
+    check(tabs.count() == 7, "POLI: seven pages")
+    for i in range(7):
+        tabs.nth(i).click()
+        cut = page.evaluate(
+            """() => [...document.querySelectorAll('#phoneDemo .pdInst.open .pdPage.on button, #phoneDemo .pdInst.open .pdPage.on .knob')]
+            .filter(e => { const r = e.getBoundingClientRect(), s = e.closest('.pdPage').getBoundingClientRect();
+              return r.right > s.right + 1 || r.left < s.left - 1 || r.bottom > s.bottom + 1 || r.top < s.top - 1 }).length"""
+        )
+        check(cut == 0, "POLI page %d fits" % (i + 1))
+        page.screenshot(path="/tmp/ph/poly%d.png" % i)
+    name = page.inner_text("#phoneDemo .pdInst.open .pdName")
+    page.click("#phoneDemo .pdInst.open .pdNext")
+    check(page.inner_text("#phoneDemo .pdInst.open .pdName") != name, "POLI: next program")
+    key = page.locator("#phoneDemo .pdInst.open .kbd .w").first.bounding_box()
+    page.mouse.move(key["x"] + 10, key["y"] + key["height"] - 10)
+    page.mouse.down()
+    check(page.locator("#phoneDemo .pdInst.open .kbd .down").count() == 1, "POLI: a pressed key lights up")
+    page.mouse.up()
+    tabs.nth(1).click()
+    saw = "#phoneDemo .pdInst.open .pdPage.on .pdSwitch >> nth=0"
+    was = "on" in page.get_attribute(saw, "class")
+    page.click(saw)
+    check(("on" in page.get_attribute(saw, "class")) != was, "POLI: a switch of OSC A changes")
+    page.click("#phoneDemo .pdInst.open .pdGo:not(.on)")
+    page.click("#phoneDemo .pdInst.open .pdFull")
     check(not view.is_visible(), "the full app can be opened")
     page.click("#phoneDemoBack")
     check(view.is_visible(), "and the demo view comes back")

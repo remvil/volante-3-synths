@@ -5833,10 +5833,9 @@ body:not(.desk) .sldash {
 #phoneDemo.open {
   position: fixed;
   inset: 0;
-  z-index: 8; /* under the start screen */
+  z-index: 25; /* over the POLI screen, under the start screen */
   display: flex;
   flex-direction: column;
-  gap: 8px;
   box-sizing: border-box;
   padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
     max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
@@ -5854,6 +5853,23 @@ body:not(.desk) .sldash {
   background: #24211e;
   color: var(--cream);
   font: 15px "Oswald", sans-serif;
+}
+.pdInst {
+  display: none;
+}
+.pdInst.open {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+#start {
+  z-index: 26;
+}
+#phoneDemo button.pdGo.on {
+  background: var(--amber);
+  color: #1f0e02;
 }
 .pdHead {
   display: flex;
@@ -5922,7 +5938,7 @@ body:not(.desk) .sldash {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
 }
-#phoneDemo .pdRocker.on,
+#phoneDemo .pdSwitch.on,
 #phoneDemo .pdWaves button.on {
   background: var(--amber);
   color: #1f0e02;
@@ -5968,10 +5984,41 @@ body:not(.desk) .sldash {
   position: fixed;
   right: 10px;
   top: 50%;
-  z-index: 8;
+  z-index: 25;
   padding: 0 14px;
   background: var(--amber);
   color: #1f0e02;
+}
+.pdSwitches {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 4px;
+}
+.pdSwitches:has(> :nth-child(5)) {
+  grid-template-columns: repeat(3, auto);
+}
+.pdSwitches:has(> :nth-child(7)) {
+  grid-template-columns: repeat(4, auto);
+}
+#phoneDemo .pdSwitches button,
+#phoneDemo .pdColumn button {
+  min-height: 28px;
+  min-width: 58px;
+  background: #0c0b0a;
+  font-size: 13px;
+}
+#phoneDemo .pdSwitches button.on,
+#phoneDemo .pdColumn button.on {
+  background: var(--amber);
+  color: #1f0e02;
+}
+.pdSwitches:not(:has(> :nth-child(7))) button {
+  min-height: 40px !important;
+}
+.pdColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 </style>
 </head>
@@ -10309,7 +10356,7 @@ registerProcessor("volante-rec", VolanteRec);
   function keyboard(el2, { count, lowest, on: on2, off, held }) {
     let keys = {};
     const pointers = /* @__PURE__ */ new Map();
-    function build2() {
+    function build3() {
       el2.innerHTML = "";
       keys = {};
       const n = count(), whites = [];
@@ -10366,7 +10413,7 @@ registerProcessor("volante-rec", VolanteRec);
     };
     el2.addEventListener("pointerup", up);
     el2.addEventListener("pointercancel", up);
-    return { build: build2, mark };
+    return { build: build3, mark };
   }
 
   // src/modules/components/wheel.js
@@ -14280,15 +14327,15 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/midi/aftertouch-log.js
-  function addToPress(press, channel, value) {
-    if (!press || press.value === 0 && value > 0)
+  function addToPress(press2, channel, value) {
+    if (!press2 || press2.value === 0 && value > 0)
       return { press: { value, max: value, channels: [channel] }, isNew: true, changed: true };
-    const newChannel = !press.channels.includes(channel);
-    const changed2 = newChannel || press.value !== value;
-    if (newChannel) press.channels = [...press.channels, channel].sort((a, b) => a - b);
-    press.value = value;
-    press.max = Math.max(press.max, value);
-    return { press, isNew: false, changed: changed2 };
+    const newChannel = !press2.channels.includes(channel);
+    const changed2 = newChannel || press2.value !== value;
+    if (newChannel) press2.channels = [...press2.channels, channel].sort((a, b) => a - b);
+    press2.value = value;
+    press2.max = Math.max(press2.max, value);
+    return { press: press2, isNew: false, changed: changed2 };
   }
   function channelsText(channels) {
     const runs = [];
@@ -18796,7 +18843,7 @@ registerProcessor("volante-rec", VolanteRec);
     function cellHTML(n, lab) {
       return '<div class="flc" data-n="' + n + '"><i>' + lab + "</i></div>";
     }
-    function build2(s) {
+    function build3(s) {
       const S = SECS[s], f = formOf(s), box = S.box;
       S.renders = [];
       const pads2 = (() => {
@@ -18893,7 +18940,7 @@ registerProcessor("volante-rec", VolanteRec);
           renderCcBadges();
         }
         if (id && kind2 === "k" && learnMode && needMIDI() && vKbd && vKbd.wantKnob) {
-          build2(s);
+          build3(s);
           vKbd.wantKnob(i, { s, id, name: shortName(id) });
           return;
         }
@@ -18902,7 +18949,7 @@ registerProcessor("volante-rec", VolanteRec);
           return;
         }
       } else setSlot(s, (kind2 === "k" ? 21 : 41) + i, id);
-      build2(s);
+      build3(s);
       if (id) toast(t(kind2 === "f" ? "fmt.faderLinked" : "fmt.knobLinked", i + 1, shortName(id)), 1800);
     }
     function mark(s) {
@@ -19025,40 +19072,40 @@ registerProcessor("volante-rec", VolanteRec);
         if (!b) return;
         FL[s] = b.dataset.f;
         saveFL();
-        build2(s);
+        build3(s);
       };
       cb.onclick = () => {
         comp3[s] = !comp3[s];
         pickId[s] = null;
         mark(s);
-        build2(s);
+        build3(s);
       };
-      build2(s);
+      build3(s);
     });
     let lastG = gsel();
     setInterval(() => {
       const g = gsel();
       if (g !== lastG) {
         lastG = g;
-        [0, 2].forEach((x) => SECS[x] && build2(x));
+        [0, 2].forEach((x) => SECS[x] && build3(x));
       }
     }, 300);
     setInterval(() => {
       const S = SECS[currentScreen];
       if (S && !document.hidden) S.renders.forEach((r) => r());
     }, 150);
-    vRow = { build: (s) => SECS[s] && build2(s), form: formOf };
+    vRow = { build: (s) => SECS[s] && build3(s), form: formOf };
     vRowLabels = (s) => DEFS[s] ? Array.from({ length: 8 }, (_, i) => {
       const id = slotId(s, 21 + i);
       return id && knobRegistry[id] ? shortName(id) : "—";
     }) : null;
     afterScreenChange((s) => {
-      if (SECS[s]) build2(s);
+      if (SECS[s]) build3(s);
     });
     let rebuild = 0;
     afterSaveMidiMap(() => {
       clearTimeout(rebuild);
-      rebuild = setTimeout(() => [0, 2].forEach((s) => SECS[s] && build2(s)), 0);
+      rebuild = setTimeout(() => [0, 2].forEach((s) => SECS[s] && build3(s)), 0);
     });
   }
 
@@ -20263,7 +20310,12 @@ registerProcessor("volante-rec", VolanteRec);
   var polyLowestKeyNote = () => (visibleKeyCount() > 25 ? 36 : 48) + yOct * 12;
   var polyKeyboard;
   var buildPolyKeyboard = () => polyKeyboard.build();
-  var markPolyKey = (n, on2) => polyKeyboard.mark(n, on2);
+  var keyMarked2 = createHook();
+  var afterMarkPolyKey = (fn) => keyMarked2.add(fn);
+  var markPolyKey = (n, on2) => {
+    polyKeyboard.mark(n, on2);
+    keyMarked2.run(n, on2);
+  };
   function polyKey(n, on2, vel = 0.8) {
     if (!polyNode) {
       if (on2) polyInit();
@@ -20332,7 +20384,7 @@ registerProcessor("volante-rec", VolanteRec);
     $("#yStop").onclick = () => {
       if (polyNode) polyNode.port.postMessage({ t: "panic" });
       yDown.clear();
-      document.querySelectorAll("#ykbd .down").forEach((k) => k.classList.remove("down"));
+      document.querySelectorAll("#ykbd .down, #phoneDemo .pdPoly .down").forEach((k) => k.classList.remove("down"));
       setPolyHold(false);
     };
     polyPitchWheel = wheel($("#yPitchW"), true, (v) => {
@@ -21472,7 +21524,7 @@ registerProcessor("volante-rec", VolanteRec);
     const source = knobRegistry[id];
     if (!source) return false;
     const o = Object.assign({}, source.o, {
-      label,
+      label: label || source.o.label,
       swipeSafe: true,
       after: () => {
         source.o.after && source.o.after();
@@ -22550,6 +22602,7 @@ registerProcessor("volante-rec", VolanteRec);
   function addPolyToggle(par, label, key) {
     const b = document.createElement("button");
     b.className = "btn ytog";
+    b.dataset.yk = key;
     b.textContent = label;
     const host2 = $(par);
     let g = host2.querySelector(".ytg");
@@ -25205,13 +25258,13 @@ registerProcessor("volante-rec", VolanteRec);
   var following = 0;
   function notesOnScreen() {
     const set2 = currentSet(setlists), program = currentProgram(currentScreen);
-    const ids = set2.pieces.filter(
+    const ids2 = set2.pieces.filter(
       (p) => p.ref && p.ref.inst === currentScreen && set2.notes.some((n) => n.on.includes(p.id)) && locate(p.ref) === program
     ).map((p) => p.id);
     return {
       set: set2,
       key: currentScreen + ":" + program,
-      notes: set2.notes.filter((n) => n.on.some((id) => ids.includes(id)))
+      notes: set2.notes.filter((n) => n.on.some((id) => ids2.includes(id)))
     };
   }
   function redraw() {
@@ -26523,34 +26576,13 @@ registerProcessor("volante-rec", VolanteRec);
   }
 
   // src/modules/ui/phone-pages.js
-  var LIVE = [
-    ["filt:Taglio:0", "synth.cutoff"],
-    ["filt:Enfasi:0", "synth.emphasis"],
-    ["aenv:Attacco:0", "synth.attack"],
-    ["aenv:Rilascio:0", "synth.release"],
-    ["perf:Glide:0", null, "Glide"],
-    ["echo:R-ECHO:0", null, "R-ECHO"]
-  ];
-  var FILTER = [
-    ["filt:Taglio:0", "synth.cutoff"],
-    ["filt:Enfasi:0", "synth.emphasis"],
-    ["filt:Drive:0", null, "Drive"],
-    ["filt:Inviluppo:0", "synth.envelope"],
-    ["filt:Tastiera:0", "synth.keyboard"]
-  ];
-  var adsr = (env) => [
-    [env + ":Attacco:0", "synth.attack"],
-    [env + ":Decad.:0", "synth.decay"],
-    [env + ":Sostegno:0", "synth.sustain"],
-    [env + ":Rilascio:0", "synth.release"]
-  ];
   var add = (parent, tag2, cls, text) => {
     const el2 = parent.appendChild(document.createElement(tag2));
     el2.className = cls;
     if (text) el2.textContent = text;
     return el2;
   };
-  var knobs = (page2, list) => list.forEach(([id, key, label]) => mirrorKnob(page2, id, key ? t(key) : label));
+  var knobs = (page2, ids2) => ids2.forEach((id) => mirrorKnob(page2, id));
   function mirrorButton(parent, source, cls) {
     const b = add(parent, "button", cls);
     b.innerHTML = source.innerHTML;
@@ -26561,36 +26593,11 @@ registerProcessor("volante-rec", VolanteRec);
     new MutationObserver(render3).observe(source, { attributes: true, attributeFilter: ["class"] });
     render3();
   }
-  function oscillator(page2, i) {
-    const row = document.querySelectorAll("#oscs .oscrow")[i];
-    mirrorButton(page2, document.querySelectorAll(".rocker")[i], "pdRocker");
-    const waves = add(page2, "div", "pdWaves");
-    row.querySelectorAll(".seg button").forEach((b) => mirrorButton(waves, b, ""));
-    knobs(page2, [
-      ["oscs:Piedi:" + i, "synth.range"],
-      ["oscs:Intonaz.:" + i, "synth.tune"],
-      ["oscs:Livello:" + i, "synth.level"]
-    ]);
-  }
-  function envelopes(page2) {
-    page2.classList.add("pdAdsr");
-    add(page2, "span", "pdCap", t("synth.filter"));
-    knobs(page2, adsr("fenv"));
-    add(page2, "span", "pdCap", "Volume");
-    knobs(page2, adsr("aenv"));
-  }
-  function pager(box) {
+  function pager(box, list) {
     const tabs2 = add(box, "div", "pdTabs");
-    const pages = [
-      ["LIVE", (page2) => knobs(page2, LIVE)],
-      ["OSC 1", (page2) => oscillator(page2, 0)],
-      ["OSC 2", (page2) => oscillator(page2, 1)],
-      ["OSC 3", (page2) => oscillator(page2, 2)],
-      [t("synth.filter"), (page2) => knobs(page2, FILTER)],
-      ["ADSR", envelopes]
-    ].map(([name, build2]) => {
+    const pages = list.map(([name, build3]) => {
       const page2 = add(box, "div", "pdPage");
-      build2(page2);
+      build3(page2);
       return { page: page2, tab: add(tabs2, "button", "", name) };
     });
     let current2 = 0;
@@ -26620,65 +26627,213 @@ registerProcessor("volante-rec", VolanteRec);
     show4(0);
   }
 
+  // src/modules/ui/phone-mini.js
+  var adsr = (env) => ["Attacco", "Decad.", "Sostegno", "Rilascio"].map((k) => env + ":" + k + ":0");
+  function oscillator(page2, i) {
+    const row = document.querySelectorAll("#oscs .oscrow")[i];
+    mirrorButton(page2, document.querySelectorAll(".rocker")[i], "pdSwitch");
+    const waves = add(page2, "div", "pdWaves");
+    row.querySelectorAll(".seg button").forEach((b) => mirrorButton(waves, b, ""));
+    knobs(page2, ["oscs:Piedi:" + i, "oscs:Intonaz.:" + i, "oscs:Livello:" + i]);
+  }
+  function envelopes(page2) {
+    page2.classList.add("pdAdsr");
+    add(page2, "span", "pdCap", t("synth.filter"));
+    knobs(page2, adsr("fenv"));
+    add(page2, "span", "pdCap", "Volume");
+    knobs(page2, adsr("aenv"));
+  }
+  var MINI = {
+    screen: 0,
+    name: "MINI",
+    prev: "#sPrev",
+    next: "#sNext",
+    octaveDown: "#octDn",
+    octaveUp: "#octUp",
+    toggles: [["HOLD", "#hold"]],
+    lowest: () => 48 + octaveShift * 12,
+    on: keyOn,
+    off: keyOff,
+    held: () => heldNotes,
+    afterMark: (fn) => afterMarkKey(fn),
+    soundName: () => vProgName0 ? vProgName0() : "",
+    afterSound: (fn) => afterRenderMonoBanks(fn),
+    pages: () => [
+      [
+        "LIVE",
+        (page2) => knobs(page2, [
+          "filt:Taglio:0",
+          "filt:Enfasi:0",
+          "aenv:Attacco:0",
+          "aenv:Rilascio:0",
+          "perf:Glide:0",
+          "echo:R-ECHO:0"
+        ])
+      ],
+      ["OSC 1", (page2) => oscillator(page2, 0)],
+      ["OSC 2", (page2) => oscillator(page2, 1)],
+      ["OSC 3", (page2) => oscillator(page2, 2)],
+      [
+        t("synth.filter"),
+        (page2) => knobs(
+          page2,
+          ["Taglio", "Enfasi", "Drive", "Inviluppo", "Tastiera"].map((k) => "filt:" + k + ":0")
+        )
+      ],
+      ["ADSR", envelopes]
+    ]
+  };
+
+  // src/modules/ui/phone-poly.js
+  var ids = (section, names2) => names2.map((k) => section + ":" + k + ":0");
+  var adsr2 = (env) => ids(env, ["Attacco", "Decad.", "Sostegno", "Rilascio"]);
+  function switches(page2, keys) {
+    const box = add(page2, "div", "pdSwitches");
+    keys.forEach((k) => mirrorButton(box, document.querySelector('.ytog[data-yk="' + k + '"]'), "pdSwitch"));
+  }
+  var oscillator2 = (section, knobNames, switchKeys) => (page2) => {
+    knobs(page2, ids(section, knobNames));
+    switches(page2, switchKeys);
+  };
+  function filter(page2) {
+    knobs(page2, [...ids("pmix", ["Osc A", "Osc B", "Rumore"]), ...ids("pvcf", ["Taglio", "Risonanza", "Inviluppo"])]);
+    const box = add(page2, "div", "pdColumn");
+    yKbdSeg.querySelectorAll("button").forEach((b) => mirrorButton(box, b, "pdSwitch"));
+    box.setAttribute("aria-label", t("poly.keyboard"));
+  }
+  function envelopes2(page2) {
+    page2.classList.add("pdAdsr");
+    add(page2, "span", "pdCap", t("synth.filter"));
+    knobs(page2, adsr2("pfe"));
+    add(page2, "span", "pdCap", "Volume");
+    knobs(page2, adsr2("pae"));
+  }
+  var POLI = {
+    screen: 2,
+    name: "POLI",
+    prev: "#yPrev",
+    next: "#yNext",
+    octaveDown: "#yOctDn",
+    octaveUp: "#yOctUp",
+    toggles: [
+      ["HOLD", "#yHold"],
+      ["UNI", "#yUni"]
+    ],
+    lowest: () => 48 + yOct * 12,
+    on: (n) => polyKey(n, true),
+    off: (n) => polyKey(n, false),
+    held: () => yDown,
+    afterMark: (fn) => afterMarkPolyKey(fn),
+    soundName: () => $("#ylA").textContent + "  " + $("#ylB").textContent.toUpperCase(),
+    afterSound: (fn) => new MutationObserver(fn).observe($("#ylcd"), { subtree: true, childList: true }),
+    pages: () => [
+      [
+        "LIVE",
+        (page2) => {
+          page2.classList.add("pdAdsr");
+          knobs(
+            page2,
+            ids("ylive", ["Taglio", "Risonanza", "Inviluppo", "Poly-Mod", "Freq B", "PW A", "LFO vel.", "Glide"])
+          );
+        }
+      ],
+      ["OSC A", oscillator2("poA", ["Freq", "Fine", "PW"], ["aSaw", "aTri", "aPulse", "aSync"])],
+      ["OSC B", oscillator2("poB", ["Freq", "Fine", "PW"], ["bSaw", "bTri", "bPulse", "bLo", "bKbd"])],
+      [t("synth.filter"), filter],
+      ["ADSR", envelopes2],
+      ["POLY-MOD", oscillator2("ppm", ["Inv. filtro", "Osc B"], ["pmFA", "pmPW", "pmFl"])],
+      [
+        "LFO",
+        oscillator2(
+          "plfo",
+          ["Velocità", "Quantità", "Rumore"],
+          ["lSaw", "lTri", "lSq", "lFl", "lFA", "lFB", "lPWA", "lPWB"]
+        )
+      ]
+    ]
+  };
+
   // src/modules/ui/phone-demo.js
   var SMALL = "(pointer: coarse) and (orientation: landscape) and (max-height: 500px)";
+  var INSTRUMENTS4 = [MINI, POLI];
   var closed2 = false;
-  function init64() {
-    const view2 = document.createElement("div");
-    view2.id = "phoneDemo";
-    view2.innerHTML = '<div class="pdHead"><b>VOLANTE<span>-MINI</span></b><button class="pdPrev">◀</button><div class="pdName"></div><button class="pdNext">▶</button><button class="pdFull">⋯</button></div><div class="pdPages"></div><div class="pdPlay"><div class="pdSide"><button class="pdUp">OTT +</button><button class="pdDown">OTT −</button><button class="pdHold">HOLD</button></div><div class="kbd"></div></div>';
-    const back = document.createElement("button");
-    back.id = "phoneDemoBack";
-    back.textContent = "DEMO";
-    document.body.append(view2, back);
-    const q = (s) => view2.querySelector(s);
-    pager(q(".pdPages"));
-    const lowest = () => 48 + octaveShift * 12;
-    const kb = keyboard(q(".kbd"), {
+  var press = (button4, id, after) => button4.onclick = () => {
+    $(id).click();
+    after && after();
+  };
+  function build2(view2, it) {
+    const box = add(view2, "div", "pdInst pd" + it.name);
+    const head = add(box, "div", "pdHead");
+    add(head, "b", "", "VOLANTE").appendChild(document.createElement("span")).textContent = "-" + it.name;
+    const prev = add(head, "button", "pdPrev", "◀");
+    const name = add(head, "div", "pdName");
+    const next = add(head, "button", "pdNext", "▶");
+    INSTRUMENTS4.forEach((other) => {
+      const b = add(head, "button", "pdGo" + (other === it ? " on" : ""), other.name);
+      b.onclick = () => setScreen(other.screen);
+    });
+    const full = add(head, "button", "pdFull", "⋯");
+    prev.setAttribute("aria-label", t("aria.previousProgram"));
+    next.setAttribute("aria-label", t("aria.nextProgram"));
+    full.setAttribute("aria-label", t("nav.fullApp"));
+    pager(add(box, "div", "pdPages"), it.pages());
+    const play = add(box, "div", "pdPlay");
+    const side = add(play, "div", "pdSide");
+    const up = add(side, "button", "pdUp", "OTT +");
+    const down = add(side, "button", "pdDown", "OTT −");
+    const kb = keyboard(add(play, "div", "kbd"), {
       count: () => 24,
-      lowest,
-      on: keyOn,
-      off: keyOff,
-      held: () => heldNotes
+      lowest: it.lowest,
+      on: it.on,
+      off: it.off,
+      held: it.held
     });
-    kb.build();
-    afterMarkKey((n, on2) => kb.mark(n, on2));
-    const name = () => q(".pdName").textContent = vProgName0 ? vProgName0() : "";
-    name();
-    afterRenderMonoBanks(name);
-    const press = (cls, id, after) => {
-      q(cls).onclick = () => {
-        $(id).click();
-        after && after();
-      };
-    };
-    press(".pdPrev", "#sPrev");
-    press(".pdNext", "#sNext");
-    press(".pdUp", "#octUp", kb.build);
-    press(".pdDown", "#octDn", kb.build);
-    press(".pdHold", "#hold");
-    const hold = $("#hold");
-    new MutationObserver(() => q(".pdHold").classList.toggle("on", hold.classList.contains("on"))).observe(hold, {
-      attributes: true,
-      attributeFilter: ["class"]
+    it.afterMark((n, on2) => kb.mark(n, on2));
+    const rename2 = () => name.textContent = it.soundName();
+    it.afterSound(rename2);
+    press(prev, it.prev);
+    press(next, it.next);
+    press(up, it.octaveUp, kb.build);
+    press(down, it.octaveDown, kb.build);
+    it.toggles.forEach(([label, id]) => {
+      const b = add(side, "button", "pd" + label[0] + label.slice(1).toLowerCase(), label);
+      const source = $(id);
+      press(b, id);
+      const render3 = () => b.classList.toggle("on", source.classList.contains("on"));
+      new MutationObserver(render3).observe(source, { attributes: true, attributeFilter: ["class"] });
+      render3();
     });
-    q(".pdPrev").setAttribute("aria-label", t("aria.previousProgram"));
-    q(".pdNext").setAttribute("aria-label", t("aria.nextProgram"));
-    q(".pdFull").setAttribute("aria-label", t("nav.fullApp"));
-    const media = matchMedia(SMALL);
-    const update2 = () => {
-      const small = media.matches && currentScreen === 0;
-      view2.classList.toggle("open", small && !closed2);
-      back.classList.toggle("open", small && closed2);
-      if (view2.classList.contains("open")) {
+    return {
+      it,
+      box,
+      full,
+      draw() {
         kb.build();
-        name();
+        rename2();
       }
     };
-    q(".pdFull").onclick = () => {
-      closed2 = true;
-      update2();
+  }
+  function init64() {
+    const view2 = add(document.body, "div", "");
+    view2.id = "phoneDemo";
+    const back = add(document.body, "button", "", "DEMO");
+    back.id = "phoneDemoBack";
+    const parts = INSTRUMENTS4.map((it) => build2(view2, it));
+    const media = matchMedia(SMALL);
+    const update2 = () => {
+      const part = parts.find((p) => p.it.screen === currentScreen);
+      const small = media.matches && !!part;
+      view2.classList.toggle("open", small && !closed2);
+      back.classList.toggle("open", small && closed2);
+      parts.forEach((p) => p.box.classList.toggle("open", p === part));
+      if (small && !closed2) part.draw();
     };
+    parts.forEach(
+      (p) => p.full.onclick = () => {
+        closed2 = true;
+        update2();
+      }
+    );
     back.onclick = () => {
       closed2 = false;
       update2();

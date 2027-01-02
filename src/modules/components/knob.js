@@ -131,7 +131,7 @@ export function mirrorKnob(parent, id, label) {
   const source = knobRegistry[id];
   if (!source) return false;
   const o = Object.assign({}, source.o, {
-    label,
+    label: label || source.o.label,
     swipeSafe: true,
     after: () => {
       source.o.after && source.o.after();

@@ -1,93 +1,112 @@
 // ------------------------------------------------------------------------------------------------
-// Phone demo view: on a small touch screen held sideways, the MINI with only what a demo needs.
-// It has no sound logic: keys, knobs and buttons drive the controls of the full app.
-// The strip of knobs and its pages are in phone-pages.js.
+// Phone demo view: on a small touch screen held sideways, MINI and POLI with only what a demo needs.
+// It has no sound logic: keys, knobs and buttons drive the controls of the full app. What differs
+// between the two instruments is in phone-mini.js and phone-poly.js.
 // ------------------------------------------------------------------------------------------------
 
 import { keyboard } from "../components/keyboard.js";
-import { pager } from "./phone-pages.js";
-import { afterRenderMonoBanks, vProgName0 } from "../instruments/synth/banks.js";
-import { afterMarkKey } from "../instruments/synth/keyboard.js";
-import { heldNotes, keyOff, keyOn } from "../instruments/synth/notes.js";
-import { octaveShift } from "../instruments/synth/state.js";
 import { $ } from "./dom.js";
-import { afterScreenChange, currentScreen } from "./screens.js";
+import { MINI } from "./phone-mini.js";
+import { add, pager } from "./phone-pages.js";
+import { POLI } from "./phone-poly.js";
+import { afterScreenChange, currentScreen, setScreen } from "./screens.js";
 import { t } from "../../i18n/index.js";
 
 const SMALL = "(pointer: coarse) and (orientation: landscape) and (max-height: 500px)";
 
+const INSTRUMENTS = [MINI, POLI];
+
 let closed = false;
 
-/** At start: builds the view and shows it when the screen is small. */
-export function init() {
-  const view = document.createElement("div");
-  view.id = "phoneDemo";
-  view.innerHTML =
-    '<div class="pdHead"><b>VOLANTE<span>-MINI</span></b>' +
-    '<button class="pdPrev">◀</button><div class="pdName"></div><button class="pdNext">▶</button>' +
-    '<button class="pdFull">⋯</button></div>' +
-    '<div class="pdPages"></div>' +
-    '<div class="pdPlay"><div class="pdSide"><button class="pdUp">OTT +</button>' +
-    '<button class="pdDown">OTT −</button><button class="pdHold">HOLD</button></div>' +
-    '<div class="kbd"></div></div>';
-  const back = document.createElement("button");
-  back.id = "phoneDemoBack";
-  back.textContent = "DEMO";
-  document.body.append(view, back);
-  const q = (s) => view.querySelector(s);
+// a button that presses the one of the full app, so there is one behavior only
+const press = (button, id, after) =>
+  (button.onclick = () => {
+    $(id).click();
+    after && after();
+  });
 
-  pager(q(".pdPages"));
+/** Builds the view of instrument `it` in `view`; returns what draws it again. */
+function build(view, it) {
+  const box = add(view, "div", "pdInst pd" + it.name);
+  const head = add(box, "div", "pdHead");
+  add(head, "b", "", "VOLANTE").appendChild(document.createElement("span")).textContent = "-" + it.name;
+  const prev = add(head, "button", "pdPrev", "◀");
+  const name = add(head, "div", "pdName");
+  const next = add(head, "button", "pdNext", "▶");
+  INSTRUMENTS.forEach((other) => {
+    const b = add(head, "button", "pdGo" + (other === it ? " on" : ""), other.name);
+    b.onclick = () => setScreen(other.screen);
+  });
+  const full = add(head, "button", "pdFull", "⋯");
+  prev.setAttribute("aria-label", t("aria.previousProgram"));
+  next.setAttribute("aria-label", t("aria.nextProgram"));
+  full.setAttribute("aria-label", t("nav.fullApp"));
 
-  const lowest = () => 48 + octaveShift * 12;
-  const kb = keyboard(q(".kbd"), {
+  pager(add(box, "div", "pdPages"), it.pages());
+
+  const play = add(box, "div", "pdPlay");
+  const side = add(play, "div", "pdSide");
+  const up = add(side, "button", "pdUp", "OTT +");
+  const down = add(side, "button", "pdDown", "OTT −");
+  const kb = keyboard(add(play, "div", "kbd"), {
     count: () => 24,
-    lowest,
-    on: keyOn,
-    off: keyOff,
-    held: () => heldNotes,
+    lowest: it.lowest,
+    on: it.on,
+    off: it.off,
+    held: it.held,
   });
-  kb.build();
-  afterMarkKey((n, on) => kb.mark(n, on));
+  it.afterMark((n, on) => kb.mark(n, on));
 
-  const name = () => (q(".pdName").textContent = vProgName0 ? vProgName0() : "");
-  name();
-  afterRenderMonoBanks(name);
+  const rename = () => (name.textContent = it.soundName());
+  it.afterSound(rename);
+  press(prev, it.prev);
+  press(next, it.next);
+  press(up, it.octaveUp, kb.build);
+  press(down, it.octaveDown, kb.build);
+  it.toggles.forEach(([label, id]) => {
+    const b = add(side, "button", "pd" + label[0] + label.slice(1).toLowerCase(), label);
+    const source = $(id);
+    press(b, id);
+    const render = () => b.classList.toggle("on", source.classList.contains("on"));
+    new MutationObserver(render).observe(source, { attributes: true, attributeFilter: ["class"] });
+    render();
+  });
 
-  // each button presses the one of the full app, so there is one behavior only
-  const press = (cls, id, after) => {
-    q(cls).onclick = () => {
-      $(id).click();
-      after && after();
-    };
+  return {
+    it,
+    box,
+    full,
+    draw() {
+      kb.build();
+      rename();
+    },
   };
-  press(".pdPrev", "#sPrev");
-  press(".pdNext", "#sNext");
-  press(".pdUp", "#octUp", kb.build);
-  press(".pdDown", "#octDn", kb.build);
-  press(".pdHold", "#hold");
-  const hold = $("#hold");
-  new MutationObserver(() => q(".pdHold").classList.toggle("on", hold.classList.contains("on"))).observe(hold, {
-    attributes: true,
-    attributeFilter: ["class"],
-  });
-  q(".pdPrev").setAttribute("aria-label", t("aria.previousProgram"));
-  q(".pdNext").setAttribute("aria-label", t("aria.nextProgram"));
-  q(".pdFull").setAttribute("aria-label", t("nav.fullApp"));
+}
+
+/** At start: builds the views and shows them when the screen is small. */
+export function init() {
+  const view = add(document.body, "div", "");
+  view.id = "phoneDemo";
+  const back = add(document.body, "button", "", "DEMO");
+  back.id = "phoneDemoBack";
+  const parts = INSTRUMENTS.map((it) => build(view, it));
 
   const media = matchMedia(SMALL);
   const update = () => {
-    const small = media.matches && currentScreen === 0;
+    const part = parts.find((p) => p.it.screen === currentScreen);
+    const small = media.matches && !!part;
     view.classList.toggle("open", small && !closed);
     back.classList.toggle("open", small && closed);
-    if (view.classList.contains("open")) {
-      kb.build();
-      name();
-    }
+    parts.forEach((p) => p.box.classList.toggle("open", p === part));
+    if (small && !closed) part.draw();
   };
-  q(".pdFull").onclick = () => {
-    closed = true;
-    update();
-  };
+  parts.forEach(
+    (p) =>
+      (p.full.onclick = () => {
+        closed = true;
+        update();
+      }),
+  );
   back.onclick = () => {
     closed = false;
     update();
