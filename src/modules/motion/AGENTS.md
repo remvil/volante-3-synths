@@ -9,7 +9,7 @@
 | `hand-worker.js` | riconosce le mani con MediaPipe Hands, in un thread suo |
 | `gestures.js` | dai punti delle mani ai gesti: solo calcoli, niente pagina né audio |
 | `hand-knobs.js` | pollice e indice uniti = taglio, pollice e medio uniti = eco |
-| `hand-commands.js` | indice alzato e indice e medio alzati = programma, mano aperta che scorre = scaletta |
+| `hand-commands.js` | indice alzato e indice e medio alzati = programma, mano aperta che scorre = scaletta (verso sinistra il pezzo dopo, come girare pagina) |
 | `motion-overlay.js` | immagine trasparente sopra la tastiera, con le mani disegnate |
 | `overlay-frame.js` | posto, grandezza e opacità dell'immagine, salvati in `v3motion` |
 

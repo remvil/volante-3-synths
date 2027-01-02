@@ -9,8 +9,9 @@ import { learnMode } from "../midi/map.js";
 import { t } from "../../i18n/index.js";
 
 const COMMANDS = {
-  right: { text: "motion.nextPiece", run: () => stepPiece(1) },
-  left: { text: "motion.prevPiece", run: () => stepPiece(-1) },
+  // like turning a page: the hand pulls the next piece in from the right
+  left: { text: "motion.nextPiece", run: () => stepPiece(1) },
+  right: { text: "motion.prevPiece", run: () => stepPiece(-1) },
   one: { text: "msg.programNext", run: () => runProgramAction("act:next") },
   two: { text: "msg.programPrev", run: () => runProgramAction("act:prev") },
 };
