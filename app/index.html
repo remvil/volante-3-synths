@@ -5881,16 +5881,67 @@ body:not(.desk) .sldash {
   font-size: 20px;
   letter-spacing: 2px;
 }
-.pdKnobs {
+.pdTabs {
   display: flex;
+  gap: 4px;
+}
+#phoneDemo .pdTabs button {
+  flex: 1;
+  min-height: 34px;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+#phoneDemo .pdTabs button.on {
+  background: #1f1c19;
+  color: var(--amber);
+}
+.pdPage {
+  display: none;
+  align-items: center;
   justify-content: space-around;
-  padding: 6px 0;
+  height: 100px;
   border-top: 2px solid var(--amber);
   border-radius: 10px;
   background: #1f1c19;
+  touch-action: none;
 }
-.pdKnobs .knob {
-  width: 100px;
+.pdPage.on {
+  display: flex;
+}
+.pdPage .knob {
+  width: 96px;
+}
+.pdAdsr .knob {
+  width: 76px;
+}
+.pdCap {
+  color: var(--dim);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+#phoneDemo .pdRocker.on,
+#phoneDemo .pdWaves button.on {
+  background: var(--amber);
+  color: #1f0e02;
+}
+.pdWaves {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  gap: 4px;
+}
+#phoneDemo .pdWaves button {
+  min-height: 40px;
+  background: #0c0b0a;
+}
+.pdWaves svg {
+  width: 30px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
 }
 .pdPlay {
   flex: 1;
@@ -10686,7 +10737,7 @@ registerProcessor("volante-rec", VolanteRec);
       while (i > 0 && segments[i].t > t2) i--;
       return segmentValue(segments[i], t2);
     };
-    const add = (t2, type, to, length) => {
+    const add2 = (t2, type, to, length) => {
       const from = type === "set" ? to : valueAt(t2);
       segments = segments.filter((s) => s.t < t2).slice(-8);
       segments.push({ t: t2, type, from, to, length });
@@ -10697,17 +10748,17 @@ registerProcessor("volante-rec", VolanteRec);
         const v = valueAt(t2);
         holdParamAt(p, t2);
         p.setValueAtTime(v, t2);
-        add(t2, "set", v);
+        add2(t2, "set", v);
       },
       /** Linear ramp from time t to value `to` in `length` seconds. */
       ramp(t2, to, length) {
         p.linearRampToValueAtTime(to, t2 + length);
-        add(t2, "ramp", to, length);
+        add2(t2, "ramp", to, length);
       },
       /** Exponential approach to `to` from time t, with time constant `tau`. */
       approach(t2, to, tau) {
         p.setTargetAtTime(to, t2, tau);
-        add(t2, "target", to, tau);
+        add2(t2, "target", to, tau);
       }
     };
   }
@@ -16950,7 +17001,7 @@ registerProcessor("volante-rec", VolanteRec);
     const keys = backupKeys(data2);
     if (!keys) return null;
     const out = [];
-    const add = (instrument, slots, names2, firstNamed) => {
+    const add2 = (instrument, slots, names2, firstNamed) => {
       const banks = {};
       for (const [i, s] of slots) {
         if (!s || typeof s.n !== "string" || !s.p || typeof s.p !== "object") continue;
@@ -16963,7 +17014,7 @@ registerProcessor("volante-rec", VolanteRec);
     };
     const poly = parse(keys.v3poly);
     if (poly && poly.user)
-      add(
+      add2(
         "poly8",
         Object.entries(poly.user).map(([i, s]) => [+i, s]),
         poly.banks,
@@ -16971,7 +17022,7 @@ registerProcessor("volante-rec", VolanteRec);
       );
     const mini = parse(keys.v3monoBanks);
     if (mini && Array.isArray(mini.slots))
-      add(
+      add2(
         "mini",
         mini.slots.map((s, i) => [i, s]),
         mini.banks,
@@ -17852,17 +17903,17 @@ registerProcessor("volante-rec", VolanteRec);
     };
     function list() {
       const m = {};
-      const add = (id, label2, el2) => {
+      const add2 = (id, label2, el2) => {
         if (el2 && !Object.values(m).some((x) => x.el === el2)) m[id] = { label: label2, el: el2 };
       };
-      document.querySelectorAll(".rocker").forEach((e, i) => add("tg:osc" + (i + 1), "OSC " + (i + 1), e));
-      add("tg:hold", "HOLD", document.getElementById("hold"));
-      add("tg:mono", "MONO", document.getElementById("mono"));
-      document.querySelectorAll(".ytog").forEach((e) => add("tg:y:" + e.textContent.trim(), e.textContent.trim().toUpperCase(), e));
-      add("tg:yuni", "UNI", document.getElementById("yUni"));
-      add("tg:yhold", "HOLD P", document.getElementById("yHold"));
-      add("tg:fx", t("pad.effects"), document.getElementById("fxOn"));
-      extra.forEach(({ id, text }, el2) => add(id, text, el2));
+      document.querySelectorAll(".rocker").forEach((e, i) => add2("tg:osc" + (i + 1), "OSC " + (i + 1), e));
+      add2("tg:hold", "HOLD", document.getElementById("hold"));
+      add2("tg:mono", "MONO", document.getElementById("mono"));
+      document.querySelectorAll(".ytog").forEach((e) => add2("tg:y:" + e.textContent.trim(), e.textContent.trim().toUpperCase(), e));
+      add2("tg:yuni", "UNI", document.getElementById("yUni"));
+      add2("tg:yhold", "HOLD P", document.getElementById("yHold"));
+      add2("tg:fx", t("pad.effects"), document.getElementById("fxOn"));
+      extra.forEach(({ id, text }, el2) => add2(id, text, el2));
       const NO = ".live,.progdd,#midiLog,.kbmap,.kbdrow,.flseg,.lvh,.lang,#start,.tabs,.fxbox";
       const BAD = (e) => e.closest(NO) || e.matches(
         ".midib,.recb,.fxHead,.kbhelp,.lvnav,.pnbtn,.lvtog,#hToPad,#hToPoly,#hToBass,#padToPoly,#padToBass,#yToPad,#bToPad,#midiReset,#yMidiReset,#rnd,#clr,#def,#bkExp,#bkImp,#mSave,#mSaveIn,#mFact,#yToSynth,#yToBass,#ylcd,#yBanks,#lcdBtn,#trV,#toSynth,#pDone,#pClose,#pMidiN,#pUnlink,#pRemove"
@@ -17923,7 +17974,7 @@ registerProcessor("volante-rec", VolanteRec);
           else if (aid === "toolSeg") lab = "STR " + txt.toUpperCase();
           else if (/^yP5/i.test(aid)) lab = "P5 " + txt.slice(0, 5).toUpperCase();
           const idx = cnt[rs + aid] = (cnt[rs + aid] || 0) + 1;
-          add("tg:" + rs.slice(1) + ":" + aid + ":" + idx, lab, e);
+          add2("tg:" + rs.slice(1) + ":" + aid + ":" + idx, lab, e);
         });
       });
       return m;
@@ -21366,7 +21417,7 @@ registerProcessor("volante-rec", VolanteRec);
       dial.style.setProperty("--r", -135 + 270 * n + "deg");
       kv.textContent = o.fmt(o.get());
     };
-    let sy, sn, lastTap = 0;
+    let sx, sy, sn, lastTap = 0;
     wrap.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       initAudio();
@@ -21375,6 +21426,7 @@ registerProcessor("volante-rec", VolanteRec);
         return;
       }
       wrap.setPointerCapture(e.pointerId);
+      sx = e.clientX;
       sy = e.clientY;
       sn = clamp(toN(o.get()), 0, 1);
       w.classList.add("act");
@@ -21388,6 +21440,11 @@ registerProcessor("volante-rec", VolanteRec);
     });
     wrap.addEventListener("pointermove", (e) => {
       if (!wrap.hasPointerCapture(e.pointerId)) return;
+      const dy = Math.abs(e.clientY - sy);
+      if (o.swipeSafe && (dy < 8 || dy < Math.abs(e.clientX - sx))) {
+        if (Math.abs(e.clientX - sx) > 8) lastTap = 0;
+        return;
+      }
       const sens = e.pointerType === "mouse" ? 180 : 150;
       o.set(fromN(clamp(sn + (sy - e.clientY) / sens, 0, 1)));
       render3();
@@ -21416,6 +21473,7 @@ registerProcessor("volante-rec", VolanteRec);
     if (!source) return false;
     const o = Object.assign({}, source.o, {
       label,
+      swipeSafe: true,
       after: () => {
         source.o.after && source.o.after();
         source.render();
@@ -24743,18 +24801,18 @@ registerProcessor("volante-rec", VolanteRec);
     column.innerHTML = "<h4></h4>";
     column.firstChild.textContent = t("setlist.notesTitle");
     set2.notes.forEach((note) => column.appendChild(card(set2, note, redraw2)));
-    const add = document.createElement("button");
-    add.className = "btn sladdnote";
-    add.textContent = "+ " + t("setlist.newNote");
-    add.disabled = set2.lock;
-    add.onclick = () => {
+    const add2 = document.createElement("button");
+    add2.className = "btn sladdnote";
+    add2.textContent = "+ " + t("setlist.newNote");
+    add2.disabled = set2.lock;
+    add2.onclick = () => {
       const n = change2(addNote);
       if (!n) return;
       editing = n.id;
       redraw2();
       column.scrollTop = column.scrollHeight;
     };
-    column.appendChild(add);
+    column.appendChild(add2);
     column.scrollTop = top;
   }
   function card(set2, note, redraw2) {
@@ -25543,14 +25601,14 @@ registerProcessor("volante-rec", VolanteRec);
   var knobsOf = (id) => document.querySelectorAll('.knob[data-kid="' + CSS.escape(id) + '"]');
   var drawn2 = "";
   function paintArc(l) {
-    const k = l && knobRegistry[l.id], from = k ? clamp(k.toN(k.o.get()), 0, 1) : 0, to = k ? touchedPosition(from, l.amount, 1) : 0, knobs = k ? [...knobsOf(l.id)] : [], key = k ? [l.id, from.toFixed(3), to.toFixed(3)].join("|") : "";
-    if (key === drawn2 && knobs.every((w) => w.querySelector(".tarc"))) return;
+    const k = l && knobRegistry[l.id], from = k ? clamp(k.toN(k.o.get()), 0, 1) : 0, to = k ? touchedPosition(from, l.amount, 1) : 0, knobs2 = k ? [...knobsOf(l.id)] : [], key = k ? [l.id, from.toFixed(3), to.toFixed(3)].join("|") : "";
+    if (key === drawn2 && knobs2.every((w) => w.querySelector(".tarc"))) return;
     drawn2 = key;
     document.querySelectorAll(".tarc").forEach((a) => {
       a.closest(".knob").style.removeProperty("--touch");
       a.remove();
     });
-    knobs.forEach((w) => {
+    knobs2.forEach((w) => {
       const a = document.createElement("i");
       a.className = "tarc";
       a.style.setProperty("--a", Math.min(from, to) * 270 + "deg");
@@ -26464,9 +26522,8 @@ registerProcessor("volante-rec", VolanteRec);
     });
   }
 
-  // src/modules/ui/phone-demo.js
-  var SMALL = "(pointer: coarse) and (orientation: landscape) and (max-height: 500px)";
-  var KNOBS = [
+  // src/modules/ui/phone-pages.js
+  var LIVE = [
     ["filt:Taglio:0", "synth.cutoff"],
     ["filt:Enfasi:0", "synth.emphasis"],
     ["aenv:Attacco:0", "synth.attack"],
@@ -26474,17 +26531,108 @@ registerProcessor("volante-rec", VolanteRec);
     ["perf:Glide:0", null, "Glide"],
     ["echo:R-ECHO:0", null, "R-ECHO"]
   ];
+  var FILTER = [
+    ["filt:Taglio:0", "synth.cutoff"],
+    ["filt:Enfasi:0", "synth.emphasis"],
+    ["filt:Drive:0", null, "Drive"],
+    ["filt:Inviluppo:0", "synth.envelope"],
+    ["filt:Tastiera:0", "synth.keyboard"]
+  ];
+  var adsr = (env) => [
+    [env + ":Attacco:0", "synth.attack"],
+    [env + ":Decad.:0", "synth.decay"],
+    [env + ":Sostegno:0", "synth.sustain"],
+    [env + ":Rilascio:0", "synth.release"]
+  ];
+  var add = (parent, tag2, cls, text) => {
+    const el2 = parent.appendChild(document.createElement(tag2));
+    el2.className = cls;
+    if (text) el2.textContent = text;
+    return el2;
+  };
+  var knobs = (page2, list) => list.forEach(([id, key, label]) => mirrorKnob(page2, id, key ? t(key) : label));
+  function mirrorButton(parent, source, cls) {
+    const b = add(parent, "button", cls);
+    b.innerHTML = source.innerHTML;
+    if (source.title) b.setAttribute("aria-label", source.title);
+    if (source.dataset.v) b.dataset.v = source.dataset.v;
+    b.onclick = () => source.click();
+    const render3 = () => b.classList.toggle("on", source.classList.contains("on"));
+    new MutationObserver(render3).observe(source, { attributes: true, attributeFilter: ["class"] });
+    render3();
+  }
+  function oscillator(page2, i) {
+    const row = document.querySelectorAll("#oscs .oscrow")[i];
+    mirrorButton(page2, document.querySelectorAll(".rocker")[i], "pdRocker");
+    const waves = add(page2, "div", "pdWaves");
+    row.querySelectorAll(".seg button").forEach((b) => mirrorButton(waves, b, ""));
+    knobs(page2, [
+      ["oscs:Piedi:" + i, "synth.range"],
+      ["oscs:Intonaz.:" + i, "synth.tune"],
+      ["oscs:Livello:" + i, "synth.level"]
+    ]);
+  }
+  function envelopes(page2) {
+    page2.classList.add("pdAdsr");
+    add(page2, "span", "pdCap", t("synth.filter"));
+    knobs(page2, adsr("fenv"));
+    add(page2, "span", "pdCap", "Volume");
+    knobs(page2, adsr("aenv"));
+  }
+  function pager(box) {
+    const tabs2 = add(box, "div", "pdTabs");
+    const pages = [
+      ["LIVE", (page2) => knobs(page2, LIVE)],
+      ["OSC 1", (page2) => oscillator(page2, 0)],
+      ["OSC 2", (page2) => oscillator(page2, 1)],
+      ["OSC 3", (page2) => oscillator(page2, 2)],
+      [t("synth.filter"), (page2) => knobs(page2, FILTER)],
+      ["ADSR", envelopes]
+    ].map(([name, build2]) => {
+      const page2 = add(box, "div", "pdPage");
+      build2(page2);
+      return { page: page2, tab: add(tabs2, "button", "", name) };
+    });
+    let current2 = 0;
+    const show4 = (i) => {
+      current2 = Math.max(0, Math.min(pages.length - 1, i));
+      pages.forEach(({ page: page2, tab: tab2 }, k) => {
+        page2.classList.toggle("on", k === current2);
+        tab2.classList.toggle("on", k === current2);
+      });
+    };
+    pages.forEach(({ tab: tab2 }, i) => tab2.onclick = () => show4(i));
+    pages.forEach(({ page: page2 }) => {
+      let from = null;
+      page2.addEventListener("pointerdown", (e) => from = { x: e.clientX, y: e.clientY }, true);
+      page2.addEventListener(
+        "pointerup",
+        (e) => {
+          if (!from) return;
+          const dx = e.clientX - from.x;
+          if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(e.clientY - from.y))
+            show4(current2 + (dx < 0 ? 1 : -1));
+          from = null;
+        },
+        true
+      );
+    });
+    show4(0);
+  }
+
+  // src/modules/ui/phone-demo.js
+  var SMALL = "(pointer: coarse) and (orientation: landscape) and (max-height: 500px)";
   var closed2 = false;
   function init64() {
     const view2 = document.createElement("div");
     view2.id = "phoneDemo";
-    view2.innerHTML = '<div class="pdHead"><b>VOLANTE<span>-MINI</span></b><button class="pdPrev">◀</button><div class="pdName"></div><button class="pdNext">▶</button><button class="pdFull">⋯</button></div><div class="pdKnobs"></div><div class="pdPlay"><div class="pdSide"><button class="pdUp">OTT +</button><button class="pdDown">OTT −</button><button class="pdHold">HOLD</button></div><div class="kbd"></div></div>';
+    view2.innerHTML = '<div class="pdHead"><b>VOLANTE<span>-MINI</span></b><button class="pdPrev">◀</button><div class="pdName"></div><button class="pdNext">▶</button><button class="pdFull">⋯</button></div><div class="pdPages"></div><div class="pdPlay"><div class="pdSide"><button class="pdUp">OTT +</button><button class="pdDown">OTT −</button><button class="pdHold">HOLD</button></div><div class="kbd"></div></div>';
     const back = document.createElement("button");
     back.id = "phoneDemoBack";
     back.textContent = "DEMO";
     document.body.append(view2, back);
     const q = (s) => view2.querySelector(s);
-    KNOBS.forEach(([id, key, label]) => mirrorKnob(q(".pdKnobs"), id, key ? t(key) : label));
+    pager(q(".pdPages"));
     const lowest = () => 48 + octaveShift * 12;
     const kb = keyboard(q(".kbd"), {
       count: () => 24,

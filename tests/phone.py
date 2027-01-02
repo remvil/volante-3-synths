@@ -27,7 +27,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(600)
     view = page.locator("#phoneDemo")
     check(view.is_visible(), "phone sideways: the demo view is shown")
-    check(page.locator("#phoneDemo .knob").count() == 6, "six knobs")
+    check(page.locator("#phoneDemo .pdPage.on .knob").count() == 6, "six knobs on the first page")
     check(page.locator("#phoneDemo .kbd .w").count() == 14, "two octaves")
     outside = page.evaluate(
         """() => [...document.querySelectorAll('#phoneDemo button, #phoneDemo .kwrap, #phoneDemo .kbd')]
@@ -37,9 +37,9 @@ with sync_playwright() as p:
     name = page.inner_text("#phoneDemo .pdName")
     page.click("#phoneDemo .pdNext")
     check(page.inner_text("#phoneDemo .pdName") != name, "next sound changes the name")
-    value = "#phoneDemo .knob:first-child .kv"
+    value = "#phoneDemo .pdPage.on .knob:first-child .kv"
     before = page.inner_text(value)
-    box = page.locator("#phoneDemo .knob:first-child .kwrap").bounding_box()
+    box = page.locator("#phoneDemo .pdPage.on .knob:first-child .kwrap").bounding_box()
     x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
     page.mouse.move(x, y)
     page.mouse.down()
@@ -55,7 +55,42 @@ with sync_playwright() as p:
     page.click("#phoneDemo .pdHold")
     check("on" in page.get_attribute("#hold", "class"), "HOLD drives the HOLD of the app")
     page.click("#phoneDemo .pdHold")
-    page.screenshot(path="/tmp/ph/demo.png")
+
+    def swipe(dx):
+        r = page.locator("#phoneDemo .pdPage.on .kwrap").first.bounding_box()
+        x, y = r["x"] + r["width"] / 2, r["y"] + r["height"] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + dx, y + 4, steps=8)
+        page.mouse.up()
+
+    tab = "#phoneDemo .pdTabs button.on"
+    page.wait_for_timeout(400)  # not a double tap on the knob just turned
+    first = page.inner_text(value)
+    swipe(-150)
+    check(page.inner_text(tab) == "OSC 1", "swipe left: next page")
+    swipe(150)
+    check(page.inner_text(tab) == "LIVE", "swipe right: previous page")
+    check(page.inner_text(value) == first, "a swipe does not turn the knob")
+    tabs = page.locator("#phoneDemo .pdTabs button")
+    check(tabs.count() == 6, "six pages")
+    for i in range(6):
+        tabs.nth(i).click()
+        cut = page.evaluate(
+            """() => [...document.querySelectorAll('#phoneDemo .pdPage.on button, #phoneDemo .pdPage.on .knob')]
+            .filter(e => { const r = e.getBoundingClientRect(), s = e.closest('.pdPage').getBoundingClientRect();
+              return r.right > s.right + 1 || r.left < s.left - 1 || r.bottom > s.bottom + 1 || r.top < s.top - 1 }).length"""
+        )
+        check(cut == 0, "page %d fits" % (i + 1))
+        page.screenshot(path="/tmp/ph/page%d.png" % i)
+    tabs.nth(1).click()
+    page.click("#phoneDemo .pdPage.on .pdWaves button[data-v=square]")
+    check(page.evaluate("() => document.querySelector('#oscs .oscrow button[data-v=square]').classList.contains('on')"),
+          "the wave of OSC 1 is changed in the app")
+    page.click("#phoneDemo .pdPage.on .pdRocker")
+    check(page.evaluate("() => !document.querySelector('.rocker').classList.contains('on')"), "OSC 1 is turned off")
+    page.click("#phoneDemo .pdPage.on .pdRocker")
+    tabs.nth(0).click()
     page.click("#phoneDemo .pdFull")
     check(not view.is_visible(), "the full app can be opened")
     page.click("#phoneDemoBack")

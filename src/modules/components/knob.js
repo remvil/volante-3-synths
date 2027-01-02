@@ -60,7 +60,8 @@ function draw(parent, o, kid) {
     dial.style.setProperty("--r", -135 + 270 * n + "deg");
     kv.textContent = o.fmt(o.get());
   };
-  let sy,
+  let sx,
+    sy,
     sn,
     lastTap = 0;
   wrap.addEventListener("pointerdown", (e) => {
@@ -71,6 +72,7 @@ function draw(parent, o, kid) {
       return;
     }
     wrap.setPointerCapture(e.pointerId);
+    sx = e.clientX;
     sy = e.clientY;
     sn = clamp(toN(o.get()), 0, 1);
     w.classList.add("act");
@@ -84,6 +86,12 @@ function draw(parent, o, kid) {
   });
   wrap.addEventListener("pointermove", (e) => {
     if (!wrap.hasPointerCapture(e.pointerId)) return;
+    // on a page that can be swiped, a sideways gesture does not turn the knob
+    const dy = Math.abs(e.clientY - sy);
+    if (o.swipeSafe && (dy < 8 || dy < Math.abs(e.clientX - sx))) {
+      if (Math.abs(e.clientX - sx) > 8) lastTap = 0; // a swipe is not the first of a double tap
+      return;
+    }
     const sens = e.pointerType === "mouse" ? 180 : 150;
     o.set(fromN(clamp(sn + (sy - e.clientY) / sens, 0, 1)));
     render();
@@ -124,6 +132,7 @@ export function mirrorKnob(parent, id, label) {
   if (!source) return false;
   const o = Object.assign({}, source.o, {
     label,
+    swipeSafe: true,
     after: () => {
       source.o.after && source.o.after();
       source.render();
